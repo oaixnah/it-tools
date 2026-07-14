@@ -36,7 +36,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   return (
     <div className="min-h-[calc(100svh-3rem)]">
       <header className="border-b px-4 py-4 sm:px-5">
-        <div className="flex max-w-5xl items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-lg font-semibold tracking-tight">
               {dictionary.home.title}
@@ -55,7 +55,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         className="px-4 py-4 sm:px-5"
         aria-labelledby="available-tools-title"
       >
-        <div className="mb-2 flex max-w-5xl items-center justify-between gap-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <h2
             id="available-tools-title"
             className="text-[12px] font-semibold tracking-wide uppercase"
@@ -67,7 +67,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </span>
         </div>
 
-        <div className="max-w-5xl border-y">
+        <div className="border-y">
           {toolRegistry.map((tool) => {
             const format = tool.slug.split("-")[0]?.toUpperCase();
             return (
