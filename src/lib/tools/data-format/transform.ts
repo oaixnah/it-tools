@@ -11,6 +11,10 @@ import {
   YAMLParseError,
 } from "yaml";
 
+import {
+  jsonToDelimited,
+  parseDelimited,
+} from "@/lib/tools/delimited-data/transform";
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
 import type {
   DataFormat,
@@ -38,6 +42,8 @@ const fileMetadata: Record<
   toml: { extension: "toml", mimeType: "application/toml" },
   ini: { extension: "ini", mimeType: "text/plain" },
   properties: { extension: "properties", mimeType: "text/plain" },
+  csv: { extension: "csv", mimeType: "text/csv" },
+  tsv: { extension: "tsv", mimeType: "text/tab-separated-values" },
 };
 
 const xmlParserOptions = {
@@ -528,6 +534,21 @@ function parseSource(format: DataFormat, text: string): JsonValue {
       return parseIniDocument(text).value;
     case "properties":
       return parsePropertiesDocument(text).value;
+    case "csv":
+    case "tsv": {
+      const result = parseDelimited(text, format, true);
+      if (!result.ok) {
+        failure(result.error.code, result.error.message, result.error.location);
+      }
+      return result.value.rows.map((row) =>
+        Object.fromEntries(
+          result.value.columns.map((column, index) => [
+            column,
+            row[index] ?? "",
+          ]),
+        ),
+      );
+    }
   }
 }
 
@@ -766,6 +787,14 @@ function serializeValue(format: DataFormat, value: JsonValue): string {
       return serializeIni(value);
     case "properties":
       return serializeProperties(value);
+    case "csv":
+    case "tsv": {
+      const result = jsonToDelimited(value, format);
+      if (!result.ok) {
+        failure(result.error.code, result.error.message, result.error.location);
+      }
+      return result.value.text;
+    }
   }
 }
 
@@ -784,10 +813,25 @@ function output(format: DataFormat, text?: string): DataTransformOutput {
 }
 
 function assertSupportedConversion(source: DataFormat, target?: DataFormat) {
-  if (!target || source === target) {
+  const structured = new Set<DataFormat>([
+    "json",
+    "yaml",
+    "xml",
+    "toml",
+    "ini",
+    "properties",
+  ]);
+  const supported =
+    target &&
+    source !== target &&
+    ((structured.has(source) && structured.has(target)) ||
+      (source === "json" && (target === "csv" || target === "tsv")) ||
+      ((source === "csv" || source === "tsv") && target === "json"));
+
+  if (!supported) {
     failure(
       "UNSUPPORTED_VALUE",
-      "Choose a target format that differs from the source format.",
+      "The selected source and target formats cannot be converted directly.",
     );
   }
 }

@@ -19,7 +19,10 @@ describe("i18n dictionaries", () => {
     expect(dictionary.iniFormatter.validate).not.toBe("");
     expect(dictionary.propertiesFormatter.inputPlaceholder).not.toBe("");
     expect(dictionary.propertiesFormatter.example).not.toBe("");
-    expect(Object.keys(dictionary.formats)).toHaveLength(6);
+    expect(dictionary.csvViewer.preview).not.toBe("");
+    expect(dictionary.csvViewer.characters).not.toBe("");
+    expect(dictionary.tsvViewer.exportFormat).not.toBe("");
+    expect(Object.keys(dictionary.formats)).toHaveLength(8);
   });
 
   it("recognizes only supported locales", () => {

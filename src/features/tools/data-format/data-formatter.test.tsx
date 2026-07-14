@@ -51,6 +51,7 @@ vi.mock("@/components/ui/code-editor", () => ({
 }));
 
 const dictionary = getDictionary("en");
+type FormatterSourceFormat = Exclude<DataFormat, "csv" | "tsv">;
 const formatterCopies = {
   json: dictionary.jsonFormatter,
   yaml: dictionary.yamlFormatter,
@@ -58,7 +59,7 @@ const formatterCopies = {
   toml: dictionary.tomlFormatter,
   ini: dictionary.iniFormatter,
   properties: dictionary.propertiesFormatter,
-} satisfies Record<DataFormat, typeof dictionary.jsonFormatter>;
+} satisfies Record<FormatterSourceFormat, typeof dictionary.jsonFormatter>;
 
 function createExecutor(): ToolExecutor<
   DataTransformInput,
@@ -68,7 +69,7 @@ function createExecutor(): ToolExecutor<
 }
 
 function renderFormatter(
-  sourceFormat: DataFormat = "json",
+  sourceFormat: FormatterSourceFormat = "json",
   executor = createExecutor(),
 ) {
   return render(
@@ -182,6 +183,25 @@ describe("DataFormatter", () => {
       "properties",
     ]);
     expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
+  });
+
+  it("adds CSV and TSV conversion targets only to JSON", () => {
+    const { unmount } = renderFormatter("json");
+    expect(
+      Array.from(
+        (screen.getByLabelText("Target format") as HTMLSelectElement).options,
+        (option) => option.value,
+      ),
+    ).toEqual(["yaml", "xml", "toml", "ini", "properties", "csv", "tsv"]);
+
+    unmount();
+    renderFormatter("yaml");
+    expect(
+      Array.from(
+        (screen.getByLabelText("Target format") as HTMLSelectElement).options,
+        (option) => option.value,
+      ),
+    ).not.toContain("csv");
   });
 
   it("loads an example by replacing input and clearing stale state", async () => {

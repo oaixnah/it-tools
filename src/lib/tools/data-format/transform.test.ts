@@ -237,7 +237,14 @@ describe("transformData", () => {
   });
 
   it("converts between every pair of supported formats", () => {
-    const formats = Object.keys(dataFormatExamples) as DataFormat[];
+    const formats: DataFormat[] = [
+      "json",
+      "yaml",
+      "xml",
+      "toml",
+      "ini",
+      "properties",
+    ];
 
     for (const sourceFormat of formats) {
       for (const targetFormat of formats) {
@@ -252,6 +259,38 @@ describe("transformData", () => {
         expect(output.text, `${sourceFormat} -> ${targetFormat}`).not.toBe("");
       }
     }
+  });
+
+  it("converts tabular JSON to CSV and TSV", () => {
+    const text = '[{"name":"Ada","code":"001"},{"name":"Lin","code":"002"}]';
+
+    expect(
+      execute({
+        text,
+        sourceFormat: "json",
+        targetFormat: "csv",
+        operation: "convert",
+      }).text,
+    ).toBe("name,code\nAda,001\nLin,002\n");
+    expect(
+      execute({
+        text,
+        sourceFormat: "json",
+        targetFormat: "tsv",
+        operation: "convert",
+      }).text,
+    ).toBe("name\tcode\nAda\t001\nLin\t002\n");
+  });
+
+  it("rejects direct delimited conversion from non-JSON formats", () => {
+    const result = transformData({
+      text: "name: Ada\n",
+      sourceFormat: "yaml",
+      targetFormat: "csv",
+      operation: "convert",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("UNSUPPORTED_VALUE");
   });
 
   it("validates every built-in example", () => {

@@ -1,5 +1,5 @@
 export type DataFormat =
-  "json" | "yaml" | "xml" | "toml" | "ini" | "properties";
+  "json" | "yaml" | "xml" | "toml" | "ini" | "properties" | "csv" | "tsv";
 
 export type DataOperation = "format" | "minify" | "validate" | "convert";
 

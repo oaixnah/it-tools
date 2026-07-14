@@ -32,6 +32,8 @@ test("redirects the root path using browser language", async ({
     "TOML Formatter",
     "INI Formatter",
     "Properties Formatter",
+    "CSV Viewer & Converter",
+    "TSV Viewer & Converter",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -53,7 +55,9 @@ test("finds and opens a tool from the command search", async ({ page }) => {
   await page.goto("/en");
   await page.keyboard.press("Control+k");
   await page
-    .getByPlaceholder("Search JSON, YAML, XML, TOML, INI, Properties…")
+    .getByPlaceholder(
+      "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV…",
+    )
     .fill("格式化");
   await page.getByRole("option", { name: /JSON Formatter/ }).click();
 
@@ -167,6 +171,73 @@ test("loads an INI example and converts it to JSON", async ({ page }) => {
   const output = page.getByRole("textbox", { name: /Output/ });
   await expectEditorValue(output, /"name": "IT Tools"/);
   await expectEditorValue(output, /"port": "3000"/);
+});
+
+test("cleans CSV and exports every matching row through the worker", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/csv-viewer");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CSV Viewer & Converter",
+  );
+  await page.getByRole("button", { name: "Example" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+
+  await page.getByRole("checkbox", { name: "Remove duplicate rows" }).check();
+  await expect(page.getByText("2 / 3 rows")).toBeVisible();
+  await page.getByRole("textbox", { name: "Filter" }).fill("core");
+  await expect(page.getByText("1 / 3 rows")).toBeVisible();
+
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const output = page.getByRole("textbox", { name: "Output" });
+  await expectEditorValue(output, /"name": "Lin"/);
+  await expectEditorValue(output, /"code": "002"/);
+
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('"name": "Lin"');
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("formatted.json");
+});
+
+test("previews headerless TSV and exports Markdown", async ({ page }) => {
+  await page.goto("/en/tools/tsv-viewer");
+
+  await page.getByRole("checkbox", { name: "First row is header" }).uncheck();
+  await page
+    .getByRole("textbox", { name: /Input/ })
+    .fill("Ada\tTools\nLin\tCore\n");
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("button", { name: "Column 1" })).toBeVisible();
+
+  await page.getByLabel("Export format").selectOption("markdown");
+  await page.getByRole("button", { name: "Export Markdown" }).click();
+  const output = page.getByRole("textbox", { name: "Output" });
+  await expectEditorValue(output, /\| Column 1 \| Column 2 \|/);
+  await expectEditorValue(output, /\| Ada \| Tools \|/);
+});
+
+test("converts JSON arrays to CSV through the data worker", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/json-formatter");
+
+  await page
+    .getByRole("textbox", { name: /Input/ })
+    .fill('[{"name":"Ada","code":"001"},{"name":"Lin","enabled":true}]');
+  await page.getByLabel("Target format").selectOption("csv");
+  await page.getByRole("button", { name: "Convert CSV" }).click();
+
+  const output = page.getByRole("textbox", { name: /Output/ });
+  await expectEditorValue(output, "name,code,enabled\nAda,001,\nLin,,true\n");
+  await expect(output).toHaveAttribute("data-language", "csv");
 });
 
 test("opens navigation in the mobile layout", async ({ page }, testInfo) => {

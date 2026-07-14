@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "./editor-language";
 import { dataWorkerExecutor } from "./worker-executor";
 
-const dataFormats: DataFormat[] = [
+const structuredDataFormats: DataFormat[] = [
   "json",
   "yaml",
   "xml",
@@ -41,12 +41,17 @@ const dataFormats: DataFormat[] = [
   "properties",
 ];
 
-const conversionTargets = Object.fromEntries(
-  dataFormats.map((source) => [
+const conversionTargets = Object.fromEntries([
+  ...structuredDataFormats.map((source) => [
     source,
-    dataFormats.filter((target) => target !== source),
+    [
+      ...structuredDataFormats.filter((target) => target !== source),
+      ...(source === "json" ? (["csv", "tsv"] as DataFormat[]) : []),
+    ],
   ]),
-) as Record<DataFormat, DataFormat[]>;
+  ["csv", ["json"]],
+  ["tsv", ["json"]],
+]) as Record<DataFormat, DataFormat[]>;
 
 export function DataFormatter({
   sourceFormat,

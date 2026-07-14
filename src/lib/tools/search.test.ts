@@ -4,7 +4,7 @@ import { searchTools } from "./search";
 
 describe("searchTools", () => {
   it("returns all registered tools for an empty query", () => {
-    expect(searchTools("", "zh")).toHaveLength(6);
+    expect(searchTools("", "zh")).toHaveLength(8);
   });
 
   it("matches Chinese names and keywords", () => {
@@ -22,6 +22,8 @@ describe("searchTools", () => {
     expect(searchTools("config", "zh")[0]?.slug).toBe("toml-formatter");
     expect(searchTools("section", "zh")[0]?.slug).toBe("ini-formatter");
     expect(searchTools("Java", "zh")[0]?.slug).toBe("properties-formatter");
+    expect(searchTools("CSV", "zh")[0]?.slug).toBe("csv-viewer");
+    expect(searchTools("tab separated", "en")[0]?.slug).toBe("tsv-viewer");
   });
 
   it("returns no tools for an unrelated query", () => {

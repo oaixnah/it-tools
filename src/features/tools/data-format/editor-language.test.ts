@@ -11,6 +11,8 @@ const samples: Record<DataFormat, string> = {
   toml: 'name = "IT Tools"\nenabled = true\ncount = 2\n',
   ini: "[tool]\nname = IT Tools\nenabled = true\n",
   properties: "# Tool settings\nname = IT Tools\nenabled = true\n",
+  csv: "name,enabled,count\nIT Tools,true,2\n",
+  tsv: "name\tenabled\tcount\nIT Tools\ttrue\t2\n",
 };
 
 describe("data format editor languages", () => {
@@ -30,7 +32,11 @@ describe("data format editor languages", () => {
         },
       );
 
-      expect(classes.size).toBeGreaterThan(0);
+      if (format === "csv" || format === "tsv") {
+        expect(classes.size).toBe(0);
+      } else {
+        expect(classes.size).toBeGreaterThan(0);
+      }
     },
   );
 

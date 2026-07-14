@@ -42,4 +42,14 @@ app.environment = development
 app.enabled = true
 app.port = 3000
 `,
+  csv: `name,team,code
+Ada,Tools,001
+Lin,Core,002
+Ada,Tools,001
+`,
+  tsv: `name\tteam\tcode
+Ada\tTools\t001
+Lin\tCore\t002
+Ada\tTools\t001
+`,
 } satisfies Record<DataFormat, string>;

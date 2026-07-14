@@ -34,6 +34,48 @@ export interface DataFormatterDictionary {
   column: string;
 }
 
+export interface DelimitedDataDictionary {
+  name: string;
+  description: string;
+  localBadge: string;
+  localDescription: string;
+  input: string;
+  table: string;
+  output: string;
+  inputPlaceholder: string;
+  outputPlaceholder: string;
+  preview: string;
+  example: string;
+  hasHeader: string;
+  export: string;
+  exportFormat: string;
+  clear: string;
+  cancel: string;
+  processing: string;
+  search: string;
+  searchPlaceholder: string;
+  deduplicate: string;
+  reset: string;
+  rows: string;
+  page: string;
+  previous: string;
+  next: string;
+  copy: string;
+  download: string;
+  copySuccess: string;
+  copyError: string;
+  downloadSuccess: string;
+  emptyError: string;
+  invalidError: string;
+  unsupportedError: string;
+  cancelled: string;
+  noPreview: string;
+  noRows: string;
+  characters: string;
+  line: string;
+  column: string;
+}
+
 export interface Dictionary {
   metadata: {
     title: string;
@@ -79,6 +121,8 @@ export interface Dictionary {
   tomlFormatter: DataFormatterDictionary;
   iniFormatter: DataFormatterDictionary;
   propertiesFormatter: DataFormatterDictionary;
+  csvViewer: DelimitedDataDictionary;
+  tsvViewer: DelimitedDataDictionary;
 }
 
 const zhFormatterCommon = {
@@ -148,6 +192,91 @@ const enFormatterCommon = {
   "name" | "description" | "inputPlaceholder"
 >;
 
+const zhDelimitedCommon = {
+  localBadge: "本地处理",
+  localDescription: "内容仅在此设备的浏览器中处理，不会发送至服务器。",
+  input: "输入",
+  table: "表格",
+  output: "输出",
+  outputPlaceholder: "导出结果将显示在这里",
+  preview: "预览",
+  example: "示例",
+  hasHeader: "首行为表头",
+  export: "导出",
+  exportFormat: "导出格式",
+  clear: "清空",
+  cancel: "取消",
+  processing: "处理中…",
+  search: "筛选",
+  searchPlaceholder: "搜索所有单元格…",
+  deduplicate: "整行去重",
+  reset: "重置清洗",
+  rows: "行",
+  page: "页",
+  previous: "上一页",
+  next: "下一页",
+  copy: "复制",
+  download: "下载",
+  copySuccess: "已复制到剪贴板",
+  copyError: "复制失败，请手动复制",
+  downloadSuccess: "文件已下载",
+  emptyError: "请输入内容。",
+  invalidError: "表格数据无效",
+  unsupportedError: "无法导出该数据",
+  cancelled: "处理已取消。",
+  noPreview: "输入数据后点击“预览”查看表格。",
+  noRows: "当前筛选条件下没有数据。",
+  characters: "字符",
+  line: "行",
+  column: "列",
+} satisfies Omit<
+  DelimitedDataDictionary,
+  "name" | "description" | "inputPlaceholder"
+>;
+
+const enDelimitedCommon = {
+  localBadge: "Local processing",
+  localDescription:
+    "Content is processed only in this browser and is never sent to a server.",
+  input: "Input",
+  table: "Table",
+  output: "Output",
+  outputPlaceholder: "Your exported result will appear here",
+  preview: "Preview",
+  example: "Example",
+  hasHeader: "First row is header",
+  export: "Export",
+  exportFormat: "Export format",
+  clear: "Clear",
+  cancel: "Cancel",
+  processing: "Processing…",
+  search: "Filter",
+  searchPlaceholder: "Search all cells…",
+  deduplicate: "Remove duplicate rows",
+  reset: "Reset cleanup",
+  rows: "rows",
+  page: "page",
+  previous: "Previous",
+  next: "Next",
+  copy: "Copy",
+  download: "Download",
+  copySuccess: "Copied to clipboard",
+  copyError: "Could not copy. Please copy manually.",
+  downloadSuccess: "File downloaded",
+  emptyError: "Enter some content to continue.",
+  invalidError: "Invalid table data",
+  unsupportedError: "This data cannot be exported",
+  cancelled: "Processing cancelled.",
+  noPreview: "Enter data and select Preview to view the table.",
+  noRows: "No rows match the current cleanup options.",
+  characters: "characters",
+  line: "line",
+  column: "column",
+} satisfies Omit<
+  DelimitedDataDictionary,
+  "name" | "description" | "inputPlaceholder"
+>;
+
 const dictionaries: Record<Locale, Dictionary> = {
   zh: {
     metadata: {
@@ -174,7 +303,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "搜索工具",
       description: "按名称或关键词查找工具",
-      placeholder: "搜索 JSON、YAML、XML、TOML、INI、Properties…",
+      placeholder: "搜索 JSON、YAML、XML、TOML、INI、Properties、CSV、TSV…",
       noResults: "没有找到匹配的工具",
       tools: "工具",
     },
@@ -194,6 +323,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       toml: "TOML",
       ini: "INI",
       properties: "Properties",
+      csv: "CSV",
+      tsv: "TSV",
     },
     jsonFormatter: {
       ...zhFormatterCommon,
@@ -232,6 +363,18 @@ const dictionaries: Record<Locale, Dictionary> = {
         "格式化、校验 Java Properties 配置，并与其他结构化数据格式互转。",
       inputPlaceholder: "粘贴或输入 Properties…",
     },
+    csvViewer: {
+      ...zhDelimitedCommon,
+      name: "CSV 查看与转换",
+      description: "预览、筛选、排序、去重 CSV，并导出为常用表格格式。",
+      inputPlaceholder: "粘贴或输入 CSV…",
+    },
+    tsvViewer: {
+      ...zhDelimitedCommon,
+      name: "TSV 查看与转换",
+      description: "预览、筛选、排序、去重 TSV，并导出为常用表格格式。",
+      inputPlaceholder: "粘贴或输入 TSV…",
+    },
   },
   en: {
     metadata: {
@@ -259,7 +402,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "Search tools",
       description: "Find a tool by name or keyword",
-      placeholder: "Search JSON, YAML, XML, TOML, INI, Properties…",
+      placeholder: "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV…",
       noResults: "No matching tools found",
       tools: "Tools",
     },
@@ -280,6 +423,8 @@ const dictionaries: Record<Locale, Dictionary> = {
       toml: "TOML",
       ini: "INI",
       properties: "Properties",
+      csv: "CSV",
+      tsv: "TSV",
     },
     jsonFormatter: {
       ...enFormatterCommon,
@@ -321,6 +466,20 @@ const dictionaries: Record<Locale, Dictionary> = {
       description:
         "Format and validate Java Properties, or convert it to other structured data formats.",
       inputPlaceholder: "Paste or type Properties…",
+    },
+    csvViewer: {
+      ...enDelimitedCommon,
+      name: "CSV Viewer & Converter",
+      description:
+        "Preview, filter, sort, deduplicate, and export CSV table data.",
+      inputPlaceholder: "Paste or type CSV…",
+    },
+    tsvViewer: {
+      ...enDelimitedCommon,
+      name: "TSV Viewer & Converter",
+      description:
+        "Preview, filter, sort, deduplicate, and export TSV table data.",
+      inputPlaceholder: "Paste or type TSV…",
     },
   },
 };
