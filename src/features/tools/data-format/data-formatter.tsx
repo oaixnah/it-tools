@@ -18,7 +18,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { CodeEditor } from "@/components/ui/code-editor";
 import type { DataFormatterDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type {
@@ -29,6 +29,7 @@ import type {
 } from "@/lib/tools/data-format/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
+import { getDataFormatLanguage } from "./editor-language";
 import { dataWorkerExecutor } from "./worker-executor";
 
 const dataFormats: DataFormat[] = [
@@ -70,6 +71,9 @@ export function DataFormatter({
     React.useState<DataOperation>("format");
   const abortController = React.useRef<AbortController | null>(null);
   const output = result?.text ?? "";
+  const outputFormat = result?.format ?? sourceFormat;
+  const inputLabelId = `${sourceFormat}-input-label`;
+  const outputLabelId = `${sourceFormat}-output-label`;
 
   React.useEffect(
     () => () => {
@@ -302,37 +306,38 @@ export function DataFormatter({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-[360px] min-w-0 flex-col lg:min-h-0">
           <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
-            <label
-              htmlFor={`${sourceFormat}-input`}
+            <span
+              id={inputLabelId}
               className="text-[11px] font-semibold tracking-wide uppercase"
             >
               {copy.input} · {formatNames[sourceFormat]}
-            </label>
+            </span>
             <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
               {input.length.toLocaleString()} {copy.characters}
             </span>
           </div>
-          <Textarea
-            id={`${sourceFormat}-input`}
+          <CodeEditor
             value={input}
-            onChange={(event) => {
-              setInput(event.target.value);
+            onChange={(value) => {
+              setInput(value);
               if (error) setError(null);
             }}
+            language={getDataFormatLanguage(sourceFormat)}
+            languageName={sourceFormat}
+            ariaLabelledBy={inputLabelId}
             placeholder={copy.inputPlaceholder}
-            spellCheck={false}
-            className="min-h-[324px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-[13px] leading-5 shadow-none focus-visible:ring-0 lg:min-h-0"
+            className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>
 
         <section className="flex min-h-[360px] min-w-0 flex-col border-t lg:min-h-0 lg:border-t-0">
           <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
-            <label
-              htmlFor={`${sourceFormat}-output`}
+            <span
+              id={outputLabelId}
               className="text-[11px] font-semibold tracking-wide uppercase"
             >
-              {copy.output} · {formatNames[result?.format ?? sourceFormat]}
-            </label>
+              {copy.output} · {formatNames[outputFormat]}
+            </span>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -357,15 +362,16 @@ export function DataFormatter({
             </div>
           </div>
           <div className="relative flex flex-1">
-            <Textarea
-              id={`${sourceFormat}-output`}
+            <CodeEditor
               value={output}
               readOnly
+              language={getDataFormatLanguage(outputFormat)}
+              languageName={outputFormat}
+              ariaLabelledBy={outputLabelId}
               placeholder={copy.outputPlaceholder}
-              spellCheck={false}
               className={cn(
-                "min-h-[324px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-[13px] leading-5 shadow-none focus-visible:ring-0 lg:min-h-0",
-                error && "pb-20",
+                "min-h-[324px] flex-1 lg:min-h-0",
+                error && "[&_.cm-content]:pb-20",
               )}
             />
             {isProcessing ? (

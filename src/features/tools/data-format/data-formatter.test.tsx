@@ -23,6 +23,33 @@ vi.mock("sonner", () => ({
   toast: { success: toastSuccess, error: toastError },
 }));
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    readOnly,
+    placeholder,
+    ariaLabelledBy,
+    languageName,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    readOnly?: boolean;
+    placeholder?: string;
+    ariaLabelledBy: string;
+    languageName: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      readOnly={readOnly}
+      placeholder={placeholder}
+      aria-labelledby={ariaLabelledBy}
+      data-language={languageName}
+    />
+  ),
+}));
+
 const dictionary = getDictionary("en");
 const formatterCopies = {
   json: dictionary.jsonFormatter,

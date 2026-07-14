@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function getEditorValue(editor: Locator) {
+  return (await editor.locator(".cm-line").allTextContents()).join("\n");
+}
+
+async function expectEditorValue(editor: Locator, expected: string | RegExp) {
+  if (typeof expected === "string") {
+    await expect.poll(() => getEditorValue(editor)).toBe(expected);
+    return;
+  }
+
+  await expect.poll(() => getEditorValue(editor)).toMatch(expected);
+}
 
 test("redirects the root path using browser language", async ({
   page,
@@ -64,14 +77,19 @@ test("formats, minifies, copies, and downloads JSON locally", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/en/tools/json-formatter");
 
-  const input = page.getByLabel("Input");
-  const output = page.getByLabel("Output");
+  const input = page.getByRole("textbox", { name: /Input/ });
+  const output = page.getByRole("textbox", { name: /Output/ });
   await input.fill('{"name":"IT Tools","zero":0}');
+  await expect(input.locator(".tok-propertyName").first()).toBeVisible();
+  await expect(input.locator(".tok-number")).toHaveText("0");
   await page.getByRole("button", { name: "Format" }).click();
-  await expect(output).toHaveValue('{\n  "name": "IT Tools",\n  "zero": 0\n}');
+  await expectEditorValue(output, '{\n  "name": "IT Tools",\n  "zero": 0\n}');
+  await expect(output).toHaveAttribute("contenteditable", "false");
+  await expect(output).toHaveAttribute("aria-readonly", "true");
+  await expect(output.locator(".tok-string").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Minify" }).click();
-  await expect(output).toHaveValue('{"name":"IT Tools","zero":0}');
+  await expectEditorValue(output, '{"name":"IT Tools","zero":0}');
 
   await page.getByRole("button", { name: "Copy" }).click();
   await expect
@@ -90,7 +108,8 @@ test("converts YAML to JSON locally", async ({ page }) => {
   await page.getByLabel(/Input/).fill("name: IT Tools\nenabled: true\n");
   await page.getByRole("button", { name: "Convert JSON" }).click();
 
-  await expect(page.getByLabel(/Output/)).toHaveValue(
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
     '{\n  "name": "IT Tools",\n  "enabled": true\n}',
   );
 });
@@ -102,7 +121,10 @@ test("converts JSON to XML using an explicit root", async ({ page }) => {
   await page.getByLabel("Target format").selectOption("xml");
   await page.getByRole("button", { name: "Convert XML" }).click();
 
-  await expect(page.getByLabel(/Output/)).toHaveValue(/<person id="7">/);
+  const output = page.getByRole("textbox", { name: /Output/ });
+  await expectEditorValue(output, /<person id="7">/);
+  await expect(output).toHaveAttribute("data-language", "xml");
+  await expect(output.locator(".tok-typeName").first()).toBeVisible();
 });
 
 test("formats Properties and converts it to INI locally", async ({ page }) => {
@@ -114,7 +136,8 @@ test("formats Properties and converts it to INI locally", async ({ page }) => {
     .getByLabel(/Input/)
     .fill("# keep this\napp.name: demo\napp.enabled = true\n");
   await page.getByRole("button", { name: "Format" }).click();
-  await expect(page.getByLabel(/Output/)).toHaveValue(
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
     "# keep this\napp.name = demo\napp.enabled = true\n",
   );
 
@@ -125,7 +148,8 @@ test("formats Properties and converts it to INI locally", async ({ page }) => {
 
   await target.selectOption("ini");
   await page.getByRole("button", { name: "Convert INI" }).click();
-  await expect(page.getByLabel(/Output/)).toHaveValue(
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
     "[app]\nname = demo\nenabled = true\n",
   );
 });
@@ -136,12 +160,13 @@ test("loads an INI example and converts it to JSON", async ({ page }) => {
   const input = page.getByLabel(/Input/);
   await input.fill("old=value");
   await page.getByRole("button", { name: "Example" }).click();
-  await expect(input).toHaveValue(/Example application configuration/);
-  await expect(input).toHaveValue(/\[app\]/);
+  await expectEditorValue(input, /Example application configuration/);
+  await expectEditorValue(input, /\[app\]/);
 
   await page.getByRole("button", { name: "Convert JSON" }).click();
-  await expect(page.getByLabel(/Output/)).toHaveValue(/"name": "IT Tools"/);
-  await expect(page.getByLabel(/Output/)).toHaveValue(/"port": "3000"/);
+  const output = page.getByRole("textbox", { name: /Output/ });
+  await expectEditorValue(output, /"name": "IT Tools"/);
+  await expectEditorValue(output, /"port": "3000"/);
 });
 
 test("opens navigation in the mobile layout", async ({ page }, testInfo) => {
