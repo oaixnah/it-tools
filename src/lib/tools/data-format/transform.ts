@@ -1,3 +1,4 @@
+import { parseToEntries as parsePropertyEntries } from "@js.properties/properties";
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 import {
   parse as parseToml,
@@ -18,6 +19,15 @@ import type {
   JsonValue,
 } from "./types";
 
+type JsonObject = { [key: string]: JsonValue };
+type PropertyEntry = ReturnType<typeof parsePropertyEntries>[number];
+
+type IniDocumentEntry =
+  | { kind: "blank"; original: string }
+  | { kind: "comment"; original: string }
+  | { kind: "section"; name: string }
+  | { kind: "property"; key: string; value: string };
+
 const fileMetadata: Record<
   DataFormat,
   { extension: string; mimeType: string }
@@ -26,6 +36,8 @@ const fileMetadata: Record<
   yaml: { extension: "yaml", mimeType: "application/yaml" },
   xml: { extension: "xml", mimeType: "application/xml" },
   toml: { extension: "toml", mimeType: "application/toml" },
+  ini: { extension: "ini", mimeType: "text/plain" },
+  properties: { extension: "properties", mimeType: "text/plain" },
 };
 
 const xmlParserOptions = {
@@ -52,6 +64,14 @@ function failure(
   location?: ToolError["location"],
 ): never {
   throw new TransformFailure({ code, message, location });
+}
+
+function createJsonObject(): JsonObject {
+  return Object.create(null) as JsonObject;
+}
+
+function hasOwn(object: JsonObject, key: string) {
+  return Object.prototype.hasOwnProperty.call(object, key);
 }
 
 function positionToLocation(text: string, position: number) {
@@ -157,6 +177,317 @@ function parseTomlValue(text: string): JsonValue {
   }
 }
 
+function splitDocumentLines(text: string) {
+  const normalized = text.replace(/\r\n?/g, "\n");
+  const lines = normalized.split("\n");
+  if (normalized.endsWith("\n")) lines.pop();
+  return lines;
+}
+
+function parseIniDocument(text: string): {
+  entries: IniDocumentEntry[];
+  value: JsonValue;
+} {
+  const entries: IniDocumentEntry[] = [];
+  const value = createJsonObject();
+  const sections = new Set<string>();
+  const rootKeys = new Set<string>();
+  const keysBySection = new Map<string, Set<string>>();
+  let currentSection: string | undefined;
+
+  for (const [index, original] of splitDocumentLines(text).entries()) {
+    const line = index + 1;
+    const trimmed = original.trim();
+
+    if (!trimmed) {
+      entries.push({ kind: "blank", original: "" });
+      continue;
+    }
+    if (/^[;#]/.test(trimmed)) {
+      entries.push({ kind: "comment", original });
+      continue;
+    }
+
+    if (trimmed.startsWith("[")) {
+      const match = /^\[(.*)\]$/.exec(trimmed);
+      const name = match?.[1]?.trim();
+      if (!name || name.includes("[") || name.includes("]")) {
+        failure("INVALID_INPUT", "Invalid INI section header.", {
+          line,
+          column: original.indexOf("[") + 1,
+        });
+      }
+      if (rootKeys.has(name)) {
+        failure(
+          "INVALID_INPUT",
+          `INI section "${name}" conflicts with a root key.`,
+          { line, column: original.indexOf("[") + 1 },
+        );
+      }
+      currentSection = name;
+      if (!sections.has(name)) {
+        sections.add(name);
+        value[name] = createJsonObject();
+        keysBySection.set(name, new Set());
+      }
+      entries.push({ kind: "section", name });
+      continue;
+    }
+
+    const equals = original.indexOf("=");
+    const colon = original.indexOf(":");
+    const separators = [equals, colon].filter((position) => position >= 0);
+    const separator = separators.length > 0 ? Math.min(...separators) : -1;
+    if (separator < 0) {
+      failure("INVALID_INPUT", "INI entries require an '=' or ':' separator.", {
+        line,
+        column: 1,
+      });
+    }
+
+    const key = original.slice(0, separator).trim();
+    const entryValue = original.slice(separator + 1).trim();
+    if (!key) {
+      failure("INVALID_INPUT", "INI keys cannot be empty.", {
+        line,
+        column: 1,
+      });
+    }
+
+    const keys = currentSection
+      ? (keysBySection.get(currentSection) as Set<string>)
+      : rootKeys;
+    if (keys.has(key)) {
+      failure("INVALID_INPUT", `Duplicate INI key "${key}".`, {
+        line,
+        column: original.indexOf(key) + 1,
+      });
+    }
+    keys.add(key);
+
+    if (currentSection) {
+      const section = value[currentSection];
+      if (!isPlainObject(section)) {
+        failure("INVALID_INPUT", `Invalid INI section "${currentSection}".`, {
+          line,
+          column: 1,
+        });
+      }
+      section[key] = entryValue;
+    } else {
+      if (sections.has(key)) {
+        failure(
+          "INVALID_INPUT",
+          `INI root key "${key}" conflicts with a section.`,
+          { line, column: original.indexOf(key) + 1 },
+        );
+      }
+      value[key] = entryValue;
+    }
+    entries.push({ kind: "property", key, value: entryValue });
+  }
+
+  return { entries, value };
+}
+
+function formatIni(text: string) {
+  const { entries } = parseIniDocument(text);
+  return normalizeText(
+    entries
+      .map((entry) => {
+        switch (entry.kind) {
+          case "blank":
+            return "";
+          case "comment":
+            return entry.original;
+          case "section":
+            return `[${entry.name}]`;
+          case "property":
+            return `${entry.key} = ${entry.value}`;
+        }
+      })
+      .join("\n"),
+  );
+}
+
+function propertyErrorLocation(error: unknown): ToolError["location"] {
+  const position = (
+    error as { location?: { start?: { line?: number; column?: number } } }
+  ).location?.start;
+  return position?.line && position.column
+    ? { line: position.line, column: position.column }
+    : undefined;
+}
+
+function decodePropertyToken(
+  token: string,
+  location?: ToolError["location"],
+): string {
+  let output = "";
+
+  for (let index = 0; index < token.length; index += 1) {
+    const character = token[index];
+    if (character !== "\\") {
+      output += character;
+      continue;
+    }
+
+    const escaped = token[index + 1];
+    if (escaped === undefined) {
+      output += "\\";
+      continue;
+    }
+    index += 1;
+
+    switch (escaped) {
+      case "f":
+        output += "\f";
+        break;
+      case "n":
+        output += "\n";
+        break;
+      case "r":
+        output += "\r";
+        break;
+      case "t":
+        output += "\t";
+        break;
+      case "u": {
+        const code = token.slice(index + 1, index + 5);
+        if (!/^[0-9A-Fa-f]{4}$/.test(code)) {
+          failure(
+            "INVALID_INPUT",
+            "Invalid Unicode escape sequence.",
+            location,
+          );
+        }
+        output += String.fromCharCode(Number.parseInt(code, 16));
+        index += 4;
+        break;
+      }
+      default:
+        output += escaped;
+    }
+  }
+
+  return output;
+}
+
+function splitPropertyPath(rawKey: string, location?: ToolError["location"]) {
+  const segments: string[] = [];
+  let segment = "";
+
+  for (let index = 0; index < rawKey.length; index += 1) {
+    const character = rawKey[index];
+    if (character === ".") {
+      segments.push(decodePropertyToken(segment, location));
+      segment = "";
+      continue;
+    }
+    if (character === "\\" && rawKey[index + 1] !== undefined) {
+      const escaped = rawKey[index + 1];
+      segment += `\\${escaped}`;
+      index += 1;
+      if (escaped === "u") {
+        segment += rawKey.slice(index + 1, index + 5);
+        index += 4;
+      }
+      continue;
+    }
+    segment += character;
+  }
+  segments.push(decodePropertyToken(segment, location));
+  return segments;
+}
+
+function assignPropertyPath(
+  root: JsonObject,
+  path: string[],
+  value: string,
+  location?: ToolError["location"],
+) {
+  let current = root;
+
+  path.forEach((segment, index) => {
+    const isLast = index === path.length - 1;
+    if (isLast) {
+      if (hasOwn(current, segment)) {
+        const existing = current[segment];
+        failure(
+          "INVALID_INPUT",
+          typeof existing === "string"
+            ? `Duplicate Properties key "${path.join(".")}".`
+            : `Properties key "${path.join(".")}" conflicts with a namespace.`,
+          location,
+        );
+      }
+      current[segment] = value;
+      return;
+    }
+
+    if (!hasOwn(current, segment)) {
+      current[segment] = createJsonObject();
+    } else if (!isPlainObject(current[segment])) {
+      failure(
+        "INVALID_INPUT",
+        `Properties namespace "${path.slice(0, index + 1).join(".")}" conflicts with a value.`,
+        location,
+      );
+    }
+    current = current[segment] as JsonObject;
+  });
+}
+
+function parsePropertiesDocument(text: string): {
+  entries: PropertyEntry[];
+  value: JsonValue;
+} {
+  let entries: PropertyEntry[];
+  try {
+    entries = parsePropertyEntries(text, {
+      all: true,
+      sep: true,
+      eol: true,
+      original: true,
+      location: true,
+    });
+  } catch (error) {
+    failure(
+      "INVALID_INPUT",
+      error instanceof Error ? error.message : "Invalid Properties input.",
+      propertyErrorLocation(error),
+    );
+  }
+
+  const value = createJsonObject();
+  for (const entry of entries) {
+    if (entry.key === null) continue;
+    const location = entry.location
+      ? {
+          line: entry.location.start.line,
+          column: entry.location.start.column,
+        }
+      : undefined;
+    const path = splitPropertyPath(entry.key, location);
+    const propertyValue = decodePropertyToken(entry.element, location);
+    assignPropertyPath(value, path, propertyValue, location);
+  }
+  return { entries, value };
+}
+
+function formatProperties(text: string) {
+  const { entries } = parsePropertiesDocument(text);
+  return normalizeText(
+    entries
+      .map((entry) =>
+        entry.key === null
+          ? (entry.original ?? "")
+          : `${entry.key} = ${entry.element}`,
+      )
+      .join("\n"),
+  );
+}
+
 function normalizeJsonValue(value: unknown): JsonValue {
   if (value instanceof Date) return value.toISOString();
   if (
@@ -174,12 +505,11 @@ function normalizeJsonValue(value: unknown): JsonValue {
   }
   if (Array.isArray(value)) return value.map(normalizeJsonValue);
   if (typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [
-        key,
-        normalizeJsonValue(entry),
-      ]),
-    );
+    const normalized = createJsonObject();
+    for (const [key, entry] of Object.entries(value)) {
+      normalized[key] = normalizeJsonValue(entry);
+    }
+    return normalized;
   }
   failure("UNSUPPORTED_VALUE", `Unsupported value type: ${typeof value}.`);
 }
@@ -194,12 +524,14 @@ function parseSource(format: DataFormat, text: string): JsonValue {
       return parseXml(text);
     case "toml":
       return parseTomlValue(text);
+    case "ini":
+      return parseIniDocument(text).value;
+    case "properties":
+      return parsePropertiesDocument(text).value;
   }
 }
 
-function isPlainObject(
-  value: JsonValue,
-): value is { [key: string]: JsonValue } {
+function isPlainObject(value: JsonValue): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -267,6 +599,149 @@ function prepareXmlDocument(value: JsonValue): Record<string, JsonValue> {
   return { root: { "#text": value } };
 }
 
+function scalarText(value: JsonValue, path: string) {
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return String(value);
+  }
+  failure(
+    "UNSUPPORTED_VALUE",
+    value === null
+      ? `The target format cannot represent null at ${path}.`
+      : `The target format cannot represent a collection at ${path}.`,
+  );
+}
+
+function assertIniName(name: string, kind: "key" | "section", path: string) {
+  const invalid =
+    !name ||
+    name.trim() !== name ||
+    /[\r\n]/.test(name) ||
+    (kind === "key"
+      ? /[=:]/.test(name)
+      : name.includes("[") || name.includes("]"));
+  if (invalid) {
+    failure(
+      "UNSUPPORTED_VALUE",
+      `INI cannot represent the ${kind} "${name}" at ${path}.`,
+    );
+  }
+}
+
+function serializeIni(value: JsonValue) {
+  if (!isPlainObject(value)) {
+    failure("UNSUPPORTED_VALUE", "INI output requires a root object.");
+  }
+
+  const roots: string[] = [];
+  const sections: string[][] = [];
+  for (const [key, entry] of Object.entries(value)) {
+    if (isPlainObject(entry)) {
+      assertIniName(key, "section", `$.${key}`);
+      const section = [`[${key}]`];
+      for (const [childKey, childValue] of Object.entries(entry)) {
+        assertIniName(childKey, "key", `$.${key}.${childKey}`);
+        section.push(
+          `${childKey} = ${scalarText(childValue, `$.${key}.${childKey}`)}`,
+        );
+      }
+      sections.push(section);
+      continue;
+    }
+
+    assertIniName(key, "key", `$.${key}`);
+    roots.push(`${key} = ${scalarText(entry, `$.${key}`)}`);
+  }
+
+  const blocks = [...(roots.length > 0 ? [roots] : []), ...sections];
+  return normalizeText(blocks.map((block) => block.join("\n")).join("\n\n"));
+}
+
+function escapePropertyKeySegment(segment: string) {
+  return segment.replace(/[\s\S]/g, (character) => {
+    switch (character) {
+      case "\\":
+        return "\\\\";
+      case ".":
+        return "\\.";
+      case "=":
+        return "\\=";
+      case ":":
+        return "\\:";
+      case " ":
+        return "\\ ";
+      case "#":
+        return "\\#";
+      case "!":
+        return "\\!";
+      case "\f":
+        return "\\f";
+      case "\n":
+        return "\\n";
+      case "\r":
+        return "\\r";
+      case "\t":
+        return "\\t";
+      default:
+        return character;
+    }
+  });
+}
+
+function escapePropertyValue(value: string) {
+  return value.replace(/[\s\S]/g, (character, index) => {
+    switch (character) {
+      case "\\":
+        return "\\\\";
+      case " ":
+        return index === 0 ? "\\ " : " ";
+      case "\f":
+        return "\\f";
+      case "\n":
+        return "\\n";
+      case "\r":
+        return "\\r";
+      case "\t":
+        return "\\t";
+      default:
+        return character;
+    }
+  });
+}
+
+function flattenProperties(value: JsonObject, path: string[], lines: string[]) {
+  for (const [key, entry] of Object.entries(value)) {
+    const nextPath = [...path, key];
+    if (isPlainObject(entry)) {
+      if (Object.keys(entry).length === 0) {
+        failure(
+          "UNSUPPORTED_VALUE",
+          `Properties cannot represent an empty object at $.${nextPath.join(".")}.`,
+        );
+      }
+      flattenProperties(entry, nextPath, lines);
+      continue;
+    }
+
+    const text = scalarText(entry, `$.${nextPath.join(".")}`);
+    lines.push(
+      `${nextPath.map(escapePropertyKeySegment).join(".")} = ${escapePropertyValue(text)}`,
+    );
+  }
+}
+
+function serializeProperties(value: JsonValue) {
+  if (!isPlainObject(value)) {
+    failure("UNSUPPORTED_VALUE", "Properties output requires a root object.");
+  }
+  const lines: string[] = [];
+  flattenProperties(value, [], lines);
+  return normalizeText(lines.join("\n"));
+}
+
 function serializeValue(format: DataFormat, value: JsonValue): string {
   switch (format) {
     case "json":
@@ -287,6 +762,10 @@ function serializeValue(format: DataFormat, value: JsonValue): string {
     case "toml":
       assertTomlCompatible(value);
       return normalizeText(stringifyToml(value, { maxDepth: 100 }));
+    case "ini":
+      return serializeIni(value);
+    case "properties":
+      return serializeProperties(value);
   }
 }
 
@@ -305,14 +784,10 @@ function output(format: DataFormat, text?: string): DataTransformOutput {
 }
 
 function assertSupportedConversion(source: DataFormat, target?: DataFormat) {
-  if (
-    !target ||
-    source === target ||
-    (source !== "json" && target !== "json")
-  ) {
+  if (!target || source === target) {
     failure(
       "UNSUPPORTED_VALUE",
-      "Only conversions between JSON and YAML, XML, or TOML are supported.",
+      "Choose a target format that differs from the source format.",
     );
   }
 }
@@ -328,6 +803,16 @@ export function transformData(
   }
 
   try {
+    if (input.operation === "format" && input.sourceFormat === "ini") {
+      return { ok: true, value: output("ini", formatIni(input.text)) };
+    }
+    if (input.operation === "format" && input.sourceFormat === "properties") {
+      return {
+        ok: true,
+        value: output("properties", formatProperties(input.text)),
+      };
+    }
+
     const value = parseSource(input.sourceFormat, input.text);
 
     if (input.operation === "validate") {

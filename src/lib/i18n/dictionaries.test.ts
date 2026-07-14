@@ -15,7 +15,9 @@ describe("i18n dictionaries", () => {
     expect(dictionary.yamlFormatter.validate).not.toBe("");
     expect(dictionary.xmlFormatter.convert).not.toBe("");
     expect(dictionary.tomlFormatter.inputPlaceholder).not.toBe("");
-    expect(Object.keys(dictionary.formats)).toHaveLength(4);
+    expect(dictionary.iniFormatter.validate).not.toBe("");
+    expect(dictionary.propertiesFormatter.inputPlaceholder).not.toBe("");
+    expect(Object.keys(dictionary.formats)).toHaveLength(6);
   });
 
   it("recognizes only supported locales", () => {

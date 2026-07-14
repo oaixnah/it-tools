@@ -29,12 +29,21 @@ import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
 import { dataWorkerExecutor } from "./worker-executor";
 
-const conversionTargets: Record<DataFormat, DataFormat[]> = {
-  json: ["yaml", "xml", "toml"],
-  yaml: ["json"],
-  xml: ["json"],
-  toml: ["json"],
-};
+const dataFormats: DataFormat[] = [
+  "json",
+  "yaml",
+  "xml",
+  "toml",
+  "ini",
+  "properties",
+];
+
+const conversionTargets = Object.fromEntries(
+  dataFormats.map((source) => [
+    source,
+    dataFormats.filter((target) => target !== source),
+  ]),
+) as Record<DataFormat, DataFormat[]>;
 
 export function DataFormatter({
   sourceFormat,

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { transformData } from "@/lib/tools/data-format/transform";
 import type {
+  DataFormat,
   DataTransformInput,
   DataTransformOutput,
 } from "@/lib/tools/data-format/types";
@@ -22,6 +23,14 @@ vi.mock("sonner", () => ({
 }));
 
 const dictionary = getDictionary("en");
+const formatterCopies = {
+  json: dictionary.jsonFormatter,
+  yaml: dictionary.yamlFormatter,
+  xml: dictionary.xmlFormatter,
+  toml: dictionary.tomlFormatter,
+  ini: dictionary.iniFormatter,
+  properties: dictionary.propertiesFormatter,
+} satisfies Record<DataFormat, typeof dictionary.jsonFormatter>;
 
 function createExecutor(): ToolExecutor<
   DataTransformInput,
@@ -31,17 +40,13 @@ function createExecutor(): ToolExecutor<
 }
 
 function renderFormatter(
-  sourceFormat: "json" | "yaml" = "json",
+  sourceFormat: DataFormat = "json",
   executor = createExecutor(),
 ) {
   return render(
     <DataFormatter
       sourceFormat={sourceFormat}
-      copy={
-        sourceFormat === "json"
-          ? dictionary.jsonFormatter
-          : dictionary.yamlFormatter
-      }
+      copy={formatterCopies[sourceFormat]}
       formatNames={dictionary.formats}
       executor={executor}
     />,
@@ -136,6 +141,47 @@ describe("DataFormatter", () => {
         (screen.getByLabelText(/Output/) as HTMLTextAreaElement).value,
       ).toContain('"enabled": true'),
     );
+  });
+
+  it("offers all other formats as conversion targets", () => {
+    renderFormatter("ini");
+    const select = screen.getByLabelText("Target format") as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.value)).toEqual([
+      "json",
+      "yaml",
+      "xml",
+      "toml",
+      "properties",
+    ]);
+    expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
+  });
+
+  it("formats Properties comments and downloads with its extension", async () => {
+    const user = userEvent.setup();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    let downloadName = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "download", "set").mockImplementation(
+      (value) => {
+        downloadName = value;
+      },
+    );
+    renderFormatter("properties");
+
+    fireEvent.change(screen.getByLabelText(/Input/), {
+      target: { value: "# keep\napp.name: demo\n" },
+    });
+    await user.click(screen.getByRole("button", { name: "Format" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Output/)).toHaveValue(
+        "# keep\napp.name = demo\n",
+      ),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    expect(clickSpy).toHaveBeenCalled();
+    expect(downloadName).toBe("formatted.properties");
   });
 
   it("copies, downloads with the output extension, and clears", async () => {

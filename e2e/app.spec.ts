@@ -17,6 +17,8 @@ test("redirects the root path using browser language", async ({
     "YAML Formatter",
     "XML Formatter",
     "TOML Formatter",
+    "INI Formatter",
+    "Properties Formatter",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -37,7 +39,9 @@ test("preserves the tool path when switching language", async ({ page }) => {
 test("finds and opens a tool from the command search", async ({ page }) => {
   await page.goto("/en");
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Search JSON, YAML, XML, TOML…").fill("格式化");
+  await page
+    .getByPlaceholder("Search JSON, YAML, XML, TOML, INI, Properties…")
+    .fill("格式化");
   await page.getByRole("option", { name: /JSON Formatter/ }).click();
 
   await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
@@ -99,6 +103,31 @@ test("converts JSON to XML using an explicit root", async ({ page }) => {
   await page.getByRole("button", { name: "Convert XML" }).click();
 
   await expect(page.getByLabel(/Output/)).toHaveValue(/<person id="7">/);
+});
+
+test("formats Properties and converts it to INI locally", async ({ page }) => {
+  await page.goto("/en/tools/properties-formatter");
+
+  const target = page.getByLabel("Target format");
+  await expect(target.locator("option")).toHaveCount(5);
+  await page
+    .getByLabel(/Input/)
+    .fill("# keep this\napp.name: demo\napp.enabled = true\n");
+  await page.getByRole("button", { name: "Format" }).click();
+  await expect(page.getByLabel(/Output/)).toHaveValue(
+    "# keep this\napp.name = demo\napp.enabled = true\n",
+  );
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("formatted.properties");
+
+  await target.selectOption("ini");
+  await page.getByRole("button", { name: "Convert INI" }).click();
+  await expect(page.getByLabel(/Output/)).toHaveValue(
+    "[app]\nname = demo\nenabled = true\n",
+  );
 });
 
 test("opens navigation in the mobile layout", async ({ page }, testInfo) => {

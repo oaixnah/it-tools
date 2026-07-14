@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DataTransformInput } from "./types";
+import type { DataFormat } from "./types";
 import { transformData } from "./transform";
 
 function execute(input: DataTransformInput) {
@@ -232,5 +233,219 @@ describe("transformData", () => {
       operation: "minify",
     });
     expect(JSON.parse(output.text ?? "")).toHaveLength(25_000);
+  });
+
+  it("converts between every pair of supported formats", () => {
+    const samples: Record<DataFormat, string> = {
+      json: '{"app":{"name":"demo"}}',
+      yaml: "app:\n  name: demo\n",
+      xml: "<app><name>demo</name></app>",
+      toml: '[app]\nname = "demo"\n',
+      ini: "[app]\nname = demo\n",
+      properties: "app.name = demo\n",
+    };
+    const formats = Object.keys(samples) as DataFormat[];
+
+    for (const sourceFormat of formats) {
+      for (const targetFormat of formats) {
+        if (sourceFormat === targetFormat) continue;
+        const output = execute({
+          text: samples[sourceFormat],
+          sourceFormat,
+          targetFormat,
+          operation: "convert",
+        });
+        expect(output.format).toBe(targetFormat);
+        expect(output.text, `${sourceFormat} -> ${targetFormat}`).not.toBe("");
+      }
+    }
+  });
+
+  it("formats INI while preserving comments and blank lines", () => {
+    const output = execute({
+      text: "; keep this\r\nroot: value\r\n\r\n[ server ]\r\n# keep that\r\nhost= localhost\r\n",
+      sourceFormat: "ini",
+      operation: "format",
+    });
+
+    expect(output).toMatchObject({
+      format: "ini",
+      fileName: "formatted.ini",
+      mimeType: "text/plain",
+    });
+    expect(output.text).toBe(
+      "; keep this\nroot = value\n\n[server]\n# keep that\nhost = localhost\n",
+    );
+  });
+
+  it("parses INI root values and repeated sections as strings", () => {
+    const output = execute({
+      text: "count = 001\nenabled = true\n[server]\nhost = localhost\n[server]\nport: 8080\n",
+      sourceFormat: "ini",
+      targetFormat: "json",
+      operation: "convert",
+    });
+
+    expect(JSON.parse(output.text ?? "")).toEqual({
+      count: "001",
+      enabled: "true",
+      server: { host: "localhost", port: "8080" },
+    });
+  });
+
+  it("rejects malformed INI, duplicate keys, and root-section conflicts", () => {
+    for (const text of [
+      "[broken\nkey=value\n",
+      "missing separator\n",
+      "key=one\nkey=two\n",
+      "name=value\n[name]\nother=value\n",
+      "[server]\nhost=one\n[server]\nhost=two\n",
+    ]) {
+      const result = transformData({
+        text,
+        sourceFormat: "ini",
+        operation: "validate",
+      });
+      expect(result.ok, text).toBe(false);
+      if (!result.ok) {
+        expect(result.error.code).toBe("INVALID_INPUT");
+        expect(result.error.location).toBeDefined();
+      }
+    }
+  });
+
+  it("rejects values and nesting that INI cannot represent", () => {
+    for (const text of [
+      "[]",
+      '{"value":null}',
+      '{"items":[1,2]}',
+      '{"outer":{"inner":{"value":"deep"}}}',
+      '{"bad:key":"value"}',
+    ]) {
+      const result = transformData({
+        text,
+        sourceFormat: "json",
+        targetFormat: "ini",
+        operation: "convert",
+      });
+      expect(result.ok, text).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe("UNSUPPORTED_VALUE");
+    }
+  });
+
+  it("parses Properties escapes, namespaces, Unicode, and continuations", () => {
+    const output = execute({
+      text: [
+        "service\\.name.value = api",
+        "key\\=part = preserved",
+        "greeting = \\u4F60\\u597D",
+        "message = hello\\",
+        "  world",
+      ].join("\n"),
+      sourceFormat: "properties",
+      targetFormat: "json",
+      operation: "convert",
+    });
+
+    expect(JSON.parse(output.text ?? "")).toEqual({
+      "service.name": { value: "api" },
+      "key=part": "preserved",
+      greeting: "你好",
+      message: "helloworld",
+    });
+  });
+
+  it("formats Properties while preserving comments and blank lines", () => {
+    const output = execute({
+      text: "# first\r\nfoo: one\r\n\r\n! second\r\nbar=two\r\n",
+      sourceFormat: "properties",
+      operation: "format",
+    });
+
+    expect(output).toMatchObject({
+      format: "properties",
+      fileName: "formatted.properties",
+      mimeType: "text/plain",
+    });
+    expect(output.text).toBe("# first\nfoo = one\n\n! second\nbar = two\n");
+  });
+
+  it("round-trips escaped Properties path segments and protected names", () => {
+    const properties = execute({
+      text: '{"service.name":{"key=value":" leading","__proto__":"safe"}}',
+      sourceFormat: "json",
+      targetFormat: "properties",
+      operation: "convert",
+    });
+    expect(properties.text).toContain(
+      "service\\.name.key\\=value = \\ leading",
+    );
+    expect(properties.text).toContain("service\\.name.__proto__ = safe");
+
+    const json = execute({
+      text: properties.text ?? "",
+      sourceFormat: "properties",
+      targetFormat: "json",
+      operation: "convert",
+    });
+    expect(JSON.parse(json.text ?? "")).toEqual(
+      JSON.parse(
+        '{"service.name":{"key=value":" leading","__proto__":"safe"}}',
+      ),
+    );
+  });
+
+  it("rejects duplicate, conflicting, and malformed Properties input", () => {
+    for (const text of [
+      "key=one\nkey=two\n",
+      "a=one\na.b=two\n",
+      "a.b=two\na=one\n",
+      "value=\\u12G4\n",
+    ]) {
+      const result = transformData({
+        text,
+        sourceFormat: "properties",
+        operation: "validate",
+      });
+      expect(result.ok, text).toBe(false);
+      if (!result.ok) {
+        expect(result.error.code).toBe("INVALID_INPUT");
+        expect(result.error.location).toBeDefined();
+      }
+    }
+  });
+
+  it("rejects values that Properties cannot represent", () => {
+    for (const text of [
+      "[]",
+      '{"value":null}',
+      '{"items":[1,2]}',
+      '{"empty":{}}',
+    ]) {
+      const result = transformData({
+        text,
+        sourceFormat: "json",
+        targetFormat: "properties",
+        operation: "convert",
+      });
+      expect(result.ok, text).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe("UNSUPPORTED_VALUE");
+    }
+  });
+
+  it("drops comments when converting INI and Properties", () => {
+    for (const [sourceFormat, text] of [
+      ["ini", "; secret note\nkey=value\n"],
+      ["properties", "# secret note\nkey=value\n"],
+    ] as const) {
+      const output = execute({
+        text,
+        sourceFormat,
+        targetFormat: "json",
+        operation: "convert",
+      });
+      expect(output.text).not.toContain("secret note");
+      expect(JSON.parse(output.text ?? "")).toEqual({ key: "value" });
+    }
   });
 });

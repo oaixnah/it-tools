@@ -76,6 +76,8 @@ export interface Dictionary {
   yamlFormatter: DataFormatterDictionary;
   xmlFormatter: DataFormatterDictionary;
   tomlFormatter: DataFormatterDictionary;
+  iniFormatter: DataFormatterDictionary;
+  propertiesFormatter: DataFormatterDictionary;
 }
 
 const zhFormatterCommon = {
@@ -169,7 +171,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "搜索工具",
       description: "按名称或关键词查找工具",
-      placeholder: "搜索 JSON、YAML、XML、TOML…",
+      placeholder: "搜索 JSON、YAML、XML、TOML、INI、Properties…",
       noResults: "没有找到匹配的工具",
       tools: "工具",
     },
@@ -182,30 +184,50 @@ const dictionaries: Record<Locale, Dictionary> = {
       openTool: "打开",
       localBadge: "本地",
     },
-    formats: { json: "JSON", yaml: "YAML", xml: "XML", toml: "TOML" },
+    formats: {
+      json: "JSON",
+      yaml: "YAML",
+      xml: "XML",
+      toml: "TOML",
+      ini: "INI",
+      properties: "Properties",
+    },
     jsonFormatter: {
       ...zhFormatterCommon,
       name: "JSON 格式化",
-      description: "格式化、压缩、校验 JSON，并转换为 YAML、XML 或 TOML。",
+      description: "格式化、压缩、校验 JSON，并与其他结构化数据格式互转。",
       inputPlaceholder: "粘贴或输入 JSON…",
     },
     yamlFormatter: {
       ...zhFormatterCommon,
       name: "YAML 格式化",
-      description: "格式化、校验 YAML 1.2 数据，并转换为 JSON。",
+      description: "格式化、校验 YAML 1.2 数据，并与其他结构化数据格式互转。",
       inputPlaceholder: "粘贴或输入 YAML…",
     },
     xmlFormatter: {
       ...zhFormatterCommon,
       name: "XML 格式化",
-      description: "格式化、校验 XML 数据，并通过明确映射转换为 JSON。",
+      description: "格式化、校验 XML 数据，并通过明确映射与其他格式互转。",
       inputPlaceholder: "粘贴或输入 XML…",
     },
     tomlFormatter: {
       ...zhFormatterCommon,
       name: "TOML 格式化",
-      description: "格式化、校验 TOML 数据，并转换为 JSON。",
+      description: "格式化、校验 TOML 数据，并与其他结构化数据格式互转。",
       inputPlaceholder: "粘贴或输入 TOML…",
+    },
+    iniFormatter: {
+      ...zhFormatterCommon,
+      name: "INI 格式化",
+      description: "格式化、校验 INI 配置，并与其他结构化数据格式互转。",
+      inputPlaceholder: "粘贴或输入 INI…",
+    },
+    propertiesFormatter: {
+      ...zhFormatterCommon,
+      name: "Properties 格式化",
+      description:
+        "格式化、校验 Java Properties 配置，并与其他结构化数据格式互转。",
+      inputPlaceholder: "粘贴或输入 Properties…",
     },
   },
   en: {
@@ -234,7 +256,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "Search tools",
       description: "Find a tool by name or keyword",
-      placeholder: "Search JSON, YAML, XML, TOML…",
+      placeholder: "Search JSON, YAML, XML, TOML, INI, Properties…",
       noResults: "No matching tools found",
       tools: "Tools",
     },
@@ -248,32 +270,54 @@ const dictionaries: Record<Locale, Dictionary> = {
       openTool: "Open",
       localBadge: "Local",
     },
-    formats: { json: "JSON", yaml: "YAML", xml: "XML", toml: "TOML" },
+    formats: {
+      json: "JSON",
+      yaml: "YAML",
+      xml: "XML",
+      toml: "TOML",
+      ini: "INI",
+      properties: "Properties",
+    },
     jsonFormatter: {
       ...enFormatterCommon,
       name: "JSON Formatter",
       description:
-        "Format, minify, validate, and convert JSON to YAML, XML, or TOML.",
+        "Format, minify, validate, and convert JSON to other structured data formats.",
       inputPlaceholder: "Paste or type JSON…",
     },
     yamlFormatter: {
       ...enFormatterCommon,
       name: "YAML Formatter",
-      description: "Format and validate YAML 1.2, or convert it to JSON.",
+      description:
+        "Format and validate YAML 1.2, or convert it to other structured data formats.",
       inputPlaceholder: "Paste or type YAML…",
     },
     xmlFormatter: {
       ...enFormatterCommon,
       name: "XML Formatter",
       description:
-        "Format and validate XML, or convert it to JSON with explicit mappings.",
+        "Format and validate XML, or convert it to other formats with explicit mappings.",
       inputPlaceholder: "Paste or type XML…",
     },
     tomlFormatter: {
       ...enFormatterCommon,
       name: "TOML Formatter",
-      description: "Format and validate TOML, or convert it to JSON.",
+      description: "Format and validate TOML, or convert it to other formats.",
       inputPlaceholder: "Paste or type TOML…",
+    },
+    iniFormatter: {
+      ...enFormatterCommon,
+      name: "INI Formatter",
+      description:
+        "Format and validate INI configuration, or convert it to other structured data formats.",
+      inputPlaceholder: "Paste or type INI…",
+    },
+    propertiesFormatter: {
+      ...enFormatterCommon,
+      name: "Properties Formatter",
+      description:
+        "Format and validate Java Properties, or convert it to other structured data formats.",
+      inputPlaceholder: "Paste or type Properties…",
     },
   },
 };
