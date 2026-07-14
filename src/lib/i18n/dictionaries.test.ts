@@ -12,11 +12,13 @@ describe("i18n dictionaries", () => {
     expect(dictionary.navigation.collapseSidebar).not.toBe("");
     expect(dictionary.navigation.expandSidebar).not.toBe("");
     expect(dictionary.jsonFormatter.format).not.toBe("");
+    expect(dictionary.jsonFormatter.example).not.toBe("");
     expect(dictionary.yamlFormatter.validate).not.toBe("");
     expect(dictionary.xmlFormatter.convert).not.toBe("");
     expect(dictionary.tomlFormatter.inputPlaceholder).not.toBe("");
     expect(dictionary.iniFormatter.validate).not.toBe("");
     expect(dictionary.propertiesFormatter.inputPlaceholder).not.toBe("");
+    expect(dictionary.propertiesFormatter.example).not.toBe("");
     expect(Object.keys(dictionary.formats)).toHaveLength(6);
   });
 

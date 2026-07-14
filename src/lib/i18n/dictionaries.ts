@@ -13,6 +13,7 @@ export interface DataFormatterDictionary {
   format: string;
   minify: string;
   validate: string;
+  example: string;
   convert: string;
   targetFormat: string;
   clear: string;
@@ -89,6 +90,7 @@ const zhFormatterCommon = {
   format: "格式化",
   minify: "压缩",
   validate: "校验",
+  example: "示例",
   convert: "转换",
   targetFormat: "目标格式",
   clear: "清空",
@@ -122,6 +124,7 @@ const enFormatterCommon = {
   format: "Format",
   minify: "Minify",
   validate: "Validate",
+  example: "Example",
   convert: "Convert",
   targetFormat: "Target format",
   clear: "Clear",

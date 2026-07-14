@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import { transformData } from "@/lib/tools/data-format/transform";
 import type {
   DataFormat,
@@ -156,6 +157,26 @@ describe("DataFormatter", () => {
     expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
   });
 
+  it("loads an example by replacing input and clearing stale state", async () => {
+    const user = userEvent.setup();
+    renderFormatter("json");
+    const input = screen.getByLabelText(/Input/);
+    const output = screen.getByLabelText(/Output/);
+
+    fireEvent.change(input, { target: { value: '{"old":true}' } });
+    await user.click(screen.getByRole("button", { name: "Format" }));
+    await waitFor(() => expect(output).not.toHaveValue(""));
+
+    fireEvent.change(input, { target: { value: '{"broken":}' } });
+    await user.click(screen.getByRole("button", { name: "Validate" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Example" }));
+    expect(input).toHaveValue(dataFormatExamples.json);
+    expect(output).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("formats Properties comments and downloads with its extension", async () => {
     const user = userEvent.setup();
     const clickSpy = vi
@@ -239,6 +260,7 @@ describe("DataFormatter", () => {
       target: { value: '{"large":true}' },
     });
     fireEvent.click(screen.getByRole("button", { name: "Format" }));
+    expect(screen.getByRole("button", { name: "Example" })).toBeDisabled();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       dictionary.jsonFormatter.cancelled,

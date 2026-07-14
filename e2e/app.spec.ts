@@ -130,6 +130,20 @@ test("formats Properties and converts it to INI locally", async ({ page }) => {
   );
 });
 
+test("loads an INI example and converts it to JSON", async ({ page }) => {
+  await page.goto("/en/tools/ini-formatter");
+
+  const input = page.getByLabel(/Input/);
+  await input.fill("old=value");
+  await page.getByRole("button", { name: "Example" }).click();
+  await expect(input).toHaveValue(/Example application configuration/);
+  await expect(input).toHaveValue(/\[app\]/);
+
+  await page.getByRole("button", { name: "Convert JSON" }).click();
+  await expect(page.getByLabel(/Output/)).toHaveValue(/"name": "IT Tools"/);
+  await expect(page.getByLabel(/Output/)).toHaveValue(/"port": "3000"/);
+});
+
 test("opens navigation in the mobile layout", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile");
   await page.goto("/en");

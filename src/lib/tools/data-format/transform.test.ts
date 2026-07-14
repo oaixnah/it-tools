@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { dataFormatExamples } from "./examples";
 import type { DataTransformInput } from "./types";
 import type { DataFormat } from "./types";
 import { transformData } from "./transform";
@@ -236,21 +237,13 @@ describe("transformData", () => {
   });
 
   it("converts between every pair of supported formats", () => {
-    const samples: Record<DataFormat, string> = {
-      json: '{"app":{"name":"demo"}}',
-      yaml: "app:\n  name: demo\n",
-      xml: "<app><name>demo</name></app>",
-      toml: '[app]\nname = "demo"\n',
-      ini: "[app]\nname = demo\n",
-      properties: "app.name = demo\n",
-    };
-    const formats = Object.keys(samples) as DataFormat[];
+    const formats = Object.keys(dataFormatExamples) as DataFormat[];
 
     for (const sourceFormat of formats) {
       for (const targetFormat of formats) {
         if (sourceFormat === targetFormat) continue;
         const output = execute({
-          text: samples[sourceFormat],
+          text: dataFormatExamples[sourceFormat],
           sourceFormat,
           targetFormat,
           operation: "convert",
@@ -258,6 +251,20 @@ describe("transformData", () => {
         expect(output.format).toBe(targetFormat);
         expect(output.text, `${sourceFormat} -> ${targetFormat}`).not.toBe("");
       }
+    }
+  });
+
+  it("validates every built-in example", () => {
+    for (const [sourceFormat, text] of Object.entries(dataFormatExamples) as [
+      DataFormat,
+      string,
+    ][]) {
+      const result = transformData({
+        text,
+        sourceFormat,
+        operation: "validate",
+      });
+      expect(result.ok, sourceFormat).toBe(true);
     }
   });
 

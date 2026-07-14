@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  BookOpen,
   Check,
   CheckCircle2,
   Clipboard,
@@ -19,6 +20,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { DataFormatterDictionary } from "@/lib/i18n/dictionaries";
+import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type {
   DataFormat,
   DataOperation,
@@ -144,6 +146,15 @@ export function DataFormatter({
     setIsProcessing(false);
   }
 
+  function loadExample() {
+    abortController.current?.abort();
+    abortController.current = null;
+    setInput(dataFormatExamples[sourceFormat]);
+    setResult(null);
+    setError(null);
+    setIsProcessing(false);
+  }
+
   async function copyOutput() {
     if (!output) return;
 
@@ -219,6 +230,17 @@ export function DataFormatter({
             <CheckCircle2 />
           )}
           {isRunning("validate") ? copy.processing : copy.validate}
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={loadExample}
+          disabled={isProcessing}
+          aria-label={copy.example}
+        >
+          <BookOpen />
+          {copy.example}
         </Button>
 
         <div className="flex h-10 items-center overflow-hidden rounded-[4px] border sm:h-7">
