@@ -1,0 +1,365 @@
+"use client";
+
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Clipboard,
+  Download,
+  LoaderCircle,
+  Minimize2,
+  Repeat2,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import type { DataFormatterDictionary } from "@/lib/i18n/dictionaries";
+import type {
+  DataFormat,
+  DataOperation,
+  DataTransformInput,
+  DataTransformOutput,
+} from "@/lib/tools/data-format/types";
+import type { ToolExecutor } from "@/lib/tools/types";
+import { cn } from "@/lib/utils";
+import { dataWorkerExecutor } from "./worker-executor";
+
+const conversionTargets: Record<DataFormat, DataFormat[]> = {
+  json: ["yaml", "xml", "toml"],
+  yaml: ["json"],
+  xml: ["json"],
+  toml: ["json"],
+};
+
+export function DataFormatter({
+  sourceFormat,
+  copy,
+  formatNames,
+  executor = dataWorkerExecutor,
+}: {
+  sourceFormat: DataFormat;
+  copy: DataFormatterDictionary;
+  formatNames: Record<DataFormat, string>;
+  executor?: ToolExecutor<DataTransformInput, DataTransformOutput>;
+}) {
+  const targets = conversionTargets[sourceFormat];
+  const [targetFormat, setTargetFormat] = React.useState<DataFormat>(
+    targets[0],
+  );
+  const [input, setInput] = React.useState("");
+  const [result, setResult] = React.useState<DataTransformOutput | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [lastOperation, setLastOperation] =
+    React.useState<DataOperation>("format");
+  const abortController = React.useRef<AbortController | null>(null);
+  const output = result?.text ?? "";
+
+  React.useEffect(
+    () => () => {
+      abortController.current?.abort();
+    },
+    [],
+  );
+
+  async function run(operation: DataOperation) {
+    abortController.current?.abort();
+    const controller = new AbortController();
+    abortController.current = controller;
+    setLastOperation(operation);
+    setIsProcessing(true);
+    setError(null);
+
+    const execution = await executor.execute(
+      {
+        text: input,
+        sourceFormat,
+        operation,
+        targetFormat: operation === "convert" ? targetFormat : undefined,
+      },
+      { signal: controller.signal },
+    );
+
+    if (abortController.current !== controller) return;
+
+    setIsProcessing(false);
+    abortController.current = null;
+
+    if (execution.ok) {
+      if (operation === "validate") {
+        toast.success(copy.validationSuccess, {
+          icon: <CheckCircle2 className="size-4" />,
+        });
+      } else {
+        setResult(execution.value);
+      }
+      return;
+    }
+
+    const location = execution.error.location
+      ? ` (${copy.line} ${execution.error.location.line}, ${copy.column} ${execution.error.location.column})`
+      : "";
+
+    switch (execution.error.code) {
+      case "EMPTY_INPUT":
+        setError(copy.emptyError);
+        break;
+      case "CANCELLED":
+        setError(copy.cancelled);
+        break;
+      case "UNSUPPORTED_VALUE":
+        setError(
+          `${copy.unsupportedError}: ${execution.error.message}${location}`,
+        );
+        break;
+      default:
+        setError(`${copy.invalidError}: ${execution.error.message}${location}`);
+    }
+  }
+
+  function cancel() {
+    abortController.current?.abort();
+  }
+
+  function clear() {
+    abortController.current?.abort();
+    abortController.current = null;
+    setInput("");
+    setResult(null);
+    setError(null);
+    setIsProcessing(false);
+  }
+
+  async function copyOutput() {
+    if (!output) return;
+
+    try {
+      await navigator.clipboard.writeText(output);
+      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
+    } catch {
+      toast.error(copy.copyError);
+    }
+  }
+
+  function downloadOutput() {
+    if (!output || !result) return;
+
+    const blob = new Blob([output], {
+      type: `${result.mimeType};charset=utf-8`,
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success(copy.downloadSuccess);
+  }
+
+  function isRunning(operation: DataOperation) {
+    return isProcessing && lastOperation === operation;
+  }
+
+  return (
+    <div className="bg-background flex min-h-[calc(100svh-6rem)] flex-col border-b">
+      <div className="bg-card flex min-h-10 flex-wrap items-center gap-1 border-b px-2 py-1.5">
+        <Button
+          size="sm"
+          onClick={() => void run("format")}
+          disabled={isProcessing}
+          aria-label={copy.format}
+        >
+          {isRunning("format") ? (
+            <LoaderCircle className="animate-spin" />
+          ) : (
+            <Sparkles />
+          )}
+          {isRunning("format") ? copy.processing : copy.format}
+        </Button>
+        {sourceFormat === "json" ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void run("minify")}
+            disabled={isProcessing}
+            aria-label={copy.minify}
+          >
+            {isRunning("minify") ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Minimize2 />
+            )}
+            {isRunning("minify") ? copy.processing : copy.minify}
+          </Button>
+        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void run("validate")}
+          disabled={isProcessing}
+          aria-label={copy.validate}
+        >
+          {isRunning("validate") ? (
+            <LoaderCircle className="animate-spin" />
+          ) : (
+            <CheckCircle2 />
+          )}
+          {isRunning("validate") ? copy.processing : copy.validate}
+        </Button>
+
+        <div className="flex h-10 items-center overflow-hidden rounded-[4px] border sm:h-7">
+          <label htmlFor={`${sourceFormat}-target-format`} className="sr-only">
+            {copy.targetFormat}
+          </label>
+          <select
+            id={`${sourceFormat}-target-format`}
+            value={targetFormat}
+            onChange={(event) =>
+              setTargetFormat(event.target.value as DataFormat)
+            }
+            disabled={isProcessing}
+            className="bg-background text-foreground h-full border-0 px-2 text-[11px] font-medium outline-none"
+          >
+            {targets.map((format) => (
+              <option key={format} value={format}>
+                {formatNames[format]}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void run("convert")}
+            disabled={isProcessing}
+            className="h-full rounded-none border-l"
+            aria-label={`${copy.convert} ${formatNames[targetFormat]}`}
+          >
+            {isRunning("convert") ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Repeat2 />
+            )}
+            {isRunning("convert")
+              ? copy.processing
+              : `${copy.convert} → ${formatNames[targetFormat]}`}
+          </Button>
+        </div>
+
+        {isProcessing ? (
+          <Button variant="outline" size="sm" onClick={cancel}>
+            <X />
+            {copy.cancel}
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={clear}
+          disabled={!input && !output && !error}
+          className="sm:ml-auto"
+        >
+          <Trash2 />
+          {copy.clear}
+        </Button>
+      </div>
+
+      <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
+        <section className="flex min-h-[360px] min-w-0 flex-col lg:min-h-0">
+          <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
+            <label
+              htmlFor={`${sourceFormat}-input`}
+              className="text-[11px] font-semibold tracking-wide uppercase"
+            >
+              {copy.input} · {formatNames[sourceFormat]}
+            </label>
+            <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+              {input.length.toLocaleString()} {copy.characters}
+            </span>
+          </div>
+          <Textarea
+            id={`${sourceFormat}-input`}
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value);
+              if (error) setError(null);
+            }}
+            placeholder={copy.inputPlaceholder}
+            spellCheck={false}
+            className="min-h-[324px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-[13px] leading-5 shadow-none focus-visible:ring-0 lg:min-h-0"
+          />
+        </section>
+
+        <section className="flex min-h-[360px] min-w-0 flex-col border-t lg:min-h-0 lg:border-t-0">
+          <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
+            <label
+              htmlFor={`${sourceFormat}-output`}
+              className="text-[11px] font-semibold tracking-wide uppercase"
+            >
+              {copy.output} · {formatNames[result?.format ?? sourceFormat]}
+            </label>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void copyOutput()}
+                disabled={!output}
+                aria-label={copy.copy}
+              >
+                <Clipboard />
+                <span className="hidden sm:inline">{copy.copy}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={downloadOutput}
+                disabled={!output}
+                aria-label={copy.download}
+              >
+                <Download />
+                <span className="hidden sm:inline">{copy.download}</span>
+              </Button>
+            </div>
+          </div>
+          <div className="relative flex flex-1">
+            <Textarea
+              id={`${sourceFormat}-output`}
+              value={output}
+              readOnly
+              placeholder={copy.outputPlaceholder}
+              spellCheck={false}
+              className={cn(
+                "min-h-[324px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-[13px] leading-5 shadow-none focus-visible:ring-0 lg:min-h-0",
+                error && "pb-20",
+              )}
+            />
+            {isProcessing ? (
+              <div
+                className="bg-background/75 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
+                aria-live="polite"
+              >
+                <div className="text-muted-foreground flex items-center gap-2 text-[13px]">
+                  <LoaderCircle className="text-primary size-4 animate-spin" />
+                  {copy.processing}
+                </div>
+              </div>
+            ) : null}
+            {error ? (
+              <div
+                role="alert"
+                className="border-destructive/25 bg-destructive/8 text-destructive absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
+              >
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <span className="min-w-0 break-words">{error}</span>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

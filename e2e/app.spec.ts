@@ -1,0 +1,141 @@
+import { expect, test } from "@playwright/test";
+
+test("redirects the root path using browser language", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies();
+  await context.setExtraHTTPHeaders({ "Accept-Language": "en-US,en;q=0.9" });
+  await page.goto("/");
+
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Tool launcher",
+  );
+  for (const tool of [
+    "JSON Formatter",
+    "YAML Formatter",
+    "XML Formatter",
+    "TOML Formatter",
+  ]) {
+    await expect(
+      page.getByRole("link", { name: `Open ${tool}` }),
+    ).toBeVisible();
+  }
+});
+
+test("preserves the tool path when switching language", async ({ page }) => {
+  await page.goto("/zh/tools/json-formatter");
+  await page.getByRole("button", { name: "切换语言" }).click();
+
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "JSON Formatter",
+  );
+});
+
+test("finds and opens a tool from the command search", async ({ page }) => {
+  await page.goto("/en");
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("Search JSON, YAML, XML, TOML…").fill("格式化");
+  await page.getByRole("option", { name: /JSON Formatter/ }).click();
+
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+});
+
+test("persists the dark theme", async ({ page }) => {
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Theme" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("formats, minifies, copies, and downloads JSON locally", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/json-formatter");
+
+  const input = page.getByLabel("Input");
+  const output = page.getByLabel("Output");
+  await input.fill('{"name":"IT Tools","zero":0}');
+  await page.getByRole("button", { name: "Format" }).click();
+  await expect(output).toHaveValue('{\n  "name": "IT Tools",\n  "zero": 0\n}');
+
+  await page.getByRole("button", { name: "Minify" }).click();
+  await expect(output).toHaveValue('{"name":"IT Tools","zero":0}');
+
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('{"name":"IT Tools","zero":0}');
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("formatted.json");
+});
+
+test("converts YAML to JSON locally", async ({ page }) => {
+  await page.goto("/en/tools/yaml-formatter");
+
+  await page.getByLabel(/Input/).fill("name: IT Tools\nenabled: true\n");
+  await page.getByRole("button", { name: "Convert JSON" }).click();
+
+  await expect(page.getByLabel(/Output/)).toHaveValue(
+    '{\n  "name": "IT Tools",\n  "enabled": true\n}',
+  );
+});
+
+test("converts JSON to XML using an explicit root", async ({ page }) => {
+  await page.goto("/en/tools/json-formatter");
+
+  await page.getByLabel(/Input/).fill('{"person":{"@_id":"7","name":"Ada"}}');
+  await page.getByLabel("Target format").selectOption("xml");
+  await page.getByRole("button", { name: "Convert XML" }).click();
+
+  await expect(page.getByLabel(/Output/)).toHaveValue(/<person id="7">/);
+});
+
+test("opens navigation in the mobile layout", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile");
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+
+  await expect(
+    page.getByRole("link", { name: "JSON Formatter" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "JSON Formatter" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+});
+
+test("collapses, persists, and keyboard-navigates the desktop sidebar", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile");
+  await page.goto("/en");
+
+  const sidebar = page.getByTestId("desktop-sidebar");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+  await expect(sidebar).toHaveCSS("width", "52px");
+
+  await page.reload();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+  await expect(
+    page.getByRole("button", { name: "Expand sidebar" }),
+  ).toBeVisible();
+
+  const jsonLink = sidebar.getByRole("link", {
+    name: "JSON Formatter",
+    exact: true,
+  });
+  await jsonLink.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+});

@@ -8,14 +8,14 @@ Default to Server Components. Add `"use client"` only for interactive or browser
 
 ## Build, Test, and Development Commands
 
-The application has not been initialized yet. Once `package.json` is added, expose these standard scripts and run them through npm:
+Use pnpm for dependency management and expose these standard scripts:
 
-- `npm install` — install locked dependencies.
-- `npm run dev` — start the local Next.js development server.
-- `npm run build` — create the production build and catch errors.
-- `npm run lint` — run ESLint checks.
-- `npm run test` — run unit tests with Vitest.
-- `npm run test:e2e` — run Playwright browser tests.
+- `pnpm install` — install locked dependencies.
+- `pnpm dev` — start the local Next.js development server.
+- `pnpm build` — create the production build and catch errors.
+- `pnpm lint` — run oxlint checks.
+- `pnpm test` — run unit tests with Vitest.
+- `pnpm test:e2e` — run Playwright browser tests.
 
 Do not document or rely on a command until its script exists in `package.json`.
 

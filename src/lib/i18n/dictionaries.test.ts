@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+
+import { isLocale, locales } from "./config";
+import { getDictionary } from "./dictionaries";
+
+describe("i18n dictionaries", () => {
+  it.each(locales)("provides complete core copy for %s", (locale) => {
+    const dictionary = getDictionary(locale);
+
+    expect(dictionary.metadata.title).not.toBe("");
+    expect(dictionary.home.toolCountLabel).not.toBe("");
+    expect(dictionary.navigation.collapseSidebar).not.toBe("");
+    expect(dictionary.navigation.expandSidebar).not.toBe("");
+    expect(dictionary.jsonFormatter.format).not.toBe("");
+    expect(dictionary.yamlFormatter.validate).not.toBe("");
+    expect(dictionary.xmlFormatter.convert).not.toBe("");
+    expect(dictionary.tomlFormatter.inputPlaceholder).not.toBe("");
+    expect(Object.keys(dictionary.formats)).toHaveLength(4);
+  });
+
+  it("recognizes only supported locales", () => {
+    expect(isLocale("zh")).toBe(true);
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("fr")).toBe(false);
+  });
+
+  it("rejects unsupported dictionary keys", () => {
+    expect(() => getDictionary("fr" as "en")).toThrow("Unsupported locale");
+  });
+});

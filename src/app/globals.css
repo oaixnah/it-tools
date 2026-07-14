@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: oklch(0.972 0.003 247.858);
+  --foreground: oklch(0.245 0.018 257.287);
+  --card: oklch(0.991 0.002 247.839);
+  --card-foreground: oklch(0.245 0.018 257.287);
+  --popover: oklch(0.991 0.002 247.839);
+  --popover-foreground: oklch(0.245 0.018 257.287);
+  --primary: oklch(0.52 0.12 252.34);
+  --primary-foreground: oklch(0.985 0.002 247.839);
+  --secondary: oklch(0.945 0.005 247.877);
+  --secondary-foreground: oklch(0.31 0.02 257.287);
+  --muted: oklch(0.945 0.005 247.877);
+  --muted-foreground: oklch(0.53 0.018 257.287);
+  --accent: oklch(0.925 0.022 247.78);
+  --accent-foreground: oklch(0.39 0.09 252.34);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0.002 247.839);
+  --border: oklch(0.885 0.008 247.901);
+  --input: oklch(0.85 0.01 247.901);
+  --ring: oklch(0.58 0.11 252.34);
+  --sidebar: oklch(0.946 0.006 247.877);
+  --sidebar-foreground: oklch(0.31 0.02 257.287);
+  --sidebar-accent: oklch(0.9 0.026 247.84);
+  --sidebar-accent-foreground: oklch(0.36 0.09 252.34);
+  --radius: 0.375rem;
+}
+
+.dark {
+  --background: oklch(0.178 0.012 257.287);
+  --foreground: oklch(0.9 0.008 247.901);
+  --card: oklch(0.204 0.014 257.287);
+  --card-foreground: oklch(0.9 0.008 247.901);
+  --popover: oklch(0.22 0.015 257.287);
+  --popover-foreground: oklch(0.9 0.008 247.901);
+  --primary: oklch(0.68 0.105 248.7);
+  --primary-foreground: oklch(0.17 0.014 257.287);
+  --secondary: oklch(0.25 0.015 257.287);
+  --secondary-foreground: oklch(0.9 0.008 247.901);
+  --muted: oklch(0.25 0.015 257.287);
+  --muted-foreground: oklch(0.68 0.015 247.901);
+  --accent: oklch(0.28 0.035 248.7);
+  --accent-foreground: oklch(0.84 0.04 248.7);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0.002 247.839);
+  --border: oklch(1 0 0 / 13%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.68 0.105 248.7);
+  --sidebar: oklch(0.16 0.012 257.287);
+  --sidebar-foreground: oklch(0.86 0.01 247.901);
+  --sidebar-accent: oklch(0.27 0.035 248.7);
+  --sidebar-accent-foreground: oklch(0.84 0.04 248.7);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans:
+    var(--font-geist-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: var(--font-geist-mono), "SFMono-Regular", Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply bg-background;
+  }
+
+  body {
+    @apply bg-background text-foreground min-h-svh text-sm antialiased;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    @apply focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none;
+  }
+
+  ::selection {
+    @apply bg-primary/20 text-foreground;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
