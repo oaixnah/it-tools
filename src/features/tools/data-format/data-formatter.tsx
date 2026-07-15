@@ -8,9 +8,12 @@ import {
   CheckCircle2,
   Clipboard,
   Download,
+  FileText,
+  ListTree,
   LoaderCircle,
   Minimize2,
   Repeat2,
+  Search,
   Sparkles,
   Trash2,
   Wrench,
@@ -21,7 +24,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
-import type { DataFormatterDictionary } from "@/lib/i18n/dictionaries";
+import { Input } from "@/components/ui/input";
+import type {
+  DataFormatterDictionary,
+  JsonExplorerDictionary,
+} from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type {
   DataFormat,
@@ -32,6 +39,7 @@ import type {
 import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "./editor-language";
+import { JsonTree } from "./json-tree";
 import { dataWorkerExecutor } from "./worker-executor";
 
 const structuredDataFormats: DataFormat[] = [
@@ -59,11 +67,13 @@ export function DataFormatter({
   sourceFormat,
   copy,
   formatNames,
+  jsonExplorerCopy,
   executor = dataWorkerExecutor,
 }: {
   sourceFormat: DataFormat;
   copy: DataFormatterDictionary;
   formatNames: Record<DataFormat, string>;
+  jsonExplorerCopy?: JsonExplorerDictionary;
   executor?: ToolExecutor<DataTransformInput, DataTransformOutput>;
 }) {
   const targets = conversionTargets[sourceFormat];
@@ -74,6 +84,9 @@ export function DataFormatter({
   const [result, setResult] = React.useState<DataTransformOutput | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const [outputView, setOutputView] = React.useState<"text" | "tree">("text");
+  const [queryExpression, setQueryExpression] = React.useState("$");
+  const [resultInput, setResultInput] = React.useState<string | null>(null);
   const [lastOperation, setLastOperation] =
     React.useState<DataOperation>("format");
   const abortController = React.useRef<AbortController | null>(null);
@@ -89,9 +102,13 @@ export function DataFormatter({
     [],
   );
 
-  async function run(operation: DataOperation) {
+  async function run(
+    operation: DataOperation,
+    requestedView?: "text" | "tree",
+  ) {
     abortController.current?.abort();
     const controller = new AbortController();
+    const inputSnapshot = input;
     abortController.current = controller;
     setLastOperation(operation);
     setIsProcessing(true);
@@ -103,6 +120,7 @@ export function DataFormatter({
         sourceFormat,
         operation,
         targetFormat: operation === "convert" ? targetFormat : undefined,
+        queryExpression: operation === "query" ? queryExpression : undefined,
       },
       { signal: controller.signal },
     );
@@ -119,6 +137,12 @@ export function DataFormatter({
         });
       } else {
         setResult(execution.value);
+        setResultInput(inputSnapshot);
+        if (requestedView) {
+          setOutputView(requestedView);
+        } else if (execution.value.format !== "json") {
+          setOutputView("text");
+        }
       }
       return;
     }
@@ -134,6 +158,11 @@ export function DataFormatter({
       case "CANCELLED":
         setError(copy.cancelled);
         break;
+      case "INVALID_EXPRESSION":
+        setError(
+          `${jsonExplorerCopy?.invalidQuery ?? copy.invalidError}: ${execution.error.message}`,
+        );
+        break;
       case "UNSUPPORTED_VALUE":
         setError(
           `${copy.unsupportedError}: ${execution.error.message}${location}`,
@@ -142,6 +171,18 @@ export function DataFormatter({
       default:
         setError(`${copy.invalidError}: ${execution.error.message}${location}`);
     }
+  }
+
+  function showTree() {
+    if (
+      result?.format === "json" &&
+      result.jsonValue !== undefined &&
+      resultInput === input
+    ) {
+      setOutputView("tree");
+      return;
+    }
+    void run("inspect", "tree");
   }
 
   function cancel() {
@@ -153,8 +194,11 @@ export function DataFormatter({
     abortController.current = null;
     setInput("");
     setResult(null);
+    setResultInput(null);
     setError(null);
     setIsProcessing(false);
+    setOutputView("text");
+    setQueryExpression("$");
   }
 
   function loadExample() {
@@ -162,8 +206,10 @@ export function DataFormatter({
     abortController.current = null;
     setInput(dataFormatExamples[sourceFormat]);
     setResult(null);
+    setResultInput(null);
     setError(null);
     setIsProcessing(false);
+    setOutputView("text");
   }
 
   async function copyOutput() {
@@ -340,6 +386,47 @@ export function DataFormatter({
         </Button>
       </div>
 
+      {jsonExplorerCopy ? (
+        <form
+          className="bg-card flex flex-wrap items-center gap-2 border-b px-2 py-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!isProcessing) void run("query");
+          }}
+        >
+          <label
+            htmlFor={`${sourceFormat}-query-expression`}
+            className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase"
+          >
+            {jsonExplorerCopy.queryLabel}
+          </label>
+          <Input
+            id={`${sourceFormat}-query-expression`}
+            value={queryExpression}
+            onChange={(event) => {
+              setQueryExpression(event.target.value);
+              if (error) setError(null);
+            }}
+            placeholder={jsonExplorerCopy.queryPlaceholder}
+            disabled={isProcessing}
+            className="min-w-[14rem] flex-1 font-mono"
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            disabled={isProcessing}
+          >
+            {isRunning("query") ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <Search />
+            )}
+            {isRunning("query") ? copy.processing : jsonExplorerCopy.query}
+          </Button>
+        </form>
+      ) : null}
+
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-[360px] min-w-0 flex-col lg:min-h-0">
           <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
@@ -376,6 +463,38 @@ export function DataFormatter({
               {copy.output} · {formatNames[outputFormat]}
             </span>
             <div className="flex items-center gap-1">
+              {jsonExplorerCopy ? (
+                <div className="border-border mr-1 flex overflow-hidden rounded-[4px] border">
+                  <Button
+                    variant={outputView === "text" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setOutputView("text")}
+                    disabled={isProcessing}
+                    aria-pressed={outputView === "text"}
+                    aria-label={jsonExplorerCopy.textView}
+                    className="rounded-none"
+                  >
+                    <FileText />
+                    <span className="hidden sm:inline">
+                      {jsonExplorerCopy.textView}
+                    </span>
+                  </Button>
+                  <Button
+                    variant={outputView === "tree" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={showTree}
+                    disabled={isProcessing}
+                    aria-pressed={outputView === "tree"}
+                    aria-label={jsonExplorerCopy.treeView}
+                    className="rounded-none border-l"
+                  >
+                    <ListTree />
+                    <span className="hidden sm:inline">
+                      {jsonExplorerCopy.treeView}
+                    </span>
+                  </Button>
+                </div>
+              ) : null}
               <Button
                 variant="ghost"
                 size="sm"
@@ -399,18 +518,24 @@ export function DataFormatter({
             </div>
           </div>
           <div className="relative flex flex-1">
-            <CodeEditor
-              value={output}
-              readOnly
-              language={getDataFormatLanguage(outputFormat)}
-              languageName={outputFormat}
-              ariaLabelledBy={outputLabelId}
-              placeholder={copy.outputPlaceholder}
-              className={cn(
-                "min-h-[324px] flex-1 lg:min-h-0",
-                error && "[&_.cm-content]:pb-20",
-              )}
-            />
+            {jsonExplorerCopy &&
+            outputView === "tree" &&
+            result?.jsonValue !== undefined ? (
+              <JsonTree copy={jsonExplorerCopy} value={result.jsonValue} />
+            ) : (
+              <CodeEditor
+                value={output}
+                readOnly
+                language={getDataFormatLanguage(outputFormat)}
+                languageName={outputFormat}
+                ariaLabelledBy={outputLabelId}
+                placeholder={copy.outputPlaceholder}
+                className={cn(
+                  "min-h-[324px] flex-1 lg:min-h-0",
+                  error && "[&_.cm-content]:pb-20",
+                )}
+              />
+            )}
             {isProcessing ? (
               <div
                 className="bg-background/75 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"

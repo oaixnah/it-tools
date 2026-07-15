@@ -117,6 +117,109 @@ describe("transformData", () => {
     expect(JSON.parse(output.text ?? "")).toHaveLength(2_000);
   });
 
+  it("inspects JSON and returns the structured value represented by its text", () => {
+    const output = execute({
+      text: '{"nested":{"enabled":true},"items":[1,null]}',
+      sourceFormat: "json",
+      operation: "inspect",
+    });
+
+    expect(output.text).toBe(
+      '{\n  "nested": {\n    "enabled": true\n  },\n  "items": [\n    1,\n    null\n  ]\n}',
+    );
+    expect(output.jsonValue).toEqual({
+      nested: { enabled: true },
+      items: [1, null],
+    });
+    expect(
+      execute({
+        text: '"scalar"',
+        sourceFormat: "json",
+        operation: "inspect",
+      }).jsonValue,
+    ).toBe("scalar");
+  });
+
+  it("queries JSONPath properties, indexes, wildcards, recursion, slices, and Unicode keys", () => {
+    const text = JSON.stringify({
+      store: {
+        books: [
+          { title: "A", price: 1 },
+          { title: "B", price: 2 },
+        ],
+      },
+      你好: { 值: 7 },
+    });
+
+    const query = (queryExpression: string) =>
+      execute({
+        text,
+        sourceFormat: "json",
+        operation: "query",
+        queryExpression,
+      });
+
+    expect(query("$.store.books[0].title").jsonValue).toEqual(["A"]);
+    expect(query("$.store.books[*].title").jsonValue).toEqual(["A", "B"]);
+    expect(query("$..title").jsonValue).toEqual(["A", "B"]);
+    expect(query("$.store.books[0:1]").jsonValue).toEqual([
+      { title: "A", price: 1 },
+    ]);
+    expect(query("$['你好']['值']").jsonValue).toEqual([7]);
+    expect(query("$.missing").jsonValue).toEqual([]);
+
+    const root = query("$");
+    expect(root.jsonValue).toEqual([JSON.parse(text)]);
+    expect(root.fileName).toBe("query-result.json");
+    expect(root.text).toBe(JSON.stringify([JSON.parse(text)], null, 2));
+  });
+
+  it("rejects empty, malformed, unsupported, and evaluated JSONPath expressions", () => {
+    for (const queryExpression of [
+      "",
+      "store.books",
+      "$[",
+      "$.store.books[0,1]",
+      "$.store.books[0:2:0]",
+      "$.store.books[?(@.price > 1)]",
+    ]) {
+      const result = transformData({
+        text: '{"store":{"books":[]}}',
+        sourceFormat: "json",
+        operation: "query",
+        queryExpression,
+      });
+      expect(result.ok, queryExpression).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe("INVALID_EXPRESSION");
+    }
+
+    for (const operation of ["inspect", "query"] as const) {
+      const result = transformData({
+        text: "name: IT Tools\n",
+        sourceFormat: "yaml",
+        operation,
+        queryExpression: "$",
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe("UNSUPPORTED_VALUE");
+    }
+  });
+
+  it("queries large JSON inputs without unwrapping results", () => {
+    const rows = Array.from({ length: 2_000 }, (_, index) => ({
+      index,
+      label: `row-${index}`,
+    }));
+    const output = execute({
+      text: JSON.stringify({ rows }),
+      sourceFormat: "json",
+      operation: "query",
+      queryExpression: "$.rows[*].label",
+    });
+    expect(output.jsonValue).toHaveLength(2_000);
+    expect((output.jsonValue as string[])[1_999]).toBe("row-1999");
+  });
+
   it("formats YAML 1.2 and converts it to JSON", () => {
     expect(
       execute({

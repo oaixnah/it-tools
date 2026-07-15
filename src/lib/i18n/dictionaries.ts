@@ -36,6 +36,21 @@ export interface DataFormatterDictionary {
   column: string;
 }
 
+export interface JsonExplorerDictionary {
+  query: string;
+  queryLabel: string;
+  queryPlaceholder: string;
+  textView: string;
+  treeView: string;
+  invalidQuery: string;
+  root: string;
+  expand: string;
+  collapse: string;
+  showMore: string;
+  keys: string;
+  items: string;
+}
+
 export interface DelimitedDataDictionary {
   name: string;
   description: string;
@@ -117,7 +132,7 @@ export interface Dictionary {
     localBadge: string;
   };
   formats: Record<DataFormat, string>;
-  jsonFormatter: DataFormatterDictionary;
+  jsonFormatter: DataFormatterDictionary & JsonExplorerDictionary;
   yamlFormatter: DataFormatterDictionary;
   xmlFormatter: DataFormatterDictionary;
   tomlFormatter: DataFormatterDictionary;
@@ -336,8 +351,20 @@ const dictionaries: Record<Locale, Dictionary> = {
       ...zhFormatterCommon,
       name: "JSON 格式化",
       description:
-        "格式化、压缩、校验、修复并排序 JSON 键，与其他结构化数据格式互转。",
+        "格式化、压缩、校验、修复、排序、树形查看并使用 JSONPath 查询 JSON。",
       inputPlaceholder: "粘贴或输入 JSON…",
+      query: "查询",
+      queryLabel: "JSONPath 表达式",
+      queryPlaceholder: "例如 $.items[*].name",
+      textView: "文本",
+      treeView: "树形",
+      invalidQuery: "JSONPath 查询无效",
+      root: "根节点",
+      expand: "展开",
+      collapse: "折叠",
+      showMore: "显示更多",
+      keys: "个键",
+      items: "项",
     },
     yamlFormatter: {
       ...zhFormatterCommon,
@@ -437,8 +464,20 @@ const dictionaries: Record<Locale, Dictionary> = {
       ...enFormatterCommon,
       name: "JSON Formatter",
       description:
-        "Format, minify, validate, repair, sort keys, and convert JSON to other structured data formats.",
+        "Format, validate, repair, sort, explore, and query JSON with JSONPath.",
       inputPlaceholder: "Paste or type JSON…",
+      query: "Query",
+      queryLabel: "JSONPath expression",
+      queryPlaceholder: "For example, $.items[*].name",
+      textView: "Text",
+      treeView: "Tree",
+      invalidQuery: "Invalid JSONPath query",
+      root: "Root",
+      expand: "Expand",
+      collapse: "Collapse",
+      showMore: "Show more",
+      keys: "keys",
+      items: "items",
     },
     yamlFormatter: {
       ...enFormatterCommon,

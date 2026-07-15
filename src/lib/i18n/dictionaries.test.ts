@@ -13,6 +13,8 @@ describe("i18n dictionaries", () => {
     expect(dictionary.navigation.expandSidebar).not.toBe("");
     expect(dictionary.jsonFormatter.format).not.toBe("");
     expect(dictionary.jsonFormatter.example).not.toBe("");
+    expect(dictionary.jsonFormatter.queryLabel).not.toBe("");
+    expect(dictionary.jsonFormatter.treeView).not.toBe("");
     expect(dictionary.yamlFormatter.validate).not.toBe("");
     expect(dictionary.xmlFormatter.convert).not.toBe("");
     expect(dictionary.tomlFormatter.inputPlaceholder).not.toBe("");

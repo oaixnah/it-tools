@@ -135,6 +135,48 @@ test("sorts and repairs JSON through the local worker", async ({ page }) => {
   expect((await downloadPromise).suggestedFilename()).toBe("formatted.json");
 });
 
+test("explores and queries JSON through the local worker", async ({ page }) => {
+  await page.goto("/en/tools/json-formatter");
+
+  const input = page.getByRole("textbox", { name: /Input/ });
+  await input.fill(
+    '{"items":[{"name":"Ada"},{"name":"Lin"}],"nested":{"enabled":true}}',
+  );
+  await page.getByRole("button", { name: "Tree" }).click();
+  const nested = page.getByRole("button", { name: 'Expand "nested"' });
+  await expect(nested).toBeVisible();
+  await nested.click();
+  await expect(
+    page.locator('div[aria-label="Tree"]').getByText('"enabled"'),
+  ).toBeVisible();
+  await expectEditorValue(
+    input,
+    '{"items":[{"name":"Ada"},{"name":"Lin"}],"nested":{"enabled":true}}',
+  );
+
+  const query = page.getByLabel("JSONPath expression");
+  await query.fill("$.items[*].name");
+  await query.press("Enter");
+  await page.getByRole("button", { name: "Text" }).click();
+  const output = page.getByRole("textbox", { name: /Output/ });
+  await expectEditorValue(output, '[\n  "Ada",\n  "Lin"\n]');
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(
+    page.locator('div[aria-label="Tree"]').getByText("[2 items]").first(),
+  ).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("query-result.json");
+
+  await page.getByRole("button", { name: "Text" }).click();
+  await expectEditorValue(output, '[\n  "Ada",\n  "Lin"\n]');
+
+  await query.fill("$.missing");
+  await query.press("Enter");
+  await expectEditorValue(output, "[]");
+});
+
 test("converts YAML to JSON locally", async ({ page }) => {
   await page.goto("/en/tools/yaml-formatter");
 

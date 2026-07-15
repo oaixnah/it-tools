@@ -1,5 +1,6 @@
 import { parseToEntries as parsePropertyEntries } from "@js.properties/properties";
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
+import { JSONPath } from "jsonpath-plus";
 import { JSONRepairError, jsonrepair } from "jsonrepair";
 import {
   parse as parseToml,
@@ -138,6 +139,111 @@ function repairJson(text: string): JsonValue {
       );
     }
     throw error;
+  }
+}
+
+function validateJsonPathExpression(expression?: string) {
+  const path = expression?.trim();
+  if (!path) {
+    failure("INVALID_EXPRESSION", "Enter a JSONPath expression.");
+  }
+  if (!path.startsWith("$")) {
+    failure("INVALID_EXPRESSION", 'A JSONPath expression must start with "$".');
+  }
+
+  let index = 1;
+  while (index < path.length) {
+    if (path[index] === ".") {
+      index += path[index + 1] === "." ? 2 : 1;
+      if (path[index] === "*") {
+        index += 1;
+        continue;
+      }
+      const start = index;
+      while (index < path.length && !".[".includes(path[index])) index += 1;
+      const property = path.slice(start, index);
+      if (!property || !/^[\p{L}\p{N}_$-]+$/u.test(property)) {
+        failure("INVALID_EXPRESSION", "Invalid JSONPath property selector.");
+      }
+      continue;
+    }
+
+    if (path[index] === "[") {
+      const start = index + 1;
+      let quote: "'" | '"' | undefined;
+      let escaped = false;
+      index = start;
+      while (index < path.length) {
+        const character = path[index];
+        if (escaped) {
+          escaped = false;
+        } else if (character === "\\") {
+          escaped = true;
+        } else if (quote) {
+          if (character === quote) quote = undefined;
+        } else if (character === "'" || character === '"') {
+          quote = character;
+        } else if (character === "]") {
+          break;
+        }
+        index += 1;
+      }
+      if (index >= path.length || quote) {
+        failure("INVALID_EXPRESSION", "Unclosed JSONPath bracket selector.");
+      }
+
+      const selector = path.slice(start, index).trim();
+      const quotedProperty = /^(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")$/u;
+      const arrayIndex = /^-?\d+$/u;
+      const arraySlice = /^-?\d*:-?\d*(?::-?\d+)?$/u;
+      if (selector.startsWith("?") || selector.startsWith("(")) {
+        failure(
+          "INVALID_EXPRESSION",
+          "JSONPath filter and script expressions are disabled.",
+        );
+      }
+      if (
+        arraySlice.test(selector) &&
+        selector.split(":")[2] !== undefined &&
+        Number(selector.split(":")[2]) === 0
+      ) {
+        failure("INVALID_EXPRESSION", "A JSONPath slice step cannot be zero.");
+      }
+      if (
+        selector !== "*" &&
+        !quotedProperty.test(selector) &&
+        !arrayIndex.test(selector) &&
+        !arraySlice.test(selector)
+      ) {
+        failure("INVALID_EXPRESSION", "Unsupported JSONPath bracket selector.");
+      }
+      index += 1;
+      continue;
+    }
+
+    failure("INVALID_EXPRESSION", "Invalid JSONPath expression.");
+  }
+
+  return path;
+}
+
+function queryJson(value: JsonValue, expression?: string): JsonValue[] {
+  const path = validateJsonPathExpression(expression);
+
+  try {
+    const matches = JSONPath<JsonValue[]>({
+      path,
+      json: value,
+      eval: false,
+      resultType: "value",
+      wrap: true,
+    });
+    return normalizeJsonValue(matches) as JsonValue[];
+  } catch (error) {
+    failure(
+      "INVALID_EXPRESSION",
+      error instanceof Error ? error.message : "Invalid JSONPath expression.",
+    );
   }
 }
 
@@ -835,13 +941,20 @@ function normalizeText(text: string) {
   return `${text.replace(/\r\n?/g, "\n").replace(/\n+$/, "")}\n`;
 }
 
-function output(format: DataFormat, text?: string): DataTransformOutput {
+function output(
+  format: DataFormat,
+  text?: string,
+  options: { fileName?: string; jsonValue?: JsonValue } = {},
+): DataTransformOutput {
   const metadata = fileMetadata[format];
   return {
     text,
     format,
-    fileName: `formatted.${metadata.extension}`,
+    fileName: options.fileName ?? `formatted.${metadata.extension}`,
     mimeType: metadata.mimeType,
+    ...(options.jsonValue !== undefined
+      ? { jsonValue: options.jsonValue }
+      : {}),
   };
 }
 
@@ -884,10 +997,23 @@ export function transformData(
       if (input.sourceFormat !== "json") {
         failure("UNSUPPORTED_VALUE", "Only JSON can be repaired.");
       }
+      const repaired = repairJson(input.text);
       return {
         ok: true,
-        value: output("json", JSON.stringify(repairJson(input.text), null, 2)),
+        value: output("json", JSON.stringify(repaired, null, 2), {
+          jsonValue: repaired,
+        }),
       };
+    }
+
+    if (
+      (input.operation === "inspect" || input.operation === "query") &&
+      input.sourceFormat !== "json"
+    ) {
+      failure(
+        "UNSUPPORTED_VALUE",
+        "JSON inspection and queries require JSON input.",
+      );
     }
 
     if (input.operation === "format" && input.sourceFormat === "ini") {
@@ -912,7 +1038,27 @@ export function transformData(
       }
       return {
         ok: true,
-        value: output("json", JSON.stringify(value)),
+        value: output("json", JSON.stringify(value), { jsonValue: value }),
+      };
+    }
+
+    if (input.operation === "inspect") {
+      return {
+        ok: true,
+        value: output("json", JSON.stringify(value, null, 2), {
+          jsonValue: value,
+        }),
+      };
+    }
+
+    if (input.operation === "query") {
+      const matches = queryJson(value, input.queryExpression);
+      return {
+        ok: true,
+        value: output("json", JSON.stringify(matches, null, 2), {
+          fileName: "query-result.json",
+          jsonValue: matches,
+        }),
       };
     }
 
@@ -920,16 +1066,26 @@ export function transformData(
       if (input.sourceFormat !== "json") {
         failure("UNSUPPORTED_VALUE", "Only JSON keys can be sorted.");
       }
+      const sorted = sortJsonKeys(value);
       return {
         ok: true,
-        value: output("json", JSON.stringify(sortJsonKeys(value), null, 2)),
+        value: output("json", JSON.stringify(sorted, null, 2), {
+          jsonValue: sorted,
+        }),
       };
     }
 
     if (input.operation === "convert") {
       assertSupportedConversion(input.sourceFormat, input.targetFormat);
       const target = input.targetFormat as DataFormat;
-      return { ok: true, value: output(target, serializeValue(target, value)) };
+      return {
+        ok: true,
+        value: output(
+          target,
+          serializeValue(target, value),
+          target === "json" ? { jsonValue: value } : {},
+        ),
+      };
     }
 
     return {
@@ -937,6 +1093,7 @@ export function transformData(
       value: output(
         input.sourceFormat,
         serializeValue(input.sourceFormat, value),
+        input.sourceFormat === "json" ? { jsonValue: value } : undefined,
       ),
     };
   } catch (error) {

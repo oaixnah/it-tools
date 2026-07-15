@@ -26,6 +26,7 @@ export interface ToolError {
   code:
     | "EMPTY_INPUT"
     | "INVALID_INPUT"
+    | "INVALID_EXPRESSION"
     | "UNSUPPORTED_VALUE"
     | "CANCELLED"
     | "INTERNAL_ERROR";

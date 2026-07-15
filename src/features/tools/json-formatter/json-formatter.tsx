@@ -19,6 +19,7 @@ export function JsonFormatter({
     <DataFormatter
       sourceFormat="json"
       copy={dictionary.jsonFormatter}
+      jsonExplorerCopy={dictionary.jsonFormatter}
       formatNames={dictionary.formats}
       executor={executor}
     />

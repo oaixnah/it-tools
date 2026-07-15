@@ -14,6 +14,7 @@ describe("searchTools", () => {
 
   it("matches English names from the Chinese interface", () => {
     expect(searchTools("formatter", "zh")[0]?.slug).toBe("json-formatter");
+    expect(searchTools("JSONPath", "zh")[0]?.slug).toBe("json-formatter");
   });
 
   it("finds every structured data format in either locale", () => {

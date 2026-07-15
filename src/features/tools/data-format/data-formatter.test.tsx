@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getDictionary } from "@/lib/i18n/dictionaries";
+import {
+  type DataFormatterDictionary,
+  getDictionary,
+} from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import { transformData } from "@/lib/tools/data-format/transform";
 import type {
@@ -59,7 +62,7 @@ const formatterCopies = {
   toml: dictionary.tomlFormatter,
   ini: dictionary.iniFormatter,
   properties: dictionary.propertiesFormatter,
-} satisfies Record<FormatterSourceFormat, typeof dictionary.jsonFormatter>;
+} satisfies Record<FormatterSourceFormat, DataFormatterDictionary>;
 
 function createExecutor(): ToolExecutor<
   DataTransformInput,
@@ -76,6 +79,9 @@ function renderFormatter(
     <DataFormatter
       sourceFormat={sourceFormat}
       copy={formatterCopies[sourceFormat]}
+      jsonExplorerCopy={
+        sourceFormat === "json" ? dictionary.jsonFormatter : undefined
+      }
       formatNames={dictionary.formats}
       executor={executor}
     />,
@@ -145,6 +151,131 @@ describe("DataFormatter", () => {
     expect(input).toHaveValue("{name:'IT Tools',}");
   });
 
+  it("queries JSONPath on Enter and always returns an array", async () => {
+    const user = userEvent.setup();
+    const executor = createExecutor();
+    renderFormatter("json", executor);
+    const input = screen.getByLabelText(/Input/);
+    const query = screen.getByLabelText("JSONPath expression");
+
+    expect(query).toHaveValue("$");
+    fireEvent.change(input, {
+      target: {
+        value: '{"items":[{"name":"Ada"},{"name":"Lin"}],"other":true}',
+      },
+    });
+    await user.clear(query);
+    fireEvent.change(query, { target: { value: "$.items[*].name" } });
+    await user.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Output/)).toHaveValue(
+        '[\n  "Ada",\n  "Lin"\n]',
+      ),
+    );
+    expect(executor.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        operation: "query",
+        queryExpression: "$.items[*].name",
+      }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(input).toHaveValue(
+      '{"items":[{"name":"Ada"},{"name":"Lin"}],"other":true}',
+    );
+  });
+
+  it("reports disabled JSONPath filters with query-specific copy", async () => {
+    const user = userEvent.setup();
+    renderFormatter();
+    fireEvent.change(screen.getByLabelText(/Input/), {
+      target: { value: '{"items":[{"active":true}]}' },
+    });
+    const query = screen.getByLabelText("JSONPath expression");
+    await user.clear(query);
+    fireEvent.change(query, {
+      target: { value: "$.items[?(@.active)]" },
+    });
+    await user.click(screen.getByRole("button", { name: "Query" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Invalid JSONPath query: JSONPath filter and script expressions are disabled/,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Input/), {
+      target: { value: '{"broken":}' },
+    });
+    fireEvent.change(query, { target: { value: "$" } });
+    await user.click(screen.getByRole("button", { name: "Query" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Invalid format:/,
+    );
+  });
+
+  it("inspects stale input for tree view and reuses a current structured result", async () => {
+    const user = userEvent.setup();
+    const executor = createExecutor();
+    renderFormatter("json", executor);
+    const input = screen.getByLabelText(/Input/);
+
+    fireEvent.change(input, {
+      target: { value: '{"nested":{"enabled":true}}' },
+    });
+    await user.click(screen.getByRole("button", { name: "Tree" }));
+    expect(
+      await screen.findByRole("button", { name: 'Expand "nested"' }),
+    ).toBeVisible();
+    expect(executor.execute).toHaveBeenCalledTimes(1);
+    expect(executor.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ operation: "inspect" }),
+      expect.anything(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Text" }));
+    expect(screen.getByLabelText(/Output/)).toHaveValue(
+      '{\n  "nested": {\n    "enabled": true\n  }\n}',
+    );
+    await user.click(screen.getByRole("button", { name: "Tree" }));
+    expect(executor.execute).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Text" }));
+    fireEvent.change(input, { target: { value: '{"next":1}' } });
+    await user.click(screen.getByRole("button", { name: "Tree" }));
+    await waitFor(() => expect(executor.execute).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('"next"')).toBeVisible();
+  });
+
+  it("copies and downloads the complete result while tree view is active", async () => {
+    const user = userEvent.setup();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    let downloadName = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "download", "set").mockImplementation(
+      (value) => {
+        downloadName = value;
+      },
+    );
+    renderFormatter();
+    fireEvent.change(screen.getByLabelText(/Input/), {
+      target: { value: '{"nested":{"enabled":true}}' },
+    });
+    await user.click(screen.getByRole("button", { name: "Tree" }));
+    await screen.findByRole("button", { name: 'Expand "nested"' });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: clipboardWrite },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(clipboardWrite).toHaveBeenCalledWith(
+      '{\n  "nested": {\n    "enabled": true\n  }\n}',
+    );
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    expect(clickSpy).toHaveBeenCalled();
+    expect(downloadName).toBe("formatted.json");
+  });
+
   it("validates without replacing output and reports malformed locations", async () => {
     const user = userEvent.setup();
     renderFormatter();
@@ -210,6 +341,8 @@ describe("DataFormatter", () => {
     expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sort keys" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Repair" })).toBeNull();
+    expect(screen.queryByLabelText("JSONPath expression")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tree" })).toBeNull();
   });
 
   it("adds CSV and TSV conversion targets only to JSON", () => {
