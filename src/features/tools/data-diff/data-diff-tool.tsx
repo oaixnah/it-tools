@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type { DataDiffDictionary } from "@/lib/i18n/dictionaries";
 import type {
   DataCompareOutput,
@@ -322,12 +323,65 @@ export function DataDiffTool({
   const [error, setError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
   const abortController = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
 
   React.useEffect(
     () => () => {
       abortController.current?.abort();
     },
     [],
+  );
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "data-diff",
+        hasContent: () =>
+          Boolean(
+            left || right || base || patchInput || compareResult || patchResult,
+          ),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "data-diff" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (state.mode !== "compare" && state.mode !== "apply") return;
+          abortController.current?.abort();
+          setMode(state.mode);
+          setLeft(typeof state.left === "string" ? state.left : "");
+          setRight(typeof state.right === "string" ? state.right : "");
+          setBase(typeof state.base === "string" ? state.base : "");
+          setPatchInput(
+            typeof state.patchInput === "string" ? state.patchInput : "",
+          );
+          if (typeof state.leftFormat === "string")
+            setLeftFormat(state.leftFormat as StructuredDataFormat);
+          if (typeof state.rightFormat === "string")
+            setRightFormat(state.rightFormat as StructuredDataFormat);
+          if (typeof state.baseFormat === "string")
+            setBaseFormat(state.baseFormat as StructuredDataFormat);
+          setCompareResult(
+            (state.compareResult as DataCompareOutput | null) ?? null,
+          );
+          setPatchResult((state.patchResult as DataPatchOutput | null) ?? null);
+          setResultTab((state.resultTab as ResultTab) ?? "data");
+          setError(null);
+          setIsProcessing(false);
+        },
+      }),
+    [
+      base,
+      compareResult,
+      left,
+      patchInput,
+      patchResult,
+      registerRestore,
+      right,
+    ],
   );
 
   function clearCompareResult() {
@@ -376,6 +430,7 @@ export function DataDiffTool({
     abortController.current = controller;
     setIsProcessing(true);
     setError(null);
+    const startedAt = Date.now();
     const execution = await executor.execute(input, {
       signal: controller.signal,
     });
@@ -386,6 +441,38 @@ export function DataDiffTool({
       setError(describeError(execution.error));
       return;
     }
+    const nextCompareResult =
+      execution.value.operation === "compare" ? execution.value : compareResult;
+    const nextPatchResult =
+      execution.value.operation === "apply" ? execution.value : patchResult;
+    void recordSuccess({
+      action: execution.value.operation,
+      startedAt,
+      input,
+      output: execution.value,
+      detail:
+        input.operation === "compare"
+          ? `${input.left.text.length + input.right.text.length} chars`
+          : `${input.base.text.length + input.patchText.length} chars`,
+      snapshot: {
+        version: 1,
+        kind: "data-diff",
+        state: {
+          mode: execution.value.operation,
+          leftFormat,
+          rightFormat,
+          left,
+          right,
+          baseFormat,
+          base,
+          patchInput,
+          compareResult: nextCompareResult,
+          patchResult: nextPatchResult,
+          resultTab:
+            execution.value.operation === "compare" ? "data" : resultTab,
+        },
+      },
+    });
     if (execution.value.operation === "compare") {
       setCompareResult(execution.value);
       setResultTab("data");

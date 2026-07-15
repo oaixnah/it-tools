@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -90,6 +91,47 @@ export function JsonSchemaMockTool({
   const [error, setError] = React.useState<string | null>(null);
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "json-schema-mock",
+        hasContent: () =>
+          Boolean(schemaText || dataText || sampleText || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "json-schema-mock" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (
+            !(["validate", "generate", "mock"] as unknown[]).includes(
+              state.mode,
+            )
+          )
+            return;
+          controller.current?.abort();
+          setMode(state.mode as SchemaMode);
+          setSchemaText(
+            typeof state.schemaText === "string" ? state.schemaText : "",
+          );
+          setDataText(typeof state.dataText === "string" ? state.dataText : "");
+          setSampleText(
+            typeof state.sampleText === "string" ? state.sampleText : "",
+          );
+          setCount(typeof state.count === "number" ? state.count : 1);
+          setSeed(typeof state.seed === "number" ? state.seed : 1);
+          setResult((state.result as SchemaToolOutput | null) ?? null);
+          setError(null);
+          setProcessing(false);
+        },
+      }),
+    [dataText, registerRestore, result, sampleText, schemaText],
+  );
 
   async function run() {
     controller.current?.abort();
@@ -97,15 +139,27 @@ export function JsonSchemaMockTool({
     controller.current = next;
     setProcessing(true);
     setError(null);
-    const execution = await executor.execute(
-      { mode, schemaText, dataText, sampleText, count, seed },
-      { signal: next.signal },
-    );
+    const startedAt = Date.now();
+    const input = { mode, schemaText, dataText, sampleText, count, seed };
+    const execution = await executor.execute(input, { signal: next.signal });
     if (controller.current !== next) return;
     setProcessing(false);
     controller.current = null;
-    if (execution.ok) setResult(execution.value);
-    else setError(execution.error.message);
+    if (execution.ok) {
+      setResult(execution.value);
+      void recordSuccess({
+        action: mode,
+        startedAt,
+        input,
+        output: execution.value,
+        detail: `${(schemaText.length + dataText.length + sampleText.length).toLocaleString()} chars`,
+        snapshot: {
+          version: 1,
+          kind: "json-schema-mock",
+          state: { ...input, result: execution.value },
+        },
+      });
+    } else setError(execution.error.message);
   }
 
   function loadExample() {

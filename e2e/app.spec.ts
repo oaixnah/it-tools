@@ -123,7 +123,7 @@ test("persists favorites, records recent tools, and shows privacy details", asyn
   await page.keyboard.press("Enter");
   await expect(page.getByText("Only in this browser")).toBeVisible();
   await expect(
-    page.getByText(/never inputs, outputs, or uploaded files/),
+    page.getByText(/Execution history is off by default/),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Change language" }).click();
@@ -143,6 +143,44 @@ test("persists favorites, records recent tools, and shows privacy details", asyn
     .first()
     .click();
   await expect(page.getByRole("region", { name: "收藏" })).not.toBeVisible();
+});
+
+test("opts into local execution history and restores a JSON operation", async ({
+  page,
+}) => {
+  const marker = "history-private-marker-7f3a";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(`${request.url()} ${request.postData() ?? ""}`);
+  });
+
+  await page.goto("/en/tools/json-formatter");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const input = page.getByRole("textbox", { name: /Input/ });
+  await input.fill(`{"value":"${marker}"}`);
+  await page.getByRole("button", { name: "Format" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
+    new RegExp(marker),
+  );
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Format", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expectEditorValue(input, new RegExp(marker));
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page.getByRole("button", { name: "Delete record" }).click();
+  await expect(page.getByText("No restorable executions yet.")).toBeVisible();
+  expect(requests.join("\n")).not.toContain(marker);
 });
 
 test("finds and opens a tool from the command search", async ({ page }) => {

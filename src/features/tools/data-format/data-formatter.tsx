@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type {
   DataFormatterDictionary,
   JsonExplorerDictionary,
@@ -41,6 +42,15 @@ import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "./editor-language";
 import { JsonTree } from "./json-tree";
 import { dataWorkerExecutor } from "./worker-executor";
+
+interface DataFormatterHistoryState {
+  input: string;
+  targetFormat: DataFormat;
+  result: DataTransformOutput | null;
+  operation: DataOperation;
+  queryExpression: string;
+  outputView: "text" | "tree";
+}
 
 const structuredDataFormats: DataFormat[] = [
   "json",
@@ -90,6 +100,7 @@ export function DataFormatter({
   const [lastOperation, setLastOperation] =
     React.useState<DataOperation>("format");
   const abortController = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const output = result?.text ?? "";
   const hasMeaningfulInput = Boolean(input.trim());
   const hasAnyInput = input.length > 0;
@@ -105,6 +116,45 @@ export function DataFormatter({
     [],
   );
 
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: `data-format:${sourceFormat}`,
+        hasContent: () => Boolean(input || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== `data-format:${sourceFormat}` ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          ) {
+            return;
+          }
+          const state = snapshot.state as Partial<DataFormatterHistoryState>;
+          if (
+            typeof state.input !== "string" ||
+            typeof state.queryExpression !== "string" ||
+            !state.targetFormat ||
+            !state.operation ||
+            !state.outputView
+          ) {
+            return;
+          }
+          abortController.current?.abort();
+          setInput(state.input);
+          setTargetFormat(state.targetFormat);
+          setResult(state.result ?? null);
+          setResultInput(state.result ? state.input : null);
+          setLastOperation(state.operation);
+          setQueryExpression(state.queryExpression);
+          setOutputView(state.outputView);
+          setError(null);
+          setIsProcessing(false);
+        },
+      }),
+    [input, registerRestore, result, sourceFormat],
+  );
+
   async function run(
     operation: DataOperation,
     requestedView?: "text" | "tree",
@@ -116,6 +166,7 @@ export function DataFormatter({
     setLastOperation(operation);
     setIsProcessing(true);
     setError(null);
+    const startedAt = Date.now();
 
     const execution = await executor.execute(
       {
@@ -134,6 +185,35 @@ export function DataFormatter({
     abortController.current = null;
 
     if (execution.ok) {
+      const nextResult = operation === "validate" ? null : execution.value;
+      const nextView =
+        requestedView ??
+        (execution.value.format !== "json" ? "text" : outputView);
+      void recordSuccess({
+        action: operation,
+        startedAt,
+        input: {
+          text: inputSnapshot,
+          sourceFormat,
+          operation,
+          targetFormat: operation === "convert" ? targetFormat : undefined,
+          queryExpression: operation === "query" ? queryExpression : undefined,
+        },
+        output: execution.value,
+        detail: `${inputSnapshot.length.toLocaleString()} chars`,
+        snapshot: {
+          version: 1,
+          kind: `data-format:${sourceFormat}`,
+          state: {
+            input: inputSnapshot,
+            targetFormat,
+            result: nextResult,
+            operation,
+            queryExpression,
+            outputView: nextView,
+          } satisfies DataFormatterHistoryState,
+        },
+      });
       if (operation === "validate") {
         toast.success(copy.validationSuccess, {
           icon: <CheckCircle2 className="size-4" />,

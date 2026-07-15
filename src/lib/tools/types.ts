@@ -7,7 +7,7 @@ export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
 export type ToolRetention = "none" | "session" | "account";
 export type ToolCapability =
-  "offline" | "file-input" | "file-output" | "progress" | "cancel";
+  "offline" | "file-input" | "file-output" | "progress" | "cancel" | "history";
 export type ToolIconName =
   | "braces"
   | "git-compare-arrows"
@@ -93,4 +93,18 @@ export interface ToolExecutor<Input, Output> {
     input: Input,
     options?: ToolExecutionOptions,
   ): Promise<ToolExecutionResult<Output>>;
+}
+
+export type ToolExecutionStatus = "succeeded" | "failed" | "cancelled";
+
+export interface ToolExecutionEvent<Input = unknown, Output = unknown> {
+  id: string;
+  toolSlug: string;
+  action: string;
+  status: ToolExecutionStatus;
+  startedAt: number;
+  completedAt: number;
+  input: Input;
+  output?: Output;
+  error?: ToolError;
 }

@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -90,6 +91,7 @@ function LegacyDelimitedDataTool({
   const [error, setError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
   const abortController = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const inputLabelId = `${format}-input-label`;
   const outputLabelId = `${format}-output-label`;
 
@@ -150,6 +152,47 @@ function LegacyDelimitedDataTool({
     [],
   );
 
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: `delimited-basic:${format}`,
+        hasContent: () => Boolean(input || sourceDataset || output),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== `delimited-basic:${format}` ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (typeof state.input !== "string") return;
+          abortController.current?.abort();
+          setInput(state.input);
+          setHasHeader(state.hasHeader !== false);
+          setSourceDataset(
+            (state.sourceDataset as DelimitedDataset | null) ?? null,
+          );
+          setViewDataset(
+            (state.viewDataset as DelimitedDataset | null) ?? null,
+          );
+          setTransformOptions(
+            (state.transformOptions as DelimitedTransformOptions) ??
+              defaultTransformOptions(),
+          );
+          setTargetFormat(
+            (state.targetFormat as DelimitedExportFormat) ?? "json",
+          );
+          setOutput((state.output as DelimitedExportOutput | null) ?? null);
+          setActiveView(state.activeView === "output" ? "output" : "table");
+          setPage(1);
+          setError(null);
+          setIsProcessing(false);
+        },
+      }),
+    [input, output, registerRestore, sourceDataset, format],
+  );
+
   React.useEffect(() => {
     if (!sourceDataset) return;
 
@@ -195,6 +238,7 @@ function LegacyDelimitedDataTool({
 
   async function preview() {
     invalidatePreview();
+    const startedAt = Date.now();
     const result = await execute({
       kind: "parse",
       text: input,
@@ -205,6 +249,27 @@ function LegacyDelimitedDataTool({
       setSourceDataset(result.dataset);
       setViewDataset(result.dataset);
       setActiveView("table");
+      void recordSuccess({
+        action: "preview",
+        startedAt,
+        input: { kind: "parse" as const, text: input, format, hasHeader },
+        output: result,
+        detail: `${result.dataset.rows.length.toLocaleString()} rows`,
+        snapshot: {
+          version: 1,
+          kind: `delimited-basic:${format}`,
+          state: {
+            input,
+            hasHeader,
+            sourceDataset: result.dataset,
+            viewDataset: result.dataset,
+            transformOptions: defaultTransformOptions(),
+            targetFormat,
+            output: null,
+            activeView: "table",
+          },
+        },
+      });
     }
   }
 
@@ -221,6 +286,7 @@ function LegacyDelimitedDataTool({
 
   async function exportData() {
     if (!viewDataset) return;
+    const startedAt = Date.now();
     const result = await execute({
       kind: "export",
       dataset: viewDataset,
@@ -229,6 +295,27 @@ function LegacyDelimitedDataTool({
     if (result?.kind === "export") {
       setOutput(result.output);
       setActiveView("output");
+      void recordSuccess({
+        action: "export",
+        startedAt,
+        input: { kind: "export" as const, dataset: viewDataset, targetFormat },
+        output: result,
+        detail: `${viewDataset.rows.length.toLocaleString()} rows · ${targetFormat.toUpperCase()}`,
+        snapshot: {
+          version: 1,
+          kind: `delimited-basic:${format}`,
+          state: {
+            input,
+            hasHeader,
+            sourceDataset,
+            viewDataset,
+            transformOptions,
+            targetFormat,
+            output: result.output,
+            activeView: "output",
+          },
+        },
+      });
     }
   }
 

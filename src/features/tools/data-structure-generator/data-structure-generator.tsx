@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import {
   getCodeLanguage,
   getDataFormatLanguage,
@@ -78,22 +79,71 @@ export function DataStructureGenerator({
   const [error, setError] = React.useState<string | null>(null);
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const canGenerate = Boolean(input.trim() && rootName.trim());
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "data-structure-generator",
+        hasContent: () => Boolean(input || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "data-structure-generator" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (
+            typeof state.text !== "string" ||
+            typeof state.rootName !== "string" ||
+            typeof state.sourceFormat !== "string" ||
+            typeof state.language !== "string"
+          )
+            return;
+          controller.current?.abort();
+          setSourceFormat(state.sourceFormat as CodegenSourceFormat);
+          setLanguage(state.language as CodegenLanguage);
+          setRootName(state.rootName);
+          setInput(state.text);
+          setResult((state.result as CodegenOutput | null) ?? null);
+          setError(null);
+          setProcessing(false);
+        },
+      }),
+    [input, registerRestore, result],
+  );
   async function run() {
     controller.current?.abort();
     const next = new AbortController();
     controller.current = next;
     setProcessing(true);
     setError(null);
-    const execution = await executor.execute(
-      { sourceFormat, language, rootName, text: input },
-      { signal: next.signal },
-    );
+    const startedAt = Date.now();
+    const executionInput = { sourceFormat, language, rootName, text: input };
+    const execution = await executor.execute(executionInput, {
+      signal: next.signal,
+    });
     if (controller.current !== next) return;
     controller.current = null;
     setProcessing(false);
-    if (execution.ok) setResult(execution.value);
-    else setError(execution.error.message);
+    if (execution.ok) {
+      setResult(execution.value);
+      void recordSuccess({
+        action: "generate",
+        startedAt,
+        input: executionInput,
+        output: execution.value,
+        detail: `${input.length.toLocaleString()} chars · ${languageNames[language]}`,
+        snapshot: {
+          version: 1,
+          kind: "data-structure-generator",
+          state: { ...executionInput, result: execution.value },
+        },
+      });
+    } else setError(execution.error.message);
   }
   async function copyOutput() {
     if (!result) return;

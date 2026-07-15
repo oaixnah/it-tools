@@ -61,6 +61,7 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.title).toEqual(tool.name);
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
+      expect(hasToolCapability(tool, "history")).toBe(true);
     }
   });
 

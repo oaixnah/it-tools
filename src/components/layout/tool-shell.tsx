@@ -22,6 +22,7 @@ import {
 import { useWorkspace } from "./workspace-provider";
 import { ToolIcon } from "./tool-icon";
 import { OfflineLink } from "./offline-link";
+import { ToolHistoryButton } from "./tool-history-provider";
 
 export function ToolShell({
   tool,
@@ -107,11 +108,12 @@ export function ToolShell({
         <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-[11px] md:block">
           {tool.description[locale]}
         </span>
+        <ToolHistoryButton />
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="ml-auto size-8"
+          className="size-8"
           disabled={!ready}
           aria-label={favoriteLabel}
           aria-pressed={favorite}

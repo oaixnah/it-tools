@@ -33,6 +33,7 @@ const standardCapabilities = [
   "file-output",
   "progress",
   "cancel",
+  "history",
 ] as const satisfies readonly ToolCapability[];
 
 export const toolRegistry = [
@@ -553,7 +554,7 @@ export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
             ? "账户内"
             : "In your account",
     workspace: zh
-      ? "工作区只记录工具标识和访问时间，不保存输入、输出或上传文件。"
-      : "The workspace stores only tool identifiers and visit times, never inputs, outputs, or uploaded files.",
+      ? "执行历史默认关闭。只有在你为此工具明确开启后，浏览器才会在本地保存可恢复快照；不会上传至服务器。"
+      : "Execution history is off by default. Restorable snapshots are saved locally only after you explicitly enable it for this tool; nothing is uploaded.",
   };
 }

@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -146,10 +147,112 @@ export function AdvancedTableWorkbench({
   const [sheetNames, setSheetNames] = React.useState<string[]>([]);
   const [sheetName, setSheetName] = React.useState("");
   const controller = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const sourceLanguage =
     sourceFormat === "csv" || sourceFormat === "tsv" || sourceFormat === "json"
       ? getDataFormatLanguage(sourceFormat)
       : [];
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: `tabular-advanced:${initialFormat}`,
+        hasContent: () => Boolean(text || file || dataset || artifact),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== `tabular-advanced:${initialFormat}` ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          controller.current?.abort();
+          setMode(
+            state.mode === "merge" || state.mode === "split"
+              ? state.mode
+              : "single",
+          );
+          if (typeof state.sourceFormat === "string")
+            setSourceFormat(state.sourceFormat as TabularFormat);
+          if (typeof state.secondaryFormat === "string")
+            setSecondaryFormat(state.secondaryFormat as TabularFormat);
+          setText(typeof state.text === "string" ? state.text : "");
+          setSecondaryText(
+            typeof state.secondaryText === "string" ? state.secondaryText : "",
+          );
+          setFile(null);
+          setSecondaryFile(null);
+          setDataset((state.dataset as TabularDataset | null) ?? null);
+          setSecondary((state.secondary as TabularDataset | null) ?? null);
+          setArtifact((state.artifact as TabularArtifact | null) ?? null);
+          if (typeof state.target === "string")
+            setTarget(state.target as TabularFormat);
+          setColumn(typeof state.column === "number" ? state.column : 0);
+          setSecondaryColumn(
+            typeof state.secondaryColumn === "number"
+              ? state.secondaryColumn
+              : 0,
+          );
+          if (typeof state.columnType === "string")
+            setColumnType(state.columnType as TabularColumnType);
+          setRename(typeof state.rename === "string" ? state.rename : "");
+          setRowCount(
+            typeof state.rowCount === "number" ? state.rowCount : 1000,
+          );
+          setSheetName(
+            typeof state.sheetName === "string" ? state.sheetName : "",
+          );
+          setSheetNames(
+            Array.isArray(state.sheetNames)
+              ? (state.sheetNames as string[])
+              : [],
+          );
+          setError(null);
+          setWarnings([]);
+          setProcessing(false);
+        },
+      }),
+    [artifact, dataset, file, initialFormat, registerRestore, text],
+  );
+
+  function recordAdvanced(
+    action: string,
+    startedAt: number,
+    nextDataset: TabularDataset | null = dataset,
+    nextArtifact: TabularArtifact | null = artifact,
+  ) {
+    const safeArtifact = nextArtifact?.text ? nextArtifact : null;
+    void recordSuccess({
+      action,
+      startedAt,
+      input: { sourceFormat, target, mode },
+      output: { dataset: nextDataset, artifact: safeArtifact },
+      detail: `${nextDataset?.rows.length.toLocaleString() ?? 0} rows`,
+      snapshot: {
+        version: 1,
+        kind: `tabular-advanced:${initialFormat}`,
+        state: {
+          mode,
+          sourceFormat,
+          secondaryFormat,
+          text: sourceFormat === "xlsx" ? "" : text,
+          secondaryText: secondaryFormat === "xlsx" ? "" : secondaryText,
+          dataset: nextDataset,
+          secondary,
+          artifact: safeArtifact,
+          target,
+          column,
+          secondaryColumn,
+          columnType,
+          rename,
+          rowCount,
+          sheetName,
+          sheetNames,
+        },
+      },
+    });
+  }
   async function readFile(
     event: React.ChangeEvent<HTMLInputElement>,
     secondaryInput = false,
@@ -192,7 +295,7 @@ export function AdvancedTableWorkbench({
     }
     return parsed.dataset;
   }
-  async function run(action: () => Promise<void> | void) {
+  async function run(action: () => Promise<unknown> | void) {
     controller.current?.abort();
     const nextController = new AbortController();
     controller.current = nextController;
@@ -223,13 +326,17 @@ export function AdvancedTableWorkbench({
     if (!result.ok) throw new Error(result.error.message);
     return result.value;
   }
-  async function replaceDataset(task: TabularTask) {
+  async function replaceDataset(task: TabularTask, record = false) {
+    const startedAt = Date.now();
     const result = await execute(task);
     if (result.kind !== "dataset") throw new Error("Invalid table result.");
     setDataset(result.dataset);
+    if (record) recordAdvanced("transform", startedAt, result.dataset, null);
+    return result.dataset;
   }
   async function exportData() {
     if (!dataset) throw new Error("Parse a table first.");
+    const startedAt = Date.now();
     const result = await execute({
       kind: "export",
       dataset,
@@ -237,21 +344,26 @@ export function AdvancedTableWorkbench({
     });
     if (result.kind !== "artifact") throw new Error("Invalid table result.");
     setArtifact(result.artifact);
+    recordAdvanced("export", startedAt, dataset, result.artifact);
   }
   async function transformColumn() {
     if (!dataset) throw new Error("Parse a table first.");
-    await replaceDataset({
-      kind: "convert-column",
-      dataset,
-      columnIndex: column,
-      columnType,
-      name: rename,
-    });
+    await replaceDataset(
+      {
+        kind: "convert-column",
+        dataset,
+        columnIndex: column,
+        columnType,
+        name: rename,
+      },
+      true,
+    );
   }
   async function merge(kind: "append" | JoinType) {
+    const startedAt = Date.now();
     const left = dataset ?? (await parseOne(false));
     const right = secondary ?? (await parseOne(true));
-    await replaceDataset(
+    const merged = await replaceDataset(
       kind === "append"
         ? { kind, left, right }
         : {
@@ -264,9 +376,11 @@ export function AdvancedTableWorkbench({
           },
     );
     setMode("single");
+    recordAdvanced("merge", startedAt, merged, null);
   }
   async function split(grouped: boolean) {
     if (!dataset) throw new Error("Parse a table first.");
+    const startedAt = Date.now();
     const result = await execute({
       kind: "split",
       dataset,
@@ -275,6 +389,7 @@ export function AdvancedTableWorkbench({
     });
     if (result.kind !== "artifact") throw new Error("Invalid table result.");
     setArtifact(result.artifact);
+    recordAdvanced("split", startedAt, dataset, result.artifact);
   }
   async function copyOutput() {
     if (!artifact?.text) return;
@@ -422,7 +537,9 @@ export function AdvancedTableWorkbench({
               disabled={processing || !hasPrimarySource}
               onClick={() =>
                 void run(async () => {
-                  await parseOne(false);
+                  const startedAt = Date.now();
+                  const parsed = await parseOne(false);
+                  recordAdvanced("parse", startedAt, parsed, null);
                 })
               }
             >
@@ -603,12 +720,15 @@ export function AdvancedTableWorkbench({
                   disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
-                      replaceDataset({
-                        kind: "move-column",
-                        dataset,
-                        from: column,
-                        to: Math.max(0, column - 1),
-                      }),
+                      replaceDataset(
+                        {
+                          kind: "move-column",
+                          dataset,
+                          from: column,
+                          to: Math.max(0, column - 1),
+                        },
+                        true,
+                      ),
                     )
                   }
                 >
@@ -620,12 +740,15 @@ export function AdvancedTableWorkbench({
                   disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
-                      replaceDataset({
-                        kind: "move-column",
-                        dataset,
-                        from: column,
-                        to: Math.min(dataset.columns.length - 1, column + 1),
-                      }),
+                      replaceDataset(
+                        {
+                          kind: "move-column",
+                          dataset,
+                          from: column,
+                          to: Math.min(dataset.columns.length - 1, column + 1),
+                        },
+                        true,
+                      ),
                     )
                   }
                 >
@@ -637,11 +760,14 @@ export function AdvancedTableWorkbench({
                   disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
-                      replaceDataset({
-                        kind: "remove-column",
-                        dataset,
-                        columnIndex: column,
-                      }),
+                      replaceDataset(
+                        {
+                          kind: "remove-column",
+                          dataset,
+                          columnIndex: column,
+                        },
+                        true,
+                      ),
                     )
                   }
                 >
@@ -654,11 +780,14 @@ export function AdvancedTableWorkbench({
                   disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
-                      replaceDataset({
-                        kind: "deduplicate",
-                        dataset,
-                        columnIndexes: [column],
-                      }),
+                      replaceDataset(
+                        {
+                          kind: "deduplicate",
+                          dataset,
+                          columnIndexes: [column],
+                        },
+                        true,
+                      ),
                     )
                   }
                 >

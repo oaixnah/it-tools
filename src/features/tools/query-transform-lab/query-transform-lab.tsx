@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -87,8 +88,49 @@ export function QueryTransformLab({
   const [error, setError] = React.useState<string | null>(null);
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const language = engine === "xpath" || engine === "xslt" ? "xml" : "json";
   const canRun = Boolean(source.trim() && expression.trim());
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "query-transform-lab",
+        hasContent: () => Boolean(source || expression || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "query-transform-lab" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (
+            !(
+              ["jsonpath", "jmespath", "jq", "xpath", "xslt"] as unknown[]
+            ).includes(state.engine)
+          )
+            return;
+          controller.current?.abort();
+          setEngine(state.engine as ExpressionEngine);
+          setSource(typeof state.source === "string" ? state.source : "");
+          setExpression(
+            typeof state.expression === "string" ? state.expression : "",
+          );
+          setNamespaces(
+            typeof state.namespaces === "string" ? state.namespaces : "{}",
+          );
+          setParameters(
+            typeof state.parameters === "string" ? state.parameters : "{}",
+          );
+          setResult((state.result as ExpressionOutput | null) ?? null);
+          setError(null);
+          setProcessing(false);
+        },
+      }),
+    [expression, registerRestore, result, source],
+  );
 
   function selectEngine(next: ExpressionEngine) {
     setEngine(next);
@@ -103,15 +145,27 @@ export function QueryTransformLab({
     controller.current = next;
     setProcessing(true);
     setError(null);
-    const execution = await executor.execute(
-      { engine, source, expression, namespaces, parameters },
-      { signal: next.signal },
-    );
+    const startedAt = Date.now();
+    const input = { engine, source, expression, namespaces, parameters };
+    const execution = await executor.execute(input, { signal: next.signal });
     if (controller.current !== next) return;
     controller.current = null;
     setProcessing(false);
-    if (execution.ok) setResult(execution.value);
-    else setError(execution.error.message);
+    if (execution.ok) {
+      setResult(execution.value);
+      void recordSuccess({
+        action: "run",
+        startedAt,
+        input,
+        output: execution.value,
+        detail: `${(source.length + expression.length).toLocaleString()} chars · ${engine}`,
+        snapshot: {
+          version: 1,
+          kind: "query-transform-lab",
+          state: { ...input, result: execution.value },
+        },
+      });
+    } else setError(execution.error.message);
   }
   async function copyOutput() {
     if (!result) return;
