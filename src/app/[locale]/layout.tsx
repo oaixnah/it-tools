@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
+import { WorkspaceProvider } from "@/components/layout/workspace-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -55,9 +56,11 @@ export default async function LocaleLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className={`${GeistSans.variable} ${GeistMono.variable}`}>
         <ThemeProvider>
-          <AppShell locale={locale} dictionary={dictionary}>
-            {children}
-          </AppShell>
+          <WorkspaceProvider>
+            <AppShell locale={locale} dictionary={dictionary}>
+              {children}
+            </AppShell>
+          </WorkspaceProvider>
           <Toaster />
         </ThemeProvider>
       </body>

@@ -56,6 +56,95 @@ test("preserves the tool path when switching language", async ({ page }) => {
   );
 });
 
+test("renders every registry-driven tool route and rejects unknown slugs", async ({
+  page,
+}) => {
+  const tools = [
+    ["json-formatter", "JSON Formatter"],
+    ["data-diff", "Data Diff & Patch"],
+    ["yaml-formatter", "YAML Formatter"],
+    ["xml-formatter", "XML Formatter"],
+    ["toml-formatter", "TOML Formatter"],
+    ["ini-formatter", "INI Formatter"],
+    ["properties-formatter", "Properties Formatter"],
+    ["csv-viewer", "CSV Viewer & Converter"],
+    ["tsv-viewer", "TSV Viewer & Converter"],
+    ["json-schema-mock", "JSON Schema & Mock"],
+    ["query-transform-lab", "Query & Transform Lab"],
+    ["data-structure-generator", "Data Structure Generator"],
+  ] as const;
+
+  for (const [slug, name] of tools) {
+    await page.goto(`/en/tools/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  }
+
+  await page.goto("/en/tools/not-registered");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Page not found",
+  );
+});
+
+test("publishes localized tool metadata", async ({ page }) => {
+  await page.goto("/en/tools/json-formatter");
+
+  await expect(page).toHaveTitle(/JSON Formatter/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "/en/tools/json-formatter",
+  );
+  await expect(page.locator('link[hreflang="zh"]')).toHaveAttribute(
+    "href",
+    "/zh/tools/json-formatter",
+  );
+});
+
+test("persists favorites, records recent tools, and shows privacy details", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  await page
+    .getByRole("button", { name: "Add to favorites: JSON Formatter" })
+    .click();
+
+  const favorites = page.getByRole("region", { name: "Favorites" });
+  await expect(favorites).toBeVisible();
+  await expect(
+    favorites.getByRole("link", { name: "Open JSON Formatter" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();
+
+  await favorites.getByRole("link", { name: "Open JSON Formatter" }).click();
+  const privacy = page.getByRole("button", {
+    name: "Privacy & data handling",
+  });
+  await privacy.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Only in this browser")).toBeVisible();
+  await expect(
+    page.getByText(/never inputs, outputs, or uploaded files/),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/json-formatter$/);
+  await page.goto("/zh");
+
+  const recent = page.getByRole("region", { name: "最近访问" });
+  await expect(recent).toBeVisible();
+  await expect(
+    recent.getByRole("link", { name: "打开 JSON 格式化" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "清空最近访问" }).click();
+  await expect(recent).not.toBeVisible();
+
+  await page
+    .getByRole("button", { name: "取消收藏: JSON 格式化" })
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "收藏" })).not.toBeVisible();
+});
+
 test("finds and opens a tool from the command search", async ({ page }) => {
   await page.goto("/en");
   await page.keyboard.press("Control+k");

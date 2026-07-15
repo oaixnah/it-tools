@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+
+import type { Locale } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import type { ToolSlug } from "@/lib/tools/registry";
+import { CsvViewer } from "./csv-viewer/csv-viewer";
+import { DataDiffTool } from "./data-diff/data-diff-tool";
+import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
+import { IniFormatter } from "./ini-formatter/ini-formatter";
+import { JsonFormatter } from "./json-formatter/json-formatter";
+import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
+import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
+import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
+import { TomlFormatter } from "./toml-formatter/toml-formatter";
+import { TsvViewer } from "./tsv-viewer/tsv-viewer";
+import { XmlFormatter } from "./xml-formatter/xml-formatter";
+import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
+
+type ToolRenderer = (locale: Locale, dictionary: Dictionary) => ReactNode;
+
+export const toolRenderers = {
+  "json-formatter": (_locale, dictionary) => (
+    <JsonFormatter dictionary={dictionary} />
+  ),
+  "data-diff": (_locale, dictionary) => (
+    <DataDiffTool copy={dictionary.dataDiff} formatNames={dictionary.formats} />
+  ),
+  "yaml-formatter": (_locale, dictionary) => (
+    <YamlFormatter dictionary={dictionary} />
+  ),
+  "xml-formatter": (_locale, dictionary) => (
+    <XmlFormatter dictionary={dictionary} />
+  ),
+  "toml-formatter": (_locale, dictionary) => (
+    <TomlFormatter dictionary={dictionary} />
+  ),
+  "ini-formatter": (_locale, dictionary) => (
+    <IniFormatter dictionary={dictionary} />
+  ),
+  "properties-formatter": (_locale, dictionary) => (
+    <PropertiesFormatter dictionary={dictionary} />
+  ),
+  "csv-viewer": (_locale, dictionary) => <CsvViewer dictionary={dictionary} />,
+  "tsv-viewer": (_locale, dictionary) => <TsvViewer dictionary={dictionary} />,
+  "json-schema-mock": (locale) => <JsonSchemaMockTool locale={locale} />,
+  "query-transform-lab": (locale) => <QueryTransformLab locale={locale} />,
+  "data-structure-generator": (locale) => (
+    <DataStructureGenerator locale={locale} />
+  ),
+} satisfies Record<ToolSlug, ToolRenderer>;
+
+export function renderTool(
+  slug: ToolSlug,
+  locale: Locale,
+  dictionary: Dictionary,
+) {
+  return toolRenderers[slug](locale, dictionary);
+}

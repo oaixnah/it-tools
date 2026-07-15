@@ -191,6 +191,11 @@ export interface Dictionary {
     toolCountLabel: string;
     openTool: string;
     localBadge: string;
+    favoriteTools: string;
+    recentTools: string;
+    clearRecent: string;
+    addFavorite: string;
+    removeFavorite: string;
   };
   formats: Record<DataFormat, string>;
   jsonFormatter: DataFormatterDictionary & JsonExplorerDictionary;
@@ -403,6 +408,11 @@ const dictionaries: Record<Locale, Dictionary> = {
       toolCountLabel: "个工具",
       openTool: "打开",
       localBadge: "本地",
+      favoriteTools: "收藏",
+      recentTools: "最近访问",
+      clearRecent: "清空最近访问",
+      addFavorite: "收藏工具",
+      removeFavorite: "取消收藏",
     },
     formats: {
       json: "JSON",
@@ -577,6 +587,11 @@ const dictionaries: Record<Locale, Dictionary> = {
       toolCountLabel: "tools",
       openTool: "Open",
       localBadge: "Local",
+      favoriteTools: "Favorites",
+      recentTools: "Recently visited",
+      clearRecent: "Clear recent",
+      addFavorite: "Add to favorites",
+      removeFavorite: "Remove from favorites",
     },
     formats: {
       json: "JSON",

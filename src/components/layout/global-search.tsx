@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { getToolHref, type ToolSlug } from "@/lib/tools/registry";
 import { searchTools } from "@/lib/tools/search";
 import { ToolIcon } from "./tool-icon";
 
@@ -38,10 +38,10 @@ export function GlobalSearch({
   const router = useRouter();
   const results = searchTools(query, locale);
 
-  function selectTool(slug: string) {
+  function selectTool(slug: ToolSlug) {
     onOpenChange(false);
     setQuery("");
-    router.push(`/${locale}/tools/${slug}` as Route);
+    router.push(getToolHref(locale, slug));
   }
 
   return (

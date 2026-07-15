@@ -1,7 +1,42 @@
-import type { ToolDefinition } from "./types";
+import type { Locale } from "@/lib/i18n/config";
+import type { Metadata, Route } from "next";
+
+import type {
+  LocalizedText,
+  ToolCapability,
+  ToolDefinition,
+  ToolSeo,
+} from "./types";
+
+type ToolDefinitionInput = Omit<ToolDefinition, "seo"> & {
+  seo?: Partial<ToolSeo>;
+};
+
+function defineTool<const T extends ToolDefinitionInput>(tool: T) {
+  return {
+    ...tool,
+    seo: {
+      title: tool.seo?.title ?? tool.name,
+      description: tool.seo?.description ?? tool.description,
+    },
+  } as T & { seo: ToolSeo };
+}
+
+export const toolCategories = {
+  "data-conversion": {
+    name: { zh: "数据与转换", en: "Data & conversion" },
+  },
+} as const satisfies Record<string, { name: LocalizedText }>;
+
+const standardCapabilities = [
+  "offline",
+  "file-output",
+  "progress",
+  "cancel",
+] as const satisfies readonly ToolCapability[];
 
 export const toolRegistry = [
-  {
+  defineTool({
     slug: "json-formatter",
     icon: "braces",
     category: "data-conversion",
@@ -13,6 +48,7 @@ export const toolRegistry = [
       zh: "格式化、修复、排序、树形查看并使用 JSONPath 查询 JSON。",
       en: "Format, repair, sort, explore, and query JSON with JSONPath.",
     },
+    formatLabel: { zh: "JSON", en: "JSON" },
     keywords: {
       zh: [
         "JSON",
@@ -42,9 +78,11 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "data-diff",
@@ -56,8 +94,8 @@ export const toolRegistry = [
       "csv-viewer",
       "tsv-viewer",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "data-diff",
     icon: "git-compare-arrows",
     category: "data-conversion",
@@ -66,6 +104,7 @@ export const toolRegistry = [
       zh: "跨格式比较结构化数据，并生成或应用 RFC 6902 JSON Patch。",
       en: "Compare structured data across formats and generate or apply RFC 6902 JSON Patch.",
     },
+    formatLabel: { zh: "RFC 6902", en: "RFC 6902" },
     keywords: {
       zh: [
         "Diff",
@@ -90,9 +129,11 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
@@ -102,8 +143,8 @@ export const toolRegistry = [
       "ini-formatter",
       "properties-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "yaml-formatter",
     icon: "file-code",
     category: "data-conversion",
@@ -112,14 +153,17 @@ export const toolRegistry = [
       zh: "格式化、校验 YAML 1.2 数据，并与其他结构化数据格式互转。",
       en: "Format and validate YAML 1.2, or convert it to other formats.",
     },
+    formatLabel: { zh: "YAML", en: "YAML" },
     keywords: {
       zh: ["YAML", "YML", "格式化", "校验", "JSON", "转换", "数据"],
       en: ["YAML", "YML", "format", "validate", "JSON", "convert", "data"],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
@@ -127,8 +171,8 @@ export const toolRegistry = [
       "ini-formatter",
       "properties-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "xml-formatter",
     icon: "code-xml",
     category: "data-conversion",
@@ -137,14 +181,17 @@ export const toolRegistry = [
       zh: "格式化、校验 XML 数据，并通过明确映射与其他格式互转。",
       en: "Format and validate XML, or convert it to other data formats.",
     },
+    formatLabel: { zh: "XML", en: "XML" },
     keywords: {
       zh: ["XML", "格式化", "校验", "JSON", "转换", "属性", "数据"],
       en: ["XML", "format", "validate", "JSON", "convert", "attribute", "data"],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
@@ -152,8 +199,8 @@ export const toolRegistry = [
       "ini-formatter",
       "properties-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "toml-formatter",
     icon: "file-cog",
     category: "data-conversion",
@@ -162,14 +209,17 @@ export const toolRegistry = [
       zh: "格式化、校验 TOML 数据，并与其他结构化数据格式互转。",
       en: "Format and validate TOML, or convert it to other formats.",
     },
+    formatLabel: { zh: "TOML", en: "TOML" },
     keywords: {
       zh: ["TOML", "格式化", "校验", "JSON", "转换", "配置", "数据"],
       en: ["TOML", "format", "validate", "JSON", "convert", "config", "data"],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
@@ -177,8 +227,8 @@ export const toolRegistry = [
       "ini-formatter",
       "properties-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "ini-formatter",
     icon: "settings",
     category: "data-conversion",
@@ -187,14 +237,17 @@ export const toolRegistry = [
       zh: "格式化、校验 INI 配置，并与其他结构化数据格式互转。",
       en: "Format and validate INI, or convert it to other data formats.",
     },
+    formatLabel: { zh: "INI", en: "INI" },
     keywords: {
       zh: ["INI", "配置", "格式化", "校验", "转换", "section", "数据"],
       en: ["INI", "config", "format", "validate", "convert", "section", "data"],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "properties-formatter",
@@ -202,8 +255,8 @@ export const toolRegistry = [
       "data-diff",
       "toml-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "properties-formatter",
     icon: "file-key",
     category: "data-conversion",
@@ -212,6 +265,7 @@ export const toolRegistry = [
       zh: "格式化、校验 Java Properties 配置，并与其他数据格式互转。",
       en: "Format and validate Java Properties, or convert it to other formats.",
     },
+    formatLabel: { zh: "Properties", en: "Properties" },
     keywords: {
       zh: ["Properties", "Java", "属性", "配置", "格式化", "校验", "转换"],
       en: [
@@ -225,9 +279,11 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "ini-formatter",
@@ -235,8 +291,8 @@ export const toolRegistry = [
       "data-diff",
       "toml-formatter",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "csv-viewer",
     icon: "table",
     category: "data-conversion",
@@ -245,6 +301,7 @@ export const toolRegistry = [
       zh: "预览、筛选、排序、去重 CSV，并导出为常用表格格式。",
       en: "Preview, filter, sort, deduplicate, and export CSV table data.",
     },
+    formatLabel: { zh: "CSV", en: "CSV" },
     keywords: {
       zh: ["CSV", "表格", "预览", "筛选", "排序", "去重", "导出", "转换"],
       en: [
@@ -259,13 +316,15 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["file-input", ...standardCapabilities],
     requiredPlan: "free",
     relatedTools: ["tsv-viewer", "json-formatter"],
-  },
-  {
+  }),
+  defineTool({
     slug: "tsv-viewer",
     icon: "columns",
     category: "data-conversion",
@@ -274,6 +333,7 @@ export const toolRegistry = [
       zh: "预览、筛选、排序、去重 TSV，并导出为常用表格格式。",
       en: "Preview, filter, sort, deduplicate, and export TSV table data.",
     },
+    formatLabel: { zh: "TSV", en: "TSV" },
     keywords: {
       zh: ["TSV", "制表符", "表格", "预览", "筛选", "排序", "去重", "导出"],
       en: [
@@ -288,13 +348,15 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["file-input", ...standardCapabilities],
     requiredPlan: "free",
     relatedTools: ["csv-viewer", "json-formatter"],
-  },
-  {
+  }),
+  defineTool({
     slug: "json-schema-mock",
     icon: "file-json",
     category: "data-conversion",
@@ -303,6 +365,7 @@ export const toolRegistry = [
       zh: "校验 JSON Schema、从样例推导 Schema，并生成可复现的 Mock 数据。",
       en: "Validate JSON Schema, infer schemas from samples, and generate reproducible mock data.",
     },
+    formatLabel: { zh: "JSON Schema", en: "JSON Schema" },
     keywords: {
       zh: ["JSON Schema", "校验", "生成", "Mock", "假数据", "Draft 2020-12"],
       en: [
@@ -315,19 +378,19 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
-    inputTypes: ["text", "file"],
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
     outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
       "data-structure-generator",
       "query-transform-lab",
     ],
-  },
-  {
+  }),
+  defineTool({
     slug: "query-transform-lab",
     icon: "flask",
     category: "data-conversion",
@@ -336,6 +399,7 @@ export const toolRegistry = [
       zh: "在本地测试 JSONPath、JMESPath、jq、XPath 与 XSLT。",
       en: "Test JSONPath, JMESPath, jq, XPath, and XSLT locally.",
     },
+    formatLabel: { zh: "JSON · XML", en: "JSON · XML" },
     keywords: {
       zh: ["JSONPath", "JMESPath", "jq", "XPath", "XSLT", "查询", "表达式"],
       en: [
@@ -349,15 +413,15 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
     inputTypes: ["text"],
     outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: ["json-formatter", "xml-formatter", "json-schema-mock"],
-  },
-  {
+  }),
+  defineTool({
     slug: "data-structure-generator",
     icon: "code",
     category: "data-conversion",
@@ -365,6 +429,10 @@ export const toolRegistry = [
     description: {
       zh: "从 JSON、YAML 或 XML 生成七种语言的纯数据模型。",
       en: "Generate pure data models in seven languages from JSON, YAML, or XML.",
+    },
+    formatLabel: {
+      zh: "JSON · YAML · XML → Code",
+      en: "JSON · YAML · XML → Code",
     },
     keywords: {
       zh: [
@@ -389,11 +457,11 @@ export const toolRegistry = [
       ],
     },
     executionMode: "local",
-    sensitivity: "standard",
-    inputType: "text",
-    outputType: "text",
-    inputTypes: ["text", "file"],
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
     outputTypes: ["text", "file"],
+    capabilities: standardCapabilities,
     requiredPlan: "free",
     relatedTools: [
       "json-formatter",
@@ -401,9 +469,91 @@ export const toolRegistry = [
       "xml-formatter",
       "json-schema-mock",
     ],
-  },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
-export function getTool(slug: string): ToolDefinition | undefined {
+export type ToolSlug = (typeof toolRegistry)[number]["slug"];
+export type RegisteredTool = (typeof toolRegistry)[number];
+
+export function isToolSlug(value: string): value is ToolSlug {
+  return toolRegistry.some((tool) => tool.slug === value);
+}
+
+export function getTool(slug: string) {
   return toolRegistry.find((tool) => tool.slug === slug);
+}
+
+export function getToolHref(locale: Locale, slug: ToolSlug): Route {
+  return `/${locale}/tools/${slug}` as Route;
+}
+
+export function getRelatedTools(tool: RegisteredTool) {
+  return tool.relatedTools
+    .map((slug) => getTool(slug))
+    .filter((related): related is RegisteredTool => Boolean(related));
+}
+
+export function hasToolCapability(
+  tool: RegisteredTool,
+  capability: ToolCapability,
+) {
+  return (tool.capabilities as readonly ToolCapability[]).includes(capability);
+}
+
+export function getToolMetadata(
+  tool: RegisteredTool,
+  locale: Locale,
+): Metadata {
+  const canonical = getToolHref(locale, tool.slug);
+  return {
+    title: tool.seo.title[locale],
+    description: tool.seo.description[locale],
+    keywords: tool.keywords[locale],
+    alternates: {
+      canonical,
+      languages: {
+        zh: getToolHref("zh", tool.slug),
+        en: getToolHref("en", tool.slug),
+      },
+    },
+  };
+}
+
+export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
+  const zh = locale === "zh";
+  return {
+    badge: zh ? "本地处理" : "Local processing",
+    title: zh ? "隐私与数据处理" : "Privacy & data handling",
+    processingLabel: zh ? "处理位置" : "Processing",
+    processingValue: zh ? "仅在此浏览器中" : "Only in this browser",
+    sensitivityLabel: zh ? "敏感级别" : "Sensitivity",
+    sensitivityValue:
+      tool.sensitivity === "normal"
+        ? zh
+          ? "普通"
+          : "Normal"
+        : tool.sensitivity === "personal"
+          ? zh
+            ? "个人"
+            : "Personal"
+          : zh
+            ? "机密"
+            : "Secret",
+    retentionLabel: zh ? "服务器保留" : "Server retention",
+    retentionValue:
+      tool.privacy.retention === "none"
+        ? zh
+          ? "不保留"
+          : "None"
+        : tool.privacy.retention === "session"
+          ? zh
+            ? "会话期间"
+            : "For the session"
+          : zh
+            ? "账户内"
+            : "In your account",
+    workspace: zh
+      ? "工作区只记录工具标识和访问时间，不保存输入、输出或上传文件。"
+      : "The workspace stores only tool identifiers and visit times, never inputs, outputs, or uploaded files.",
+  };
 }

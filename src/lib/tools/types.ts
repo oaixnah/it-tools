@@ -2,9 +2,12 @@ import type { Locale } from "@/lib/i18n/config";
 
 export type ExecutionMode = "local" | "server" | "hybrid";
 export type ToolCategory = "data-conversion";
-export type ToolSensitivity = "standard" | "sensitive";
+export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
+export type ToolRetention = "none" | "session" | "account";
+export type ToolCapability =
+  "offline" | "file-input" | "file-output" | "progress" | "cancel";
 export type ToolIconName =
   | "braces"
   | "git-compare-arrows"
@@ -21,19 +24,30 @@ export type ToolIconName =
 
 export type LocalizedText = Record<Locale, string>;
 
+export interface ToolSeo {
+  title: LocalizedText;
+  description: LocalizedText;
+}
+
+export interface ToolPrivacyPolicy {
+  retention: ToolRetention;
+}
+
 export interface ToolDefinition {
   slug: string;
   icon: ToolIconName;
   category: ToolCategory;
   name: LocalizedText;
   description: LocalizedText;
+  formatLabel: LocalizedText;
   keywords: Record<Locale, string[]>;
+  seo: ToolSeo;
   executionMode: ExecutionMode;
   sensitivity: ToolSensitivity;
-  inputType: ToolDataType;
-  outputType: ToolDataType;
-  inputTypes?: readonly ToolDataType[];
-  outputTypes?: readonly ToolDataType[];
+  privacy: ToolPrivacyPolicy;
+  inputTypes: readonly ToolDataType[];
+  outputTypes: readonly ToolDataType[];
+  capabilities: readonly ToolCapability[];
   requiredPlan: ToolPlan;
   relatedTools: readonly string[];
 }

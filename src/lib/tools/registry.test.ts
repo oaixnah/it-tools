@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { toolRegistry } from "./registry";
+import { toolRenderers } from "@/features/tools/tool-renderer";
+import {
+  getRelatedTools,
+  getTool,
+  getToolHref,
+  getToolMetadata,
+  getToolPrivacyCopy,
+  hasToolCapability,
+  toolRegistry,
+} from "./registry";
 
 describe("toolRegistry icons", () => {
   it("assigns every tool a unique icon", () => {
@@ -26,6 +35,55 @@ describe("toolRegistry icons", () => {
       "json-schema-mock": "file-json",
       "query-transform-lab": "flask",
       "data-structure-generator": "code",
+    });
+  });
+
+  it("keeps slugs, relations, and renderers complete", () => {
+    const slugs = toolRegistry.map((tool) => tool.slug);
+
+    expect(new Set(slugs).size).toBe(toolRegistry.length);
+    expect(Object.keys(toolRenderers).sort()).toEqual([...slugs].sort());
+    for (const tool of toolRegistry) {
+      expect(tool.relatedTools).not.toContain(tool.slug);
+      expect(getRelatedTools(tool)).toHaveLength(tool.relatedTools.length);
+      expect(tool.relatedTools.every((slug) => getTool(slug))).toBe(true);
+    }
+  });
+
+  it("exposes complete platform metadata and capabilities", () => {
+    for (const tool of toolRegistry) {
+      expect(tool.sensitivity).toBe("normal");
+      expect(tool.executionMode).toBe("local");
+      expect(tool.privacy.retention).toBe("none");
+      expect(tool.inputTypes.length).toBeGreaterThan(0);
+      expect(tool.outputTypes.length).toBeGreaterThan(0);
+      expect(tool.formatLabel.zh).not.toBe("");
+      expect(tool.seo.title).toEqual(tool.name);
+      expect(tool.seo.description).toEqual(tool.description);
+      expect(hasToolCapability(tool, "offline")).toBe(true);
+    }
+  });
+
+  it("builds localized routes, metadata, and privacy copy", () => {
+    const tool = getTool("json-formatter")!;
+    const metadata = getToolMetadata(tool, "en");
+    const privacy = getToolPrivacyCopy(tool, "en");
+
+    expect(getToolHref("zh", tool.slug)).toBe("/zh/tools/json-formatter");
+    expect(metadata).toMatchObject({
+      title: "JSON Formatter",
+      alternates: {
+        canonical: "/en/tools/json-formatter",
+        languages: {
+          zh: "/zh/tools/json-formatter",
+          en: "/en/tools/json-formatter",
+        },
+      },
+    });
+    expect(privacy).toMatchObject({
+      badge: "Local processing",
+      processingValue: "Only in this browser",
+      retentionValue: "None",
     });
   });
 });

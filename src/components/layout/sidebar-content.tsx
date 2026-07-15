@@ -7,13 +7,16 @@ import {
   PanelLeftOpen,
   ShieldCheck,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { toolRegistry } from "@/lib/tools/registry";
+import {
+  getToolHref,
+  toolCategories,
+  toolRegistry,
+} from "@/lib/tools/registry";
 import { cn } from "@/lib/utils";
 import { ToolIcon } from "./tool-icon";
 
@@ -31,7 +34,7 @@ export function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const homeHref = `/${locale}` as Route;
+  const homeHref = `/${locale}` as const;
 
   return (
     <div className="flex h-full flex-col">
@@ -85,12 +88,12 @@ export function SidebarContent({
         <div className={collapsed ? "mt-2" : "mt-5"}>
           {!collapsed ? (
             <p className="text-muted-foreground mb-1.5 px-2 text-[10px] font-semibold tracking-[0.1em] uppercase">
-              {dictionary.navigation.dataTools}
+              {toolCategories["data-conversion"].name[locale]}
             </p>
           ) : null}
           <div className="space-y-0.5">
             {toolRegistry.map((tool) => {
-              const href = `/${locale}/tools/${tool.slug}` as Route;
+              const href = getToolHref(locale, tool.slug);
               const isActive = pathname === href;
               return (
                 <Link
