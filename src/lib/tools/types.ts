@@ -18,6 +18,8 @@ export interface ToolDefinition {
   sensitivity: ToolSensitivity;
   inputType: ToolDataType;
   outputType: ToolDataType;
+  inputTypes?: readonly ToolDataType[];
+  outputTypes?: readonly ToolDataType[];
   requiredPlan: ToolPlan;
   relatedTools: readonly string[];
 }
@@ -28,12 +30,26 @@ export interface ToolError {
     | "INVALID_INPUT"
     | "INVALID_EXPRESSION"
     | "INVALID_PATCH"
+    | "LIMIT_EXCEEDED"
     | "UNSUPPORTED_VALUE"
     | "CANCELLED"
     | "INTERNAL_ERROR";
   message: string;
   location?: { line: number; column: number };
   field?: "left" | "right" | "base" | "patch";
+  path?: string;
+}
+
+export interface ToolWarning {
+  code: string;
+  message: string;
+  path?: string;
+}
+
+export interface ToolProgress {
+  phase: string;
+  completed: number;
+  total?: number;
 }
 
 export type ToolExecutionResult<Output> =
@@ -41,6 +57,7 @@ export type ToolExecutionResult<Output> =
 
 export interface ToolExecutionOptions {
   signal?: AbortSignal;
+  onProgress?: (progress: ToolProgress) => void;
 }
 
 export interface ToolExecutor<Input, Output> {

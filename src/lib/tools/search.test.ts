@@ -4,7 +4,7 @@ import { searchTools } from "./search";
 
 describe("searchTools", () => {
   it("returns all registered tools for an empty query", () => {
-    expect(searchTools("", "zh")).toHaveLength(9);
+    expect(searchTools("", "zh")).toHaveLength(12);
   });
 
   it("matches Chinese names and keywords", () => {

@@ -14,6 +14,8 @@ export interface DataFormatterDictionary {
   minify: string;
   sortKeys: string;
   repair: string;
+  escape: string;
+  unescape: string;
   validate: string;
   example: string;
   convert: string;
@@ -212,6 +214,8 @@ const zhFormatterCommon = {
   minify: "压缩",
   sortKeys: "排序键",
   repair: "修复",
+  escape: "转义",
+  unescape: "反转义",
   validate: "校验",
   example: "示例",
   convert: "转换",
@@ -248,6 +252,8 @@ const enFormatterCommon = {
   minify: "Minify",
   sortKeys: "Sort keys",
   repair: "Repair",
+  escape: "Escape",
+  unescape: "Unescape",
   validate: "Validate",
   example: "Example",
   convert: "Convert",

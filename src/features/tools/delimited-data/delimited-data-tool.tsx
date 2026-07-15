@@ -38,6 +38,7 @@ import type {
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getDataFormatLanguage } from "../data-format/editor-language";
 import { delimitedWorkerExecutor } from "./worker-executor";
+import { AdvancedTableWorkbench } from "./advanced-table-workbench";
 
 const PAGE_SIZE = 100;
 
@@ -55,16 +56,18 @@ function nextSort(sort: DelimitedSort | undefined, columnIndex: number) {
   return undefined;
 }
 
-export function DelimitedDataTool({
+function LegacyDelimitedDataTool({
   format,
   copy,
   formatNames,
   executor = delimitedWorkerExecutor,
+  onAdvanced,
 }: {
   format: DelimitedFormat;
   copy: DelimitedDataDictionary;
   formatNames: Record<DataFormat, string>;
   executor?: ToolExecutor<DelimitedWorkerInput, DelimitedWorkerOutput>;
+  onAdvanced: () => void;
 }) {
   const [input, setInput] = React.useState("");
   const [hasHeader, setHasHeader] = React.useState(true);
@@ -272,6 +275,17 @@ export function DelimitedDataTool({
   return (
     <div className="bg-background flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex min-h-10 flex-wrap items-center gap-1 border-b px-2 py-1.5">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onAdvanced}
+          disabled={isProcessing}
+        >
+          <Table2 />
+          {copy.localBadge.includes("本地")
+            ? "完整表格工作台"
+            : "Full table workspace"}
+        </Button>
         <Button
           size="sm"
           onClick={() => void preview()}
@@ -635,5 +649,27 @@ export function DelimitedDataTool({
         </section>
       </div>
     </div>
+  );
+}
+
+export function DelimitedDataTool(props: {
+  format: DelimitedFormat;
+  copy: DelimitedDataDictionary;
+  formatNames: Record<DataFormat, string>;
+  executor?: ToolExecutor<DelimitedWorkerInput, DelimitedWorkerOutput>;
+}) {
+  const [advanced, setAdvanced] = React.useState(false);
+  if (advanced) {
+    return (
+      <AdvancedTableWorkbench
+        initialFormat={props.format}
+        locale={props.copy.localBadge.includes("本地") ? "zh" : "en"}
+        onBack={() => setAdvanced(false)}
+        formatNames={props.formatNames}
+      />
+    );
+  }
+  return (
+    <LegacyDelimitedDataTool {...props} onAdvanced={() => setAdvanced(true)} />
   );
 }

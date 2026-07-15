@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import ExcelJS from "exceljs";
 
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
@@ -35,6 +36,9 @@ test("redirects the root path using browser language", async ({
     "Properties Formatter",
     "CSV Viewer & Converter",
     "TSV Viewer & Converter",
+    "JSON Schema & Mock",
+    "Query & Transform Lab",
+    "Data Structure Generator",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -176,6 +180,103 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   await query.fill("$.missing");
   await query.press("Enter");
   await expectEditorValue(output, "[]");
+});
+
+test("validates JSON Schema and generates reproducible mock data locally", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/json-schema-mock");
+  await page.getByRole("button", { name: "Example" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("Data matches the schema")).toBeVisible();
+
+  await page.getByRole("button", { name: "Generate mock" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Output" }),
+    /"name"/,
+  );
+});
+
+test("runs JMESPath in the expression lab", async ({ page }) => {
+  await page.goto("/en/tools/query-transform-lab");
+  await page.getByRole("button", { name: "JMESPATH" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Output" }),
+    /\[\n  "Ada",\n  "Lin"\n\]/,
+  );
+});
+
+test("generates data models in the browser worker", async ({ page }) => {
+  await page.goto("/en/tools/data-structure-generator");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Model code/ }),
+    /export interface Root/,
+  );
+  await page.getByLabel("Target language").selectOption("rust");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Model code/ }),
+    /pub struct Root/,
+  );
+});
+
+test("uses the full table workspace for JSON to SQL conversion", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/csv-viewer");
+  await page.getByRole("button", { name: "Full table workspace" }).click();
+  await page.getByLabel("Input format").selectOption("json");
+  await page.getByRole("textbox").first().fill('[{"name":"Ada","age":36}]');
+  await page.getByRole("button", { name: "Parse" }).click();
+  await expect(page.getByRole("cell", { name: "Ada" })).toBeVisible();
+  await page.getByLabel("Export").selectOption("sql");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(page.getByText(/INSERT INTO/)).toBeVisible();
+});
+
+test("@cross-browser runs jq, XSLT, and XLSX locally", async ({ page }) => {
+  const inputUploads: string[] = [];
+  page.on("request", (request) => {
+    if (
+      ["POST", "PUT", "PATCH"].includes(request.method()) &&
+      request.postData()
+    )
+      inputUploads.push(request.url());
+  });
+  await page.goto("/en/tools/query-transform-lab");
+  await page.getByRole("button", { name: "jq" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expectEditorValue(page.getByRole("textbox", { name: "Output" }), "6");
+
+  await page.getByRole("button", { name: "XSLT" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Output" }),
+    /<names><item>Ada<\/item><\/names>/,
+  );
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("People");
+  sheet.addRows([
+    ["name", "active"],
+    ["Ada", true],
+  ]);
+  const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
+  await page.goto("/en/tools/csv-viewer");
+  await page.getByRole("button", { name: "Full table workspace" }).click();
+  await page.getByLabel("Input format").selectOption("xlsx");
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: "people.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: bytes,
+  });
+  await page.getByRole("button", { name: "Parse" }).click();
+  await expect(page.getByRole("cell", { name: "Ada" })).toBeVisible();
+  expect(inputUploads).toEqual([]);
 });
 
 test("compares cross-format data and applies JSON Patch locally", async ({

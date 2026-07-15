@@ -302,6 +302,26 @@ export function DataFormatter({
               )}
               {isRunning("repair") ? copy.processing : copy.repair}
             </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("escape")}
+              disabled={isProcessing}
+              aria-label={copy.escape}
+            >
+              <FileText />
+              {copy.escape}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("unescape")}
+              disabled={isProcessing}
+              aria-label={copy.unescape}
+            >
+              <FileText />
+              {copy.unescape}
+            </Button>
           </>
         ) : null}
         <Button
@@ -517,7 +537,19 @@ export function DataFormatter({
               </Button>
             </div>
           </div>
-          <div className="relative flex flex-1">
+          <div className="relative flex flex-1 flex-col">
+            {result?.warnings?.length ? (
+              <div
+                className="border-b bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+                role="status"
+              >
+                {result.warnings.map((warning) => (
+                  <p key={`${warning.code}-${warning.message}`}>
+                    {warning.message}
+                  </p>
+                ))}
+              </div>
+            ) : null}
             {jsonExplorerCopy &&
             outputView === "tree" &&
             result?.jsonValue !== undefined ? (

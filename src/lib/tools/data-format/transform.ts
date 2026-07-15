@@ -17,7 +17,11 @@ import {
   jsonToDelimited,
   parseDelimited,
 } from "@/lib/tools/delimited-data/transform";
-import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import type {
+  ToolError,
+  ToolExecutionResult,
+  ToolWarning,
+} from "@/lib/tools/types";
 import type {
   DataFormat,
   DataTransformInput,
@@ -994,7 +998,11 @@ function normalizeText(text: string) {
 function output(
   format: DataFormat,
   text?: string,
-  options: { fileName?: string; jsonValue?: JsonValue } = {},
+  options: {
+    fileName?: string;
+    jsonValue?: JsonValue;
+    warnings?: ToolWarning[];
+  } = {},
 ): DataTransformOutput {
   const metadata = fileMetadata[format];
   return {
@@ -1005,7 +1013,47 @@ function output(
     ...(options.jsonValue !== undefined
       ? { jsonValue: options.jsonValue }
       : {}),
+    ...(options.warnings?.length ? { warnings: options.warnings } : {}),
   };
+}
+
+function conversionWarnings(
+  source: DataFormat,
+  target: DataFormat,
+  text: string,
+): ToolWarning[] {
+  const warnings: ToolWarning[] = [];
+  if (source === "yaml" && /(^|\s)[&#][\w-]+|(^|\s)#/m.test(text)) {
+    warnings.push({
+      code: "YAML_METADATA_LOSS",
+      message:
+        "YAML comments, anchors, aliases, and presentation details are not preserved during conversion.",
+    });
+  }
+  if (source === "xml" || target === "xml") {
+    warnings.push({
+      code: "XML_MAPPING",
+      message:
+        "XML uses explicit @_ attribute and #text mappings; namespace and mixed-content presentation may be normalized.",
+    });
+  }
+  if (
+    [source, target].some(
+      (format) => format === "ini" || format === "properties",
+    )
+  ) {
+    warnings.push({
+      code: "FLAT_CONFIG_MAPPING",
+      message:
+        "INI and Properties values are strings and nested objects are flattened into namespaced keys.",
+    });
+  }
+  warnings.push({
+    code: "PRESENTATION_LOSS",
+    message:
+      "Comments, whitespace, and original key ordering are not preserved across formats.",
+  });
+  return warnings;
 }
 
 function assertSupportedConversion(source: DataFormat, target?: DataFormat) {
@@ -1035,7 +1083,7 @@ function assertSupportedConversion(source: DataFormat, target?: DataFormat) {
 export function transformData(
   input: DataTransformInput,
 ): ToolExecutionResult<DataTransformOutput> {
-  if (!input.text.trim()) {
+  if (!input.text.trim() && input.operation !== "escape") {
     return {
       ok: false,
       error: { code: "EMPTY_INPUT", message: "Input is empty." },
@@ -1043,6 +1091,34 @@ export function transformData(
   }
 
   try {
+    if (input.operation === "escape") {
+      if (input.sourceFormat !== "json") {
+        failure("UNSUPPORTED_VALUE", "Only JSON text can be escaped.");
+      }
+      const escaped = JSON.stringify(input.text);
+      return {
+        ok: true,
+        value: output("json", escaped, {
+          fileName: "escaped.json",
+          jsonValue: input.text,
+        }),
+      };
+    }
+
+    if (input.operation === "unescape") {
+      if (input.sourceFormat !== "json") {
+        failure("UNSUPPORTED_VALUE", "Only JSON strings can be unescaped.");
+      }
+      const unescaped = parseJson(input.text);
+      if (typeof unescaped !== "string") {
+        failure("INVALID_INPUT", "Unescape expects one JSON string literal.");
+      }
+      return {
+        ok: true,
+        value: output("json", unescaped, { fileName: "unescaped.txt" }),
+      };
+    }
+
     if (input.operation === "repair") {
       if (input.sourceFormat !== "json") {
         failure("UNSUPPORTED_VALUE", "Only JSON can be repaired.");
@@ -1130,11 +1206,10 @@ export function transformData(
       const target = input.targetFormat as DataFormat;
       return {
         ok: true,
-        value: output(
-          target,
-          serializeValue(target, value),
-          target === "json" ? { jsonValue: value } : {},
-        ),
+        value: output(target, serializeValue(target, value), {
+          ...(target === "json" ? { jsonValue: value } : {}),
+          warnings: conversionWarnings(input.sourceFormat, target, input.text),
+        }),
       };
     }
 

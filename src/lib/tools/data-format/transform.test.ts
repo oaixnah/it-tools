@@ -684,4 +684,43 @@ describe("transformData", () => {
       expect(JSON.parse(output.text ?? "")).toEqual({ key: "value" });
     }
   });
+
+  it("escapes and unescapes JSON string literals", () => {
+    const escaped = execute({
+      text: "line 1\n\t中文",
+      sourceFormat: "json",
+      operation: "escape",
+    });
+    expect(escaped.text).toBe('"line 1\\n\\t中文"');
+    const unescaped = execute({
+      text: escaped.text ?? "",
+      sourceFormat: "json",
+      operation: "unescape",
+    });
+    expect(unescaped.text).toBe("line 1\n\t中文");
+  });
+
+  it("requires a single string literal when unescaping", () => {
+    const result = transformData({
+      text: '{"value":"text"}',
+      sourceFormat: "json",
+      operation: "unescape",
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT" },
+    });
+  });
+
+  it("returns conversion loss warnings", () => {
+    const output = execute({
+      text: "# comment\nname: Ada\n",
+      sourceFormat: "yaml",
+      targetFormat: "json",
+      operation: "convert",
+    });
+    expect(output.warnings?.map((warning) => warning.code)).toContain(
+      "YAML_METADATA_LOSS",
+    );
+  });
 });

@@ -1,3 +1,5 @@
+import type { ToolWarning } from "@/lib/tools/types";
+
 export type DataFormat =
   "json" | "yaml" | "xml" | "toml" | "ini" | "properties" | "csv" | "tsv";
 
@@ -26,7 +28,9 @@ export type DataOperation =
   | "sort"
   | "repair"
   | "inspect"
-  | "query";
+  | "query"
+  | "escape"
+  | "unescape";
 
 export interface DataTransformInput {
   text: string;
@@ -42,6 +46,7 @@ export interface DataTransformOutput {
   fileName: string;
   mimeType: string;
   jsonValue?: JsonValue;
+  warnings?: ToolWarning[];
 }
 
 export type JsonValue =
