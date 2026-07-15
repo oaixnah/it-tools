@@ -27,6 +27,7 @@ test("redirects the root path using browser language", async ({
   );
   for (const tool of [
     "JSON Formatter",
+    "Data Diff & Patch",
     "YAML Formatter",
     "XML Formatter",
     "TOML Formatter",
@@ -56,7 +57,7 @@ test("finds and opens a tool from the command search", async ({ page }) => {
   await page.keyboard.press("Control+k");
   await page
     .getByPlaceholder(
-      "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV…",
+      "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV, Diff…",
     )
     .fill("格式化");
   await page.getByRole("option", { name: /JSON Formatter/ }).click();
@@ -175,6 +176,62 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   await query.fill("$.missing");
   await query.press("Enter");
   await expectEditorValue(output, "[]");
+});
+
+test("compares cross-format data and applies JSON Patch locally", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/data-diff");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Data Diff & Patch",
+  );
+
+  await page.getByRole("button", { name: "Example" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Left input" }),
+    /"enabled": false/,
+  );
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Right input" }),
+    /enabled: true/,
+  );
+  await page.getByRole("button", { name: "Compare data" }).click();
+  await expect(page.getByText("/app/enabled")).toBeVisible();
+  await expect(page.getByText("/app/features/2")).toBeVisible();
+
+  await page.getByRole("button", { name: /JSON Patch/ }).click();
+  const patchOutput = page.getByRole("textbox", { name: "JSON Patch" });
+  await expectEditorValue(patchOutput, /"path": "\/app\/enabled"/);
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('"path": "/app/enabled"');
+  const patchDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await patchDownloadPromise).suggestedFilename()).toBe(
+    "data.patch.json",
+  );
+
+  await page.getByRole("button", { name: "Apply patch mode" }).click();
+  await page.locator("#data-diff-base-format").selectOption("yaml");
+  await page
+    .getByRole("textbox", { name: "Base document" })
+    .fill("app:\n  enabled: false\n");
+  await page
+    .getByRole("textbox", { name: "JSON Patch" })
+    .fill('[{"op":"replace","path":"/app/enabled","value":true}]');
+  await page.getByRole("button", { name: "Apply patch", exact: true }).click();
+  const result = page.getByRole("textbox", { name: "Result" });
+  await expectEditorValue(result, "app:\n  enabled: true\n");
+  await expect(result).toHaveAttribute("data-language", "yaml");
+
+  const resultDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await resultDownloadPromise).suggestedFilename()).toBe(
+    "patched.yaml",
+  );
 });
 
 test("converts YAML to JSON locally", async ({ page }) => {

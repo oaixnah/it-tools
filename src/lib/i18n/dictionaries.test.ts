@@ -24,6 +24,8 @@ describe("i18n dictionaries", () => {
     expect(dictionary.csvViewer.preview).not.toBe("");
     expect(dictionary.csvViewer.characters).not.toBe("");
     expect(dictionary.tsvViewer.exportFormat).not.toBe("");
+    expect(dictionary.dataDiff.normalizationNotice).not.toBe("");
+    expect(dictionary.dataDiff.invalidPatchError).not.toBe("");
     expect(Object.keys(dictionary.formats)).toHaveLength(8);
   });
 

@@ -27,11 +27,13 @@ export interface ToolError {
     | "EMPTY_INPUT"
     | "INVALID_INPUT"
     | "INVALID_EXPRESSION"
+    | "INVALID_PATCH"
     | "UNSUPPORTED_VALUE"
     | "CANCELLED"
     | "INTERNAL_ERROR";
   message: string;
   location?: { line: number; column: number };
+  field?: "left" | "right" | "base" | "patch";
 }
 
 export type ToolExecutionResult<Output> =

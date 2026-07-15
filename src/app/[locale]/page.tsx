@@ -69,7 +69,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
         <div className="border-y">
           {toolRegistry.map((tool) => {
-            const format = tool.slug.split("-")[0]?.toUpperCase();
+            const format =
+              tool.slug === "data-diff"
+                ? "RFC 6902"
+                : tool.slug.split("-")[0]?.toUpperCase();
             return (
               <Link
                 key={tool.slug}

@@ -1,6 +1,23 @@
 export type DataFormat =
   "json" | "yaml" | "xml" | "toml" | "ini" | "properties" | "csv" | "tsv";
 
+export type StructuredDataFormat = Exclude<DataFormat, "csv" | "tsv">;
+
+export const structuredDataFormats: readonly StructuredDataFormat[] = [
+  "json",
+  "yaml",
+  "xml",
+  "toml",
+  "ini",
+  "properties",
+];
+
+export function isStructuredDataFormat(
+  format: DataFormat,
+): format is StructuredDataFormat {
+  return (structuredDataFormats as readonly DataFormat[]).includes(format);
+}
+
 export type DataOperation =
   | "format"
   | "minify"

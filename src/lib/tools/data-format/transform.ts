@@ -23,6 +23,7 @@ import type {
   DataTransformInput,
   DataTransformOutput,
   JsonValue,
+  StructuredDataFormat,
 } from "./types";
 
 type JsonObject = { [key: string]: JsonValue };
@@ -691,6 +692,34 @@ function parseSource(format: DataFormat, text: string): JsonValue {
   }
 }
 
+export function parseStructuredData(
+  format: StructuredDataFormat,
+  text: string,
+): ToolExecutionResult<JsonValue> {
+  if (!text.trim()) {
+    return {
+      ok: false,
+      error: { code: "EMPTY_INPUT", message: "Input is empty." },
+    };
+  }
+
+  try {
+    return { ok: true, value: parseSource(format, text) };
+  } catch (error) {
+    if (error instanceof TransformFailure) {
+      return { ok: false, error: error.toolError };
+    }
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message:
+          error instanceof Error ? error.message : "Unable to parse input.",
+      },
+    };
+  }
+}
+
 function isPlainObject(value: JsonValue): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -934,6 +963,27 @@ function serializeValue(format: DataFormat, value: JsonValue): string {
       }
       return result.value.text;
     }
+  }
+}
+
+export function serializeStructuredData(
+  format: StructuredDataFormat,
+  value: JsonValue,
+): ToolExecutionResult<string> {
+  try {
+    return { ok: true, value: serializeValue(format, value) };
+  } catch (error) {
+    if (error instanceof TransformFailure) {
+      return { ok: false, error: error.toolError };
+    }
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message:
+          error instanceof Error ? error.message : "Unable to serialize data.",
+      },
+    };
   }
 }
 

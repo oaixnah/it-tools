@@ -93,6 +93,65 @@ export interface DelimitedDataDictionary {
   column: string;
 }
 
+export interface DataDiffDictionary {
+  name: string;
+  description: string;
+  localBadge: string;
+  localDescription: string;
+  compareMode: string;
+  applyMode: string;
+  modeLabel: string;
+  compare: string;
+  apply: string;
+  cancel: string;
+  processing: string;
+  example: string;
+  clear: string;
+  swap: string;
+  leftInput: string;
+  rightInput: string;
+  baseInput: string;
+  patchInput: string;
+  result: string;
+  leftPlaceholder: string;
+  rightPlaceholder: string;
+  basePlaceholder: string;
+  patchPlaceholder: string;
+  outputPlaceholder: string;
+  format: string;
+  dataDiff: string;
+  structureDiff: string;
+  jsonPatch: string;
+  differences: string;
+  noDifferences: string;
+  added: string;
+  removed: string;
+  changed: string;
+  typeChanged: string;
+  before: string;
+  after: string;
+  root: string;
+  copy: string;
+  download: string;
+  copySuccess: string;
+  copyError: string;
+  downloadSuccess: string;
+  emptyError: string;
+  invalidError: string;
+  invalidPatchError: string;
+  unsupportedError: string;
+  cancelled: string;
+  leftField: string;
+  rightField: string;
+  baseField: string;
+  patchField: string;
+  normalizationNotice: string;
+  applyNotice: string;
+  characters: string;
+  line: string;
+  column: string;
+}
+
 export interface Dictionary {
   metadata: {
     title: string;
@@ -140,6 +199,7 @@ export interface Dictionary {
   propertiesFormatter: DataFormatterDictionary;
   csvViewer: DelimitedDataDictionary;
   tsvViewer: DelimitedDataDictionary;
+  dataDiff: DataDiffDictionary;
 }
 
 const zhFormatterCommon = {
@@ -324,7 +384,8 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "搜索工具",
       description: "按名称或关键词查找工具",
-      placeholder: "搜索 JSON、YAML、XML、TOML、INI、Properties、CSV、TSV…",
+      placeholder:
+        "搜索 JSON、YAML、XML、TOML、INI、Properties、CSV、TSV、Diff…",
       noResults: "没有找到匹配的工具",
       tools: "工具",
     },
@@ -409,6 +470,66 @@ const dictionaries: Record<Locale, Dictionary> = {
       description: "预览、筛选、排序、去重 TSV，并导出为常用表格格式。",
       inputPlaceholder: "粘贴或输入 TSV…",
     },
+    dataDiff: {
+      name: "数据 Diff 与 Patch",
+      description:
+        "比较结构化数据的值与结构，并生成或应用 RFC 6902 JSON Patch。",
+      localBadge: "本地处理",
+      localDescription: "内容仅在此设备的浏览器中处理，不会发送至服务器。",
+      compareMode: "比较",
+      applyMode: "应用 Patch",
+      modeLabel: "模式",
+      compare: "比较数据",
+      apply: "应用 Patch",
+      cancel: "取消",
+      processing: "处理中…",
+      example: "示例",
+      clear: "清空",
+      swap: "交换左右输入",
+      leftInput: "左侧输入",
+      rightInput: "右侧输入",
+      baseInput: "基础文档",
+      patchInput: "JSON Patch",
+      result: "结果",
+      leftPlaceholder: "粘贴或输入原始结构化数据…",
+      rightPlaceholder: "粘贴或输入目标结构化数据…",
+      basePlaceholder: "粘贴或输入要应用 Patch 的数据…",
+      patchPlaceholder: "粘贴 RFC 6902 JSON Patch 数组…",
+      outputPlaceholder: "应用结果将显示在这里",
+      format: "格式",
+      dataDiff: "数据差异",
+      structureDiff: "结构差异",
+      jsonPatch: "JSON Patch",
+      differences: "项差异",
+      noDifferences: "没有差异",
+      added: "新增",
+      removed: "删除",
+      changed: "变更",
+      typeChanged: "类型变更",
+      before: "之前",
+      after: "之后",
+      root: "根节点",
+      copy: "复制",
+      download: "下载",
+      copySuccess: "已复制到剪贴板",
+      copyError: "复制失败，请手动复制",
+      downloadSuccess: "文件已下载",
+      emptyError: "请输入内容。",
+      invalidError: "输入格式无效",
+      invalidPatchError: "JSON Patch 无效",
+      unsupportedError: "基础格式无法表示 Patch 结果",
+      cancelled: "处理已取消。",
+      leftField: "左侧输入",
+      rightField: "右侧输入",
+      baseField: "基础文档",
+      patchField: "JSON Patch",
+      normalizationNotice:
+        "比较基于解析后的数据语义；空白、注释和键顺序不会参与比较。INI 与 Properties 值按字符串处理，XML 使用明确的属性与文本映射。",
+      applyNotice: "结果会重新序列化为基础文档格式，原始注释和排版可能丢失。",
+      characters: "字符",
+      line: "行",
+      column: "列",
+    },
   },
   en: {
     metadata: {
@@ -436,7 +557,8 @@ const dictionaries: Record<Locale, Dictionary> = {
     search: {
       title: "Search tools",
       description: "Find a tool by name or keyword",
-      placeholder: "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV…",
+      placeholder:
+        "Search JSON, YAML, XML, TOML, INI, Properties, CSV, TSV, Diff…",
       noResults: "No matching tools found",
       tools: "Tools",
     },
@@ -526,6 +648,68 @@ const dictionaries: Record<Locale, Dictionary> = {
       description:
         "Preview, filter, sort, deduplicate, and export TSV table data.",
       inputPlaceholder: "Paste or type TSV…",
+    },
+    dataDiff: {
+      name: "Data Diff & Patch",
+      description:
+        "Compare structured data values and shapes, then generate or apply RFC 6902 JSON Patch.",
+      localBadge: "Local processing",
+      localDescription:
+        "Content is processed only in this browser and is never sent to a server.",
+      compareMode: "Compare",
+      applyMode: "Apply patch",
+      modeLabel: "mode",
+      compare: "Compare data",
+      apply: "Apply patch",
+      cancel: "Cancel",
+      processing: "Processing…",
+      example: "Example",
+      clear: "Clear",
+      swap: "Swap left and right inputs",
+      leftInput: "Left input",
+      rightInput: "Right input",
+      baseInput: "Base document",
+      patchInput: "JSON Patch",
+      result: "Result",
+      leftPlaceholder: "Paste or type the original structured data…",
+      rightPlaceholder: "Paste or type the target structured data…",
+      basePlaceholder: "Paste or type data to patch…",
+      patchPlaceholder: "Paste an RFC 6902 JSON Patch array…",
+      outputPlaceholder: "Your patched result will appear here",
+      format: "Format",
+      dataDiff: "Data diff",
+      structureDiff: "Structure diff",
+      jsonPatch: "JSON Patch",
+      differences: "differences",
+      noDifferences: "No differences",
+      added: "Added",
+      removed: "Removed",
+      changed: "Changed",
+      typeChanged: "Type changed",
+      before: "Before",
+      after: "After",
+      root: "Root",
+      copy: "Copy",
+      download: "Download",
+      copySuccess: "Copied to clipboard",
+      copyError: "Could not copy. Please copy manually.",
+      downloadSuccess: "File downloaded",
+      emptyError: "Enter some content to continue.",
+      invalidError: "Invalid input format",
+      invalidPatchError: "Invalid JSON Patch",
+      unsupportedError: "The base format cannot represent the patched result",
+      cancelled: "Processing cancelled.",
+      leftField: "Left input",
+      rightField: "Right input",
+      baseField: "Base document",
+      patchField: "JSON Patch",
+      normalizationNotice:
+        "Comparison uses parsed data semantics; whitespace, comments, and object key order are ignored. INI and Properties values stay strings, and XML uses explicit attribute and text mappings.",
+      applyNotice:
+        "The result is serialized back to the base format, so original comments and formatting may be lost.",
+      characters: "characters",
+      line: "line",
+      column: "column",
     },
   },
 };
