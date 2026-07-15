@@ -4,7 +4,16 @@ import { searchTools } from "./search";
 
 describe("searchTools", () => {
   it("returns all registered tools for an empty query", () => {
-    expect(searchTools("", "zh")).toHaveLength(12);
+    expect(searchTools("", "zh")).toHaveLength(18);
+  });
+
+  it("finds the text tools by localized concepts", () => {
+    expect(searchTools("camelCase", "en")[0]?.slug).toBe("text-case-converter");
+    expect(searchTools("字符频率", "zh")[0]?.slug).toBe("text-statistics");
+    expect(searchTools("反转", "zh")[0]?.slug).toBe("line-processor");
+    expect(searchTools("捕获组", "zh")[0]?.slug).toBe("regex-tester");
+    expect(searchTools("unified diff", "en")[0]?.slug).toBe("text-diff");
+    expect(searchTools("Markdown", "en")[0]?.slug).toBe("code-formatter");
   });
 
   it("matches Chinese names and keywords", () => {

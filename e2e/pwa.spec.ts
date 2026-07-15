@@ -13,6 +13,12 @@ const tools = [
   ["json-schema-mock", "JSON Schema & Mock"],
   ["query-transform-lab", "Query & Transform Lab"],
   ["data-structure-generator", "Data Structure Generator"],
+  ["text-case-converter", "Text Case Converter"],
+  ["line-processor", "Line Processor"],
+  ["text-statistics", "Text Statistics"],
+  ["regex-tester", "Regex Tester"],
+  ["text-diff", "Text Diff"],
+  ["code-formatter", "Code Formatter"],
 ] as const;
 
 async function getEditorValue(editor: Locator) {
@@ -119,7 +125,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(7);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(11);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -231,6 +237,37 @@ test("executes every worker family offline without uploading input", async ({
   await expectEditorValue(
     page.getByRole("textbox", { name: /Model code/ }),
     /export interface Root/,
+  );
+
+  await page.goto("/en/tools/text-case-converter");
+  await page.getByRole("textbox", { name: "Input" }).fill(marker);
+  await page.getByRole("button", { name: "lowercase" }).click();
+  await expect(page.getByRole("textbox", { name: "lowercase" })).toHaveValue(
+    marker.toLowerCase(),
+  );
+
+  await page.goto("/en/tools/regex-tester");
+  await page.getByLabel("Test text").fill(`${marker}@example.com`);
+  await page.getByRole("button", { name: "Run regex" }).click();
+  await expect(page.getByLabel("Replacement preview")).toHaveValue(
+    new RegExp(marker),
+  );
+
+  await page.goto("/en/tools/text-diff");
+  await page.getByLabel("Original").fill(marker);
+  await page.getByLabel("Changed").fill(`${marker}-changed`);
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByLabel("Diff result")).toContainText("changed");
+
+  await page.goto("/en/tools/code-formatter");
+  const formatterInput = page.getByRole("textbox", { name: /Input/ });
+  await formatterInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(`const secret="${marker}"`);
+  await page.getByRole("button", { name: "Format" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Formatted output" }),
+    new RegExp(marker),
   );
 
   expect(exposedRequests).toEqual([]);

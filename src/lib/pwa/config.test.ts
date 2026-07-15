@@ -32,7 +32,7 @@ describe("PWA configuration", () => {
       }
     }
 
-    expect(entries).toHaveLength(29);
+    expect(entries).toHaveLength(41);
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
     );

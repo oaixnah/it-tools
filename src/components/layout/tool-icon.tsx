@@ -1,16 +1,22 @@
 import {
   Braces,
+  CaseSensitive,
+  ChartColumn,
   Code2,
   CodeXml,
   Columns3,
   FileCode2,
   FileCog,
+  FileDiff,
   FileJson2,
   FileKey2,
   FlaskConical,
   GitCompareArrows,
+  ListFilter,
+  Regex,
   Settings2,
   Table2,
+  WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +35,12 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "file-json": FileJson2,
   flask: FlaskConical,
   code: Code2,
+  "case-sensitive": CaseSensitive,
+  "list-filter": ListFilter,
+  "chart-column": ChartColumn,
+  regex: Regex,
+  "file-diff": FileDiff,
+  "wand-sparkles": WandSparkles,
 };
 
 export function ToolIcon({

@@ -137,6 +137,7 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   mock: { zh: "生成 Mock", en: "Generate mock" },
   parse: { zh: "解析", en: "Parse" },
   transform: { zh: "表格转换", en: "Table transform" },
+  analyze: { zh: "分析", en: "Analyze" },
   merge: { zh: "合并表格", en: "Merge tables" },
   split: { zh: "拆分表格", en: "Split table" },
   run: { zh: "运行", en: "Run" },

@@ -4,15 +4,21 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { ToolSlug } from "@/lib/tools/registry";
 import { CsvViewer } from "./csv-viewer/csv-viewer";
+import { CodeFormatter } from "./code-formatter/code-formatter";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
+import { LineProcessor } from "./line-processor/line-processor";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
+import { RegexTester } from "./regex-tester/regex-tester";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
+import { TextCaseConverter } from "./text-case-converter/text-case-converter";
+import { TextStatisticsTool } from "./text-statistics/text-statistics";
+import { TextDiffTool } from "./text-diff/text-diff-tool";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
 
@@ -47,6 +53,12 @@ export const toolRenderers = {
   "data-structure-generator": (locale) => (
     <DataStructureGenerator locale={locale} />
   ),
+  "text-case-converter": (locale) => <TextCaseConverter locale={locale} />,
+  "line-processor": (locale) => <LineProcessor locale={locale} />,
+  "text-statistics": (locale) => <TextStatisticsTool locale={locale} />,
+  "regex-tester": (locale) => <RegexTester locale={locale} />,
+  "text-diff": (locale) => <TextDiffTool locale={locale} />,
+  "code-formatter": (locale) => <CodeFormatter locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

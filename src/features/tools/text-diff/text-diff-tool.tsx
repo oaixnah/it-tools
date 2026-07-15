@@ -1,0 +1,348 @@
+"use client";
+
+import {
+  ArrowLeftRight,
+  Clipboard,
+  Download,
+  FileUp,
+  Play,
+  Square,
+} from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import type { Locale } from "@/lib/i18n/config";
+import type {
+  TextDiffGranularity,
+  TextDiffRequest,
+  TextDiffResponse,
+} from "@/lib/tools/text-diff/types";
+import type { ToolExecutor } from "@/lib/tools/types";
+import { cn } from "@/lib/utils";
+import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import { textDiffWorkerExecutor } from "./worker-executor";
+
+const leftExample = "function greet(name) {\n  return `Hello ${name}`;\n}\n";
+const rightExample =
+  "function greet(name) {\n  return `Hello, ${name}!`;\n}\nexport { greet };\n";
+
+export function TextDiffTool({
+  locale,
+  executor = textDiffWorkerExecutor,
+}: {
+  locale: Locale;
+  executor?: ToolExecutor<TextDiffRequest, TextDiffResponse>;
+}) {
+  const zh = locale === "zh";
+  const [left, setLeft] = React.useState(leftExample);
+  const [right, setRight] = React.useState(rightExample);
+  const [leftFileName, setLeftFileName] = React.useState("old.js");
+  const [rightFileName, setRightFileName] = React.useState("new.js");
+  const [granularity, setGranularity] =
+    React.useState<TextDiffGranularity>("line");
+  const [ignoreWhitespace, setIgnoreWhitespace] = React.useState(false);
+  const [ignoreCase, setIgnoreCase] = React.useState(false);
+  const [result, setResult] = React.useState<TextDiffResponse | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [running, setRunning] = React.useState(false);
+  const controllerRef = React.useRef<AbortController | null>(null);
+  const leftFileRef = React.useRef<HTMLInputElement>(null);
+  const rightFileRef = React.useRef<HTMLInputElement>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const request = React.useMemo<TextDiffRequest>(
+    () => ({
+      left,
+      right,
+      leftFileName,
+      rightFileName,
+      granularity,
+      ignoreWhitespace,
+      ignoreCase,
+    }),
+    [
+      granularity,
+      ignoreCase,
+      ignoreWhitespace,
+      left,
+      leftFileName,
+      right,
+      rightFileName,
+    ],
+  );
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "text-diff",
+        hasContent: () => Boolean(left || right || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "text-diff" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (typeof state.left === "string") setLeft(state.left);
+          if (typeof state.right === "string") setRight(state.right);
+          if (typeof state.leftFileName === "string")
+            setLeftFileName(state.leftFileName);
+          if (typeof state.rightFileName === "string")
+            setRightFileName(state.rightFileName);
+          if (state.granularity === "line" || state.granularity === "word")
+            setGranularity(state.granularity);
+          if (typeof state.ignoreWhitespace === "boolean")
+            setIgnoreWhitespace(state.ignoreWhitespace);
+          if (typeof state.ignoreCase === "boolean")
+            setIgnoreCase(state.ignoreCase);
+          if (state.result && typeof state.result === "object")
+            setResult(state.result as TextDiffResponse);
+        },
+      }),
+    [left, registerRestore, result, right],
+  );
+
+  async function compare() {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setRunning(true);
+    setError(null);
+    const startedAt = Date.now();
+    const next = await executor.execute(request, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    setRunning(false);
+    if (!next.ok) {
+      setResult(null);
+      setError(next.error.message);
+      return;
+    }
+    setResult(next.value);
+    await recordSuccess({
+      action: "compare",
+      startedAt,
+      input: request,
+      output: next.value,
+      detail: `${next.value.summary.changed} changed`,
+      snapshot: {
+        version: 1,
+        kind: "text-diff",
+        state: { ...request, result: next.value },
+      },
+    });
+  }
+
+  async function upload(
+    side: "left" | "right",
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const value = await readTextFile(file);
+      if (side === "left") {
+        setLeft(value);
+        setLeftFileName(file.name);
+      } else {
+        setRight(value);
+        setRightFileName(file.name);
+      }
+    } catch {
+      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
+    }
+  }
+
+  function swap() {
+    setLeft(right);
+    setRight(left);
+    setLeftFileName(rightFileName);
+    setRightFileName(leftFileName);
+    setResult(null);
+  }
+
+  return (
+    <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
+      <div className="bg-card flex flex-wrap items-center gap-3 border-b p-2 text-xs">
+        <label>
+          {zh ? "差异粒度" : "Granularity"}
+          <select
+            aria-label={zh ? "差异粒度" : "Granularity"}
+            className="bg-background ml-1 h-8 rounded border px-2"
+            value={granularity}
+            onChange={(event) =>
+              setGranularity(event.target.value as TextDiffGranularity)
+            }
+          >
+            <option value="line">{zh ? "行级" : "Lines"}</option>
+            <option value="word">{zh ? "词级" : "Words"}</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={ignoreWhitespace}
+            onChange={(event) => setIgnoreWhitespace(event.target.checked)}
+          />
+          {zh ? "忽略空白" : "Ignore whitespace"}
+        </label>
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={ignoreCase}
+            onChange={(event) => setIgnoreCase(event.target.checked)}
+          />
+          {zh ? "忽略大小写" : "Ignore case"}
+        </label>
+        <Button size="sm" variant="outline" onClick={swap}>
+          <ArrowLeftRight />
+          {zh ? "交换" : "Swap"}
+        </Button>
+        <Button
+          size="sm"
+          disabled={running || (!left && !right)}
+          onClick={() => void compare()}
+        >
+          <Play />
+          {zh ? "比较" : "Compare"}
+        </Button>
+        {running ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              controllerRef.current?.abort();
+              setRunning(false);
+            }}
+          >
+            <Square />
+            {zh ? "取消" : "Cancel"}
+          </Button>
+        ) : null}
+      </div>
+      <div className="grid border-b lg:grid-cols-2 lg:divide-x">
+        {(["left", "right"] as const).map((side) => {
+          const value = side === "left" ? left : right;
+          const fileName = side === "left" ? leftFileName : rightFileName;
+          const fileRef = side === "left" ? leftFileRef : rightFileRef;
+          const label =
+            side === "left"
+              ? zh
+                ? "原始文本"
+                : "Original"
+              : zh
+                ? "新文本"
+                : "Changed";
+          return (
+            <section key={side} className="flex min-h-[300px] flex-col">
+              <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
+                <span className="mr-auto text-xs font-semibold">
+                  {label} · {fileName}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <FileUp />
+                  {zh ? "上传" : "Upload"}
+                </Button>
+                <input
+                  ref={fileRef}
+                  className="sr-only"
+                  type="file"
+                  accept="text/*,.txt,.md,.js,.ts,.css,.html,.sql"
+                  aria-label={`${side} ${zh ? "上传" : "upload"}`}
+                  onChange={(event) => void upload(side, event)}
+                />
+              </div>
+              <Textarea
+                aria-label={label}
+                value={value}
+                onChange={(event) =>
+                  side === "left"
+                    ? setLeft(event.target.value)
+                    : setRight(event.target.value)
+                }
+                className="min-h-[260px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
+                spellCheck={false}
+              />
+            </section>
+          );
+        })}
+      </div>
+      {error ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      ) : null}
+      <section className="min-h-[300px] flex-1">
+        <div className="bg-muted/35 flex min-h-10 flex-wrap items-center gap-3 border-b px-3 text-xs">
+          <span className="font-semibold">
+            {zh ? "差异结果" : "Diff result"}
+          </span>
+          {result ? (
+            <>
+              <span className="text-emerald-700 dark:text-emerald-300">
+                +{result.summary.added}
+              </span>
+              <span className="text-red-700 dark:text-red-300">
+                −{result.summary.removed}
+              </span>
+              <span className="text-amber-700 dark:text-amber-300">
+                ~{result.summary.changed}
+              </span>
+              <span className="text-muted-foreground">
+                ={result.summary.unchanged}
+              </span>
+              <span className="ml-auto flex gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void copyText(result.patch, locale)}
+                >
+                  <Clipboard />
+                  {zh ? "复制补丁" : "Copy patch"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    downloadText(result.patch, "text-changes.patch")
+                  }
+                >
+                  <Download />
+                  {zh ? "下载补丁" : "Download patch"}
+                </Button>
+              </span>
+            </>
+          ) : null}
+        </div>
+        <pre
+          aria-label={zh ? "差异结果" : "Diff result"}
+          className="max-h-[480px] overflow-auto p-3 font-mono text-xs leading-5 whitespace-pre-wrap"
+        >
+          {result?.segments.map((segment, index) => (
+            <span
+              key={index}
+              className={cn(
+                segment.kind === "added" &&
+                  "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100",
+                segment.kind === "removed" &&
+                  "bg-red-500/20 text-red-900 line-through dark:text-red-100",
+              )}
+            >
+              {segment.value}
+            </span>
+          ))}
+        </pre>
+      </section>
+    </div>
+  );
+}

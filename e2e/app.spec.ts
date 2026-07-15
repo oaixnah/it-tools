@@ -39,6 +39,12 @@ test("redirects the root path using browser language", async ({
     "JSON Schema & Mock",
     "Query & Transform Lab",
     "Data Structure Generator",
+    "Text Case Converter",
+    "Line Processor",
+    "Text Statistics",
+    "Regex Tester",
+    "Text Diff",
+    "Code Formatter",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -72,6 +78,12 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["json-schema-mock", "JSON Schema & Mock"],
     ["query-transform-lab", "Query & Transform Lab"],
     ["data-structure-generator", "Data Structure Generator"],
+    ["text-case-converter", "Text Case Converter"],
+    ["line-processor", "Line Processor"],
+    ["text-statistics", "Text Statistics"],
+    ["regex-tester", "Regex Tester"],
+    ["text-diff", "Text Diff"],
+    ["code-formatter", "Code Formatter"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -218,14 +230,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(12);
+  await expect(options).toHaveCount(18);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(12);
+  expect(new Set(icons).size).toBe(18);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -341,6 +353,107 @@ test("formats, minifies, copies, and downloads JSON locally", async ({
   await page.getByRole("button", { name: "Download" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("formatted.json");
+});
+
+test("converts, processes, and analyzes text locally in real time", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+  await page.goto("/en/tools/text-case-converter");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page
+    .getByRole("textbox", { name: "Input" })
+    .fill("HTTPServer user_id 2FA");
+  await page.getByRole("button", { name: "snake_case" }).click();
+  const caseOutput = page.getByRole("textbox", { name: "snake_case" });
+  await expect(caseOutput).toHaveValue("http_server_user_id_2_fa");
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("http_server_user_id_2_fa");
+  const caseDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await caseDownload).suggestedFilename()).toBe("converted-text.txt");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Execution history" })
+      .getByText("Convert"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("textbox", { name: "Input" }).fill("changed");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("dialog", { name: "Execution history" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+    "HTTPServer user_id 2FA",
+  );
+
+  await page.goto("/en/tools/line-processor");
+  await page
+    .getByRole("textbox", { name: "Input" })
+    .fill("line10\nline2\nline1\n");
+  await expect(page.getByRole("textbox", { name: "Sort lines" })).toHaveValue(
+    "line1\nline2\nline10\n",
+  );
+  await page.getByLabel("Operation").selectOption("filter");
+  await page.getByLabel("Filter text").fill("line2");
+  await expect(page.getByRole("textbox", { name: "Filter lines" })).toHaveValue(
+    "line2\n",
+  );
+
+  await page.goto("/en/tools/text-statistics");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("e\u0301 😀\n你好 hello"),
+  });
+  await expect(page.getByText("UTF-8 bytes").locator("..")).toContainText(
+    String(Buffer.byteLength("e\u0301 😀\n你好 hello")),
+  );
+  await expect(
+    page.getByText("Character frequency (excluding whitespace)"),
+  ).toBeVisible();
+});
+
+test("runs regex, text diff, and code formatting workers", async ({ page }) => {
+  await page.goto("/en/tools/regex-tester");
+  await page.getByLabel("Test text").fill("ada@example.com");
+  await page.getByRole("button", { name: "Run regex" }).click();
+  await expect(page.getByLabel("Replacement preview")).toHaveValue(
+    "ada at example.com",
+  );
+  await expect(page.getByText(/user="ada"/)).toBeVisible();
+
+  await page.goto("/en/tools/text-diff");
+  await page.getByLabel("Original").fill("one\ntwo\n");
+  await page.getByLabel("Changed").fill("one\nthree\n");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByLabel("Diff result")).toContainText("three");
+  await expect(page.getByRole("button", { name: "Copy patch" })).toBeEnabled();
+
+  await page.goto("/en/tools/code-formatter");
+  const formatterInput = page.getByRole("textbox", { name: /Input/ });
+  await formatterInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText('const message="hello"');
+  await page.getByRole("button", { name: "Format" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Formatted output" }),
+    /const message = "hello";/,
+  );
 });
 
 test("sorts and repairs JSON through the local worker", async ({ page }) => {

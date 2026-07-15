@@ -35,6 +35,12 @@ describe("toolRegistry icons", () => {
       "json-schema-mock": "file-json",
       "query-transform-lab": "flask",
       "data-structure-generator": "code",
+      "text-case-converter": "case-sensitive",
+      "line-processor": "list-filter",
+      "text-statistics": "chart-column",
+      "regex-tester": "regex",
+      "text-diff": "file-diff",
+      "code-formatter": "wand-sparkles",
     });
   });
 

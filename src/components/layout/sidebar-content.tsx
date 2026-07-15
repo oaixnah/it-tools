@@ -86,39 +86,46 @@ export function SidebarContent({
           {!collapsed ? dictionary.navigation.home : null}
         </OfflineLink>
 
-        <div className={collapsed ? "mt-2" : "mt-5"}>
-          {!collapsed ? (
-            <p className="text-muted-foreground mb-1.5 px-2 text-[10px] font-semibold tracking-[0.1em] uppercase">
-              {toolCategories["data-conversion"].name[locale]}
-            </p>
-          ) : null}
-          <div className="space-y-0.5">
-            {toolRegistry.map((tool) => {
-              const href = getToolHref(locale, tool.slug);
-              const isActive = pathname === href;
-              return (
-                <OfflineLink
-                  key={tool.slug}
-                  href={href}
-                  onClick={onNavigate}
-                  aria-label={tool.name[locale]}
-                  title={collapsed ? tool.name[locale] : undefined}
-                  className={cn(
-                    "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex h-10 items-center rounded-[4px] text-[13px] transition-colors lg:h-8",
-                    collapsed ? "justify-center px-1" : "gap-2 px-2",
-                    isActive &&
-                      "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
-                  )}
-                >
-                  <ToolIcon icon={tool.icon} className="size-3.5 shrink-0" />
-                  {!collapsed ? (
-                    <span className="truncate">{tool.name[locale]}</span>
-                  ) : null}
-                </OfflineLink>
-              );
-            })}
+        {Object.entries(toolCategories).map(([category, definition]) => (
+          <div key={category} className={collapsed ? "mt-2" : "mt-5"}>
+            {!collapsed ? (
+              <p className="text-muted-foreground mb-1.5 px-2 text-[10px] font-semibold tracking-[0.1em] uppercase">
+                {definition.name[locale]}
+              </p>
+            ) : null}
+            <div className="space-y-0.5">
+              {toolRegistry
+                .filter((tool) => tool.category === category)
+                .map((tool) => {
+                  const href = getToolHref(locale, tool.slug);
+                  const isActive = pathname === href;
+                  return (
+                    <OfflineLink
+                      key={tool.slug}
+                      href={href}
+                      onClick={onNavigate}
+                      aria-label={tool.name[locale]}
+                      title={collapsed ? tool.name[locale] : undefined}
+                      className={cn(
+                        "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex h-10 items-center rounded-[4px] text-[13px] transition-colors lg:h-8",
+                        collapsed ? "justify-center px-1" : "gap-2 px-2",
+                        isActive &&
+                          "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
+                      )}
+                    >
+                      <ToolIcon
+                        icon={tool.icon}
+                        className="size-3.5 shrink-0"
+                      />
+                      {!collapsed ? (
+                        <span className="truncate">{tool.name[locale]}</span>
+                      ) : null}
+                    </OfflineLink>
+                  );
+                })}
+            </div>
           </div>
-        </div>
+        ))}
       </nav>
 
       <div className="border-t p-1.5">

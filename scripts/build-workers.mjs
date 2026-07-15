@@ -12,6 +12,7 @@ mkdirSync(outputDirectory, { recursive: true });
 await build({
   absWorkingDir: root,
   entryPoints: {
+    "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",
     "data-diff.worker": "src/workers/data-diff.worker.ts",
     "data-transform.worker": "src/workers/data-transform.worker.ts",
@@ -19,6 +20,9 @@ await build({
     "expression.worker": "src/workers/expression.worker.ts",
     "schema.worker": "src/workers/schema.worker.ts",
     "tabular.worker": "src/workers/tabular.worker.ts",
+    "text.worker": "src/workers/text.worker.ts",
+    "regex.worker": "src/workers/regex.worker.ts",
+    "text-diff.worker": "src/workers/text-diff.worker.ts",
   },
   outdir: outputDirectory,
   bundle: true,

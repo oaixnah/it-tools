@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import {
   getTool,
   getToolHref,
+  toolCategories,
   toolRegistry,
   type RegisteredTool,
 } from "@/lib/tools/registry";
@@ -176,14 +177,25 @@ export function ToolLauncher({
             {dictionary.home.availableToolsDescription}
           </span>
         </div>
-        <div className="border-y">
-          {toolRegistry.map((tool) => (
-            <ToolRow
-              key={tool.slug}
-              tool={tool}
-              locale={locale}
-              dictionary={dictionary}
-            />
+        <div className="space-y-4">
+          {Object.entries(toolCategories).map(([category, definition]) => (
+            <div key={category}>
+              <h3 className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase">
+                {definition.name[locale]}
+              </h3>
+              <div className="border-y">
+                {toolRegistry
+                  .filter((tool) => tool.category === category)
+                  .map((tool) => (
+                    <ToolRow
+                      key={tool.slug}
+                      tool={tool}
+                      locale={locale}
+                      dictionary={dictionary}
+                    />
+                  ))}
+              </div>
+            </div>
           ))}
         </div>
       </section>

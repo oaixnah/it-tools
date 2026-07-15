@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 
 export type ExecutionMode = "local" | "server" | "hybrid";
-export type ToolCategory = "data-conversion";
+export type ToolCategory = "data-conversion" | "text-code";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -20,7 +20,13 @@ export type ToolIconName =
   | "columns"
   | "file-json"
   | "flask"
-  | "code";
+  | "code"
+  | "case-sensitive"
+  | "list-filter"
+  | "chart-column"
+  | "regex"
+  | "file-diff"
+  | "wand-sparkles";
 
 export type LocalizedText = Record<Locale, string>;
 
