@@ -120,6 +120,31 @@ describe("DataFormatter", () => {
     );
   });
 
+  it("sorts keys and repairs JSON without replacing the input", async () => {
+    const user = userEvent.setup();
+    renderFormatter();
+    const input = screen.getByLabelText(/Input/);
+    const output = screen.getByLabelText(/Output/);
+
+    fireEvent.change(input, {
+      target: { value: '{"z":1,"nested":{"b":2,"a":1}}' },
+    });
+    await user.click(screen.getByRole("button", { name: "Sort keys" }));
+    await waitFor(() =>
+      expect(output).toHaveValue(
+        '{\n  "nested": {\n    "a": 1,\n    "b": 2\n  },\n  "z": 1\n}',
+      ),
+    );
+    expect(input).toHaveValue('{"z":1,"nested":{"b":2,"a":1}}');
+
+    fireEvent.change(input, { target: { value: "{name:'IT Tools',}" } });
+    await user.click(screen.getByRole("button", { name: "Repair" }));
+    await waitFor(() =>
+      expect(output).toHaveValue('{\n  "name": "IT Tools"\n}'),
+    );
+    expect(input).toHaveValue("{name:'IT Tools',}");
+  });
+
   it("validates without replacing output and reports malformed locations", async () => {
     const user = userEvent.setup();
     renderFormatter();
@@ -183,6 +208,8 @@ describe("DataFormatter", () => {
       "properties",
     ]);
     expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sort keys" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Repair" })).toBeNull();
   });
 
   it("adds CSV and TSV conversion targets only to JSON", () => {
@@ -308,6 +335,8 @@ describe("DataFormatter", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Format" }));
     expect(screen.getByRole("button", { name: "Example" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sort keys" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Repair" })).toBeDisabled();
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       dictionary.jsonFormatter.cancelled,

@@ -106,6 +106,35 @@ test("formats, minifies, copies, and downloads JSON locally", async ({
   expect(download.suggestedFilename()).toBe("formatted.json");
 });
 
+test("sorts and repairs JSON through the local worker", async ({ page }) => {
+  await page.goto("/en/tools/json-formatter");
+
+  const input = page.getByRole("textbox", { name: /Input/ });
+  const output = page.getByRole("textbox", { name: /Output/ });
+  await input.fill('{"z":1,"nested":{"b":2,"a":1}}');
+  await page.getByRole("button", { name: "Sort keys" }).click();
+  await expectEditorValue(
+    output,
+    '{\n  "nested": {\n    "a": 1,\n    "b": 2\n  },\n  "z": 1\n}',
+  );
+  await expectEditorValue(input, '{"z":1,"nested":{"b":2,"a":1}}');
+
+  await input.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("{name:'IT Tools', active:true,}");
+  await expectEditorValue(input, "{name:'IT Tools', active:true,}");
+  await page.getByRole("button", { name: "Repair" }).click();
+  await expectEditorValue(
+    output,
+    '{\n  "name": "IT Tools",\n  "active": true\n}',
+  );
+  await expectEditorValue(input, "{name:'IT Tools', active:true,}");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe("formatted.json");
+});
+
 test("converts YAML to JSON locally", async ({ page }) => {
   await page.goto("/en/tools/yaml-formatter");
 

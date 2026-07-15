@@ -12,6 +12,8 @@ export interface DataFormatterDictionary {
   outputPlaceholder: string;
   format: string;
   minify: string;
+  sortKeys: string;
+  repair: string;
   validate: string;
   example: string;
   convert: string;
@@ -133,6 +135,8 @@ const zhFormatterCommon = {
   outputPlaceholder: "处理结果将显示在这里",
   format: "格式化",
   minify: "压缩",
+  sortKeys: "排序键",
+  repair: "修复",
   validate: "校验",
   example: "示例",
   convert: "转换",
@@ -167,6 +171,8 @@ const enFormatterCommon = {
   outputPlaceholder: "Your result will appear here",
   format: "Format",
   minify: "Minify",
+  sortKeys: "Sort keys",
+  repair: "Repair",
   validate: "Validate",
   example: "Example",
   convert: "Convert",
@@ -329,7 +335,8 @@ const dictionaries: Record<Locale, Dictionary> = {
     jsonFormatter: {
       ...zhFormatterCommon,
       name: "JSON 格式化",
-      description: "格式化、压缩、校验 JSON，并与其他结构化数据格式互转。",
+      description:
+        "格式化、压缩、校验、修复并排序 JSON 键，与其他结构化数据格式互转。",
       inputPlaceholder: "粘贴或输入 JSON…",
     },
     yamlFormatter: {
@@ -430,7 +437,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       ...enFormatterCommon,
       name: "JSON Formatter",
       description:
-        "Format, minify, validate, and convert JSON to other structured data formats.",
+        "Format, minify, validate, repair, sort keys, and convert JSON to other structured data formats.",
       inputPlaceholder: "Paste or type JSON…",
     },
     yamlFormatter: {

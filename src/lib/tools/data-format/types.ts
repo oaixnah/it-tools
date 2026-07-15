@@ -1,7 +1,8 @@
 export type DataFormat =
   "json" | "yaml" | "xml" | "toml" | "ini" | "properties" | "csv" | "tsv";
 
-export type DataOperation = "format" | "minify" | "validate" | "convert";
+export type DataOperation =
+  "format" | "minify" | "validate" | "convert" | "sort" | "repair";
 
 export interface DataTransformInput {
   text: string;

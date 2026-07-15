@@ -30,6 +30,93 @@ describe("transformData", () => {
     ).toBe('{"unicode":"你好 👋"}');
   });
 
+  it("recursively sorts JSON object keys without reordering arrays", () => {
+    const output = execute({
+      text: '{"z":0,"items":[{"b":2,"a":1},"keep"],"a":{"文":1,"a":2},"empty":{},"value":null}',
+      sourceFormat: "json",
+      operation: "sort",
+    });
+
+    expect(output.text).toBe(
+      '{\n  "a": {\n    "a": 2,\n    "文": 1\n  },\n  "empty": {},\n  "items": [\n    {\n      "a": 1,\n      "b": 2\n    },\n    "keep"\n  ],\n  "value": null,\n  "z": 0\n}',
+    );
+    expect(
+      execute({
+        text: '"scalar"',
+        sourceFormat: "json",
+        operation: "sort",
+      }).text,
+    ).toBe('"scalar"');
+  });
+
+  it("repairs common JSON-like syntax and formats valid JSON", () => {
+    const repaired = execute({
+      text: "{name: 'IT Tools', active: true, // keep enabled\n tags: ['本地', 'fast',],}",
+      sourceFormat: "json",
+      operation: "repair",
+    });
+    expect(JSON.parse(repaired.text ?? "")).toEqual({
+      name: "IT Tools",
+      active: true,
+      tags: ["本地", "fast"],
+    });
+    expect(repaired.text).toContain('\n  "name": "IT Tools"');
+
+    expect(
+      execute({
+        text: '{"valid":true}',
+        sourceFormat: "json",
+        operation: "repair",
+      }).text,
+    ).toBe('{\n  "valid": true\n}');
+  });
+
+  it("reports repair failures and rejects JSON-only operations for other formats", () => {
+    const irreparable = transformData({
+      text: '{"a": } trailing nonsense',
+      sourceFormat: "json",
+      operation: "repair",
+    });
+    expect(irreparable.ok).toBe(false);
+    if (!irreparable.ok) {
+      expect(irreparable.error.code).toBe("INVALID_INPUT");
+      expect(irreparable.error.location).toEqual({ line: 1, column: 9 });
+    }
+
+    for (const operation of ["sort", "repair"] as const) {
+      const unsupported = transformData({
+        text: "name: IT Tools\n",
+        sourceFormat: "yaml",
+        operation,
+      });
+      expect(unsupported.ok).toBe(false);
+      if (!unsupported.ok) {
+        expect(unsupported.error.code).toBe("UNSUPPORTED_VALUE");
+      }
+    }
+
+    const empty = transformData({
+      text: "  ",
+      sourceFormat: "json",
+      operation: "repair",
+    });
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.error.code).toBe("EMPTY_INPUT");
+  });
+
+  it("repairs large JSON-like inputs", () => {
+    const rows = Array.from(
+      { length: 2_000 },
+      (_, index) => `{index:${index},label:'row-${index}',}`,
+    );
+    const output = execute({
+      text: `[${rows.join(",")}]`,
+      sourceFormat: "json",
+      operation: "repair",
+    });
+    expect(JSON.parse(output.text ?? "")).toHaveLength(2_000);
+  });
+
   it("formats YAML 1.2 and converts it to JSON", () => {
     expect(
       execute({

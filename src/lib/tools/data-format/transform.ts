@@ -1,5 +1,6 @@
 import { parseToEntries as parsePropertyEntries } from "@js.properties/properties";
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
+import { JSONRepairError, jsonrepair } from "jsonrepair";
 import {
   parse as parseToml,
   stringify as stringifyToml,
@@ -105,6 +106,38 @@ function parseJson(text: string): JsonValue {
             ? positionToLocation(text, text.length)
             : undefined;
     failure("INVALID_INPUT", message, location);
+  }
+}
+
+function sortJsonKeys(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) {
+    return value.map(sortJsonKeys);
+  }
+
+  if (value !== null && typeof value === "object") {
+    const sorted = createJsonObject();
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = sortJsonKeys(value[key]);
+    }
+    return sorted;
+  }
+
+  return value;
+}
+
+function repairJson(text: string): JsonValue {
+  try {
+    return parseJson(jsonrepair(text));
+  } catch (error) {
+    if (error instanceof TransformFailure) throw error;
+    if (error instanceof JSONRepairError) {
+      failure(
+        "INVALID_INPUT",
+        error.message,
+        positionToLocation(text, error.position),
+      );
+    }
+    throw error;
   }
 }
 
@@ -847,6 +880,16 @@ export function transformData(
   }
 
   try {
+    if (input.operation === "repair") {
+      if (input.sourceFormat !== "json") {
+        failure("UNSUPPORTED_VALUE", "Only JSON can be repaired.");
+      }
+      return {
+        ok: true,
+        value: output("json", JSON.stringify(repairJson(input.text), null, 2)),
+      };
+    }
+
     if (input.operation === "format" && input.sourceFormat === "ini") {
       return { ok: true, value: output("ini", formatIni(input.text)) };
     }
@@ -870,6 +913,16 @@ export function transformData(
       return {
         ok: true,
         value: output("json", JSON.stringify(value)),
+      };
+    }
+
+    if (input.operation === "sort") {
+      if (input.sourceFormat !== "json") {
+        failure("UNSUPPORTED_VALUE", "Only JSON keys can be sorted.");
+      }
+      return {
+        ok: true,
+        value: output("json", JSON.stringify(sortJsonKeys(value), null, 2)),
       };
     }
 

@@ -34,6 +34,7 @@
     "codemirror": "^6.0.2",
     "fast-xml-parser": "^5.10.0",
     "geist": "latest",
+    "jsonrepair": "^3.15.0",
     "lucide-react": "latest",
     "next": "latest",
     "next-themes": "latest",

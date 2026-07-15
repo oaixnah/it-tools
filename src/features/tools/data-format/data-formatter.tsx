@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  ArrowDownAZ,
   BookOpen,
   Check,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   Repeat2,
   Sparkles,
   Trash2,
+  Wrench,
   X,
 } from "lucide-react";
 import * as React from "react";
@@ -211,20 +213,50 @@ export function DataFormatter({
           {isRunning("format") ? copy.processing : copy.format}
         </Button>
         {sourceFormat === "json" ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void run("minify")}
-            disabled={isProcessing}
-            aria-label={copy.minify}
-          >
-            {isRunning("minify") ? (
-              <LoaderCircle className="animate-spin" />
-            ) : (
-              <Minimize2 />
-            )}
-            {isRunning("minify") ? copy.processing : copy.minify}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("minify")}
+              disabled={isProcessing}
+              aria-label={copy.minify}
+            >
+              {isRunning("minify") ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <Minimize2 />
+              )}
+              {isRunning("minify") ? copy.processing : copy.minify}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("sort")}
+              disabled={isProcessing}
+              aria-label={copy.sortKeys}
+            >
+              {isRunning("sort") ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <ArrowDownAZ />
+              )}
+              {isRunning("sort") ? copy.processing : copy.sortKeys}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("repair")}
+              disabled={isProcessing}
+              aria-label={copy.repair}
+            >
+              {isRunning("repair") ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <Wrench />
+              )}
+              {isRunning("repair") ? copy.processing : copy.repair}
+            </Button>
+          </>
         ) : null}
         <Button
           variant="outline"
