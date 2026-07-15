@@ -19,3 +19,4 @@ pnpm build
 ## Documentation
 
 - [Product blueprint](docs/product-blueprint.md) — complete feature catalog, platform capabilities, monetization, and acceptance criteria.
+- [Development progress](docs/development-progress.md) — current implementation status, known gaps, quality baseline, and roadmap.
