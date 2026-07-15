@@ -33,10 +33,9 @@ export class DataDiffWorkerExecutor implements ToolExecutor<
         return;
       }
 
-      const worker = new Worker(
-        new URL("../../../workers/data-diff.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/data-diff.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let settled = false;
 

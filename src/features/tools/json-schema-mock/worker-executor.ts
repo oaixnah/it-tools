@@ -24,10 +24,9 @@ export class SchemaWorkerExecutor implements ToolExecutor<
   execute(input: SchemaToolInput, options: ToolExecutionOptions = {}) {
     return new Promise<ToolExecutionResult<SchemaToolOutput>>((resolve) => {
       if (options.signal?.aborted) return resolve(cancelled());
-      const worker = new Worker(
-        new URL("../../../workers/schema.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/schema.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let done = false;
       const finish = (result: ToolExecutionResult<SchemaToolOutput>) => {

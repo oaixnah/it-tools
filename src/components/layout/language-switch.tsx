@@ -2,11 +2,12 @@
 
 import { Languages } from "lucide-react";
 import type { Route } from "next";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { localeCookieName, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { usePwaNavigation } from "./offline-link";
 
 export function LanguageSwitch({
   locale,
@@ -16,14 +17,14 @@ export function LanguageSwitch({
   dictionary: Dictionary;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const navigate = usePwaNavigation();
   const targetLocale: Locale = locale === "zh" ? "en" : "zh";
 
   function switchLanguage() {
     document.cookie = `${localeCookieName}=${targetLocale}; path=/; max-age=31536000; samesite=lax`;
     const segments = pathname.split("/");
     segments[1] = targetLocale;
-    router.push(segments.join("/") as Route);
+    navigate(segments.join("/") as Route);
   }
 
   return (

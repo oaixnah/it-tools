@@ -1,0 +1,32 @@
+import { build } from "esbuild";
+import { mkdirSync, rmSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const outputDirectory = resolve(root, "public/workers");
+
+rmSync(outputDirectory, { recursive: true, force: true });
+mkdirSync(outputDirectory, { recursive: true });
+
+await build({
+  absWorkingDir: root,
+  entryPoints: {
+    "codegen.worker": "src/workers/codegen.worker.ts",
+    "data-diff.worker": "src/workers/data-diff.worker.ts",
+    "data-transform.worker": "src/workers/data-transform.worker.ts",
+    "delimited-data.worker": "src/workers/delimited-data.worker.ts",
+    "expression.worker": "src/workers/expression.worker.ts",
+    "schema.worker": "src/workers/schema.worker.ts",
+    "tabular.worker": "src/workers/tabular.worker.ts",
+  },
+  outdir: outputDirectory,
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: ["es2022"],
+  resolveExtensions: [".tsx", ".ts", ".jsx", ".js", ".mjs", ".json"],
+  minify: true,
+  legalComments: "none",
+  sourcemap: false,
+});

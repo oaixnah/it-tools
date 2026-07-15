@@ -7,7 +7,7 @@ import {
   PanelLeftOpen,
   ShieldCheck,
 } from "lucide-react";
-import Link from "next/link";
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -19,6 +19,7 @@ import {
 } from "@/lib/tools/registry";
 import { cn } from "@/lib/utils";
 import { ToolIcon } from "./tool-icon";
+import { OfflineLink } from "./offline-link";
 
 export function SidebarContent({
   locale,
@@ -34,7 +35,7 @@ export function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const homeHref = `/${locale}` as const;
+  const homeHref = `/${locale}` as Route;
 
   return (
     <div className="flex h-full flex-col">
@@ -44,7 +45,7 @@ export function SidebarContent({
           collapsed ? "justify-center px-1" : "px-3",
         )}
       >
-        <Link
+        <OfflineLink
           href={homeHref}
           onClick={onNavigate}
           className={cn(
@@ -62,14 +63,14 @@ export function SidebarContent({
               IT Tools
             </span>
           ) : null}
-        </Link>
+        </OfflineLink>
       </div>
 
       <nav
         className="flex-1 overflow-x-hidden overflow-y-auto px-1.5 py-2"
         aria-label="Primary"
       >
-        <Link
+        <OfflineLink
           href={homeHref}
           onClick={onNavigate}
           aria-label={dictionary.navigation.home}
@@ -83,7 +84,7 @@ export function SidebarContent({
         >
           <Home className="size-3.5 shrink-0" />
           {!collapsed ? dictionary.navigation.home : null}
-        </Link>
+        </OfflineLink>
 
         <div className={collapsed ? "mt-2" : "mt-5"}>
           {!collapsed ? (
@@ -96,7 +97,7 @@ export function SidebarContent({
               const href = getToolHref(locale, tool.slug);
               const isActive = pathname === href;
               return (
-                <Link
+                <OfflineLink
                   key={tool.slug}
                   href={href}
                   onClick={onNavigate}
@@ -113,7 +114,7 @@ export function SidebarContent({
                   {!collapsed ? (
                     <span className="truncate">{tool.name[locale]}</span>
                   ) : null}
-                </Link>
+                </OfflineLink>
               );
             })}
           </div>

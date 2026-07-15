@@ -30,10 +30,9 @@ export class DataWorkerExecutor implements ToolExecutor<
         return;
       }
 
-      const worker = new Worker(
-        new URL("../../../workers/data-transform.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/data-transform.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let settled = false;
 

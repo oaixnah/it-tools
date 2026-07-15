@@ -2,7 +2,6 @@
 
 import { ShieldCheck, Star } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +21,7 @@ import {
 } from "@/lib/tools/registry";
 import { useWorkspace } from "./workspace-provider";
 import { ToolIcon } from "./tool-icon";
+import { OfflineLink } from "./offline-link";
 
 export function ToolShell({
   tool,
@@ -131,14 +131,14 @@ export function ToolShell({
               {locale === "zh" ? "相关工具" : "Related tools"}
             </span>
             {relatedTools.map((related) => (
-              <Link
+              <OfflineLink
                 key={related.slug}
                 href={getToolHref(locale, related.slug) as Route}
                 className="hover:bg-accent inline-flex min-h-8 items-center gap-1.5 rounded-[4px] border px-2 text-[11px] transition-colors"
               >
                 <ToolIcon icon={related.icon} className="size-3.5" />
                 {related.name[locale]}
-              </Link>
+              </OfflineLink>
             ))}
           </div>
         </aside>

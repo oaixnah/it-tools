@@ -21,10 +21,9 @@ export class AdvancedTableWorkerExecutor implements ToolExecutor<
   execute(task: TabularTask, options: ToolExecutionOptions = {}) {
     return new Promise<ToolExecutionResult<TabularTaskOutput>>((resolve) => {
       if (options.signal?.aborted) return resolve(cancelled());
-      const worker = new Worker(
-        new URL("../../../workers/tabular.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/tabular.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let done = false;
       const finish = (result: ToolExecutionResult<TabularTaskOutput>) => {

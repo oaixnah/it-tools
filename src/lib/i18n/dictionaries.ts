@@ -176,6 +176,13 @@ export interface Dictionary {
     dark: string;
     system: string;
   };
+  pwa: {
+    offline: string;
+    offlineDescription: string;
+    backOnline: string;
+    updateAvailable: string;
+    updateAction: string;
+  };
   search: {
     title: string;
     description: string;
@@ -392,6 +399,13 @@ const dictionaries: Record<Locale, Dictionary> = {
       dark: "深色",
       system: "跟随系统",
     },
+    pwa: {
+      offline: "离线",
+      offlineDescription: "网络已断开，已缓存的本地工具仍可继续使用。",
+      backOnline: "网络连接已恢复。",
+      updateAvailable: "新版本已就绪，请在确认可以离开当前输入后手动刷新。",
+      updateAction: "刷新更新",
+    },
     search: {
       title: "搜索工具",
       description: "按名称或关键词查找工具",
@@ -569,6 +583,15 @@ const dictionaries: Record<Locale, Dictionary> = {
       light: "Light",
       dark: "Dark",
       system: "System",
+    },
+    pwa: {
+      offline: "Offline",
+      offlineDescription:
+        "You are offline. Cached local tools remain available.",
+      backOnline: "You are back online.",
+      updateAvailable:
+        "A new version is ready. Refresh when it is safe to leave your current input.",
+      updateAction: "Refresh",
     },
     search: {
       title: "Search tools",

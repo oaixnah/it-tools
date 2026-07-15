@@ -26,6 +26,11 @@ coverage
 playwright-report/
 test-results/
 
+# Generated PWA service worker artifacts are served by an App Router handler.
+public/sw*
+public/swe-worker*
+public/workers/
+
 # nyc test coverage
 .nyc_output
 

@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import { locales } from "@/lib/i18n/config";
+import {
+  getToolHref,
+  hasToolCapability,
+  toolRegistry,
+} from "@/lib/tools/registry";
+import {
+  getPwaManifest,
+  getPwaPrecacheEntries,
+  pwaIcons,
+  pwaOfflineUrl,
+} from "./config";
+
+describe("PWA configuration", () => {
+  it("precaches every localized offline-capable tool exactly once", () => {
+    const entries = getPwaPrecacheEntries("test-revision");
+    const urls = entries.map((entry) => entry.url);
+
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls).toContain(pwaOfflineUrl);
+
+    for (const locale of locales) {
+      expect(urls).toContain(`/${locale}`);
+      expect(urls).toContain(`/${locale}/manifest.webmanifest`);
+
+      for (const tool of toolRegistry) {
+        if (hasToolCapability(tool, "offline")) {
+          expect(urls).toContain(getToolHref(locale, tool.slug));
+        }
+      }
+    }
+
+    expect(entries).toHaveLength(29);
+    expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
+      true,
+    );
+  });
+
+  it.each(locales)("creates an installable manifest for %s", (locale) => {
+    const manifest = getPwaManifest(locale);
+
+    expect(manifest.id).toBe("/");
+    expect(manifest.scope).toBe("/");
+    expect(manifest.start_url).toBe(`/${locale}`);
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.orientation).toBe("any");
+    expect(manifest.icons).toEqual(pwaIcons);
+    expect(manifest.icons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sizes: "192x192" }),
+        expect.objectContaining({ sizes: "512x512", purpose: "any" }),
+        expect.objectContaining({ sizes: "512x512", purpose: "maskable" }),
+      ]),
+    );
+  });
+});

@@ -1,0 +1,259 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const tools = [
+  ["json-formatter", "JSON Formatter"],
+  ["data-diff", "Data Diff & Patch"],
+  ["yaml-formatter", "YAML Formatter"],
+  ["xml-formatter", "XML Formatter"],
+  ["toml-formatter", "TOML Formatter"],
+  ["ini-formatter", "INI Formatter"],
+  ["properties-formatter", "Properties Formatter"],
+  ["csv-viewer", "CSV Viewer & Converter"],
+  ["tsv-viewer", "TSV Viewer & Converter"],
+  ["json-schema-mock", "JSON Schema & Mock"],
+  ["query-transform-lab", "Query & Transform Lab"],
+  ["data-structure-generator", "Data Structure Generator"],
+] as const;
+
+async function getEditorValue(editor: Locator) {
+  return (await editor.locator(".cm-line").allTextContents()).join("\n");
+}
+
+async function expectEditorValue(editor: Locator, expected: string | RegExp) {
+  if (typeof expected === "string") {
+    await expect.poll(() => getEditorValue(editor)).toBe(expected);
+  } else {
+    await expect.poll(() => getEditorValue(editor)).toMatch(expected);
+  }
+}
+
+async function installOfflinePack(page: Page) {
+  await page.goto("/en");
+  await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) {
+      throw new Error("Service workers are not supported");
+    }
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener(
+          "controllerchange",
+          () => resolve(),
+          { once: true },
+        );
+      });
+    }
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const names = await caches.keys();
+        const counts = await Promise.all(
+          names.map(async (name) => (await caches.open(name)).keys()),
+        );
+        return counts.reduce((total, entries) => total + entries.length, 0);
+      }),
+    )
+    .toBeGreaterThan(50);
+}
+
+test("publishes localized install metadata and a complete offline pack", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  const worker = await request.get("/serwist/sw.js");
+  expect(worker.ok()).toBe(true);
+  expect(worker.headers()["content-type"]).toContain("application/javascript");
+  expect(worker.headers()["cache-control"]).toContain("no-store");
+  expect(worker.headers()["service-worker-allowed"]).toBe("/");
+  expect(worker.headers()["content-security-policy"]).toContain(
+    "script-src 'self'",
+  );
+
+  for (const locale of ["zh", "en"] as const) {
+    const response = await request.get(`/${locale}/manifest.webmanifest`);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain(
+      "application/manifest+json",
+    );
+    const manifest = await response.json();
+    expect(manifest.id).toBe("/");
+    expect(manifest.scope).toBe("/");
+    expect(manifest.start_url).toBe(`/${locale}`);
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.icons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sizes: "192x192" }),
+        expect.objectContaining({ sizes: "512x512", purpose: "maskable" }),
+      ]),
+    );
+  }
+
+  for (const icon of [
+    "/icons/apple-touch-icon.png",
+    "/icons/icon-192.png",
+    "/icons/icon-512.png",
+    "/icons/icon-maskable-512.png",
+  ]) {
+    const response = await request.get(icon);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  }
+
+  await installOfflinePack(page);
+  const cachedUrls = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const requests = await Promise.all(
+      names.map(async (name) => (await caches.open(name)).keys()),
+    );
+    return requests.flat().map((request) => new URL(request.url).pathname);
+  });
+
+  for (const locale of ["zh", "en"] as const) {
+    expect(cachedUrls).toContain(`/${locale}`);
+    expect(cachedUrls).toContain(`/${locale}/manifest.webmanifest`);
+    for (const [slug] of tools) {
+      expect(cachedUrls).toContain(`/${locale}/tools/${slug}`);
+    }
+  }
+  expect(cachedUrls).toContain("/offline");
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(7);
+});
+
+test("renders every tool and preserves workspace navigation offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await page
+    .getByRole("button", { name: "Add to favorites: JSON Formatter" })
+    .click();
+  await page.goto("/en/tools/json-formatter");
+  await context.setOffline(true);
+  await expect(page.getByRole("status")).toHaveText("Offline");
+
+  for (const [slug, name] of tools) {
+    await page.goto(`/en/tools/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  }
+
+  await page.goto("/en");
+  await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Recently visited" }),
+  ).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder(/Search JSON/).fill("schema");
+  await page.getByRole("option", { name: /JSON Schema & Mock/ }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-schema-mock$/);
+
+  await page.goto("/en/tools/json-formatter");
+  await page
+    .getByLabel("Related tools")
+    .getByRole("link", { name: "Data Diff & Patch" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/data-diff$/);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/data-diff$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "数据 Diff 与 Patch",
+  );
+
+  await page.goto("/not-cached-anywhere");
+  await expect(
+    page.getByRole("heading", { name: "This page is not cached yet" }),
+  ).toBeVisible();
+});
+
+test("executes every worker family offline without uploading input", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  test.setTimeout(60_000);
+
+  await installOfflinePack(page);
+  const marker = "PWA_PRIVATE_INPUT_7c93f1";
+  const exposedRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes(marker) ||
+      (request.postData() ?? "").includes(marker)
+    ) {
+      exposedRequests.push(request.url());
+    }
+  });
+  await context.setOffline(true);
+
+  await page.goto("/en/tools/json-formatter");
+  await page
+    .getByRole("textbox", { name: /Input/ })
+    .fill(`{"secret":"${marker}"}`);
+  await page.getByRole("button", { name: "Format" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
+    new RegExp(marker),
+  );
+
+  await page.goto("/en/tools/data-diff");
+  await page.getByRole("button", { name: "Example" }).click();
+  await page.getByRole("button", { name: "Compare data" }).click();
+  await expect(page.getByText("/app/enabled")).toBeVisible();
+
+  await page.goto("/en/tools/csv-viewer");
+  await page.getByRole("button", { name: "Example" }).click();
+  await page.getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await page.getByRole("button", { name: "Full table workspace" }).click();
+  await page.getByRole("textbox").first().fill("name,age\nAda,36\n");
+  await page.getByRole("button", { name: "Parse" }).click();
+  await expect(page.getByRole("cell", { name: "Ada" })).toBeVisible();
+
+  await page.goto("/en/tools/json-schema-mock");
+  await page.getByRole("button", { name: "Example" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("Data matches the schema")).toBeVisible();
+
+  await page.goto("/en/tools/query-transform-lab");
+  await page.getByRole("button", { name: "JMESPATH" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Output" }),
+    /"Ada"/,
+  );
+
+  await page.goto("/en/tools/data-structure-generator");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Model code/ }),
+    /export interface Root/,
+  );
+
+  expect(exposedRequests).toEqual([]);
+});
+
+test("keeps the offline state and fallback visible on mobile", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.reload();
+
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Offline");
+  const box = await status.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(412);
+
+  await page.goto("/mobile-page-not-cached");
+  await expect(page.getByText("当前页面尚未缓存")).toBeVisible();
+  await expect(page.getByText("This page is not cached yet")).toBeVisible();
+});

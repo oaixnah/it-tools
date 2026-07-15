@@ -1,9 +1,10 @@
 "use client";
 
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search, WifiOff, X } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogClose,
@@ -15,6 +16,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { GlobalSearch } from "./global-search";
 import { LanguageSwitch } from "./language-switch";
+import { usePwa } from "./pwa-provider";
 import { SidebarContent } from "./sidebar-content";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -30,6 +32,7 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const { status } = usePwa();
 
   React.useEffect(() => {
     try {
@@ -113,6 +116,18 @@ export function AppShell({
         </button>
 
         <div className="ml-auto flex items-center gap-1">
+          {status === "offline" ? (
+            <Badge
+              variant="outline"
+              className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              role="status"
+              aria-live="polite"
+              title={dictionary.pwa.offlineDescription}
+            >
+              <WifiOff className="size-3.5" />
+              {dictionary.pwa.offline}
+            </Badge>
+          ) : null}
           <LanguageSwitch locale={locale} dictionary={dictionary} />
           <ThemeToggle dictionary={dictionary} />
         </div>

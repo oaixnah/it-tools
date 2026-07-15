@@ -17,10 +17,9 @@ export class ExpressionWorkerExecutor implements ToolExecutor<
 > {
   execute(input: ExpressionInput, options: ToolExecutionOptions = {}) {
     return new Promise<ToolExecutionResult<ExpressionOutput>>((resolve) => {
-      const worker = new Worker(
-        new URL("../../../workers/expression.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/expression.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let done = false;
       const finish = (result: ToolExecutionResult<ExpressionOutput>) => {

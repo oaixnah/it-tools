@@ -35,6 +35,10 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const firstSegment = pathname.split("/")[1];
 
+  if (pathname === "/offline") {
+    return NextResponse.next();
+  }
+
   if (firstSegment && isLocale(firstSegment)) {
     return NextResponse.next();
   }

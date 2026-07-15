@@ -11,6 +11,8 @@ describe("i18n dictionaries", () => {
     expect(dictionary.home.toolCountLabel).not.toBe("");
     expect(dictionary.navigation.collapseSidebar).not.toBe("");
     expect(dictionary.navigation.expandSidebar).not.toBe("");
+    expect(dictionary.pwa.offline).not.toBe("");
+    expect(dictionary.pwa.updateAction).not.toBe("");
     expect(dictionary.jsonFormatter.format).not.toBe("");
     expect(dictionary.jsonFormatter.example).not.toBe("");
     expect(dictionary.jsonFormatter.queryLabel).not.toBe("");

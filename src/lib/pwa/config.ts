@@ -1,0 +1,74 @@
+import type { MetadataRoute } from "next";
+import type { PrecacheEntry } from "serwist";
+
+import { locales, type Locale } from "@/lib/i18n/config";
+import {
+  getToolHref,
+  hasToolCapability,
+  toolRegistry,
+} from "@/lib/tools/registry";
+
+export const pwaThemeColor = "#2563eb";
+export const pwaServiceWorkerUrl = "/serwist/sw.js";
+export const pwaOfflineUrl = "/offline";
+
+export const pwaIcons = [
+  {
+    src: "/icons/icon-192.png",
+    sizes: "192x192",
+    type: "image/png",
+    purpose: "any" as const,
+  },
+  {
+    src: "/icons/icon-512.png",
+    sizes: "512x512",
+    type: "image/png",
+    purpose: "any" as const,
+  },
+  {
+    src: "/icons/icon-maskable-512.png",
+    sizes: "512x512",
+    type: "image/png",
+    purpose: "maskable" as const,
+  },
+];
+
+export function getPwaManifest(locale: Locale): MetadataRoute.Manifest {
+  const zh = locale === "zh";
+
+  return {
+    id: "/",
+    name: zh
+      ? "IT Tools — 隐私优先的开发者工具"
+      : "IT Tools — Privacy-first developer utilities",
+    short_name: "IT Tools",
+    description: zh
+      ? "在浏览器本地完成常用数据转换和开发任务。"
+      : "Run common data conversion and developer tasks locally in your browser.",
+    lang: zh ? "zh-CN" : "en",
+    start_url: `/${locale}`,
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    background_color: "#ffffff",
+    theme_color: pwaThemeColor,
+    icons: pwaIcons,
+  };
+}
+
+export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
+  const urls = new Set<string>([pwaOfflineUrl]);
+
+  for (const locale of locales) {
+    urls.add(`/${locale}`);
+    urls.add(`/${locale}/manifest.webmanifest`);
+
+    for (const tool of toolRegistry) {
+      if (hasToolCapability(tool, "offline")) {
+        urls.add(getToolHref(locale, tool.slug));
+      }
+    }
+  }
+
+  return [...urls].map((url) => ({ url, revision }));
+}

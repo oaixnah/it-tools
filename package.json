@@ -4,7 +4,9 @@
   "private": true,
   "packageManager": "pnpm@11.1.0",
   "scripts": {
+    "predev": "node scripts/build-workers.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/build-workers.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint .",
@@ -12,7 +14,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:pwa": "playwright test --config playwright.pwa.config.ts",
+    "icons:generate": "node scripts/generate-pwa-icons.mjs",
+    "workers:build": "node scripts/build-workers.mjs"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
@@ -61,6 +66,7 @@
   },
   "devDependencies": {
     "@playwright/test": "latest",
+    "@serwist/turbopack": "^9.5.11",
     "@tailwindcss/postcss": "latest",
     "@testing-library/jest-dom": "latest",
     "@testing-library/react": "latest",
@@ -70,10 +76,12 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@vitest/coverage-v8": "latest",
+    "esbuild": "^0.28.1",
     "jsdom": "latest",
     "oxlint": "latest",
     "prettier": "latest",
     "prettier-plugin-tailwindcss": "latest",
+    "serwist": "^9.5.11",
     "tailwindcss": "latest",
     "typescript": "^5.9.3",
     "vitest": "latest"

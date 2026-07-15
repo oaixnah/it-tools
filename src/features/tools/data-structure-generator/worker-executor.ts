@@ -14,10 +14,9 @@ export class CodegenWorkerExecutor implements ToolExecutor<
 > {
   execute(input: CodegenInput, options: ToolExecutionOptions = {}) {
     return new Promise<ToolExecutionResult<CodegenOutput>>((resolve) => {
-      const worker = new Worker(
-        new URL("../../../workers/codegen.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/codegen.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let done = false;
       const finish = (result: ToolExecutionResult<CodegenOutput>) => {

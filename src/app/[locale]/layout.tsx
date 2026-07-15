@@ -6,9 +6,11 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { WorkspaceProvider } from "@/components/layout/workspace-provider";
+import { PwaProvider } from "@/components/layout/pwa-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { pwaThemeColor } from "@/lib/pwa/config";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -31,6 +33,26 @@ export async function generateMetadata({
       template: `%s — IT Tools`,
     },
     description: dictionary.metadata.description,
+    applicationName: "IT Tools",
+    manifest: `/${locale}/manifest.webmanifest`,
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "IT Tools",
+    },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [
+        {
+          url: "/icons/apple-touch-icon.png",
+          sizes: "180x180",
+          type: "image/png",
+        },
+      ],
+    },
     alternates: {
       languages: {
         zh: "/zh",
@@ -38,6 +60,10 @@ export async function generateMetadata({
       },
     },
   };
+}
+
+export function generateViewport() {
+  return { themeColor: pwaThemeColor };
 }
 
 export default async function LocaleLayout({
@@ -56,11 +82,13 @@ export default async function LocaleLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className={`${GeistSans.variable} ${GeistMono.variable}`}>
         <ThemeProvider>
-          <WorkspaceProvider>
-            <AppShell locale={locale} dictionary={dictionary}>
-              {children}
-            </AppShell>
-          </WorkspaceProvider>
+          <PwaProvider locale={locale} dictionary={dictionary}>
+            <WorkspaceProvider>
+              <AppShell locale={locale} dictionary={dictionary}>
+                {children}
+              </AppShell>
+            </WorkspaceProvider>
+          </PwaProvider>
           <Toaster />
         </ThemeProvider>
       </body>

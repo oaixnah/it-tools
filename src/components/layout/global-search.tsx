@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import {
@@ -22,6 +21,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getToolHref, type ToolSlug } from "@/lib/tools/registry";
 import { searchTools } from "@/lib/tools/search";
 import { ToolIcon } from "./tool-icon";
+import { usePwaNavigation } from "./offline-link";
 
 export function GlobalSearch({
   locale,
@@ -35,13 +35,13 @@ export function GlobalSearch({
   onOpenChange: (open: boolean) => void;
 }) {
   const [query, setQuery] = React.useState("");
-  const router = useRouter();
+  const navigate = usePwaNavigation();
   const results = searchTools(query, locale);
 
   function selectTool(slug: ToolSlug) {
     onOpenChange(false);
     setQuery("");
-    router.push(getToolHref(locale, slug));
+    navigate(getToolHref(locale, slug));
   }
 
   return (

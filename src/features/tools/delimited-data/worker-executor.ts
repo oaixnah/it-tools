@@ -33,10 +33,9 @@ export class DelimitedWorkerExecutor implements ToolExecutor<
         return;
       }
 
-      const worker = new Worker(
-        new URL("../../../workers/delimited-data.worker.ts", import.meta.url),
-        { type: "module" },
-      );
+      const worker = new Worker("/workers/delimited-data.worker.js", {
+        type: "module",
+      });
       const id = crypto.randomUUID();
       let settled = false;
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronRight, Star } from "lucide-react";
-import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
@@ -15,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ToolIcon } from "./tool-icon";
 import { useWorkspace } from "./workspace-provider";
+import { OfflineLink } from "./offline-link";
 
 function ToolRow({
   tool,
@@ -40,7 +40,7 @@ function ToolRow({
         compact ? "min-h-12" : "min-h-15",
       )}
     >
-      <Link
+      <OfflineLink
         href={getToolHref(locale, tool.slug)}
         className={cn(
           "hover:bg-accent/60 focus-visible:bg-accent/60 grid min-w-0 flex-1 items-center gap-3 px-2 py-2.5 transition-colors",
@@ -81,7 +81,7 @@ function ToolRow({
           </>
         ) : null}
         <ChevronRight className="text-muted-foreground size-3.5 transition-transform group-hover:translate-x-0.5" />
-      </Link>
+      </OfflineLink>
       <Button
         type="button"
         variant="ghost"
