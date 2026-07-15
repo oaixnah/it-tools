@@ -6,6 +6,14 @@ Build this minimal scaffold as a Next.js App Router application using TypeScript
 
 Default to Server Components. Add `"use client"` only for interactive or browser-only code. Keep conversion logic independent of React so it can be tested and reused.
 
+## Product Planning & Progress
+
+Treat `docs/product-blueprint.md` as the source of truth for long-term product scope and acceptance expectations. Treat `docs/development-progress.md` as the source of truth for the current implementation status, near-term development track, known issues, and roadmap.
+
+Before starting feature work, read the relevant sections of both documents and follow the current development track unless the user explicitly changes the priority. When a change completes a tool, platform capability, or milestone, update `docs/development-progress.md` in the same change: revise the affected status, quality baseline, known issues, and update log as applicable.
+
+Only mark capabilities as completed when the implementation and appropriate test evidence exist. Do not report blueprint goals or planned work as implemented. Record only an existing, verified commit as the progress baseline; never prefill a commit hash that has not been created.
+
 ## Build, Test, and Development Commands
 
 Use pnpm for dependency management and expose these standard scripts:
