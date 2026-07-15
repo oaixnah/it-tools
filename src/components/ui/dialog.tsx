@@ -22,7 +22,11 @@ function DialogOverlay({
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
     <DialogPrimitive.Overlay
-      className={cn("fixed inset-0 z-50 bg-slate-950/45", className)}
+      data-slot="dialog-overlay"
+      className={cn(
+        "dialog-overlay fixed inset-0 z-50 bg-slate-950/45",
+        className,
+      )}
       {...props}
     />
   );
@@ -40,6 +44,7 @@ function DialogContent({
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        data-slot="dialog-content"
         className={cn(
           "bg-background fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-md border shadow-lg",
           className,

@@ -3,6 +3,7 @@ import type { ToolDefinition } from "./types";
 export const toolRegistry = [
   {
     slug: "json-formatter",
+    icon: "braces",
     category: "data-conversion",
     name: {
       zh: "JSON 格式化",
@@ -58,6 +59,7 @@ export const toolRegistry = [
   },
   {
     slug: "data-diff",
+    icon: "git-compare-arrows",
     category: "data-conversion",
     name: { zh: "数据 Diff 与 Patch", en: "Data Diff & Patch" },
     description: {
@@ -103,6 +105,7 @@ export const toolRegistry = [
   },
   {
     slug: "yaml-formatter",
+    icon: "file-code",
     category: "data-conversion",
     name: { zh: "YAML 格式化", en: "YAML Formatter" },
     description: {
@@ -127,6 +130,7 @@ export const toolRegistry = [
   },
   {
     slug: "xml-formatter",
+    icon: "code-xml",
     category: "data-conversion",
     name: { zh: "XML 格式化", en: "XML Formatter" },
     description: {
@@ -151,6 +155,7 @@ export const toolRegistry = [
   },
   {
     slug: "toml-formatter",
+    icon: "file-cog",
     category: "data-conversion",
     name: { zh: "TOML 格式化", en: "TOML Formatter" },
     description: {
@@ -175,6 +180,7 @@ export const toolRegistry = [
   },
   {
     slug: "ini-formatter",
+    icon: "settings",
     category: "data-conversion",
     name: { zh: "INI 格式化", en: "INI Formatter" },
     description: {
@@ -199,6 +205,7 @@ export const toolRegistry = [
   },
   {
     slug: "properties-formatter",
+    icon: "file-key",
     category: "data-conversion",
     name: { zh: "Properties 格式化", en: "Properties Formatter" },
     description: {
@@ -231,6 +238,7 @@ export const toolRegistry = [
   },
   {
     slug: "csv-viewer",
+    icon: "table",
     category: "data-conversion",
     name: { zh: "CSV 查看与转换", en: "CSV Viewer & Converter" },
     description: {
@@ -259,6 +267,7 @@ export const toolRegistry = [
   },
   {
     slug: "tsv-viewer",
+    icon: "columns",
     category: "data-conversion",
     name: { zh: "TSV 查看与转换", en: "TSV Viewer & Converter" },
     description: {
@@ -287,6 +296,7 @@ export const toolRegistry = [
   },
   {
     slug: "json-schema-mock",
+    icon: "file-json",
     category: "data-conversion",
     name: { zh: "JSON Schema 与 Mock", en: "JSON Schema & Mock" },
     description: {
@@ -319,6 +329,7 @@ export const toolRegistry = [
   },
   {
     slug: "query-transform-lab",
+    icon: "flask",
     category: "data-conversion",
     name: { zh: "查询与转换表达式", en: "Query & Transform Lab" },
     description: {
@@ -348,6 +359,7 @@ export const toolRegistry = [
   },
   {
     slug: "data-structure-generator",
+    icon: "code",
     category: "data-conversion",
     name: { zh: "数据结构生成器", en: "Data Structure Generator" },
     description: {

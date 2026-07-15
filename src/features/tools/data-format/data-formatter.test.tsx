@@ -106,6 +106,44 @@ describe("DataFormatter", () => {
     });
   });
 
+  it("enables execution actions only when their required inputs exist", async () => {
+    const user = userEvent.setup();
+    renderFormatter();
+    const input = screen.getByLabelText(/Input/);
+
+    for (const name of [
+      "Format",
+      "Minify",
+      "Sort keys",
+      "Repair",
+      "Escape",
+      "Unescape",
+      "Validate",
+      "Convert YAML",
+      "Query",
+      "Tree",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+    expect(screen.getByRole("button", { name: "Example" })).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(screen.getByRole("button", { name: "Format" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Escape" })).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: "{}" } });
+    expect(screen.getByRole("button", { name: "Format" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Query" })).toBeEnabled();
+
+    fireEvent.change(screen.getByLabelText("JSONPath expression"), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("button", { name: "Query" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("button", { name: "Format" })).toBeDisabled();
+  });
+
   it("formats and minifies JSON", async () => {
     const user = userEvent.setup();
     renderFormatter();

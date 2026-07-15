@@ -302,6 +302,16 @@ export function AdvancedTableWorkbench({
         : value === "sql"
           ? "SQL INSERT"
           : formatNames[value];
+  const hasPrimarySource =
+    sourceFormat === "xlsx" ? Boolean(file) : Boolean(text.trim());
+  const hasSecondarySource =
+    secondaryFormat === "xlsx"
+      ? Boolean(secondaryFile)
+      : Boolean(secondaryText.trim());
+  const canMerge =
+    Boolean(dataset || hasPrimarySource) &&
+    Boolean(secondary || hasSecondarySource);
+  const hasValidRowCount = Number.isInteger(rowCount) && rowCount > 0;
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-1 border-b p-2">
@@ -409,6 +419,7 @@ export function AdvancedTableWorkbench({
             ) : null}
             <Button
               size="sm"
+              disabled={processing || !hasPrimarySource}
               onClick={() =>
                 void run(async () => {
                   await parseOne(false);
@@ -472,6 +483,7 @@ export function AdvancedTableWorkbench({
               <div className="flex flex-wrap gap-1 border-t p-2">
                 <Button
                   size="sm"
+                  disabled={processing || !canMerge}
                   onClick={() => void run(() => merge("append"))}
                 >
                   {t.append}
@@ -507,6 +519,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={processing || !canMerge}
                   onClick={() => void run(() => merge("inner"))}
                 >
                   {t.inner}
@@ -514,6 +527,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={processing || !canMerge}
                   onClick={() => void run(() => merge("left"))}
                 >
                   {t.leftJoin}
@@ -521,6 +535,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={processing || !canMerge}
                   onClick={() => void run(() => merge("full"))}
                 >
                   {t.full}
@@ -577,6 +592,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={processing || !dataset}
                   onClick={() => void run(transformColumn)}
                 >
                   {t.apply}
@@ -584,6 +600,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="ghost"
+                  disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
                       replaceDataset({
@@ -600,6 +617,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="ghost"
+                  disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
                       replaceDataset({
@@ -616,6 +634,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="ghost"
+                  disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
                       replaceDataset({
@@ -632,6 +651,7 @@ export function AdvancedTableWorkbench({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={processing || !dataset}
                   onClick={() =>
                     void run(() =>
                       replaceDataset({
@@ -659,12 +679,17 @@ export function AdvancedTableWorkbench({
                   onChange={(event) => setRowCount(Number(event.target.value))}
                 />
               </label>
-              <Button size="sm" onClick={() => void run(() => split(false))}>
+              <Button
+                size="sm"
+                disabled={processing || !dataset || !hasValidRowCount}
+                onClick={() => void run(() => split(false))}
+              >
                 {t.runSplit}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
+                disabled={processing || !dataset}
                 onClick={() => void run(() => split(true))}
               >
                 {t.group}

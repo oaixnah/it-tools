@@ -69,6 +69,111 @@ test("finds and opens a tool from the command search", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
 });
 
+test("styles search motion, focus, scrollbars, cursors, and tool icons", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  const searchButton = page.getByRole("button", { name: "Search tools" });
+  await expect(searchButton).toHaveCSS("cursor", "pointer");
+  await searchButton.click();
+
+  const dialog = page.getByRole("dialog", { name: "Search tools" });
+  const searchInput = page.getByRole("combobox");
+  const listbox = page.getByRole("listbox", { name: "Suggestions" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("animation-name", "search-dialog-in");
+  await expect(dialog).toHaveCSS("animation-duration", "0.2s");
+  await expect(listbox).toHaveCSS("scrollbar-width", "thin");
+
+  const inputShadow = await searchInput.evaluate(
+    (element) => getComputedStyle(element).boxShadow,
+  );
+  expect(inputShadow).not.toContain("0px 0px 0px 2px");
+
+  const options = dialog.getByRole("option");
+  await expect(options).toHaveCount(12);
+  await expect(options.first()).toHaveCSS("cursor", "pointer");
+  const icons = await dialog
+    .locator("[data-tool-icon]")
+    .evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-tool-icon")),
+    );
+  expect(new Set(icons).size).toBe(12);
+});
+
+test("removes search motion when reduced motion is requested", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Search tools" }).click();
+
+  await expect(page.getByRole("dialog", { name: "Search tools" })).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+});
+
+test("keeps the animated search dialog inside a mobile viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Search tools" }).click();
+
+  const box = await page
+    .getByRole("dialog", { name: "Search tools" })
+    .boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+});
+
+test("links representative execution buttons to required inputs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile");
+
+  await page.goto("/en/tools/json-formatter");
+  const format = page.getByRole("button", { name: "Format" });
+  await expect(format).toBeDisabled();
+  await page.getByRole("textbox", { name: /Input/ }).fill("{}");
+  await expect(format).toBeEnabled();
+
+  await page.goto("/en/tools/data-diff");
+  const compare = page.getByRole("button", { name: "Compare data" });
+  await expect(compare).toBeDisabled();
+  await page.getByRole("textbox", { name: "Left input" }).fill("{}");
+  await expect(compare).toBeDisabled();
+  await page.getByRole("textbox", { name: "Right input" }).fill("{}");
+  await expect(compare).toBeEnabled();
+
+  await page.goto("/en/tools/json-schema-mock");
+  const schemaRun = page.getByRole("button", { name: "Run" });
+  await expect(schemaRun).toBeDisabled();
+  await page.getByRole("button", { name: "Example" }).click();
+  await expect(schemaRun).toBeEnabled();
+
+  await page.goto("/en/tools/csv-viewer");
+  const preview = page.getByRole("button", { name: "Preview" });
+  await expect(preview).toBeDisabled();
+  await page.getByRole("textbox", { name: /Input/ }).fill("name\nAda\n");
+  await expect(preview).toBeEnabled();
+
+  await page.goto("/en/tools/query-transform-lab");
+  const queryRun = page.getByRole("button", { name: "Run" });
+  await expect(queryRun).toBeEnabled();
+  await page.getByRole("textbox", { name: "Input" }).fill("");
+  await expect(queryRun).toBeDisabled();
+
+  await page.goto("/en/tools/data-structure-generator");
+  const generate = page.getByRole("button", { name: "Generate" });
+  await expect(generate).toBeEnabled();
+  await page.getByLabel("Root type").fill("");
+  await expect(generate).toBeDisabled();
+});
+
 test("persists the dark theme", async ({ page }) => {
   await page.goto("/en");
   await page.getByRole("button", { name: "Theme" }).click();

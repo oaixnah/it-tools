@@ -78,6 +78,7 @@ export function DataStructureGenerator({
   const [error, setError] = React.useState<string | null>(null);
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
+  const canGenerate = Boolean(input.trim() && rootName.trim());
   async function run() {
     controller.current?.abort();
     const next = new AbortController();
@@ -160,7 +161,11 @@ export function DataStructureGenerator({
             onChange={(event) => setRootName(event.target.value)}
           />
         </label>
-        <Button size="sm" onClick={() => void run()} disabled={processing}>
+        <Button
+          size="sm"
+          onClick={() => void run()}
+          disabled={processing || !canGenerate}
+        >
           {processing ? <LoaderCircle className="animate-spin" /> : <Play />}
           {processing ? t.processing : t.generate}
         </Button>

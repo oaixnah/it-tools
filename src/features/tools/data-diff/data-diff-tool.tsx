@@ -465,6 +465,10 @@ export function DataDiffTool({
     mode === "compare"
       ? Boolean(left || right || compareResult || error)
       : Boolean(base || patchInput || patchResult || error);
+  const canExecute =
+    mode === "compare"
+      ? Boolean(left.trim() && right.trim())
+      : Boolean(base.trim() && patchInput.trim());
 
   return (
     <div className="bg-background flex min-h-[calc(100svh-6rem)] flex-col border-b">
@@ -495,7 +499,7 @@ export function DataDiffTool({
         </div>
         <Button
           size="sm"
-          disabled={isProcessing}
+          disabled={isProcessing || !canExecute}
           onClick={() =>
             void execute(
               mode === "compare"

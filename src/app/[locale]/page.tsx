@@ -1,4 +1,4 @@
-import { Braces, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { toolRegistry } from "@/lib/tools/registry";
+import { ToolIcon } from "@/components/layout/tool-icon";
 
 export async function generateMetadata({
   params,
@@ -81,7 +82,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 aria-label={`${dictionary.home.openTool} ${tool.name[locale]}`}
               >
                 <span className="text-primary flex size-7 items-center justify-center">
-                  <Braces className="size-4" />
+                  <ToolIcon icon={tool.icon} className="size-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-medium">

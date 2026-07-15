@@ -5,11 +5,25 @@ export type ToolCategory = "data-conversion";
 export type ToolSensitivity = "standard" | "sensitive";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
+export type ToolIconName =
+  | "braces"
+  | "git-compare-arrows"
+  | "file-code"
+  | "code-xml"
+  | "file-cog"
+  | "settings"
+  | "file-key"
+  | "table"
+  | "columns"
+  | "file-json"
+  | "flask"
+  | "code";
 
 export type LocalizedText = Record<Locale, string>;
 
 export interface ToolDefinition {
   slug: string;
+  icon: ToolIconName;
   category: ToolCategory;
   name: LocalizedText;
   description: LocalizedText;

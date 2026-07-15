@@ -1,6 +1,5 @@
 "use client";
 
-import { Braces } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -22,6 +21,7 @@ import {
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { searchTools } from "@/lib/tools/search";
+import { ToolIcon } from "./tool-icon";
 
 export function GlobalSearch({
   locale,
@@ -47,7 +47,7 @@ export function GlobalSearch({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="top-[14%] translate-y-0 overflow-hidden p-0 sm:max-w-xl"
+        className="search-dialog-content top-[14%] translate-y-0 overflow-hidden p-0 sm:max-w-xl"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">{dictionary.search.title}</DialogTitle>
@@ -71,7 +71,7 @@ export function GlobalSearch({
                   onSelect={() => selectTool(tool.slug)}
                 >
                   <span className="text-primary flex size-7 items-center justify-center">
-                    <Braces className="size-3.5" />
+                    <ToolIcon icon={tool.icon} className="size-3.5" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-medium">

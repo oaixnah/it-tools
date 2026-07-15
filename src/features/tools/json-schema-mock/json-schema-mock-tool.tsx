@@ -137,6 +137,12 @@ export function JsonSchemaMockTool({
   const leftValue = mode === "generate" ? sampleText : schemaText;
   const setLeftValue = mode === "generate" ? setSampleText : setSchemaText;
   const leftLabel = mode === "generate" ? t.sample : t.schema;
+  const canRun =
+    mode === "validate"
+      ? Boolean(schemaText.trim() && dataText.trim())
+      : mode === "generate"
+        ? Boolean(sampleText.trim())
+        : Boolean(schemaText.trim());
 
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
@@ -159,7 +165,7 @@ export function JsonSchemaMockTool({
           size="sm"
           variant="secondary"
           onClick={() => void run()}
-          disabled={processing}
+          disabled={processing || !canRun}
         >
           {processing ? <LoaderCircle className="animate-spin" /> : <Play />}
           {processing ? t.processing : t.run}

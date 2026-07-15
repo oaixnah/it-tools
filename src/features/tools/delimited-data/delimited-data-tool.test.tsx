@@ -106,6 +106,27 @@ describe("DelimitedDataTool", () => {
     });
   });
 
+  it("links preview availability to meaningful input", async () => {
+    const user = userEvent.setup();
+    renderTool();
+    const input = screen.getByLabelText(/Input/);
+    const previewButton = screen.getByRole("button", { name: "Preview" });
+
+    expect(previewButton).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Full table workspace" }),
+    ).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: "  \n" } });
+    expect(previewButton).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: "name\nAda\n" } });
+    expect(previewButton).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(previewButton).toBeDisabled();
+  });
+
   it("requires an explicit preview and invalidates results after input changes", async () => {
     const user = userEvent.setup();
     renderTool();

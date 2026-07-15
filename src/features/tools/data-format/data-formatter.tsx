@@ -91,6 +91,9 @@ export function DataFormatter({
     React.useState<DataOperation>("format");
   const abortController = React.useRef<AbortController | null>(null);
   const output = result?.text ?? "";
+  const hasMeaningfulInput = Boolean(input.trim());
+  const hasAnyInput = input.length > 0;
+  const canQuery = hasMeaningfulInput && Boolean(queryExpression.trim());
   const outputFormat = result?.format ?? sourceFormat;
   const inputLabelId = `${sourceFormat}-input-label`;
   const outputLabelId = `${sourceFormat}-output-label`;
@@ -248,7 +251,7 @@ export function DataFormatter({
         <Button
           size="sm"
           onClick={() => void run("format")}
-          disabled={isProcessing}
+          disabled={isProcessing || !hasMeaningfulInput}
           aria-label={copy.format}
         >
           {isRunning("format") ? (
@@ -264,7 +267,7 @@ export function DataFormatter({
               variant="secondary"
               size="sm"
               onClick={() => void run("minify")}
-              disabled={isProcessing}
+              disabled={isProcessing || !hasMeaningfulInput}
               aria-label={copy.minify}
             >
               {isRunning("minify") ? (
@@ -278,7 +281,7 @@ export function DataFormatter({
               variant="secondary"
               size="sm"
               onClick={() => void run("sort")}
-              disabled={isProcessing}
+              disabled={isProcessing || !hasMeaningfulInput}
               aria-label={copy.sortKeys}
             >
               {isRunning("sort") ? (
@@ -292,7 +295,7 @@ export function DataFormatter({
               variant="secondary"
               size="sm"
               onClick={() => void run("repair")}
-              disabled={isProcessing}
+              disabled={isProcessing || !hasMeaningfulInput}
               aria-label={copy.repair}
             >
               {isRunning("repair") ? (
@@ -306,7 +309,7 @@ export function DataFormatter({
               variant="secondary"
               size="sm"
               onClick={() => void run("escape")}
-              disabled={isProcessing}
+              disabled={isProcessing || !hasAnyInput}
               aria-label={copy.escape}
             >
               <FileText />
@@ -316,7 +319,7 @@ export function DataFormatter({
               variant="secondary"
               size="sm"
               onClick={() => void run("unescape")}
-              disabled={isProcessing}
+              disabled={isProcessing || !hasMeaningfulInput}
               aria-label={copy.unescape}
             >
               <FileText />
@@ -328,7 +331,7 @@ export function DataFormatter({
           variant="outline"
           size="sm"
           onClick={() => void run("validate")}
-          disabled={isProcessing}
+          disabled={isProcessing || !hasMeaningfulInput}
           aria-label={copy.validate}
         >
           {isRunning("validate") ? (
@@ -373,7 +376,7 @@ export function DataFormatter({
             variant="secondary"
             size="sm"
             onClick={() => void run("convert")}
-            disabled={isProcessing}
+            disabled={isProcessing || !hasMeaningfulInput}
             className="h-full rounded-none border-l"
             aria-label={`${copy.convert} ${formatNames[targetFormat]}`}
           >
@@ -411,7 +414,7 @@ export function DataFormatter({
           className="bg-card flex flex-wrap items-center gap-2 border-b px-2 py-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!isProcessing) void run("query");
+            if (!isProcessing && canQuery) void run("query");
           }}
         >
           <label
@@ -435,7 +438,7 @@ export function DataFormatter({
             type="submit"
             variant="outline"
             size="sm"
-            disabled={isProcessing}
+            disabled={isProcessing || !canQuery}
           >
             {isRunning("query") ? (
               <LoaderCircle className="animate-spin" />
@@ -503,7 +506,7 @@ export function DataFormatter({
                     variant={outputView === "tree" ? "secondary" : "ghost"}
                     size="sm"
                     onClick={showTree}
-                    disabled={isProcessing}
+                    disabled={isProcessing || !hasMeaningfulInput}
                     aria-pressed={outputView === "tree"}
                     aria-label={jsonExplorerCopy.treeView}
                     className="rounded-none border-l"

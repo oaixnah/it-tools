@@ -271,6 +271,7 @@ function LegacyDelimitedDataTool({
     output?.format === "markdown"
       ? []
       : getDataFormatLanguage(output?.format ?? format);
+  const hasInput = Boolean(input.trim());
 
   return (
     <div className="bg-background flex min-h-[calc(100svh-6rem)] flex-col border-b">
@@ -289,7 +290,7 @@ function LegacyDelimitedDataTool({
         <Button
           size="sm"
           onClick={() => void preview()}
-          disabled={isProcessing}
+          disabled={isProcessing || !hasInput}
         >
           {isProcessing ? (
             <LoaderCircle className="animate-spin" />

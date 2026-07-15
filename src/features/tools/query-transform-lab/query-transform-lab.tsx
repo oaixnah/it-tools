@@ -88,6 +88,7 @@ export function QueryTransformLab({
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
   const language = engine === "xpath" || engine === "xslt" ? "xml" : "json";
+  const canRun = Boolean(source.trim() && expression.trim());
 
   function selectEngine(next: ExpressionEngine) {
     setEngine(next);
@@ -148,7 +149,7 @@ export function QueryTransformLab({
           size="sm"
           variant="secondary"
           onClick={() => void run()}
-          disabled={processing}
+          disabled={processing || !canRun}
         >
           {processing ? <LoaderCircle className="animate-spin" /> : <Play />}
           {processing ? t.processing : t.run}

@@ -89,6 +89,34 @@ describe("DataDiffTool", () => {
     });
   });
 
+  it("requires both inputs for compare and patch execution", async () => {
+    const user = userEvent.setup();
+    renderTool();
+    const compare = screen.getByRole("button", { name: "Compare data" });
+
+    expect(compare).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Left input"), {
+      target: { value: "{}" },
+    });
+    expect(compare).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Right input"), {
+      target: { value: "{}" },
+    });
+    expect(compare).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Apply patch mode" }));
+    const apply = screen.getByRole("button", { name: "Apply patch" });
+    expect(apply).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Base document"), {
+      target: { value: "{}" },
+    });
+    expect(apply).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("JSON Patch"), {
+      target: { value: "[]" },
+    });
+    expect(apply).toBeEnabled();
+  });
+
   it("compares examples, switches result views, copies, and downloads patches", async () => {
     const user = userEvent.setup();
     restoreClipboardMock();

@@ -15,6 +15,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { toolRegistry } from "@/lib/tools/registry";
 import { cn } from "@/lib/utils";
+import { ToolIcon } from "./tool-icon";
 
 export function SidebarContent({
   locale,
@@ -105,7 +106,7 @@ export function SidebarContent({
                       "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
                   )}
                 >
-                  <Braces className="size-3.5 shrink-0" />
+                  <ToolIcon icon={tool.icon} className="size-3.5 shrink-0" />
                   {!collapsed ? (
                     <span className="truncate">{tool.name[locale]}</span>
                   ) : null}
