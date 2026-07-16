@@ -52,6 +52,7 @@
     "csso": "^5.0.5",
     "diff": "^9.0.0",
     "exceljs": "^4.4.0",
+    "entities": "^6.0.1",
     "fast-json-patch": "3.1.1",
     "fast-xml-parser": "^5.10.0",
     "fflate": "^0.8.3",

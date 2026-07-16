@@ -22,6 +22,9 @@ const tools = [
   ["markdown-workbench", "Markdown Workbench"],
   ["text-generator", "Text Generator"],
   ["unicode-inspector", "Unicode Inspector"],
+  ["base-encoder", "Base Encoder & Decoder"],
+  ["url-encoder", "URL Encoder & Query Parser"],
+  ["text-escape", "Text Escape & Unescape"],
 ] as const;
 
 async function getEditorValue(editor: Locator) {
@@ -128,7 +131,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(14);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(15);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -285,7 +288,7 @@ test("executes every worker family offline without uploading input", async ({
   );
 
   await page.goto("/en/tools/text-generator");
-  await page.getByLabel("Input").fill(marker);
+  await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.getByLabel("Generated output")).toHaveValue(
     marker.toLowerCase().replaceAll("_", "-"),
@@ -298,6 +301,23 @@ test("executes every worker family offline without uploading input", async ({
   await expect(page.getByLabel("Visible escaped text")).toHaveValue(
     new RegExp(marker),
   );
+
+  await page.goto("/en/tools/base-encoder");
+  await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).not.toHaveValue("");
+
+  await page.goto("/en/tools/url-encoder");
+  await page.getByLabel("Input").fill(`${marker} value`);
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    new RegExp(`${marker}%20value`),
+  );
+
+  await page.goto("/en/tools/text-escape");
+  await page.getByLabel("Input").fill(`<${marker}>`);
+  await page.getByRole("button", { name: "Escape", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(`&lt;${marker}&gt;`);
 
   expect(exposedRequests).toEqual([]);
 });

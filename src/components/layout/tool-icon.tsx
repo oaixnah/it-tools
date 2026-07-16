@@ -1,4 +1,5 @@
 import {
+  Binary,
   Braces,
   CaseSensitive,
   ChartColumn,
@@ -13,12 +14,14 @@ import {
   FlaskConical,
   GitCompareArrows,
   ListFilter,
+  Link2,
   NotebookPen,
   Regex,
   ScanText,
   Settings2,
   Table2,
   TextCursorInput,
+  TextQuote,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -47,6 +50,9 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "notebook-pen": NotebookPen,
   "text-cursor-input": TextCursorInput,
   "scan-text": ScanText,
+  binary: Binary,
+  link: Link2,
+  "text-quote": TextQuote,
 };
 
 export function ToolIcon({

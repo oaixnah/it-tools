@@ -1,0 +1,479 @@
+"use client";
+
+import {
+  Clipboard,
+  Download,
+  FileUp,
+  Minus,
+  Play,
+  Plus,
+  Square,
+  Trash2,
+} from "lucide-react";
+import * as React from "react";
+import { toast } from "sonner";
+
+import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { Button } from "@/components/ui/button";
+import type { Locale } from "@/lib/i18n/config";
+import type {
+  EncodingRequest,
+  EncodingResponse,
+  QueryEntry,
+  UrlMode,
+} from "@/lib/tools/encoding/types";
+import type { ToolExecutor } from "@/lib/tools/types";
+import { copyText, readTextFile } from "../text/text-tool-shared";
+import { encodingWorkerExecutor } from "../encoding/worker-executor";
+import { downloadEncodingResult, restoreResponse } from "../encoding/shared";
+
+export function UrlEncoder({
+  locale,
+  executor = encodingWorkerExecutor,
+}: {
+  locale: Locale;
+  executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
+}) {
+  const zh = locale === "zh";
+  const [tab, setTab] = React.useState<"url" | "query">("url");
+  const [operation, setOperation] = React.useState<"encode" | "decode">(
+    "encode",
+  );
+  const [urlMode, setUrlMode] = React.useState<UrlMode>("component");
+  const [source, setSource] = React.useState("https://example.com/你好?q=a b");
+  const [compatible, setCompatible] = React.useState(false);
+  const [entries, setEntries] = React.useState<QueryEntry[]>([
+    { key: "q", value: "a b" },
+  ]);
+  const [includeQuestionMark, setIncludeQuestionMark] = React.useState(true);
+  const [result, setResult] = React.useState<EncodingResponse | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [running, setRunning] = React.useState(false);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const controllerRef = React.useRef<AbortController | null>(null);
+  const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  React.useEffect(
+    () =>
+      registerRestore({
+        kind: "url-encoder",
+        hasContent: () => Boolean(source || entries.length || result),
+        restore: (snapshot) => {
+          if (
+            snapshot.version !== 1 ||
+            snapshot.kind !== "url-encoder" ||
+            !snapshot.state ||
+            typeof snapshot.state !== "object"
+          )
+            return;
+          const state = snapshot.state as Record<string, unknown>;
+          if (state.tab === "url" || state.tab === "query") setTab(state.tab);
+          if (state.operation === "encode" || state.operation === "decode")
+            setOperation(state.operation);
+          if (state.urlMode === "uri" || state.urlMode === "component")
+            setUrlMode(state.urlMode);
+          if (typeof state.source === "string") setSource(state.source);
+          if (typeof state.compatible === "boolean")
+            setCompatible(state.compatible);
+          if (Array.isArray(state.entries))
+            setEntries(state.entries as QueryEntry[]);
+          if (typeof state.includeQuestionMark === "boolean")
+            setIncludeQuestionMark(state.includeQuestionMark);
+          setResult(restoreResponse(state.result));
+        },
+      }),
+    [entries.length, registerRestore, result, source],
+  );
+
+  async function execute(request: EncodingRequest, action: string) {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setRunning(true);
+    setError(null);
+    const startedAt = Date.now();
+    const next = await executor.execute(request, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    setRunning(false);
+    if (!next.ok) {
+      setResult(null);
+      setError(next.error.message);
+      return;
+    }
+    setResult(next.value);
+    if (next.value.kind === "query") setEntries(next.value.entries);
+    await recordSuccess({
+      action,
+      startedAt,
+      input: request,
+      output: next.value,
+      detail: tab === "url" ? `${urlMode} · ${operation}` : action,
+      snapshot: {
+        version: 1,
+        kind: "url-encoder",
+        state: {
+          tab,
+          operation,
+          urlMode,
+          source,
+          compatible,
+          entries: next.value.kind === "query" ? next.value.entries : entries,
+          includeQuestionMark,
+          result: next.value,
+        },
+      },
+    });
+  }
+
+  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      setSource(await readTextFile(file));
+      setResult(null);
+    } catch {
+      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
+    }
+  }
+
+  const outputText = result?.kind === "text" ? result.text : "";
+  const warnings = result?.warnings ?? [];
+
+  return (
+    <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
+      <div className="bg-card flex items-center gap-2 border-b p-2">
+        <Button
+          size="sm"
+          variant={tab === "url" ? "default" : "outline"}
+          onClick={() => {
+            setTab("url");
+            setResult(null);
+          }}
+        >
+          {zh ? "URL 编解码" : "URL encode/decode"}
+        </Button>
+        <Button
+          size="sm"
+          variant={tab === "query" ? "default" : "outline"}
+          onClick={() => {
+            setTab("query");
+            setResult(null);
+          }}
+        >
+          {zh ? "查询字符串" : "Query string"}
+        </Button>
+      </div>
+      <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
+        {tab === "url" ? (
+          <>
+            <label>
+              {zh ? "操作" : "Operation"}
+              <select
+                aria-label={zh ? "操作" : "Operation"}
+                className="bg-background ml-2 h-9 rounded border px-2"
+                value={operation}
+                onChange={(event) => {
+                  setOperation(event.target.value as typeof operation);
+                  setResult(null);
+                }}
+              >
+                <option value="encode">{zh ? "编码" : "Encode"}</option>
+                <option value="decode">{zh ? "解码" : "Decode"}</option>
+              </select>
+            </label>
+            <label>
+              {zh ? "范围" : "Scope"}
+              <select
+                aria-label={zh ? "范围" : "Scope"}
+                className="bg-background ml-2 h-9 rounded border px-2"
+                value={urlMode}
+                onChange={(event) => {
+                  setUrlMode(event.target.value as UrlMode);
+                  setResult(null);
+                }}
+              >
+                <option value="component">
+                  {zh ? "URL 组件" : "URL component"}
+                </option>
+                <option value="uri">{zh ? "完整 URI" : "Full URI"}</option>
+              </select>
+            </label>
+            {operation === "decode" ? (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={compatible}
+                  onChange={(event) => setCompatible(event.target.checked)}
+                />
+                {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+              </label>
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => fileRef.current?.click()}
+            >
+              <FileUp />
+              {zh ? "上传" : "Upload"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="text/*"
+              className="sr-only"
+              aria-label={zh ? "上传文本文件" : "Upload text file"}
+              onChange={(event) => void upload(event)}
+            />
+            <Button
+              size="sm"
+              disabled={running || !source}
+              onClick={() =>
+                void execute(
+                  {
+                    kind: "url",
+                    operation,
+                    mode: urlMode,
+                    text: source,
+                    compatible,
+                  },
+                  operation,
+                )
+              }
+            >
+              <Play />
+              {operation === "encode"
+                ? zh
+                  ? "编码"
+                  : "Encode"
+                : zh
+                  ? "解码"
+                  : "Decode"}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              size="sm"
+              disabled={running || !source}
+              onClick={() =>
+                void execute(
+                  { kind: "query-parse", text: source, compatible },
+                  "parse",
+                )
+              }
+            >
+              <Play />
+              {zh ? "解析" : "Parse"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={running}
+              onClick={() =>
+                void execute(
+                  { kind: "query-build", entries, includeQuestionMark },
+                  "build",
+                )
+              }
+            >
+              {zh ? "构建" : "Build"}
+            </Button>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeQuestionMark}
+                onChange={(event) =>
+                  setIncludeQuestionMark(event.target.checked)
+                }
+              />
+              {zh ? "包含 ? 前缀" : "Include ? prefix"}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={compatible}
+                onChange={(event) => setCompatible(event.target.checked)}
+              />
+              {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+            </label>
+          </>
+        )}
+        {running ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              controllerRef.current?.abort();
+              setRunning(false);
+            }}
+          >
+            <Square />
+            {zh ? "取消" : "Cancel"}
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setSource("");
+            setEntries([]);
+            setResult(null);
+            setError(null);
+          }}
+        >
+          <Trash2 />
+          {zh ? "清空" : "Clear"}
+        </Button>
+      </div>
+      {error ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      ) : null}
+      {warnings.map((warning) => (
+        <p
+          key={warning}
+          className="border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+        >
+          {warning}
+        </p>
+      ))}
+      <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
+        <section className="flex min-h-96 min-w-0 flex-col p-3">
+          <label
+            htmlFor="url-encoder-input"
+            className="mb-2 text-xs font-semibold"
+          >
+            {tab === "query"
+              ? zh
+                ? "URL 或查询字符串"
+                : "URL or query string"
+              : zh
+                ? "输入"
+                : "Input"}
+          </label>
+          <textarea
+            id="url-encoder-input"
+            aria-label={
+              tab === "query"
+                ? zh
+                  ? "URL 或查询字符串"
+                  : "URL or query string"
+                : zh
+                  ? "输入"
+                  : "Input"
+            }
+            className="bg-background min-h-48 resize-none rounded border p-3 font-mono text-sm"
+            value={source}
+            onChange={(event) => {
+              setSource(event.target.value);
+              setResult(null);
+            }}
+          />
+          {tab === "query" ? (
+            <div
+              className="mt-3 space-y-2"
+              aria-label={zh ? "查询参数" : "Query parameters"}
+            >
+              {entries.map((entry, index) => (
+                <div key={index} className="flex gap-2">
+                  <input
+                    aria-label={`${zh ? "键" : "Key"} ${index + 1}`}
+                    className="bg-background min-w-0 flex-1 rounded border px-2 py-1 font-mono text-sm"
+                    value={entry.key}
+                    onChange={(event) =>
+                      setEntries((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, key: event.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    aria-label={`${zh ? "值" : "Value"} ${index + 1}`}
+                    className="bg-background min-w-0 flex-1 rounded border px-2 py-1 font-mono text-sm"
+                    value={entry.value}
+                    onChange={(event) =>
+                      setEntries((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, value: event.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={zh ? "删除参数" : "Remove parameter"}
+                    onClick={() =>
+                      setEntries((current) =>
+                        current.filter((_, itemIndex) => itemIndex !== index),
+                      )
+                    }
+                  >
+                    <Minus />
+                  </Button>
+                </div>
+              ))}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setEntries((current) => [...current, { key: "", value: "" }])
+                }
+              >
+                <Plus />
+                {zh ? "添加参数" : "Add parameter"}
+              </Button>
+            </div>
+          ) : null}
+        </section>
+        <section className="flex min-h-96 min-w-0 flex-col p-3">
+          <div className="mb-2 flex items-center gap-1">
+            <label
+              htmlFor="url-encoder-output"
+              className="mr-auto text-xs font-semibold"
+            >
+              {zh ? "输出" : "Output"}
+            </label>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!outputText}
+              onClick={() => void copyText(outputText, locale)}
+            >
+              <Clipboard />
+              {zh ? "复制" : "Copy"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={result?.kind !== "text"}
+              onClick={() =>
+                result?.kind === "text" && downloadEncodingResult(result)
+              }
+            >
+              <Download />
+              {zh ? "下载" : "Download"}
+            </Button>
+          </div>
+          <textarea
+            id="url-encoder-output"
+            aria-label={zh ? "输出" : "Output"}
+            className="bg-muted/20 min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            readOnly
+            value={outputText}
+          />
+        </section>
+      </div>
+    </div>
+  );
+}

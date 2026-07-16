@@ -62,6 +62,9 @@ test("redirects the root path using browser language", async ({
     "Markdown Workbench",
     "Text Generator",
     "Unicode Inspector",
+    "Base Encoder & Decoder",
+    "URL Encoder & Query Parser",
+    "Text Escape & Unescape",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -107,6 +110,9 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["markdown-workbench", "Markdown Workbench"],
     ["text-generator", "Text Generator"],
     ["unicode-inspector", "Unicode Inspector"],
+    ["base-encoder", "Base Encoder & Decoder"],
+    ["url-encoder", "URL Encoder & Query Parser"],
+    ["text-escape", "Text Escape & Unescape"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -254,14 +260,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(21);
+  await expect(options).toHaveCount(24);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(21);
+  expect(new Set(icons).size).toBe(24);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -544,6 +550,74 @@ test("generates text and inspects Unicode entirely in the browser", async ({
   });
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText(/BOM: UTF-8/)).toBeVisible();
+});
+
+test("encodes bytes, URLs, and escaped text through the shared worker", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/base-encoder");
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("Hello 世界");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("SGVsbG8g5LiW55WM");
+  await page.getByLabel("Operation").selectOption("decode");
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("SGVsbG8g5LiW55WM");
+  await page.getByRole("button", { name: "Decode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("Hello 世界");
+
+  await page.goto("/en/tools/url-encoder");
+  await page.getByLabel("Input").fill("a b/你好");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    "a%20b%2F%E4%BD%A0%E5%A5%BD",
+  );
+  await page.getByRole("button", { name: "Query string" }).click();
+  await page
+    .getByLabel("URL or query string")
+    .fill("https://example.test/?tag=a&tag=b+two");
+  await page.getByRole("button", { name: "Parse" }).click();
+  await expect(page.getByLabel("Value 2")).toHaveValue("b two");
+
+  await page.goto("/en/tools/text-escape");
+  await page.getByLabel("Input").fill("<Hello & 世界>");
+  await page.getByRole("button", { name: "Escape", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    "&lt;Hello &amp; 世界&gt;",
+  );
+  await page.getByRole("button", { name: "Unicode Escape" }).click();
+  await page.getByLabel("Input").fill("😀");
+  await page.getByRole("button", { name: "Escape", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("\\u{1F600}");
+});
+
+test("restores a Base encoding operation from opt-in local history", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/base-encoder");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  await input.fill("base-history-marker");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).not.toHaveValue("");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Encode", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Replace the current workspace?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(input).toHaveValue("base-history-marker");
 });
 
 test("previews GFM and converts Markdown and HTML without fetching media", async ({

@@ -17,6 +17,7 @@ await build({
     "data-diff.worker": "src/workers/data-diff.worker.ts",
     "data-transform.worker": "src/workers/data-transform.worker.ts",
     "delimited-data.worker": "src/workers/delimited-data.worker.ts",
+    "encoding.worker": "src/workers/encoding.worker.ts",
     "expression.worker": "src/workers/expression.worker.ts",
     "markdown.worker": "src/workers/markdown.worker.ts",
     "schema.worker": "src/workers/schema.worker.ts",

@@ -141,6 +141,9 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   merge: { zh: "合并表格", en: "Merge tables" },
   split: { zh: "拆分表格", en: "Split table" },
   run: { zh: "运行", en: "Run" },
+  encode: { zh: "编码", en: "Encode" },
+  decode: { zh: "解码", en: "Decode" },
+  build: { zh: "构建", en: "Build" },
 };
 
 export function ToolHistoryProvider({

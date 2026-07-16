@@ -5,6 +5,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { ToolSlug } from "@/lib/tools/registry";
 import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
+import { BaseEncoder } from "./base-encoder/base-encoder";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
@@ -22,6 +23,8 @@ import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
+import { UrlEncoder } from "./url-encoder/url-encoder";
+import { TextEscape } from "./text-escape/text-escape";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
 
@@ -65,6 +68,9 @@ export const toolRenderers = {
   "markdown-workbench": (locale) => <MarkdownWorkbench locale={locale} />,
   "text-generator": (locale) => <TextGenerator locale={locale} />,
   "unicode-inspector": (locale) => <UnicodeInspector locale={locale} />,
+  "base-encoder": (locale) => <BaseEncoder locale={locale} />,
+  "url-encoder": (locale) => <UrlEncoder locale={locale} />,
+  "text-escape": (locale) => <TextEscape locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

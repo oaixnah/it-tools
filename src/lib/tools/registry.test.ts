@@ -44,6 +44,9 @@ describe("toolRegistry icons", () => {
       "markdown-workbench": "notebook-pen",
       "text-generator": "text-cursor-input",
       "unicode-inspector": "scan-text",
+      "base-encoder": "binary",
+      "url-encoder": "link",
+      "text-escape": "text-quote",
     });
   });
 

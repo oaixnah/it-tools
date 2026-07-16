@@ -39,7 +39,7 @@ export function searchTools(query: string, locale: Locale) {
         ),
         ...keywords.map((keyword) =>
           keyword === normalizedQuery
-            ? 50
+            ? 70
             : keyword.includes(normalizedQuery)
               ? 30
               : 0,

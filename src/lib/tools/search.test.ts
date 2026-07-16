@@ -4,7 +4,7 @@ import { searchTools } from "./search";
 
 describe("searchTools", () => {
   it("returns all registered tools for an empty query", () => {
-    expect(searchTools("", "zh")).toHaveLength(21);
+    expect(searchTools("", "zh")).toHaveLength(24);
   });
 
   it("finds the text tools by localized concepts", () => {
@@ -16,6 +16,9 @@ describe("searchTools", () => {
     expect(searchTools("Markdown", "en")[0]?.slug).toBe("markdown-workbench");
     expect(searchTools("Lorem Ipsum", "en")[0]?.slug).toBe("text-generator");
     expect(searchTools("不可见字符", "zh")[0]?.slug).toBe("unicode-inspector");
+    expect(searchTools("Base64URL", "en")[0]?.slug).toBe("base-encoder");
+    expect(searchTools("查询字符串", "zh")[0]?.slug).toBe("url-encoder");
+    expect(searchTools("HTML Entity", "en")[0]?.slug).toBe("text-escape");
   });
 
   it("matches Chinese names and keywords", () => {
