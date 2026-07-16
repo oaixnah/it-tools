@@ -19,6 +19,7 @@ const tools = [
   ["regex-tester", "Regex Tester"],
   ["text-diff", "Text Diff"],
   ["code-formatter", "Code Formatter"],
+  ["markdown-workbench", "Markdown Workbench"],
 ] as const;
 
 async function getEditorValue(editor: Locator) {
@@ -125,7 +126,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(11);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(12);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -268,6 +269,17 @@ test("executes every worker family offline without uploading input", async ({
   await expectEditorValue(
     page.getByRole("textbox", { name: "Formatted output" }),
     new RegExp(marker),
+  );
+
+  await page.goto("/en/tools/markdown-workbench");
+  const markdownInput = page.getByRole("textbox", {
+    name: /Markdown · example.md/,
+  });
+  await markdownInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(`# ${marker}\n\n- [x] offline`);
+  await expect(page.getByRole("region", { name: "Rendered" })).toContainText(
+    marker,
   );
 
   expect(exposedRequests).toEqual([]);

@@ -11,6 +11,7 @@ import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { LineProcessor } from "./line-processor/line-processor";
+import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
@@ -59,6 +60,7 @@ export const toolRenderers = {
   "regex-tester": (locale) => <RegexTester locale={locale} />,
   "text-diff": (locale) => <TextDiffTool locale={locale} />,
   "code-formatter": (locale) => <CodeFormatter locale={locale} />,
+  "markdown-workbench": (locale) => <MarkdownWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

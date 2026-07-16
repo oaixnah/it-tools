@@ -113,10 +113,12 @@ export async function readTextFile(file: File) {
   return text;
 }
 
-export function downloadText(text: string, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
-  );
+export function downloadText(
+  text: string,
+  fileName: string,
+  type = "text/plain;charset=utf-8",
+) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = fileName;

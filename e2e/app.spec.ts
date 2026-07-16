@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 
 async function getEditorValue(editor: Locator) {
@@ -12,6 +12,20 @@ async function expectEditorValue(editor: Locator, expected: string | RegExp) {
   }
 
   await expect.poll(() => getEditorValue(editor)).toMatch(expected);
+}
+
+function captureReactScriptWarnings(page: Page) {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message
+        .text()
+        .includes("Encountered a script tag while rendering React component")
+    ) {
+      warnings.push(message.text());
+    }
+  });
+  return warnings;
 }
 
 test("redirects the root path using browser language", async ({
@@ -45,6 +59,7 @@ test("redirects the root path using browser language", async ({
     "Regex Tester",
     "Text Diff",
     "Code Formatter",
+    "Markdown Workbench",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -53,6 +68,7 @@ test("redirects the root path using browser language", async ({
 });
 
 test("preserves the tool path when switching language", async ({ page }) => {
+  const reactScriptWarnings = captureReactScriptWarnings(page);
   await page.goto("/zh/tools/json-formatter");
   await page.getByRole("button", { name: "切换语言" }).click();
 
@@ -60,11 +76,13 @@ test("preserves the tool path when switching language", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "JSON Formatter",
   );
+  expect(reactScriptWarnings).toEqual([]);
 });
 
 test("renders every registry-driven tool route and rejects unknown slugs", async ({
   page,
 }) => {
+  const reactScriptWarnings = captureReactScriptWarnings(page);
   const tools = [
     ["json-formatter", "JSON Formatter"],
     ["data-diff", "Data Diff & Patch"],
@@ -84,6 +102,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["regex-tester", "Regex Tester"],
     ["text-diff", "Text Diff"],
     ["code-formatter", "Code Formatter"],
+    ["markdown-workbench", "Markdown Workbench"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -95,6 +114,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Page not found",
   );
+  expect(reactScriptWarnings).toEqual([]);
 });
 
 test("publishes localized tool metadata", async ({ page }) => {
@@ -230,14 +250,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(18);
+  await expect(options).toHaveCount(19);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(18);
+  expect(new Set(icons).size).toBe(19);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -313,14 +333,46 @@ test("links representative execution buttons to required inputs", async ({
   await expect(generate).toBeDisabled();
 });
 
-test("persists the dark theme", async ({ page }) => {
+test("persists themes and syncs notification colors", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/en");
+  const root = page.locator("html");
+  const toaster = page.locator("[data-sonner-toaster]");
+
   await page.getByRole("button", { name: "Theme" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(root).toHaveClass(/dark/);
+  await context.setOffline(true);
+  await expect(toaster).toHaveAttribute("data-sonner-theme", "dark");
+  await context.setOffline(false);
 
   await page.reload();
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(root).toHaveClass(/dark/);
+
+  await page.getByRole("button", { name: "Theme" }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await expect(root).not.toHaveClass(/dark/);
+  await context.setOffline(true);
+  await expect(toaster).toHaveAttribute("data-sonner-theme", "light");
+  await context.setOffline(false);
+  await page.reload();
+  await expect(root).not.toHaveClass(/dark/);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("button", { name: "Theme" }).click();
+  await page.getByRole("menuitemradio", { name: "System" }).click();
+  await expect(root).toHaveClass(/dark/);
+  await page.reload();
+  await expect(root).toHaveClass(/dark/);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).not.toHaveClass(/dark/);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("it-tools-theme")))
+    .toBe("system");
 });
 
 test("formats, minifies, copies, and downloads JSON locally", async ({
@@ -453,6 +505,58 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await expectEditorValue(
     page.getByRole("textbox", { name: "Formatted output" }),
     /const message = "hello";/,
+  );
+});
+
+test("previews GFM and converts Markdown and HTML without fetching media", async ({
+  page,
+}) => {
+  const mediaRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("private-preview-marker")) {
+      mediaRequests.push(request.url());
+    }
+  });
+  await page.goto("/en/tools/markdown-workbench");
+  const markdown = page.getByRole("textbox", {
+    name: /Markdown · example.md/,
+  });
+  await markdown.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(
+    "# Private\n\n## Table\n\n| Name | Done |\n| --- | --- |\n| Ada | yes |\n\n- [x] local\n\n![secret](https://example.com/private-preview-marker.png)",
+  );
+
+  const preview = page.getByRole("region", { name: "Rendered" });
+  await expect(preview).toContainText("Private");
+  await expect(preview.getByRole("table")).toBeVisible();
+  await expect(preview).toContainText("private-preview-marker.png");
+  expect(mediaRequests).toEqual([]);
+
+  await page.getByRole("tab", { name: "Outline" }).click();
+  await expect(page.getByRole("button", { name: "Table" })).toBeVisible();
+  await page.getByRole("tab", { name: "Convert" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /HTML · example.html/ }),
+    /<table>/,
+  );
+
+  await page.getByRole("tab", { name: "HTML → Markdown" }).click();
+  const html = page.getByRole("textbox", { name: /HTML · example.html/ });
+  await html.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(
+    "<h1>Hello</h1><p><strong>Local</strong> conversion</p>",
+  );
+  await page.getByRole("button", { name: "Convert to Markdown" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Markdown" }),
+    "# Hello\n\n**Local** conversion\n",
+  );
+
+  await page.goto("/zh/tools/markdown-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Markdown 工作台",
   );
 });
 

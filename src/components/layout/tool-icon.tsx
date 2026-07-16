@@ -13,6 +13,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   ListFilter,
+  NotebookPen,
   Regex,
   Settings2,
   Table2,
@@ -41,6 +42,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   regex: Regex,
   "file-diff": FileDiff,
   "wand-sparkles": WandSparkles,
+  "notebook-pen": NotebookPen,
 };
 
 export function ToolIcon({

@@ -26,7 +26,8 @@ export type ToolIconName =
   | "chart-column"
   | "regex"
   | "file-diff"
-  | "wand-sparkles";
+  | "wand-sparkles"
+  | "notebook-pen";
 
 export type LocalizedText = Record<Locale, string>;
 
