@@ -42,6 +42,8 @@ describe("toolRegistry icons", () => {
       "text-diff": "file-diff",
       "code-formatter": "wand-sparkles",
       "markdown-workbench": "notebook-pen",
+      "text-generator": "text-cursor-input",
+      "unicode-inspector": "scan-text",
     });
   });
 

@@ -60,6 +60,8 @@ test("redirects the root path using browser language", async ({
     "Text Diff",
     "Code Formatter",
     "Markdown Workbench",
+    "Text Generator",
+    "Unicode Inspector",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -103,6 +105,8 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-diff", "Text Diff"],
     ["code-formatter", "Code Formatter"],
     ["markdown-workbench", "Markdown Workbench"],
+    ["text-generator", "Text Generator"],
+    ["unicode-inspector", "Unicode Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -250,14 +254,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(19);
+  await expect(options).toHaveCount(21);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(19);
+  expect(new Set(icons).size).toBe(21);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -506,6 +510,40 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
     page.getByRole("textbox", { name: "Formatted output" }),
     /const message = "hello";/,
   );
+  await page.getByRole("button", { name: "Minify" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: "Minified output" }),
+    'const message="hello"',
+  );
+});
+
+test("generates text and inspects Unicode entirely in the browser", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/text-generator");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByLabel("Generated output")).toHaveValue(
+    "privacy-first-it-tools",
+  );
+  await page.getByRole("button", { name: "Editor snippet" }).click();
+  await page.getByLabel("Target").selectOption("jetbrains");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByLabel("Generated output")).toHaveValue(/\$P1\$/);
+
+  await page.goto("/en/tools/unicode-inspector");
+  await page.getByRole("button", { name: "Lookup", exact: true }).click();
+  await expect(page.getByText(/LATIN CAPITAL LETTER A/)).toBeVisible();
+  await page.getByRole("button", { name: "Invisible characters" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByLabel("Visible escaped text")).toHaveValue(/U\+202E/);
+  await page.getByRole("button", { name: "Encoding detection" }).click();
+  await page.getByLabel("Upload file to detect").setInputFiles({
+    name: "utf8.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from([0xef, 0xbb, 0xbf, 0x41]),
+  });
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText(/BOM: UTF-8/)).toBeVisible();
 });
 
 test("previews GFM and converts Markdown and HTML without fetching media", async ({

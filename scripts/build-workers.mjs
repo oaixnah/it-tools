@@ -24,6 +24,8 @@ await build({
     "text.worker": "src/workers/text.worker.ts",
     "regex.worker": "src/workers/regex.worker.ts",
     "text-diff.worker": "src/workers/text-diff.worker.ts",
+    "text-generator.worker": "src/workers/text-generator.worker.ts",
+    "unicode.worker": "src/workers/unicode.worker.ts",
   },
   outdir: outputDirectory,
   bundle: true,

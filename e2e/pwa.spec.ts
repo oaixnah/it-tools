@@ -20,6 +20,8 @@ const tools = [
   ["text-diff", "Text Diff"],
   ["code-formatter", "Code Formatter"],
   ["markdown-workbench", "Markdown Workbench"],
+  ["text-generator", "Text Generator"],
+  ["unicode-inspector", "Unicode Inspector"],
 ] as const;
 
 async function getEditorValue(editor: Locator) {
@@ -126,7 +128,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(12);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(14);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -280,6 +282,21 @@ test("executes every worker family offline without uploading input", async ({
   await page.keyboard.insertText(`# ${marker}\n\n- [x] offline`);
   await expect(page.getByRole("region", { name: "Rendered" })).toContainText(
     marker,
+  );
+
+  await page.goto("/en/tools/text-generator");
+  await page.getByLabel("Input").fill(marker);
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByLabel("Generated output")).toHaveValue(
+    marker.toLowerCase().replaceAll("_", "-"),
+  );
+
+  await page.goto("/en/tools/unicode-inspector");
+  await page.getByRole("button", { name: "Invisible characters" }).click();
+  await page.getByLabel("Text to inspect").fill(`${marker}\u200b`);
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByLabel("Visible escaped text")).toHaveValue(
+    new RegExp(marker),
   );
 
   expect(exposedRequests).toEqual([]);

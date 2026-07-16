@@ -6,3 +6,4 @@ test-results
 package-lock.json
 pnpm-lock.yaml
 docs/product-blueprint.md
+src/lib/tools/unicode/unicode-data.generated.json

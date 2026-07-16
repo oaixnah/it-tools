@@ -9,6 +9,7 @@ import { CodeEditor } from "@/components/ui/code-editor";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   CodeFormatLanguage,
+  CodeFormatOperation,
   CodeFormatOptions,
   CodeFormatRequest,
   CodeFormatResponse,
@@ -72,14 +73,14 @@ export function CodeFormatter({
     sqlDialect: "sql",
     sqlKeywordCase: "preserve",
   });
-  const [formatted, setFormatted] = React.useState("");
+  const [result, setResult] = React.useState<CodeFormatResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
   const [fileName, setFileName] = React.useState("snippet.js");
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
-  const request = React.useMemo<CodeFormatRequest>(
+  const request = React.useMemo<Omit<CodeFormatRequest, "operation">>(
     () => ({ language, source, options }),
     [language, options, source],
   );
@@ -88,10 +89,10 @@ export function CodeFormatter({
     () =>
       registerRestore({
         kind: "code-formatter",
-        hasContent: () => Boolean(source || formatted),
+        hasContent: () => Boolean(source || result?.output),
         restore: (snapshot) => {
           if (
-            snapshot.version !== 1 ||
+            ![1, 2].includes(snapshot.version) ||
             snapshot.kind !== "code-formatter" ||
             !snapshot.state ||
             typeof snapshot.state !== "object"
@@ -103,12 +104,41 @@ export function CodeFormatter({
           if (typeof state.source === "string") setSource(state.source);
           if (state.options && typeof state.options === "object")
             setOptions(state.options as CodeFormatOptions);
-          if (typeof state.formatted === "string")
-            setFormatted(state.formatted);
+          const restoredOutput =
+            typeof state.output === "string"
+              ? state.output
+              : typeof state.formatted === "string"
+                ? state.formatted
+                : "";
+          if (restoredOutput) {
+            const operation: CodeFormatOperation =
+              state.operation === "minify" ? "minify" : "format";
+            const inputBytes = new TextEncoder().encode(
+              typeof state.source === "string" ? state.source : "",
+            ).byteLength;
+            const outputBytes = new TextEncoder().encode(
+              restoredOutput,
+            ).byteLength;
+            setResult({
+              operation,
+              language: languages.includes(state.language as CodeFormatLanguage)
+                ? (state.language as CodeFormatLanguage)
+                : "javascript",
+              output: restoredOutput,
+              inputBytes,
+              outputBytes,
+              savedBytes: Math.max(0, inputBytes - outputBytes),
+              reductionRatio:
+                inputBytes > 0
+                  ? Math.max(0, inputBytes - outputBytes) / inputBytes
+                  : 0,
+              warnings: [],
+            });
+          }
           if (typeof state.fileName === "string") setFileName(state.fileName);
         },
       }),
-    [formatted, registerRestore, source],
+    [registerRestore, result?.output, source],
   );
 
   function updateOption<Key extends keyof CodeFormatOptions>(
@@ -119,21 +149,24 @@ export function CodeFormatter({
   }
   function selectLanguage(next: CodeFormatLanguage) {
     setLanguage(next);
-    setFormatted("");
+    setResult(null);
     setFileName(`snippet.${extensions[next]}`);
   }
-  async function format() {
+  async function run(operation: CodeFormatOperation) {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
     setRunning(true);
     setError(null);
     const startedAt = Date.now();
-    const next = await executor.execute(request, { signal: controller.signal });
+    const nextRequest: CodeFormatRequest = { ...request, operation };
+    const next = await executor.execute(nextRequest, {
+      signal: controller.signal,
+    });
     if (controller.signal.aborted) return;
     setRunning(false);
     if (!next.ok) {
-      setFormatted("");
+      setResult(null);
       setError(
         next.error.location
           ? `${next.error.message} (${next.error.location.line}:${next.error.location.column})`
@@ -141,21 +174,22 @@ export function CodeFormatter({
       );
       return;
     }
-    setFormatted(next.value.formatted);
+    setResult(next.value);
     await recordSuccess({
-      action: "format",
+      action: operation,
       startedAt,
-      input: request,
+      input: nextRequest,
       output: next.value,
       detail: `${language.toUpperCase()} · ${source.length.toLocaleString()} chars`,
       snapshot: {
-        version: 1,
+        version: 2,
         kind: "code-formatter",
         state: {
           language,
           source,
           options,
-          formatted: next.value.formatted,
+          operation,
+          output: next.value.output,
           fileName,
         },
       },
@@ -170,7 +204,7 @@ export function CodeFormatter({
       const inferred = inferLanguage(file.name);
       if (inferred) setLanguage(inferred);
       setSource(value);
-      setFormatted("");
+      setResult(null);
       setFileName(file.name);
     } catch {
       toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
@@ -322,10 +356,19 @@ export function CodeFormatter({
         <Button
           size="sm"
           disabled={running || !source.trim()}
-          onClick={() => void format()}
+          onClick={() => void run("format")}
         >
           <Play />
           {zh ? "格式化" : "Format"}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={running || !source.trim()}
+          onClick={() => void run("minify")}
+        >
+          <Play />
+          {zh ? "压缩" : "Minify"}
         </Button>
         {running ? (
           <Button
@@ -349,6 +392,17 @@ export function CodeFormatter({
           {error}
         </p>
       ) : null}
+      {result?.warnings.map((warning) => (
+        <p
+          key={warning.code}
+          role="status"
+          className="border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+        >
+          {zh && warning.code === "NO_SAFE_REDUCTION"
+            ? "没有可安全缩小的空间，已保留原始内容。"
+            : warning.message}
+        </p>
+      ))}
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-[380px] min-w-0 flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
@@ -367,17 +421,31 @@ export function CodeFormatter({
         </section>
         <section className="flex min-h-[380px] min-w-0 flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
-            <span
-              id="formatter-output-label"
-              className="mr-auto text-xs font-semibold"
-            >
-              {zh ? "格式化结果" : "Formatted output"}
+            <span id="formatter-output-label" className="text-xs font-semibold">
+              {result?.operation === "minify"
+                ? zh
+                  ? "压缩结果"
+                  : "Minified output"
+                : zh
+                  ? "格式化结果"
+                  : "Formatted output"}
             </span>
+            {result ? (
+              <span className="text-muted-foreground mr-auto ml-2 text-xs">
+                {result.inputBytes.toLocaleString()} →{" "}
+                {result.outputBytes.toLocaleString()} bytes
+                {result.savedBytes > 0
+                  ? ` · ${(result.reductionRatio * 100).toFixed(1)}%`
+                  : ""}
+              </span>
+            ) : (
+              <span className="mr-auto" />
+            )}
             <Button
               size="sm"
               variant="ghost"
-              disabled={!formatted}
-              onClick={() => void copyText(formatted, locale)}
+              disabled={!result?.output}
+              onClick={() => void copyText(result?.output ?? "", locale)}
             >
               <Clipboard />
               {zh ? "复制" : "Copy"}
@@ -385,9 +453,12 @@ export function CodeFormatter({
             <Button
               size="sm"
               variant="ghost"
-              disabled={!formatted}
+              disabled={!result?.output}
               onClick={() =>
-                downloadText(formatted, `formatted.${extensions[language]}`)
+                downloadText(
+                  result?.output ?? "",
+                  `${result?.operation === "minify" ? "minified" : "formatted"}.${extensions[language]}`,
+                )
               }
             >
               <Download />
@@ -395,13 +466,13 @@ export function CodeFormatter({
             </Button>
           </div>
           <CodeEditor
-            value={formatted}
+            value={result?.output ?? ""}
             readOnly
             language={getCodeLanguage(language)}
             languageName={language}
             ariaLabelledBy="formatter-output-label"
             placeholder={
-              zh ? "格式化结果将在这里显示" : "Formatted output appears here"
+              zh ? "处理结果将在这里显示" : "Processed output appears here"
             }
             className="min-h-[340px] flex-1"
           />

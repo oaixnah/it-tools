@@ -15,8 +15,10 @@ import {
   ListFilter,
   NotebookPen,
   Regex,
+  ScanText,
   Settings2,
   Table2,
+  TextCursorInput,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -43,6 +45,8 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "file-diff": FileDiff,
   "wand-sparkles": WandSparkles,
   "notebook-pen": NotebookPen,
+  "text-cursor-input": TextCursorInput,
+  "scan-text": ScanText,
 };
 
 export function ToolIcon({

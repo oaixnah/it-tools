@@ -13,7 +13,7 @@ const recordStoreName = "records";
 const settingsStoreName = "settings";
 
 export interface ToolHistorySnapshot {
-  version: 1;
+  version: 1 | 2;
   kind: string;
   state: unknown;
 }
@@ -90,7 +90,7 @@ function isHistoryRecord(value: unknown): value is ToolHistoryRecord {
     typeof item.completedAt === "number" &&
     Number.isFinite(item.completedAt) &&
     typeof item.sizeBytes === "number" &&
-    item.snapshot?.version === 1 &&
+    (item.snapshot?.version === 1 || item.snapshot?.version === 2) &&
     typeof item.snapshot.kind === "string" &&
     typeof item.summary?.label === "string" &&
     typeof item.summary.detail === "string"

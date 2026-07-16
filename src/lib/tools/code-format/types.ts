@@ -1,6 +1,8 @@
 export type CodeFormatLanguage =
   "html" | "css" | "javascript" | "sql" | "markdown";
 
+export type CodeFormatOperation = "format" | "minify";
+
 export type CodeIndent = "2" | "4" | "tab";
 export type SqlDialect =
   | "sql"
@@ -22,12 +24,19 @@ export interface CodeFormatOptions {
 }
 
 export interface CodeFormatRequest {
+  operation: CodeFormatOperation;
   language: CodeFormatLanguage;
   source: string;
   options: CodeFormatOptions;
 }
 
 export interface CodeFormatResponse {
+  operation: CodeFormatOperation;
   language: CodeFormatLanguage;
-  formatted: string;
+  output: string;
+  inputBytes: number;
+  outputBytes: number;
+  savedBytes: number;
+  reductionRatio: number;
+  warnings: { code: string; message: string }[];
 }

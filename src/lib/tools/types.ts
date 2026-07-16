@@ -27,7 +27,9 @@ export type ToolIconName =
   | "regex"
   | "file-diff"
   | "wand-sparkles"
-  | "notebook-pen";
+  | "notebook-pen"
+  | "text-cursor-input"
+  | "scan-text";
 
 export type LocalizedText = Record<Locale, string>;
 

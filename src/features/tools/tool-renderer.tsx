@@ -19,7 +19,9 @@ import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
 import { TextCaseConverter } from "./text-case-converter/text-case-converter";
 import { TextStatisticsTool } from "./text-statistics/text-statistics";
+import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
+import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
 
@@ -61,6 +63,8 @@ export const toolRenderers = {
   "text-diff": (locale) => <TextDiffTool locale={locale} />,
   "code-formatter": (locale) => <CodeFormatter locale={locale} />,
   "markdown-workbench": (locale) => <MarkdownWorkbench locale={locale} />,
+  "text-generator": (locale) => <TextGenerator locale={locale} />,
+  "unicode-inspector": (locale) => <UnicodeInspector locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(
