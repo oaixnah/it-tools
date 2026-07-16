@@ -33,7 +33,15 @@ import {
   serializeResponse,
 } from "../encoding/shared";
 
-const codecs: BaseCodec[] = ["base64", "base64url", "hex", "binary", "ascii"];
+const codecs: BaseCodec[] = [
+  "base64",
+  "base64url",
+  "base32",
+  "base58",
+  "hex",
+  "binary",
+  "ascii",
+];
 
 export function BaseEncoder({
   locale,
@@ -199,6 +207,7 @@ export function BaseEncoder({
             variant={codec === item ? "default" : "outline"}
             onClick={() => {
               setCodec(item);
+              setIncludePadding(item === "base32");
               setResult(null);
             }}
           >
@@ -227,7 +236,8 @@ export function BaseEncoder({
             <option value="decode">{zh ? "解码" : "Decode"}</option>
           </select>
         </label>
-        {codec === "base64url" && operation === "encode" ? (
+        {(codec === "base64url" || codec === "base32") &&
+        operation === "encode" ? (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

@@ -23,6 +23,7 @@ const tools = [
   ["text-generator", "Text Generator"],
   ["unicode-inspector", "Unicode Inspector"],
   ["base-encoder", "Base Encoder & Decoder"],
+  ["mail-encoding", "Mail Encoder & Decoder"],
   ["url-encoder", "URL Encoder & Query Parser"],
   ["text-escape", "Text Escape & Unescape"],
 ] as const;
@@ -306,6 +307,17 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output")).not.toHaveValue("");
+
+  await page.goto("/en/tools/mail-encoding");
+  await page
+    .getByRole("button", { name: "Quoted-printable", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill(`${marker} 世界`);
+  await page.getByRole("button", { name: "MIME Header" }).click();
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
 
   await page.goto("/en/tools/url-encoder");
   await page.getByLabel("Input").fill(`${marker} value`);

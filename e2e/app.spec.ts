@@ -63,6 +63,7 @@ test("redirects the root path using browser language", async ({
     "Text Generator",
     "Unicode Inspector",
     "Base Encoder & Decoder",
+    "Mail Encoder & Decoder",
     "URL Encoder & Query Parser",
     "Text Escape & Unescape",
   ]) {
@@ -111,6 +112,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-generator", "Text Generator"],
     ["unicode-inspector", "Unicode Inspector"],
     ["base-encoder", "Base Encoder & Decoder"],
+    ["mail-encoding", "Mail Encoder & Decoder"],
     ["url-encoder", "URL Encoder & Query Parser"],
     ["text-escape", "Text Escape & Unescape"],
   ] as const;
@@ -260,14 +262,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(24);
+  await expect(options).toHaveCount(25);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(24);
+  expect(new Set(icons).size).toBe(25);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -492,6 +494,8 @@ test("converts, processes, and analyzes text locally in real time", async ({
 
 test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await page.goto("/en/tools/regex-tester");
+  await page.getByRole("button", { name: "g", exact: true }).click();
+  await page.getByRole("button", { name: "g", exact: true }).click();
   await page.getByLabel("Test text").fill("ada@example.com");
   await page.getByRole("button", { name: "Run regex" }).click();
   await expect(page.getByLabel("Replacement preview")).toHaveValue(
@@ -500,6 +504,7 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await expect(page.getByText(/user="ada"/)).toBeVisible();
 
   await page.goto("/en/tools/text-diff");
+  await page.getByLabel("Granularity").selectOption("line");
   await page.getByLabel("Original").fill("one\ntwo\n");
   await page.getByLabel("Changed").fill("one\nthree\n");
   await page.getByRole("button", { name: "Compare" }).click();
@@ -507,6 +512,7 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Copy patch" })).toBeEnabled();
 
   await page.goto("/en/tools/code-formatter");
+  await page.getByLabel("Language", { exact: true }).selectOption("javascript");
   const formatterInput = page.getByRole("textbox", { name: /Input/ });
   await formatterInput.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -556,9 +562,13 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   page,
 }) => {
   await page.goto("/en/tools/base-encoder");
+  await page.getByRole("button", { name: "Base64", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("Hello 世界");
+  await expect(
+    page.getByRole("textbox", { name: "Input", exact: true }),
+  ).toHaveValue("Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue("SGVsbG8g5LiW55WM");
   await page.getByLabel("Operation").selectOption("decode");
@@ -567,8 +577,41 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     .fill("SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue("Hello 世界");
+  await page.getByRole("button", { name: "Base32" }).click();
+  await page.getByLabel("Operation").selectOption("encode");
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("foobar");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("MZXW6YTBOI======");
+  await page.getByRole("button", { name: "Base58" }).click();
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("Hello World");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("JxF12TrwUP45BMd");
+
+  await page.goto("/en/tools/mail-encoding");
+  await page
+    .getByRole("button", { name: "Quoted-printable", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("Hello 世界");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    "Hello =E4=B8=96=E7=95=8C",
+  );
+  await page.getByRole("button", { name: "MIME Header" }).click();
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    "=?UTF-8?Q?Hello_=E4=B8=96=E7=95=8C?=",
+  );
 
   await page.goto("/en/tools/url-encoder");
+  await page
+    .getByRole("button", { name: "URL encode/decode", exact: true })
+    .click();
   await page.getByLabel("Input").fill("a b/你好");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue(
@@ -582,6 +625,7 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await expect(page.getByLabel("Value 2")).toHaveValue("b two");
 
   await page.goto("/en/tools/text-escape");
+  await page.getByRole("button", { name: "HTML Entity", exact: true }).click();
   await page.getByLabel("Input").fill("<Hello & 世界>");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue(
@@ -618,6 +662,32 @@ test("restores a Base encoding operation from opt-in local history", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(input).toHaveValue("base-history-marker");
+});
+
+test("restores a mail encoding operation from opt-in local history", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/mail-encoding");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  await input.fill("mail-history-marker 世界");
+  await page.getByRole("button", { name: "MIME Header" }).click();
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Encode", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore", exact: true }).click();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(input).toHaveValue("mail-history-marker 世界");
+  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
 });
 
 test("previews GFM and converts Markdown and HTML without fetching media", async ({

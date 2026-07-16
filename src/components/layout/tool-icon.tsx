@@ -15,6 +15,7 @@ import {
   GitCompareArrows,
   ListFilter,
   Link2,
+  Mail,
   NotebookPen,
   Regex,
   ScanText,
@@ -51,6 +52,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "text-cursor-input": TextCursorInput,
   "scan-text": ScanText,
   binary: Binary,
+  mail: Mail,
   link: Link2,
   "text-quote": TextQuote,
 };

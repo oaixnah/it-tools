@@ -9,6 +9,7 @@ import type {
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { BaseEncoder } from "./base-encoder/base-encoder";
+import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { TextEscape } from "./text-escape/text-escape";
 import { UrlEncoder } from "./url-encoder/url-encoder";
 
@@ -36,6 +37,24 @@ describe("encoding tools", () => {
     await user.click(screen.getByRole("button", { name: "Decode" }));
     expect(screen.getByLabelText("Hex preview")).toHaveValue("00 ff");
     expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
+  });
+
+  it("adds Base32 and Base58 to the byte workbench", async () => {
+    const user = userEvent.setup();
+    render(<BaseEncoder locale="en" executor={executor} />);
+
+    await user.click(screen.getByRole("button", { name: "Base32" }));
+    const input = screen.getByLabelText("Input");
+    await user.clear(input);
+    await user.type(input, "foobar");
+    await user.click(screen.getByRole("button", { name: "Encode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue("MZXW6YTBOI======");
+
+    await user.click(screen.getByRole("button", { name: "Base58" }));
+    await user.clear(input);
+    await user.type(input, "Hello World");
+    await user.click(screen.getByRole("button", { name: "Encode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue("JxF12TrwUP45BMd");
   });
 
   it("parses duplicate query parameters and rebuilds them in order", async () => {
@@ -74,5 +93,46 @@ describe("encoding tools", () => {
     await user.type(input, "😀");
     await user.click(screen.getByRole("button", { name: "Escape" }));
     expect(screen.getByLabelText("Output")).toHaveValue("\\u{1F600}");
+  });
+
+  it("encodes quoted-printable and MIME Header values", async () => {
+    const user = userEvent.setup();
+    render(<MailEncoding locale="en" executor={executor} />);
+
+    const input = screen.getByLabelText("Input");
+    await user.clear(input);
+    await user.type(input, "Hello 世界");
+    await user.click(screen.getByRole("button", { name: "Encode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue(
+      "Hello =E4=B8=96=E7=95=8C",
+    );
+
+    await user.click(screen.getByRole("button", { name: "MIME Header" }));
+    await user.clear(input);
+    await user.type(input, "Hello 世界");
+    await user.click(screen.getByRole("button", { name: "Encode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue(
+      "=?UTF-8?Q?Hello_=E4=B8=96=E7=95=8C?=",
+    );
+  });
+
+  it("uploads and recovers binary quoted-printable data", async () => {
+    const user = userEvent.setup();
+    render(<MailEncoding locale="en" executor={executor} />);
+
+    await user.upload(
+      screen.getByLabelText("Choose input file"),
+      new File([Uint8Array.from([0, 255])], "mail.bin"),
+    );
+    await user.click(screen.getByRole("button", { name: "Encode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue("=00=FF");
+
+    await user.selectOptions(screen.getByLabelText("Operation"), "decode");
+    const input = screen.getByLabelText("Input");
+    await user.clear(input);
+    await user.type(input, "=00=FF");
+    await user.click(screen.getByRole("button", { name: "Decode" }));
+    expect(screen.getByLabelText("Hex preview")).toHaveValue("00 ff");
+    expect(screen.getByRole("button", { name: "Copy" })).toBeDisabled();
   });
 });

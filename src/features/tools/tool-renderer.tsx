@@ -12,6 +12,7 @@ import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { LineProcessor } from "./line-processor/line-processor";
+import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
@@ -69,6 +70,7 @@ export const toolRenderers = {
   "text-generator": (locale) => <TextGenerator locale={locale} />,
   "unicode-inspector": (locale) => <UnicodeInspector locale={locale} />,
   "base-encoder": (locale) => <BaseEncoder locale={locale} />,
+  "mail-encoding": (locale) => <MailEncoding locale={locale} />,
   "url-encoder": (locale) => <UrlEncoder locale={locale} />,
   "text-escape": (locale) => <TextEscape locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;

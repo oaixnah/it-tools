@@ -32,6 +32,7 @@ export type ToolIconName =
   | "text-cursor-input"
   | "scan-text"
   | "binary"
+  | "mail"
   | "link"
   | "text-quote";
 

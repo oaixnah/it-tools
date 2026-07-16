@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { toolRegistry } from "./registry";
 import { searchTools } from "./search";
 
 describe("searchTools", () => {
   it("returns all registered tools for an empty query", () => {
-    expect(searchTools("", "zh")).toHaveLength(24);
+    expect(searchTools("", "zh")).toHaveLength(toolRegistry.length);
   });
 
   it("finds the text tools by localized concepts", () => {
@@ -17,6 +18,8 @@ describe("searchTools", () => {
     expect(searchTools("Lorem Ipsum", "en")[0]?.slug).toBe("text-generator");
     expect(searchTools("不可见字符", "zh")[0]?.slug).toBe("unicode-inspector");
     expect(searchTools("Base64URL", "en")[0]?.slug).toBe("base-encoder");
+    expect(searchTools("Base58", "en")[0]?.slug).toBe("base-encoder");
+    expect(searchTools("RFC 2047", "en")[0]?.slug).toBe("mail-encoding");
     expect(searchTools("查询字符串", "zh")[0]?.slug).toBe("url-encoder");
     expect(searchTools("HTML Entity", "en")[0]?.slug).toBe("text-escape");
   });

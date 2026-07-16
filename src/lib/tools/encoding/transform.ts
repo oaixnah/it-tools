@@ -2,6 +2,7 @@ import { decodeHTMLStrict, encode, EncodingMode, EntityLevel } from "entities";
 
 import type { ToolExecutionResult } from "../types";
 import {
+  maxBase58InputBytes,
   maxEncodingInputBytes,
   maxEncodingOutputBytes,
   type BaseCodec,
@@ -13,6 +14,9 @@ import {
 const encoder = new TextEncoder();
 const base64Alphabet =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const base58Alphabet =
+  "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 function failure(
   code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED",
@@ -129,7 +133,7 @@ function normalizeBase64(
 function encodeBase(
   codec: BaseCodec,
   bytes: Uint8Array,
-  includePadding: boolean,
+  includePadding?: boolean,
 ) {
   if (codec === "base64" || codec === "base64url") {
     let value = bytesToBase64(bytes);
@@ -138,6 +142,50 @@ function encodeBase(
       if (!includePadding) value = value.replace(/=+$/, "");
     }
     return value;
+  }
+  if (codec === "base32") {
+    let output = "";
+    let accumulator = 0;
+    let bits = 0;
+    for (const byte of bytes) {
+      accumulator = (accumulator << 8) | byte;
+      bits += 8;
+      while (bits >= 5) {
+        bits -= 5;
+        output += base32Alphabet[(accumulator >>> bits) & 31];
+      }
+    }
+    if (bits > 0) output += base32Alphabet[(accumulator << (5 - bits)) & 31];
+    if (includePadding ?? true)
+      output += "=".repeat((8 - (output.length % 8)) % 8);
+    return output;
+  }
+  if (codec === "base58") {
+    let leadingZeroes = 0;
+    while (leadingZeroes < bytes.length && bytes[leadingZeroes] === 0)
+      leadingZeroes++;
+    if (leadingZeroes === bytes.length) return "1".repeat(leadingZeroes);
+
+    const digits = [0];
+    for (let index = leadingZeroes; index < bytes.length; index++) {
+      let carry = bytes[index];
+      for (let digit = 0; digit < digits.length; digit++) {
+        carry += digits[digit] << 8;
+        digits[digit] = carry % 58;
+        carry = Math.floor(carry / 58);
+      }
+      while (carry > 0) {
+        digits.push(carry % 58);
+        carry = Math.floor(carry / 58);
+      }
+    }
+    return (
+      "1".repeat(leadingZeroes) +
+      digits
+        .reverse()
+        .map((digit) => base58Alphabet[digit])
+        .join("")
+    );
   }
   if (codec === "hex") {
     return [...bytes]
@@ -161,6 +209,97 @@ function decodeBase(codec: BaseCodec, source: string, compatible: boolean) {
     return {
       bytes: base64ToBytes(normalized.value),
       warnings: normalized.warnings,
+    };
+  }
+  if (codec === "base32") {
+    let value = source;
+    const warnings: string[] = [];
+    if (compatible) {
+      const compact = value.replace(/[\t\n\f\r ]+/g, "");
+      if (compact !== value) warnings.push("ASCII whitespace was ignored.");
+      value = compact;
+      const upper = value.toUpperCase();
+      if (upper !== value) warnings.push("Lowercase Base32 was normalized.");
+      value = upper;
+    }
+    if (!value) throw new Error("Base32 input is empty after normalization.");
+    if (!/^[A-Z2-7]*={0,6}$/.test(value))
+      throw new Error("Input is not valid RFC 4648 Base32.");
+    const firstPadding = value.indexOf("=");
+    const raw = firstPadding === -1 ? value : value.slice(0, firstPadding);
+    const suppliedPadding =
+      firstPadding === -1 ? 0 : value.length - firstPadding;
+    const remainder = raw.length % 8;
+    const expectedPadding = new Map([
+      [0, 0],
+      [2, 6],
+      [4, 4],
+      [5, 3],
+      [7, 1],
+    ]).get(remainder);
+    if (expectedPadding === undefined)
+      throw new Error("Encoded length cannot represent complete bytes.");
+    if (suppliedPadding > 0 && suppliedPadding !== expectedPadding)
+      throw new Error("Padding is not canonical for the encoded length.");
+    if (suppliedPadding === 0 && expectedPadding > 0) {
+      if (!compatible)
+        throw new Error("Base32 padding is required in strict mode.");
+      warnings.push("Missing Base32 padding was restored.");
+    }
+
+    const output: number[] = [];
+    let accumulator = 0;
+    let bits = 0;
+    for (const character of raw) {
+      accumulator = (accumulator << 5) | base32Alphabet.indexOf(character);
+      bits += 5;
+      if (bits >= 8) {
+        bits -= 8;
+        output.push((accumulator >>> bits) & 255);
+      }
+    }
+    if (bits > 0 && (accumulator & ((1 << bits) - 1)) !== 0)
+      throw new Error("Base32 contains non-zero padding bits.");
+    return { bytes: Uint8Array.from(output), warnings };
+  }
+  if (codec === "base58") {
+    let value = source;
+    const warnings: string[] = [];
+    if (compatible) {
+      const compact = value.replace(/[\t\n\f\r ]+/g, "");
+      if (compact !== value) warnings.push("ASCII whitespace was ignored.");
+      value = compact;
+    }
+    if (!value) throw new Error("Base58 input is empty after normalization.");
+    if (![...value].every((character) => base58Alphabet.includes(character)))
+      throw new Error(
+        "Input contains a character outside the Bitcoin Base58 alphabet.",
+      );
+    let leadingZeroes = 0;
+    while (leadingZeroes < value.length && value[leadingZeroes] === "1")
+      leadingZeroes++;
+    if (leadingZeroes === value.length)
+      return { bytes: new Uint8Array(leadingZeroes), warnings };
+
+    const bytes = [0];
+    for (let index = leadingZeroes; index < value.length; index++) {
+      let carry = base58Alphabet.indexOf(value[index]);
+      for (let byte = 0; byte < bytes.length; byte++) {
+        carry += bytes[byte] * 58;
+        bytes[byte] = carry & 255;
+        carry >>= 8;
+      }
+      while (carry > 0) {
+        bytes.push(carry & 255);
+        carry >>= 8;
+      }
+    }
+    return {
+      bytes: Uint8Array.from([
+        ...Array.from({ length: leadingZeroes }, () => 0),
+        ...bytes.reverse(),
+      ]),
+      warnings,
     };
   }
   let value = source;
@@ -235,14 +374,12 @@ function binaryPreview(bytes: Uint8Array) {
 function executeBase(request: Extract<EncodingRequest, { kind: "base" }>) {
   const checked = checkInput(request.text, request.bytes);
   if (typeof checked !== "number") return checked;
+  if (request.codec === "base58" && checked > maxBase58InputBytes)
+    return failure("LIMIT_EXCEEDED", "Base58 input is limited to 8 KiB.");
   try {
     if (request.operation === "encode") {
       const bytes = request.bytes ?? encoder.encode(request.text!);
-      const text = encodeBase(
-        request.codec,
-        bytes,
-        request.includePadding ?? false,
-      );
+      const text = encodeBase(request.codec, bytes, request.includePadding);
       const outputSize = checkOutput(text);
       if (typeof outputSize !== "number") return outputSize;
       const suffix =
@@ -290,6 +427,347 @@ function executeBase(request: Extract<EncodingRequest, { kind: "base" }>) {
     return failure(
       "INVALID_INPUT",
       error instanceof Error ? error.message : "Invalid encoded input.",
+    );
+  }
+}
+
+function byteEscape(byte: number) {
+  return `=${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+}
+
+function quotedPrintableToken(byte: number, atLineEnd: boolean) {
+  if ((byte === 9 || byte === 32) && !atLineEnd)
+    return String.fromCharCode(byte);
+  if ((byte >= 33 && byte <= 60) || (byte >= 62 && byte <= 126))
+    return String.fromCharCode(byte);
+  return byteEscape(byte);
+}
+
+function encodeQuotedPrintable(bytes: Uint8Array) {
+  let output = "";
+  let line = "";
+  const pushToken = (token: string) => {
+    if (line.length + token.length > 75) {
+      output += `${line}=\r\n`;
+      line = "";
+    }
+    line += token;
+  };
+
+  for (let index = 0; index < bytes.length; index++) {
+    const byte = bytes[index];
+    if (byte === 13 && bytes[index + 1] === 10) {
+      output += `${line}\r\n`;
+      line = "";
+      index++;
+      continue;
+    }
+    const nextIsLineEnd =
+      index + 1 === bytes.length ||
+      (bytes[index + 1] === 13 && bytes[index + 2] === 10);
+    pushToken(quotedPrintableToken(byte, nextIsLineEnd));
+  }
+  return output + line;
+}
+
+function lineLengthWarnings(source: string, compatible: boolean) {
+  const warnings: string[] = [];
+  const lines = source.split(/\r\n|\n/);
+  if (lines.some((line) => line.length > 76)) {
+    if (!compatible)
+      throw new Error(
+        "Quoted-printable physical lines are limited to 76 characters.",
+      );
+    warnings.push(
+      "A physical line exceeded the RFC 2045 limit of 76 characters.",
+    );
+  }
+  return warnings;
+}
+
+function decodeQuotedPrintable(source: string, compatible: boolean) {
+  const warnings = lineLengthWarnings(source, compatible);
+  const bytes: number[] = [];
+  const warn = (message: string) => {
+    if (!warnings.includes(message)) warnings.push(message);
+  };
+
+  for (let index = 0; index < source.length;) {
+    const code = source.charCodeAt(index);
+    if (source[index] === "=") {
+      if (source.slice(index + 1, index + 3) === "\r\n") {
+        index += 3;
+        continue;
+      }
+      if (source[index + 1] === "\n" && compatible) {
+        warn("LF-only soft line breaks were accepted.");
+        index += 2;
+        continue;
+      }
+      const pair = source.slice(index + 1, index + 3);
+      if (/^[0-9A-F]{2}$/.test(pair)) {
+        bytes.push(Number.parseInt(pair, 16));
+        index += 3;
+        continue;
+      }
+      if (compatible && /^[0-9a-fA-F]{2}$/.test(pair)) {
+        warn("Lowercase hexadecimal escapes were accepted.");
+        bytes.push(Number.parseInt(pair, 16));
+        index += 3;
+        continue;
+      }
+      throw new Error(`Invalid quoted-printable escape at offset ${index}.`);
+    }
+    if (source[index] === "\r" && source[index + 1] === "\n") {
+      bytes.push(13, 10);
+      index += 2;
+      continue;
+    }
+    if (source[index] === "\n") {
+      if (!compatible)
+        throw new Error(
+          "Quoted-printable line breaks must use CRLF in strict mode.",
+        );
+      warn("LF-only hard line breaks were accepted.");
+      bytes.push(10);
+      index++;
+      continue;
+    }
+    if (
+      (code === 9 || code === 32) &&
+      (index + 1 === source.length ||
+        source.slice(index + 1, index + 3) === "\r\n" ||
+        source[index + 1] === "\n")
+    ) {
+      if (!compatible)
+        throw new Error(
+          "Raw spaces and tabs are not allowed at the end of a line.",
+        );
+      warn("Raw trailing whitespace was accepted.");
+    }
+    if (code > 126 || (code < 32 && code !== 9) || source[index] === "\r")
+      throw new Error(`Invalid quoted-printable character at offset ${index}.`);
+    bytes.push(code);
+    index++;
+  }
+  return { bytes: Uint8Array.from(bytes), warnings };
+}
+
+function mimeQEncode(bytes: Uint8Array) {
+  return [...bytes]
+    .map((byte) => {
+      if (byte === 32) return "_";
+      if (
+        byte >= 33 &&
+        byte <= 126 &&
+        byte !== 61 &&
+        byte !== 63 &&
+        byte !== 95
+      )
+        return String.fromCharCode(byte);
+      return byteEscape(byte);
+    })
+    .join("");
+}
+
+function mimeQDecode(value: string, compatible: boolean) {
+  const bytes: number[] = [];
+  const warnings: string[] = [];
+  for (let index = 0; index < value.length;) {
+    if (value[index] === "_") {
+      bytes.push(32);
+      index++;
+      continue;
+    }
+    if (value[index] === "=") {
+      const pair = value.slice(index + 1, index + 3);
+      if (/^[0-9A-F]{2}$/.test(pair)) {
+        bytes.push(Number.parseInt(pair, 16));
+        index += 3;
+        continue;
+      }
+      if (compatible && /^[0-9a-fA-F]{2}$/.test(pair)) {
+        if (!warnings.includes("Lowercase MIME Q escapes were accepted."))
+          warnings.push("Lowercase MIME Q escapes were accepted.");
+        bytes.push(Number.parseInt(pair, 16));
+        index += 3;
+        continue;
+      }
+      throw new Error(
+        "MIME Q encoding contains an invalid hexadecimal escape.",
+      );
+    }
+    const code = value.charCodeAt(index);
+    if (code < 33 || code > 126 || value[index] === "?")
+      throw new Error("MIME Q encoding contains an invalid literal character.");
+    bytes.push(code);
+    index++;
+  }
+  return { bytes: Uint8Array.from(bytes), warnings };
+}
+
+function concatBytes(left: Uint8Array, right: Uint8Array) {
+  const output = new Uint8Array(left.length + right.length);
+  output.set(left);
+  output.set(right, left.length);
+  return output;
+}
+
+function encodeMimeHeader(source: string, encoding: "q" | "b") {
+  assertValidUnicode(source);
+  const prefix = `=?UTF-8?${encoding.toUpperCase()}?`;
+  const maximumPayload = 75 - prefix.length - 2;
+  const words: string[] = [];
+  let chunk = new Uint8Array();
+
+  const encodedPayload = (bytes: Uint8Array) =>
+    encoding === "q" ? mimeQEncode(bytes) : bytesToBase64(bytes);
+  for (const character of source) {
+    const next = concatBytes(chunk, encoder.encode(character));
+    if (chunk.length > 0 && encodedPayload(next).length > maximumPayload) {
+      words.push(`${prefix}${encodedPayload(chunk)}?=`);
+      chunk = encoder.encode(character);
+    } else {
+      chunk = next;
+    }
+  }
+  if (chunk.length > 0) words.push(`${prefix}${encodedPayload(chunk)}?=`);
+  return words.join("\r\n ");
+}
+
+function decodeMimeBytes(bytes: Uint8Array, charset: string) {
+  let decoder: TextDecoder;
+  try {
+    decoder = new TextDecoder(charset, { fatal: true });
+  } catch {
+    throw new Error(`Unsupported MIME charset: ${charset}.`);
+  }
+  try {
+    return decoder.decode(bytes);
+  } catch {
+    throw new Error(`MIME payload is not valid ${charset} text.`);
+  }
+}
+
+function decodeMimeHeader(source: string, compatible: boolean) {
+  const pattern = /=\?([^?\s]+)\?([bBqQ])\?([^?]*)\?=/g;
+  const matches = [...source.matchAll(pattern)];
+  if (matches.length === 0 || matches.some((match) => match[0].length > 75))
+    throw new Error("Input does not contain valid MIME encoded-words.");
+
+  let output = "";
+  let cursor = 0;
+  let previousWasWord = false;
+  const warnings: string[] = [];
+  for (const match of matches) {
+    const start = match.index;
+    const between = source.slice(cursor, start);
+    if (between.includes("=?"))
+      throw new Error("Input contains a malformed MIME encoded-word.");
+    if (!(previousWasWord && /^[\t\r\n ]*$/.test(between))) output += between;
+
+    let decodedBytes: Uint8Array;
+    if (match[2].toLowerCase() === "b") {
+      const normalized = normalizeBase64(match[3], "base64", compatible);
+      decodedBytes = base64ToBytes(normalized.value);
+      for (const warning of normalized.warnings)
+        if (!warnings.includes(warning)) warnings.push(warning);
+    } else {
+      const decoded = mimeQDecode(match[3], compatible);
+      decodedBytes = decoded.bytes;
+      for (const warning of decoded.warnings)
+        if (!warnings.includes(warning)) warnings.push(warning);
+    }
+    output += decodeMimeBytes(decodedBytes, match[1]);
+    cursor = start + match[0].length;
+    previousWasWord = true;
+  }
+  const tail = source.slice(cursor);
+  if (tail.includes("=?"))
+    throw new Error("Input contains a malformed MIME encoded-word.");
+  return { text: output + tail, warnings };
+}
+
+function mailResponse(
+  format: "quoted-printable" | "mime-header",
+  inputBytes: number,
+  text: string,
+  warnings: string[],
+  fileName: string,
+  bytes?: Uint8Array,
+) {
+  const outputSize = checkOutput(text, bytes);
+  if (typeof outputSize !== "number") return outputSize;
+  const decodedText = bytes ? strictUtf8(bytes) : text;
+  return {
+    ok: true,
+    value: {
+      kind: "mail",
+      format,
+      text: bytes ? (decodedText ?? binaryPreview(bytes)) : text,
+      bytes,
+      binary: Boolean(bytes && decodedText === undefined),
+      fileName,
+      mimeType:
+        bytes && decodedText === undefined
+          ? "application/octet-stream"
+          : "text/plain;charset=utf-8",
+      warnings,
+      stats: { inputBytes, outputBytes: outputSize },
+    },
+  } satisfies ToolExecutionResult<EncodingResponse>;
+}
+
+function executeMail(request: Extract<EncodingRequest, { kind: "mail" }>) {
+  const checked = checkInput(request.text, request.bytes);
+  if (typeof checked !== "number") return checked;
+  try {
+    if (request.format === "quoted-printable") {
+      if (request.operation === "encode") {
+        const text = encodeQuotedPrintable(
+          request.bytes ?? encoder.encode(request.text!),
+        );
+        return mailResponse(
+          request.format,
+          checked,
+          text,
+          [],
+          `${request.sourceName ?? "encoded"}.quoted-printable.txt`,
+        );
+      }
+      const decoded = decodeQuotedPrintable(
+        request.text!,
+        request.compatible ?? false,
+      );
+      return mailResponse(
+        request.format,
+        checked,
+        "",
+        decoded.warnings,
+        strictUtf8(decoded.bytes) === undefined ? "decoded.bin" : "decoded.txt",
+        decoded.bytes,
+      );
+    }
+    if (request.bytes)
+      throw new Error("MIME Header encoding accepts text input only.");
+    const converted =
+      request.operation === "encode"
+        ? {
+            text: encodeMimeHeader(request.text!, request.mimeEncoding ?? "q"),
+            warnings: [] as string[],
+          }
+        : decodeMimeHeader(request.text!, request.compatible ?? false);
+    return mailResponse(
+      request.format,
+      checked,
+      converted.text,
+      converted.warnings,
+      "mime-header.txt",
+    );
+  } catch (error) {
+    return failure(
+      "INVALID_INPUT",
+      error instanceof Error ? error.message : "Mail encoding failed.",
     );
   }
 }
@@ -694,6 +1172,7 @@ export function executeEncoding(
   if (request.kind === "url") return executeUrl(request);
   if (request.kind === "query-parse") return executeQueryParse(request);
   if (request.kind === "query-build") return executeQueryBuild(request);
+  if (request.kind === "mail") return executeMail(request);
   return executeEscape(request);
 }
 

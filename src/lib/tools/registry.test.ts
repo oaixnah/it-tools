@@ -45,6 +45,7 @@ describe("toolRegistry icons", () => {
       "text-generator": "text-cursor-input",
       "unicode-inspector": "scan-text",
       "base-encoder": "binary",
+      "mail-encoding": "mail",
       "url-encoder": "link",
       "text-escape": "text-quote",
     });
