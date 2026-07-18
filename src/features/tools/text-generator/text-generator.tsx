@@ -4,6 +4,7 @@ import { Clipboard, Download, FileUp, Play, Square } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
@@ -15,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   TextGeneratorKind,
@@ -77,6 +78,49 @@ export function TextGenerator({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "text-generator",
+    version: 1,
+    capture: () => ({
+      kind,
+      separator,
+      lowercase,
+      asciiOnly,
+      maxLength,
+      loremUnit,
+      count,
+      classicStart,
+      font,
+      width,
+      target,
+    }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !["slug", "lorem", "ascii-art", "snippet"].includes(String(next.kind))
+      )
+        return false;
+      setKind(next.kind as TextGeneratorKind);
+      if (next.separator === "-" || next.separator === "_")
+        setSeparator(next.separator);
+      if (typeof next.lowercase === "boolean") setLowercase(next.lowercase);
+      if (typeof next.asciiOnly === "boolean") setAsciiOnly(next.asciiOnly);
+      if (typeof next.maxLength === "number") setMaxLength(next.maxLength);
+      if (["words", "sentences", "paragraphs"].includes(String(next.loremUnit)))
+        setLoremUnit(next.loremUnit as typeof loremUnit);
+      if (typeof next.count === "number") setCount(next.count);
+      if (typeof next.classicStart === "boolean")
+        setClassicStart(next.classicStart);
+      if (["Standard", "Small", "Slant"].includes(String(next.font)))
+        setFont(next.font as typeof font);
+      if (typeof next.width === "number") setWidth(next.width);
+      if (["vscode", "sublime", "jetbrains"].includes(String(next.target)))
+        setTarget(next.target as typeof target);
+      return true;
+    },
+  });
 
   const request = React.useMemo<TextGeneratorRequest>(() => {
     if (kind === "slug")

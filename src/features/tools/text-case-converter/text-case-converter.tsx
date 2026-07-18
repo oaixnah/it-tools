@@ -3,6 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutor } from "@/lib/tools/types";
@@ -53,6 +54,19 @@ export function TextCaseConverter({
   const output = result?.kind === "text" ? result.text : "";
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const recorded = React.useRef(new Set<string>());
+
+  useToolPresetAdapter({
+    kind: "text-case-converter",
+    version: 1,
+    capture: () => ({ mode }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = (value as Record<string, unknown>).mode;
+      if (typeof next !== "string" || !(next in modeLabels)) return false;
+      setMode(next as TextCaseMode);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

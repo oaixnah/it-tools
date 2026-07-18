@@ -7,6 +7,21 @@ export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
 export type ToolRetention = "none" | "session" | "account";
+export type ToolWorkspaceDataKind = "text";
+export type ToolWorkspacePortDirection = "input" | "output";
+
+export interface ToolWorkspacePort {
+  id: string;
+  direction: ToolWorkspacePortDirection;
+  kind: ToolWorkspaceDataKind;
+  format?: string;
+  label: LocalizedText;
+  primary?: boolean;
+}
+
+export interface ToolWorkspaceDefinition {
+  ports: readonly ToolWorkspacePort[];
+}
 export type ToolCapability =
   "offline" | "file-input" | "file-output" | "progress" | "cancel" | "history";
 export type ToolIconName =
@@ -69,6 +84,7 @@ export interface ToolDefinition {
   capabilities: readonly ToolCapability[];
   requiredPlan: ToolPlan;
   relatedTools: readonly string[];
+  workspace: ToolWorkspaceDefinition;
 }
 
 export interface ToolError {

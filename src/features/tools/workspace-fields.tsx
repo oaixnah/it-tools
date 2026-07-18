@@ -1,0 +1,54 @@
+"use client";
+
+import * as React from "react";
+
+import { CodeEditor, type CodeEditorProps } from "@/components/ui/code-editor";
+import { Textarea } from "@/components/ui/textarea";
+import { useToolWorkspaceTextField } from "@/components/layout/tool-workspace-provider";
+
+export function WorkspaceCodeEditor(props: CodeEditorProps) {
+  const id = React.useId();
+  const onChangeRef = React.useRef(props.onChange);
+  onChangeRef.current = props.onChange;
+  const apply = React.useCallback((value: string) => {
+    onChangeRef.current?.(value);
+  }, []);
+  useToolWorkspaceTextField({
+    id,
+    readOnly: props.readOnly ?? false,
+    value: props.value,
+    apply,
+  });
+  return <CodeEditor {...props} />;
+}
+
+export function WorkspaceTextarea({
+  value,
+  readOnly,
+  onChange,
+  ...props
+}: React.ComponentProps<"textarea">) {
+  const id = React.useId();
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
+  const apply = React.useCallback((next: string) => {
+    onChangeRef.current?.({
+      target: { value: next },
+      currentTarget: { value: next },
+    } as React.ChangeEvent<HTMLTextAreaElement>);
+  }, []);
+  useToolWorkspaceTextField({
+    id,
+    readOnly: readOnly ?? false,
+    value: typeof value === "string" ? value : String(value ?? ""),
+    apply,
+  });
+  return (
+    <Textarea
+      {...props}
+      value={value}
+      readOnly={readOnly}
+      onChange={onChange}
+    />
+  );
+}

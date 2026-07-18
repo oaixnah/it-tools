@@ -11,6 +11,7 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   regexTemplates,
@@ -111,6 +112,23 @@ export function RegexTester({
     }),
     [activeFlags, pattern, replacement, text],
   );
+
+  useToolPresetAdapter({
+    kind: "regex-tester",
+    version: 1,
+    capture: () => ({ flags: activeFlags }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = (value as Record<string, unknown>).flags;
+      if (
+        !Array.isArray(next) ||
+        !next.every((flag) => flags.includes(flag as RegexFlag))
+      )
+        return false;
+      setActiveFlags(next as RegexFlag[]);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

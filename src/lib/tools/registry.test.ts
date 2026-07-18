@@ -82,6 +82,29 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
       expect(hasToolCapability(tool, "history")).toBe(true);
+      const inputPorts = tool.workspace.ports.filter(
+        (port) => port.direction === "input",
+      );
+      const outputPorts = tool.workspace.ports.filter(
+        (port) => port.direction === "output",
+      );
+      expect(inputPorts).toEqual([
+        expect.objectContaining({
+          id: "primary-text",
+          kind: "text",
+          primary: true,
+        }),
+      ]);
+      expect(outputPorts).toEqual([
+        expect.objectContaining({
+          id: "primary-text-output",
+          kind: "text",
+          primary: true,
+        }),
+      ]);
+      expect(new Set(tool.workspace.ports.map((port) => port.id)).size).toBe(
+        tool.workspace.ports.length,
+      );
     }
   });
 

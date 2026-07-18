@@ -567,6 +567,95 @@ test("formats, minifies, copies, and downloads JSON locally", async ({
   expect(download.suggestedFilename()).toBe("formatted.json");
 });
 
+test("hands a text result to another tool without persisting the payload", async ({
+  page,
+}) => {
+  const marker = "WORKSPACE_HANDOFF_71ac9e";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(`${request.url()} ${request.postData() ?? ""}`);
+  });
+  await page.goto("/en/tools/json-formatter");
+  await page
+    .getByRole("textbox", { name: /Input/ })
+    .fill(`{"private":"${marker}"}`);
+  await page.getByRole("button", { name: "Format" }).click();
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Output/ }),
+    new RegExp(marker),
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page.getByRole("button", { name: "YAML Formatter" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
+  await expectEditorValue(
+    page.getByRole("textbox", { name: /Input/ }),
+    new RegExp(marker),
+  );
+  expect(page.url()).not.toContain(marker);
+  expect(requests.join("\n")).not.toContain(marker);
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
+  ).not.toContain(marker);
+
+  await page.reload();
+  await expect
+    .poll(() => getEditorValue(page.getByRole("textbox", { name: /Input/ })))
+    .not.toContain(marker);
+});
+
+test("restores opted-in drafts across tabs and keeps secret drafts session-only", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(45_000);
+  const marker = "WORKSPACE_DRAFT_83bd2f";
+  await page.goto("/en/tools/json-formatter");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page.getByRole("button", { name: "Enable drafts" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const input = page.getByRole("textbox", { name: /Input/ });
+  await input.fill(marker);
+  await page.waitForTimeout(900);
+
+  const other = await context.newPage();
+  await other.goto("/en/tools/json-formatter");
+  await expectEditorValue(
+    other.getByRole("textbox", { name: /Input/ }),
+    new RegExp(marker),
+  );
+  await input.fill(`${marker}-updated`);
+  await expectEditorValue(
+    other.getByRole("textbox", { name: /Input/ }),
+    new RegExp(`${marker}-updated`),
+  );
+  await other
+    .getByRole("button", { name: "Open continuous workspace" })
+    .click();
+  await other.getByRole("button", { name: "Delete draft" }).click();
+  await other.close();
+
+  await page.goto("/en/tools/jose-inspector");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page.getByRole("button", { name: "Enable drafts" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Confirm local draft storage",
+  });
+  await confirmation.getByRole("button", { name: "Enable" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page
+    .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
+    .fill(`${marker}-secret`);
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "JWT / JWS / JWE", exact: true }),
+  ).not.toHaveValue(new RegExp(marker));
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
+  ).not.toContain(`${marker}-secret`);
+});
+
 test("converts, processes, and analyzes text locally in real time", async ({
   page,
   context,

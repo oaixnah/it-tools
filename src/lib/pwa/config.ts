@@ -12,6 +12,13 @@ export const pwaThemeColor = "#2563eb";
 export const pwaServiceWorkerUrl = "/serwist/sw.js";
 export const pwaOfflineUrl = "/offline";
 
+// These large workers are cached after their first online use instead of
+// inflating the default offline pack beyond its 14 MiB budget.
+export const pwaOnDemandAssets = [
+  "/workers/code-format.worker.js",
+  "/workers/expression.worker.js",
+] as const;
+
 export const pwaIcons = [
   {
     src: "/icons/icon-192.png",

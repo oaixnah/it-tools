@@ -13,8 +13,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:pwa": "playwright test --config playwright.pwa.config.ts",
     "icons:generate": "node scripts/generate-pwa-icons.mjs",
     "unicode:generate": "node scripts/generate-unicode-data.mjs",
@@ -99,6 +101,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.12.1",
     "@playwright/test": "latest",
     "@serwist/turbopack": "^9.5.11",
     "@tailwindcss/postcss": "latest",
@@ -115,6 +118,7 @@
     "@unicode/unicode-17.0.0": "^1.6.17",
     "@vitest/coverage-v8": "latest",
     "esbuild": "^0.28.1",
+    "fake-indexeddb": "^6.2.5",
     "jsdom": "latest",
     "oxlint": "latest",
     "prettier-plugin-tailwindcss": "latest",

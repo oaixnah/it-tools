@@ -3,6 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
@@ -100,6 +101,31 @@ export function LineProcessor({
   const output = result?.kind === "text" ? result.text : "";
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const recorded = React.useRef(new Set<string>());
+
+  useToolPresetAdapter({
+    kind: "line-processor",
+    version: 1,
+    capture: () => ({ operation, direction, filterMode, caseSensitive, start }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        typeof next.operation !== "string" ||
+        !(next.operation in operationLabels)
+      )
+        return false;
+      setOperation(next.operation as LineOperation);
+      if (next.direction === "ascending" || next.direction === "descending")
+        setDirection(next.direction);
+      if (next.filterMode === "include" || next.filterMode === "exclude")
+        setFilterMode(next.filterMode);
+      if (typeof next.caseSensitive === "boolean")
+        setCaseSensitive(next.caseSensitive);
+      if (typeof next.start === "number" && Number.isInteger(next.start))
+        setStart(next.start);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

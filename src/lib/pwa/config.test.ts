@@ -11,6 +11,7 @@ import {
   getPwaPrecacheEntries,
   pwaIcons,
   pwaOfflineUrl,
+  pwaOnDemandAssets,
 } from "./config";
 
 describe("PWA configuration", () => {
@@ -57,5 +58,13 @@ describe("PWA configuration", () => {
         expect.objectContaining({ sizes: "512x512", purpose: "maskable" }),
       ]),
     );
+  });
+
+  it("keeps large workers in the on-demand offline package", () => {
+    expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
+    expect(pwaOnDemandAssets).toEqual([
+      "/workers/code-format.worker.js",
+      "/workers/expression.worker.js",
+    ]);
   });
 });

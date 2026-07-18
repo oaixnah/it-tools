@@ -4,9 +4,13 @@ import { Clipboard, Download, FileUp, Play, Square } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import {
+  useToolPresetAdapter,
+  useToolTextOutput,
+} from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   UnicodeToolRequest,
@@ -37,6 +41,21 @@ export function UnicodeInspector({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "unicode-inspector",
+    version: 1,
+    capture: () => ({ mode }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = (value as Record<string, unknown>).mode;
+      if (!["lookup", "inspect", "detect-encoding"].includes(String(next)))
+        return false;
+      selectMode(next as Mode);
+      return true;
+    },
+  });
+  useToolTextOutput(result ? JSON.stringify(result, null, 2) : "");
 
   React.useEffect(
     () =>

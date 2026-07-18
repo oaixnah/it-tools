@@ -1,6 +1,6 @@
 import { createSerwistRoute } from "@serwist/turbopack";
 
-import { getPwaPrecacheEntries } from "@/lib/pwa/config";
+import { getPwaPrecacheEntries, pwaOnDemandAssets } from "@/lib/pwa/config";
 
 const revision = process.env.NEXT_PUBLIC_PWA_REVISION ?? "development";
 
@@ -14,4 +14,5 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
       ".next/static/**/*.{js,css,html,ico,apng,png,avif,jpg,jpeg,gif,svg,webp,json,webmanifest,woff,woff2,ts}",
       "public/**/*",
     ],
+    globIgnores: pwaOnDemandAssets.map((url) => `public${url}`),
   });

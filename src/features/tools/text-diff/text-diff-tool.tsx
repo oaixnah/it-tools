@@ -11,6 +11,7 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
@@ -21,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   TextDiffGranularity,
@@ -80,6 +81,23 @@ export function TextDiffTool({
       rightFileName,
     ],
   );
+
+  useToolPresetAdapter({
+    kind: "text-diff",
+    version: 1,
+    capture: () => ({ granularity, ignoreWhitespace, ignoreCase }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (next.granularity !== "line" && next.granularity !== "word")
+        return false;
+      setGranularity(next.granularity);
+      if (typeof next.ignoreWhitespace === "boolean")
+        setIgnoreWhitespace(next.ignoreWhitespace);
+      if (typeof next.ignoreCase === "boolean") setIgnoreCase(next.ignoreCase);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

@@ -17,7 +17,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import {
   Select,
   SelectContent,
@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import type { DataDiffDictionary } from "@/lib/i18n/dictionaries";
 import type {
   DataCompareOutput,
@@ -336,6 +337,36 @@ export function DataDiffTool({
   const [isProcessing, setIsProcessing] = React.useState(false);
   const abortController = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "data-diff",
+    version: 1,
+    capture: () => ({ mode, leftFormat, rightFormat, baseFormat, resultTab }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        (next.mode !== "compare" && next.mode !== "apply") ||
+        !structuredDataFormats.includes(
+          next.leftFormat as StructuredDataFormat,
+        ) ||
+        !structuredDataFormats.includes(
+          next.rightFormat as StructuredDataFormat,
+        ) ||
+        !structuredDataFormats.includes(
+          next.baseFormat as StructuredDataFormat,
+        ) ||
+        !["data", "structure", "patch"].includes(String(next.resultTab))
+      )
+        return false;
+      setMode(next.mode);
+      setLeftFormat(next.leftFormat as StructuredDataFormat);
+      setRightFormat(next.rightFormat as StructuredDataFormat);
+      setBaseFormat(next.baseFormat as StructuredDataFormat);
+      setResultTab(next.resultTab as ResultTab);
+      return true;
+    },
+  });
 
   React.useEffect(
     () => () => {

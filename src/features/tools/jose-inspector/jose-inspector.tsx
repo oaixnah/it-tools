@@ -12,9 +12,10 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -72,6 +73,7 @@ export function JoseInspector({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  useToolTextOutput(result ? JSON.stringify(result, null, 2) : "");
 
   React.useEffect(
     () =>

@@ -12,6 +12,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { base64ToBytes, bytesToBase64 } from "@/lib/tools/binary";
 import type {
@@ -121,6 +122,38 @@ export function CompressionWorkbench({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "compression",
+    version: 1,
+    capture: () => ({
+      format,
+      operation,
+      inputMode,
+      encoding,
+      level,
+      outputMode,
+    }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !formats.includes(next.format as CompressionFormat) ||
+        !["compress", "decompress"].includes(String(next.operation)) ||
+        !["text", "file"].includes(String(next.inputMode)) ||
+        !["hex", "base64", "file"].includes(String(next.encoding))
+      )
+        return false;
+      setFormat(next.format as CompressionFormat);
+      setOperation(next.operation as CompressionOperation);
+      setInputMode(next.inputMode as CompressionInputMode);
+      setEncoding(next.encoding as CompressionBinaryEncoding);
+      if (typeof next.level === "number") setLevel(next.level);
+      if (["text", "hex", "base64"].includes(String(next.outputMode)))
+        setOutputMode(next.outputMode as OutputMode);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

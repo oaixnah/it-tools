@@ -14,6 +14,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   serializationBytesFromSnapshot,
@@ -167,6 +168,31 @@ export function BinarySerialization({
     () => messageTypeSuggestions(schemas),
     [schemas],
   );
+
+  useToolPresetAdapter({
+    kind: "binary-serialization",
+    version: 1,
+    capture: () => ({ format, operation, encoding, delimited, outputMode }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !formats.includes(next.format as SerializationFormat) ||
+        !["encode", "decode", "inspect-wire"].includes(
+          String(next.operation),
+        ) ||
+        !["hex", "base64", "file"].includes(String(next.encoding)) ||
+        !["json", "hex", "base64"].includes(String(next.outputMode))
+      )
+        return false;
+      setFormat(next.format as SerializationFormat);
+      setOperation(next.operation as SerializationOperation);
+      setEncoding(next.encoding as BinaryTextEncoding);
+      setOutputMode(next.outputMode as typeof outputMode);
+      if (typeof next.delimited === "boolean") setDelimited(next.delimited);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

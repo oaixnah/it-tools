@@ -33,6 +33,13 @@ const tools = [
   ["text-escape", "Text Escape & Unescape"],
 ] as const;
 
+const maxPrecacheEntries = 120;
+const maxPrecacheBytes = 14 * 1024 * 1024;
+const onDemandOfflineAssets = [
+  "/workers/code-format.worker.js",
+  "/workers/expression.worker.js",
+] as const;
+
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
 }
@@ -121,13 +128,45 @@ test("publishes localized install metadata and a complete offline pack", async (
   }
 
   await installOfflinePack(page);
-  const cachedUrls = await page.evaluate(async () => {
+  const cacheBudget = await page.evaluate(async () => {
     const names = await caches.keys();
-    const requests = await Promise.all(
-      names.map(async (name) => (await caches.open(name)).keys()),
+    const cachesWithRequests = await Promise.all(
+      names.map(async (name) => {
+        const cache = await caches.open(name);
+        return { cache, requests: await cache.keys() };
+      }),
     );
-    return requests.flat().map((request) => new URL(request.url).pathname);
+    const entries = cachesWithRequests.flatMap(({ cache, requests }) =>
+      requests.map((request) => ({ cache, request })),
+    );
+    const sizes = await Promise.all(
+      entries.map(async ({ cache, request }) => {
+        const response = await cache.match(request);
+        return response ? (await response.clone().blob()).size : 0;
+      }),
+    );
+    return {
+      urls: entries.map(({ request }) => new URL(request.url).pathname),
+      entries: entries.length,
+      bytes: sizes.reduce((total, size) => total + size, 0),
+      largest: entries
+        .map(({ cache, request }, index) => ({
+          cache:
+            names[cachesWithRequests.findIndex((item) => item.cache === cache)],
+          url: new URL(request.url).pathname,
+          bytes: sizes[index],
+        }))
+        .sort((left, right) => right.bytes - left.bytes)
+        .slice(0, 12),
+    };
   });
+  const cachedUrls = cacheBudget.urls;
+
+  expect(cacheBudget.entries).toBeLessThanOrEqual(maxPrecacheEntries);
+  expect(
+    cacheBudget.bytes,
+    `Largest cached responses: ${JSON.stringify(cacheBudget.largest)}`,
+  ).toBeLessThanOrEqual(maxPrecacheBytes);
 
   for (const locale of ["zh", "en"] as const) {
     expect(cachedUrls).toContain(`/${locale}`);
@@ -137,7 +176,10 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(18);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
+  for (const asset of onDemandOfflineAssets) {
+    expect(cachedUrls).not.toContain(asset);
+  }
   expect(cachedUrls).toContain("/workers/brotli_wasm_bg.wasm");
 });
 
@@ -196,6 +238,33 @@ test("executes every worker family offline without uploading input", async ({
   test.setTimeout(60_000);
 
   await installOfflinePack(page);
+  await page.evaluate(async (assets) => {
+    await Promise.all(
+      assets.map(async (asset) => {
+        const response = await fetch(asset);
+        if (!response.ok) throw new Error(`Unable to cache ${asset}`);
+      }),
+    );
+  }, onDemandOfflineAssets);
+  await expect
+    .poll(() =>
+      page.evaluate(async (assets) => {
+        const names = await caches.keys();
+        const cachesByName = await Promise.all(
+          names.map(async (name) => caches.open(name)),
+        );
+        const matches = await Promise.all(
+          assets.map(async (asset) => {
+            for (const cache of cachesByName) {
+              if (await cache.match(asset)) return true;
+            }
+            return false;
+          }),
+        );
+        return matches.every(Boolean);
+      }, onDemandOfflineAssets),
+    )
+    .toBe(true);
   const marker = "PWA_PRIVATE_INPUT_7c93f1";
   const exposedRequests: string[] = [];
   page.on("request", (request) => {

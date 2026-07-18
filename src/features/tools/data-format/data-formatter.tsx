@@ -23,7 +23,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import type {
   DataFormatterDictionary,
   JsonExplorerDictionary,
@@ -115,6 +116,26 @@ export function DataFormatter({
   const outputFormat = result?.format ?? sourceFormat;
   const inputLabelId = `${sourceFormat}-input-label`;
   const outputLabelId = `${sourceFormat}-output-label`;
+
+  useToolPresetAdapter({
+    kind: `data-format:${sourceFormat}`,
+    version: 1,
+    capture: () => ({ targetFormat, outputView }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const preset = value as Record<string, unknown>;
+      if (
+        typeof preset.targetFormat !== "string" ||
+        !targets.includes(preset.targetFormat as DataFormat) ||
+        (preset.outputView !== "text" && preset.outputView !== "tree")
+      ) {
+        return false;
+      }
+      setTargetFormat(preset.targetFormat as DataFormat);
+      setOutputView(preset.outputView);
+      return true;
+    },
+  });
 
   React.useEffect(
     () => () => {

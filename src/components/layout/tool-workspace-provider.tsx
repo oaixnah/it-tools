@@ -1,0 +1,758 @@
+"use client";
+
+import { ArrowRight, BriefcaseBusiness, Save, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  getToolHref,
+  toolRegistry,
+  type RegisteredTool,
+  type ToolSlug,
+} from "@/lib/tools/registry";
+import {
+  createWorkspaceDataStore,
+  getSessionWorkspaceDataStore,
+  type WorkspaceDataStore,
+  type WorkspaceDraft,
+  type WorkspacePreset,
+} from "@/lib/workspace/workspace-data-storage";
+
+const channelName = "it-tools-workspace-data-v1";
+const storageSignalKey = "it-tools-workspace-data-signal-v1";
+const handoffLifetime = 10 * 60 * 1000;
+
+export interface ToolTextHandoff {
+  version: 1;
+  sourceTool: ToolSlug;
+  outputPortId: string;
+  text: string;
+  format?: string;
+  createdAt: number;
+}
+
+export function isFreshToolTextHandoff(
+  value: unknown,
+  now = Date.now(),
+): value is ToolTextHandoff {
+  if (!value || typeof value !== "object") return false;
+  const handoff = value as Partial<ToolTextHandoff>;
+  return (
+    handoff.version === 1 &&
+    toolRegistry.some((tool) => tool.slug === handoff.sourceTool) &&
+    typeof handoff.outputPortId === "string" &&
+    typeof handoff.text === "string" &&
+    (handoff.format === undefined || typeof handoff.format === "string") &&
+    typeof handoff.createdAt === "number" &&
+    Number.isFinite(handoff.createdAt) &&
+    now >= handoff.createdAt &&
+    now - handoff.createdAt <= handoffLifetime
+  );
+}
+
+interface HandoffContextValue {
+  handoff: ToolTextHandoff | null;
+  setHandoff: (handoff: ToolTextHandoff | null) => void;
+}
+
+const HandoffContext = React.createContext<HandoffContextValue | null>(null);
+
+export function ToolHandoffProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [handoff, setHandoffState] = React.useState<ToolTextHandoff | null>(
+    null,
+  );
+  const setHandoff = React.useCallback((next: ToolTextHandoff | null) => {
+    setHandoffState(isFreshToolTextHandoff(next) ? next : null);
+  }, []);
+  return (
+    <HandoffContext.Provider value={{ handoff, setHandoff }}>
+      {children}
+    </HandoffContext.Provider>
+  );
+}
+
+interface RegisteredTextField {
+  id: string;
+  readOnly: boolean;
+  value: string;
+  apply: (value: string) => void;
+}
+
+export interface ToolPresetAdapter {
+  kind: string;
+  version: number;
+  capture: () => unknown;
+  apply: (state: unknown) => boolean;
+}
+
+export interface ToolWorkspaceAdapter {
+  version: 1;
+  captureDraft: () => string | null;
+  restoreDraft: (text: string) => boolean;
+  capturePreset: () => {
+    kind: string;
+    adapterVersion: number;
+    state: unknown;
+  } | null;
+  applyPreset: (preset: WorkspacePreset) => boolean;
+  getTransferOutput: () => ToolTextHandoff | null;
+  applyHandoff: (handoff: ToolTextHandoff) => boolean;
+}
+
+interface ToolWorkspaceContextValue {
+  registerTextField: (field: RegisteredTextField) => () => void;
+  updateTextField: (id: string, value: string) => void;
+  registerPresetAdapter: (adapter: ToolPresetAdapter) => () => void;
+  openWorkspace: () => void;
+  openLabel: string;
+}
+
+const ToolWorkspaceContext =
+  React.createContext<ToolWorkspaceContextValue | null>(null);
+
+const detachedWorkspaceContext: ToolWorkspaceContextValue = {
+  registerTextField: () => () => {},
+  updateTextField: () => {},
+  registerPresetAdapter: () => () => {},
+  openWorkspace: () => {},
+  openLabel: "Open continuous workspace",
+};
+
+function randomId() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+}
+
+function workspaceCopy(locale: Locale) {
+  const zh = locale === "zh";
+  return {
+    title: zh ? "连续工作区" : "Continuous workspace",
+    open: zh ? "打开连续工作区" : "Open continuous workspace",
+    description: zh
+      ? "按工具保存草稿与安全预设，并将文本结果发送到兼容工具。"
+      : "Save per-tool drafts and safe presets, then send text results to compatible tools.",
+    draft: zh ? "自动草稿" : "Automatic draft",
+    draftOff: zh
+      ? "默认关闭，不保存输入"
+      : "Off by default; input is not saved",
+    draftOn: zh ? "已为此工具开启" : "Enabled for this tool",
+    enableDraft: zh ? "开启草稿" : "Enable drafts",
+    disableDraft: zh ? "关闭草稿" : "Disable drafts",
+    deleteDraft: zh ? "删除草稿" : "Delete draft",
+    session: zh ? "仅当前会话" : "Current session only",
+    local: zh ? "此浏览器本地存储" : "Stored locally in this browser",
+    confirmTitle: zh ? "确认保存本地草稿" : "Confirm local draft storage",
+    confirmDescription: zh
+      ? "该工具可能处理敏感内容。开启后会保存主文本输入；机密工具仅保留在当前会话。"
+      : "This tool may handle sensitive content. Enabling drafts saves the primary text input; secret tools remain session-only.",
+    confirm: zh ? "确认开启" : "Enable",
+    cancel: zh ? "取消" : "Cancel",
+    preset: zh ? "安全预设" : "Safe presets",
+    presetName: zh ? "预设名称" : "Preset name",
+    savePreset: zh ? "保存或更新当前配置" : "Save or update current settings",
+    applyPreset: zh ? "应用预设" : "Apply preset",
+    removePreset: zh ? "删除预设" : "Delete preset",
+    noPreset: zh
+      ? "此工具没有声明安全预设字段。"
+      : "This tool declares no safe preset fields.",
+    send: zh ? "发送文本结果" : "Send text result",
+    noOutput: zh
+      ? "生成文本结果后即可发送。"
+      : "Generate a text result before sending it.",
+    overwriteTitle: zh ? "覆盖目标输入？" : "Replace target input?",
+    overwriteDescription: zh
+      ? "目标工具已有内容。继续会替换其主文本输入。"
+      : "The target tool already has content. Continuing replaces its primary text input.",
+    replace: zh ? "覆盖" : "Replace",
+    discard: zh ? "放弃传递" : "Discard handoff",
+    tooLarge: zh
+      ? "草稿超过 256 KiB，未保存。"
+      : "The draft exceeds 256 KiB and was not saved.",
+    presetError: zh
+      ? "无法保存该预设；请检查名称或数量限制。"
+      : "The preset could not be saved; check its name or the preset limit.",
+    incompatible: zh
+      ? "该工作区数据与当前工具不兼容。"
+      : "This workspace data is incompatible with the current tool.",
+  };
+}
+
+export function ToolWorkspaceProvider({
+  tool,
+  locale,
+  children,
+}: {
+  tool: RegisteredTool;
+  locale: Locale;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const handoffContext = React.useContext(HandoffContext);
+  if (!handoffContext)
+    throw new Error("ToolWorkspaceProvider requires ToolHandoffProvider");
+  const copy = workspaceCopy(locale);
+  const fieldsRef = React.useRef(new Map<string, RegisteredTextField>());
+  const presetAdapterRef = React.useRef<ToolPresetAdapter | null>(null);
+  const storeRef = React.useRef<WorkspaceDataStore | null>(null);
+  const channelRef = React.useRef<BroadcastChannel | null>(null);
+  const restoredDraftRef = React.useRef<number | null>(null);
+  const [revision, setRevision] = React.useState(0);
+  const [ready, setReady] = React.useState(false);
+  const [persistent, setPersistent] = React.useState(false);
+  const [draftEnabled, setDraftEnabledState] = React.useState(false);
+  const [draft, setDraft] = React.useState<WorkspaceDraft | undefined>();
+  const [presets, setPresets] = React.useState<WorkspacePreset[]>([]);
+  const [open, setOpen] = React.useState(false);
+  const [confirmEnable, setConfirmEnable] = React.useState(false);
+  const [confirmOverwrite, setConfirmOverwrite] = React.useState(false);
+  const [presetName, setPresetName] = React.useState("");
+
+  const primaryInput = [...fieldsRef.current.values()].find(
+    (field) => !field.readOnly,
+  );
+  const primaryOutput = [...fieldsRef.current.values()].find(
+    (field) => field.readOnly && field.value.length > 0,
+  );
+
+  const refresh = React.useCallback(async () => {
+    const store = storeRef.current;
+    if (!store) return;
+    const [nextDraft, nextSetting, nextPresets] = await Promise.all([
+      store.getDraft(tool.slug),
+      store.getSetting(tool.slug),
+      store.listPresets(tool.slug),
+    ]);
+    setDraft(nextDraft);
+    setDraftEnabledState(nextSetting?.enabled ?? false);
+    setPresets(nextPresets);
+  }, [tool.slug]);
+
+  React.useEffect(() => {
+    let active = true;
+    void (async () => {
+      const store =
+        tool.sensitivity === "secret"
+          ? getSessionWorkspaceDataStore()
+          : await createWorkspaceDataStore();
+      if (!active) return;
+      storeRef.current = store;
+      setPersistent(store.persistent && tool.sensitivity !== "secret");
+      await refresh();
+      if (active) setReady(true);
+      if (store.persistent && typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel(channelName);
+        channel.onmessage = (event) => {
+          if (event.data?.toolSlug === tool.slug) void refresh();
+        };
+        channelRef.current = channel;
+      }
+    })();
+    return () => {
+      active = false;
+      channelRef.current?.close();
+      channelRef.current = null;
+      if (storeRef.current?.persistent) storeRef.current.close();
+      storeRef.current = null;
+    };
+  }, [refresh, tool.sensitivity, tool.slug]);
+
+  React.useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== storageSignalKey || !event.newValue) return;
+      try {
+        const signal = JSON.parse(event.newValue) as { toolSlug?: unknown };
+        if (signal.toolSlug === tool.slug) void refresh();
+      } catch {
+        // Ignore malformed coordination signals; they never contain tool data.
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [refresh, tool.slug]);
+
+  const broadcast = React.useCallback(() => {
+    channelRef.current?.postMessage({ toolSlug: tool.slug });
+    try {
+      window.localStorage.setItem(
+        storageSignalKey,
+        JSON.stringify({ toolSlug: tool.slug, nonce: randomId() }),
+      );
+    } catch {
+      // BroadcastChannel or the in-memory state still handles local updates.
+    }
+  }, [tool.slug]);
+
+  const registerTextField = React.useCallback((field: RegisteredTextField) => {
+    fieldsRef.current.set(field.id, field);
+    setRevision((value) => value + 1);
+    return () => {
+      fieldsRef.current.delete(field.id);
+      setRevision((value) => value + 1);
+    };
+  }, []);
+
+  const updateTextField = React.useCallback((id: string, value: string) => {
+    const field = fieldsRef.current.get(id);
+    if (field) field.value = value;
+    setRevision((current) => current + 1);
+  }, []);
+
+  const registerPresetAdapter = React.useCallback(
+    (adapter: ToolPresetAdapter) => {
+      presetAdapterRef.current = adapter;
+      setRevision((value) => value + 1);
+      return () => {
+        if (presetAdapterRef.current === adapter)
+          presetAdapterRef.current = null;
+        setRevision((value) => value + 1);
+      };
+    },
+    [],
+  );
+
+  const adapter = React.useMemo<ToolWorkspaceAdapter>(
+    () => ({
+      version: 1,
+      captureDraft: () => primaryInput?.value ?? null,
+      restoreDraft: (text) => {
+        if (!primaryInput) return false;
+        primaryInput.apply(text);
+        return true;
+      },
+      capturePreset: () => {
+        const preset = presetAdapterRef.current;
+        return preset
+          ? {
+              kind: preset.kind,
+              adapterVersion: preset.version,
+              state: preset.capture(),
+            }
+          : null;
+      },
+      applyPreset: (preset) => {
+        const current = presetAdapterRef.current;
+        return Boolean(
+          current &&
+          current.kind === preset.kind &&
+          current.version === preset.adapterVersion &&
+          current.apply(preset.state),
+        );
+      },
+      getTransferOutput: () =>
+        primaryOutput
+          ? {
+              version: 1,
+              sourceTool: tool.slug,
+              outputPortId: "primary-text-output",
+              text: primaryOutput.value,
+              format: tool.workspace.ports.find(
+                (port) => port.direction === "output",
+              )?.format,
+              createdAt: Date.now(),
+            }
+          : null,
+      applyHandoff: (value) => {
+        if (!primaryInput || !isFreshToolTextHandoff(value)) return false;
+        primaryInput.apply(value.text);
+        return true;
+      },
+    }),
+    [primaryInput, primaryOutput, revision, tool.slug, tool.workspace.ports],
+  );
+
+  React.useEffect(() => {
+    if (
+      !ready ||
+      !draftEnabled ||
+      !draft ||
+      draft.adapterVersion !== adapter.version ||
+      restoredDraftRef.current === draft.updatedAt
+    ) {
+      return;
+    }
+    if (adapter.restoreDraft(draft.text))
+      restoredDraftRef.current = draft.updatedAt;
+  }, [adapter, draft, draftEnabled, ready]);
+
+  React.useEffect(() => {
+    if (!ready || !draftEnabled || !primaryInput) return;
+    const text = primaryInput.value;
+    if (draft?.text === text) return;
+    const timer = window.setTimeout(() => {
+      void storeRef.current
+        ?.writeDraft({
+          toolSlug: tool.slug,
+          adapterVersion: adapter.version,
+          text,
+          updatedAt: Date.now(),
+        })
+        .then((result) => {
+          if (!result?.ok) {
+            if (result?.reason === "too-large") toast.error(copy.tooLarge);
+            return;
+          }
+          setDraft(result.draft);
+          broadcast();
+        });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [
+    adapter.version,
+    broadcast,
+    copy.tooLarge,
+    draft?.text,
+    draftEnabled,
+    primaryInput?.value,
+    ready,
+    revision,
+    tool.slug,
+  ]);
+
+  const pendingHandoff = handoffContext.handoff;
+  React.useEffect(() => {
+    if (
+      !pendingHandoff ||
+      pendingHandoff.sourceTool === tool.slug ||
+      !primaryInput
+    )
+      return;
+    if (!isFreshToolTextHandoff(pendingHandoff)) {
+      handoffContext.setHandoff(null);
+      return;
+    }
+    if (primaryInput.value.length === 0) {
+      adapter.applyHandoff(pendingHandoff);
+      handoffContext.setHandoff(null);
+    } else {
+      setConfirmOverwrite(true);
+    }
+  }, [adapter, handoffContext, pendingHandoff, primaryInput, tool.slug]);
+
+  async function setDraftEnabled(enabled: boolean) {
+    await storeRef.current?.setSetting({ toolSlug: tool.slug, enabled });
+    setDraftEnabledState(enabled);
+    broadcast();
+  }
+
+  async function deleteDraft() {
+    await storeRef.current?.deleteDraft(tool.slug);
+    setDraft(undefined);
+    broadcast();
+  }
+
+  async function savePreset() {
+    const captured = adapter.capturePreset();
+    if (!captured || !storeRef.current) return;
+    const normalized = presetName.trim();
+    const existing = presets.find(
+      (item) =>
+        item.name.toLocaleLowerCase() === normalized.toLocaleLowerCase(),
+    );
+    const result = await storeRef.current.writePreset({
+      id: existing?.id ?? randomId(),
+      toolSlug: tool.slug,
+      name: normalized,
+      kind: captured.kind,
+      adapterVersion: captured.adapterVersion,
+      state: captured.state,
+      updatedAt: Date.now(),
+    });
+    if (!result.ok) {
+      toast.error(copy.presetError);
+      return;
+    }
+    setPresetName("");
+    await refresh();
+    broadcast();
+  }
+
+  async function removePreset(id: string) {
+    await storeRef.current?.removePreset(id);
+    await refresh();
+    broadcast();
+  }
+
+  function sendTo(target: ToolSlug) {
+    const value = adapter.getTransferOutput();
+    if (!value) {
+      toast.error(copy.noOutput);
+      return;
+    }
+    handoffContext!.setHandoff(value);
+    setOpen(false);
+    router.push(getToolHref(locale, target));
+  }
+
+  const compatibleTargets = toolRegistry.filter(
+    (candidate) =>
+      candidate.slug !== tool.slug &&
+      candidate.workspace.ports.some(
+        (port) =>
+          port.direction === "input" && port.kind === "text" && port.primary,
+      ),
+  );
+
+  const context = React.useMemo(
+    () => ({
+      registerTextField,
+      updateTextField,
+      registerPresetAdapter,
+      openWorkspace: () => setOpen(true),
+      openLabel: copy.open,
+    }),
+    [copy.open, registerPresetAdapter, registerTextField, updateTextField],
+  );
+
+  return (
+    <ToolWorkspaceContext.Provider value={context}>
+      {children}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl">
+          <DialogTitle className="flex items-center gap-2">
+            <BriefcaseBusiness className="size-4" />
+            {copy.title}
+          </DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
+
+          <section className="mt-5 rounded-md border p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-medium">{copy.draft}</h3>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  {draftEnabled ? copy.draftOn : copy.draftOff} ·{" "}
+                  {persistent ? copy.local : copy.session}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant={draftEnabled ? "outline" : "default"}
+                disabled={!ready || !primaryInput}
+                onClick={() => {
+                  if (draftEnabled) void setDraftEnabled(false);
+                  else if (tool.sensitivity === "normal")
+                    void setDraftEnabled(true);
+                  else setConfirmEnable(true);
+                }}
+              >
+                {draftEnabled ? copy.disableDraft : copy.enableDraft}
+              </Button>
+            </div>
+            {draft ? (
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="ghost"
+                onClick={() => void deleteDraft()}
+              >
+                <Trash2 />
+                {copy.deleteDraft}
+              </Button>
+            ) : null}
+          </section>
+
+          <section className="mt-3 rounded-md border p-3">
+            <h3 className="text-sm font-medium">{copy.preset}</h3>
+            {presetAdapterRef.current ? (
+              <>
+                <div className="mt-3 flex gap-2">
+                  <Input
+                    value={presetName}
+                    maxLength={60}
+                    placeholder={copy.presetName}
+                    onChange={(event) => setPresetName(event.target.value)}
+                  />
+                  <Button
+                    size="sm"
+                    disabled={!presetName.trim()}
+                    onClick={() => void savePreset()}
+                  >
+                    <Save />
+                    {copy.savePreset}
+                  </Button>
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {presets.map((preset) => (
+                    <li
+                      key={preset.id}
+                      className="bg-muted/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
+                    >
+                      <span className="truncate">{preset.name}</span>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            if (!adapter.applyPreset(preset))
+                              toast.error(copy.incompatible);
+                          }}
+                        >
+                          {copy.applyPreset}
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-7"
+                          aria-label={copy.removePreset}
+                          onClick={() => void removePreset(preset.id)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-muted-foreground mt-2 text-xs">
+                {copy.noPreset}
+              </p>
+            )}
+          </section>
+
+          <section className="mt-3 rounded-md border p-3">
+            <h3 className="text-sm font-medium">{copy.send}</h3>
+            {!primaryOutput ? (
+              <p className="text-muted-foreground mt-2 text-xs">
+                {copy.noOutput}
+              </p>
+            ) : null}
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {compatibleTargets.map((target) => (
+                <Button
+                  key={target.slug}
+                  variant="outline"
+                  size="sm"
+                  disabled={!primaryOutput}
+                  className="justify-between"
+                  onClick={() => sendTo(target.slug)}
+                >
+                  <span className="truncate">{target.name[locale]}</span>
+                  <ArrowRight />
+                </Button>
+              ))}
+            </div>
+          </section>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmEnable} onOpenChange={setConfirmEnable}>
+        <DialogContent className="p-5">
+          <DialogTitle>{copy.confirmTitle}</DialogTitle>
+          <DialogDescription className="mt-2">
+            {copy.confirmDescription}
+          </DialogDescription>
+          <div className="mt-5 flex justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="outline">{copy.cancel}</Button>
+            </DialogClose>
+            <Button
+              onClick={() => {
+                setConfirmEnable(false);
+                void setDraftEnabled(true);
+              }}
+            >
+              {copy.confirm}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmOverwrite} onOpenChange={setConfirmOverwrite}>
+        <DialogContent className="p-5">
+          <DialogTitle>{copy.overwriteTitle}</DialogTitle>
+          <DialogDescription className="mt-2">
+            {copy.overwriteDescription}
+          </DialogDescription>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setConfirmOverwrite(false);
+                handoffContext.setHandoff(null);
+              }}
+            >
+              {copy.discard}
+            </Button>
+            <Button
+              onClick={() => {
+                if (handoffContext.handoff)
+                  adapter.applyHandoff(handoffContext.handoff);
+                handoffContext.setHandoff(null);
+                setConfirmOverwrite(false);
+              }}
+            >
+              {copy.replace}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </ToolWorkspaceContext.Provider>
+  );
+}
+
+export function ToolWorkspaceButton() {
+  const context = React.useContext(ToolWorkspaceContext);
+  if (!context) return null;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-8"
+      aria-label={context.openLabel}
+      onClick={context.openWorkspace}
+    >
+      <BriefcaseBusiness />
+    </Button>
+  );
+}
+
+export function useToolWorkspaceTextField(field: RegisteredTextField) {
+  const context =
+    React.useContext(ToolWorkspaceContext) ?? detachedWorkspaceContext;
+  React.useEffect(
+    () => context.registerTextField(field),
+    [context, field.id, field.readOnly, field.apply],
+  );
+  React.useEffect(
+    () => context.updateTextField(field.id, field.value),
+    [context, field.id, field.value],
+  );
+}
+
+export function useToolPresetAdapter(adapter: ToolPresetAdapter) {
+  const context =
+    React.useContext(ToolWorkspaceContext) ?? detachedWorkspaceContext;
+  const adapterRef = React.useRef(adapter);
+  adapterRef.current = adapter;
+  React.useEffect(
+    () =>
+      context.registerPresetAdapter({
+        kind: adapter.kind,
+        version: adapter.version,
+        capture: () => adapterRef.current.capture(),
+        apply: (state) => adapterRef.current.apply(state),
+      }),
+    [adapter.kind, adapter.version, context],
+  );
+}
+
+export function useToolTextOutput(value: string) {
+  const id = React.useId();
+  const apply = React.useCallback(() => {}, []);
+  useToolWorkspaceTextField({ id, readOnly: true, value, apply });
+}

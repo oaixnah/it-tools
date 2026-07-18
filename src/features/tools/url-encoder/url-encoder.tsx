@@ -14,6 +14,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -63,6 +64,35 @@ export function UrlEncoder({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "url-encoder",
+    version: 1,
+    capture: () => ({
+      tab,
+      operation,
+      urlMode,
+      compatible,
+      includeQuestionMark,
+    }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        (next.tab !== "url" && next.tab !== "query") ||
+        (next.operation !== "encode" && next.operation !== "decode") ||
+        (next.urlMode !== "uri" && next.urlMode !== "component")
+      )
+        return false;
+      setTab(next.tab);
+      setOperation(next.operation);
+      setUrlMode(next.urlMode);
+      if (typeof next.compatible === "boolean") setCompatible(next.compatible);
+      if (typeof next.includeQuestionMark === "boolean")
+        setIncludeQuestionMark(next.includeQuestionMark);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

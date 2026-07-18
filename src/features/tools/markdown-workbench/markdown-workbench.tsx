@@ -13,8 +13,9 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   MarkdownRequest,
@@ -165,6 +166,26 @@ export function MarkdownWorkbench({
     undefined,
   );
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "markdown-workbench",
+    version: 1,
+    capture: () => ({ mainTab, previewView, direction }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !isMainTab(next.mainTab) ||
+        !isPreviewView(next.previewView) ||
+        !isDirection(next.direction)
+      )
+        return false;
+      setMainTab(next.mainTab);
+      setPreviewView(next.previewView);
+      setDirection(next.direction);
+      return true;
+    },
+  });
 
   React.useEffect(() => {
     const controller = new AbortController();

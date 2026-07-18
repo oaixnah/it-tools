@@ -4,6 +4,7 @@ import { Clipboard, Download, LoaderCircle } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutor } from "@/lib/tools/types";
@@ -51,6 +52,7 @@ export function TextStatisticsTool({
   const report = result?.kind === "statistics" ? result.report : "";
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const recorded = React.useRef(new Set<string>());
+  useToolTextOutput(report);
 
   React.useEffect(
     () =>

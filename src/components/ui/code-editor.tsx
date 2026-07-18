@@ -76,7 +76,7 @@ const editorTheme = EditorView.theme({
   },
 });
 
-type CodeEditorProps = {
+export type CodeEditorProps = {
   value: string;
   language: Extension;
   languageName: string;
@@ -227,5 +227,3 @@ export function CodeEditor({
     />
   );
 }
-
-export type { CodeEditorProps };

@@ -23,6 +23,7 @@ import { useWorkspace } from "./workspace-provider";
 import { ToolIcon } from "./tool-icon";
 import { OfflineLink } from "./offline-link";
 import { ToolHistoryButton } from "./tool-history-provider";
+import { ToolWorkspaceButton } from "./tool-workspace-provider";
 
 export function ToolShell({
   tool,
@@ -109,6 +110,7 @@ export function ToolShell({
           {tool.description[locale]}
         </span>
         <ToolHistoryButton />
+        <ToolWorkspaceButton />
         <Button
           type="button"
           variant="ghost"

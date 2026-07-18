@@ -10,7 +10,7 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";

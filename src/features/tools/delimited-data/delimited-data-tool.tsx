@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -103,6 +104,26 @@ function LegacyDelimitedDataTool({
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const inputLabelId = `${format}-input-label`;
   const outputLabelId = `${format}-output-label`;
+
+  useToolPresetAdapter({
+    kind: `delimited-data:${format}`,
+    version: 1,
+    capture: () => ({ hasHeader, targetFormat, activeView }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        typeof next.hasHeader !== "boolean" ||
+        typeof next.targetFormat !== "string" ||
+        (next.activeView !== "table" && next.activeView !== "output")
+      )
+        return false;
+      setHasHeader(next.hasHeader);
+      setTargetFormat(next.targetFormat as DelimitedExportFormat);
+      setActiveView(next.activeView);
+      return true;
+    },
+  });
 
   const showError = React.useCallback(
     (toolError: {

@@ -5,9 +5,10 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -91,6 +92,22 @@ export function QueryTransformLab({
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const language = engine === "xpath" || engine === "xslt" ? "xml" : "json";
   const canRun = Boolean(source.trim() && expression.trim());
+
+  useToolPresetAdapter({
+    kind: "query-transform-lab",
+    version: 1,
+    capture: () => ({ engine }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = (value as Record<string, unknown>).engine;
+      if (
+        !["jsonpath", "jmespath", "jq", "xpath", "xslt"].includes(String(next))
+      )
+        return false;
+      selectEngine(next as ExpressionEngine);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

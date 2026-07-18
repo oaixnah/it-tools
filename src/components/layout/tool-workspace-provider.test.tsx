@@ -1,0 +1,382 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+
+import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { toolRegistry } from "@/lib/tools/registry";
+import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
+import {
+  ToolHandoffProvider,
+  ToolWorkspaceButton,
+  ToolWorkspaceProvider,
+  isFreshToolTextHandoff,
+  useToolPresetAdapter,
+  useToolTextOutput,
+} from "./tool-workspace-provider";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+function PresetRegistration({
+  compact,
+  setCompact,
+}: {
+  compact: boolean;
+  setCompact: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  useToolPresetAdapter({
+    kind: "test-settings",
+    version: 1,
+    capture: () => ({ compact }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = (value as Record<string, unknown>).compact;
+      if (typeof next !== "boolean") return false;
+      setCompact(next);
+      return true;
+    },
+  });
+  return null;
+}
+
+function Harness({
+  initialInput = "initial input",
+  output = "formatted output",
+  withPreset = true,
+}: {
+  initialInput?: string;
+  output?: string;
+  withPreset?: boolean;
+}) {
+  const [input, setInput] = React.useState(initialInput);
+  const [compact, setCompact] = React.useState(false);
+  useToolTextOutput(output);
+  return (
+    <>
+      {withPreset ? (
+        <PresetRegistration compact={compact} setCompact={setCompact} />
+      ) : null}
+      <ToolWorkspaceButton />
+      <WorkspaceTextarea
+        aria-label="primary input"
+        value={input}
+        onChange={(event) => setInput(event.target.value)}
+      />
+      <button onClick={() => setCompact((value) => !value)}>
+        compact: {String(compact)}
+      </button>
+    </>
+  );
+}
+
+function WorkspaceHarness() {
+  return (
+    <ToolHandoffProvider>
+      <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
+        <Harness />
+      </ToolWorkspaceProvider>
+    </ToolHandoffProvider>
+  );
+}
+
+function ToolHarness({
+  slug,
+  initialInput,
+  output,
+  sensitivity,
+  withPreset,
+}: {
+  slug: "json-formatter" | "yaml-formatter" | "jose-inspector";
+  initialInput?: string;
+  output?: string;
+  sensitivity?: "normal" | "personal" | "secret";
+  withPreset?: boolean;
+}) {
+  const registered = toolRegistry.find((tool) => tool.slug === slug)!;
+  const tool = sensitivity ? { ...registered, sensitivity } : registered;
+  return (
+    <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
+      <Harness
+        initialInput={initialInput}
+        output={output}
+        withPreset={withPreset}
+      />
+    </ToolWorkspaceProvider>
+  );
+}
+
+describe("ToolWorkspaceProvider", () => {
+  beforeEach(async () => {
+    push.mockReset();
+    vi.mocked(toast.error).mockReset();
+    const store = getSessionWorkspaceDataStore();
+    await store.deleteDraft("json-formatter");
+    await store.setSetting({ toolSlug: "json-formatter", enabled: false });
+    for (const preset of await store.listPresets("json-formatter")) {
+      await store.removePreset(preset.id);
+    }
+  });
+
+  it("rejects malformed, future, and expired handoff snapshots", () => {
+    const now = 1_000_000;
+    const valid = {
+      version: 1 as const,
+      sourceTool: "json-formatter" as const,
+      outputPortId: "primary-text-output",
+      text: "result",
+      format: "json",
+      createdAt: now,
+    };
+    expect(isFreshToolTextHandoff(valid, now)).toBe(true);
+    expect(isFreshToolTextHandoff(null, now)).toBe(false);
+    expect(isFreshToolTextHandoff({ ...valid, version: 2 }, now)).toBe(false);
+    expect(
+      isFreshToolTextHandoff({ ...valid, sourceTool: "missing" }, now),
+    ).toBe(false);
+    expect(isFreshToolTextHandoff({ ...valid, createdAt: now + 1 }, now)).toBe(
+      false,
+    );
+    expect(
+      isFreshToolTextHandoff({ ...valid, createdAt: now - 600_001 }, now),
+    ).toBe(false);
+  });
+
+  it("opts into automatic drafts and restores the primary text input", async () => {
+    const user = userEvent.setup();
+    const view = render(<WorkspaceHarness />);
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    const input = screen.getByRole("textbox", { name: "primary input" });
+    await user.clear(input);
+    await user.type(input, "saved draft");
+    await waitFor(
+      async () =>
+        expect(
+          (await getSessionWorkspaceDataStore().getDraft("json-formatter"))
+            ?.text,
+        ).toBe("saved draft"),
+      { timeout: 2_000 },
+    );
+
+    view.unmount();
+    render(<WorkspaceHarness />);
+    expect(
+      await screen.findByDisplayValue("saved draft", {}, { timeout: 2_000 }),
+    ).toBeVisible();
+  });
+
+  it("stores only declared preset settings and applies an updated preset", async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceHarness />);
+    await user.click(screen.getByRole("button", { name: /compact: false/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.type(screen.getByPlaceholderText("Preset name"), "Compact");
+    await user.click(
+      screen.getByRole("button", { name: "Save or update current settings" }),
+    );
+    const [preset] =
+      await getSessionWorkspaceDataStore().listPresets("json-formatter");
+    expect(preset?.state).toEqual({ compact: true });
+    expect(JSON.stringify(preset)).not.toContain("initial input");
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /compact: true/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Apply preset" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: /compact: true/ })).toBeVisible();
+  });
+
+  it("requires confirmation for personal drafts and can disable and delete them", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" sensitivity="personal" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    expect(
+      screen.getByRole("heading", { name: "Confirm local draft storage" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Enable" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "primary input" }), {
+      target: { value: "personal draft" },
+    });
+    await waitFor(
+      async () =>
+        expect(
+          (await getSessionWorkspaceDataStore().getDraft("json-formatter"))
+            ?.text,
+        ).toBe("personal draft"),
+      { timeout: 2_000 },
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Delete draft" }));
+    await waitFor(async () =>
+      expect(
+        await getSessionWorkspaceDataStore().getDraft("json-formatter"),
+      ).toBeUndefined(),
+    );
+    await user.click(screen.getByRole("button", { name: "Disable drafts" }));
+    expect(
+      await getSessionWorkspaceDataStore().getSetting("json-formatter"),
+    ).toEqual({
+      toolSlug: "json-formatter",
+      enabled: false,
+    });
+  });
+
+  it("keeps secret drafts in the session store and reports oversized input", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="jose-inspector" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(screen.getByText(/Current session only/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    await user.click(screen.getByRole("button", { name: "Enable" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "primary input" }), {
+      target: { value: "x".repeat(256 * 1024) },
+    });
+    await waitFor(
+      () =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "The draft exceeds 256 KiB and was not saved.",
+        ),
+      {
+        timeout: 2_000,
+      },
+    );
+  });
+
+  it("does not expose presets without a safe adapter", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" withPreset={false} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(
+      screen.getByText("This tool declares no safe preset fields."),
+    ).toBeVisible();
+    expect(
+      screen.queryByPlaceholderText("Preset name"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("updates and removes a same-name preset and rejects incompatible snapshots", async () => {
+    const store = getSessionWorkspaceDataStore();
+    await store.writePreset({
+      id: "incompatible",
+      toolSlug: "json-formatter",
+      name: "Wrong version",
+      kind: "test-settings",
+      adapterVersion: 2,
+      state: { compact: true },
+      updatedAt: 1,
+    });
+    const user = userEvent.setup();
+    render(<WorkspaceHarness />);
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Apply preset" }));
+    expect(toast.error).toHaveBeenCalledWith(
+      "This workspace data is incompatible with the current tool.",
+    );
+    await user.click(screen.getByRole("button", { name: "Delete preset" }));
+    await waitFor(async () =>
+      expect(await store.listPresets("json-formatter")).toEqual([]),
+    );
+  });
+
+  it("hands text to an empty target without persistence", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" output="handoff result" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "YAML Formatter" }));
+    expect(push).toHaveBeenCalledWith("/en/tools/yaml-formatter");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <ToolHarness slug="yaml-formatter" initialInput="" />
+      </ToolHandoffProvider>,
+    );
+    expect(await screen.findByDisplayValue("handoff result")).toBeVisible();
+  });
+
+  it("asks before replacing non-empty target input and supports discard", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" output="replacement" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "YAML Formatter" }));
+    view.rerender(
+      <ToolHandoffProvider>
+        <ToolHarness slug="yaml-formatter" initialInput="occupied" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Replace target input?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Discard handoff" }));
+    expect(screen.getByDisplayValue("occupied")).toBeVisible();
+  });
+
+  it("asks before replacing non-empty target input and applies on confirmation", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" output="replacement" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "YAML Formatter" }));
+    view.rerender(
+      <ToolHandoffProvider>
+        <ToolHarness slug="yaml-formatter" initialInput="occupied" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Replace" }));
+    expect(screen.getByDisplayValue("replacement")).toBeVisible();
+  });
+});

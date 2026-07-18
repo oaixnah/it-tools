@@ -4,9 +4,10 @@ import { Clipboard, Download, FileUp, Play, Square } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import {
   Select,
@@ -93,6 +94,25 @@ export function CodeFormatter({
     () => ({ language, source, options }),
     [language, options, source],
   );
+
+  useToolPresetAdapter({
+    kind: "code-formatter",
+    version: 1,
+    capture: () => ({ language, options }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !languages.includes(next.language as CodeFormatLanguage) ||
+        !next.options ||
+        typeof next.options !== "object"
+      )
+        return false;
+      setLanguage(next.language as CodeFormatLanguage);
+      setOptions(next.options as CodeFormatOptions);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

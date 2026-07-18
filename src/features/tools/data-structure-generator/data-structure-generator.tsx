@@ -4,7 +4,7 @@ import { Clipboard, Download, LoaderCircle, Play, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import {
   getCodeLanguage,
   getDataFormatLanguage,
@@ -88,6 +89,24 @@ export function DataStructureGenerator({
   const controller = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   const canGenerate = Boolean(input.trim() && rootName.trim());
+
+  useToolPresetAdapter({
+    kind: "data-structure-generator",
+    version: 1,
+    capture: () => ({ sourceFormat, language }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (
+        !(String(next.sourceFormat) in examples) ||
+        !(String(next.language) in languageNames)
+      )
+        return false;
+      setSourceFormat(next.sourceFormat as CodegenSourceFormat);
+      setLanguage(next.language as CodegenLanguage);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

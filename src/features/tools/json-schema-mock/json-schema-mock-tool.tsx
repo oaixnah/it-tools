@@ -13,9 +13,10 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -92,6 +93,22 @@ export function JsonSchemaMockTool({
   const [processing, setProcessing] = React.useState(false);
   const controller = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+
+  useToolPresetAdapter({
+    kind: "json-schema-mock",
+    version: 1,
+    capture: () => ({ mode, count, seed }),
+    apply: (value) => {
+      if (!value || typeof value !== "object") return false;
+      const next = value as Record<string, unknown>;
+      if (!["validate", "generate", "mock"].includes(String(next.mode)))
+        return false;
+      setMode(next.mode as SchemaMode);
+      if (typeof next.count === "number") setCount(next.count);
+      if (typeof next.seed === "number") setSeed(next.seed);
+      return true;
+    },
+  });
 
   React.useEffect(
     () =>

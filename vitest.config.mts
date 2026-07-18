@@ -19,6 +19,12 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
+      thresholds: {
+        statements: 70,
+        branches: 60,
+        functions: 66,
+        lines: 71,
+      },
     },
   },
 });
