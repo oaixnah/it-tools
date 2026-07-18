@@ -18,6 +18,7 @@ const tools = [
   ["text-statistics", "Text Statistics"],
   ["regex-tester", "Regex Tester"],
   ["text-diff", "Text Diff"],
+  ["merge-conflict-resolver", "Merge Conflict Resolver"],
   ["code-formatter", "Code Formatter"],
   ["markdown-workbench", "Markdown Workbench"],
   ["text-generator", "Text Generator"],
@@ -136,7 +137,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(18);
   expect(cachedUrls).toContain("/workers/brotli_wasm_bg.wasm");
 });
 
@@ -270,6 +271,19 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Changed").fill(`${marker}-changed`);
   await page.getByRole("button", { name: "Compare" }).click();
   await expect(page.getByLabel("Diff result")).toContainText("changed");
+
+  await page.goto("/en/tools/merge-conflict-resolver");
+  await page
+    .getByLabel("Conflicted text")
+    .fill(
+      `const privateValue = "${marker}";\n<<<<<<< HEAD\ncurrent\n=======\nincoming\n>>>>>>> feature\n`,
+    );
+  await page.getByRole("button", { name: "Parse conflicts" }).click();
+  await page.getByRole("button", { name: "Incoming", exact: true }).click();
+  await page.getByRole("button", { name: "Generate & validate" }).click();
+  await expect(page.getByLabel("Resolved result")).toHaveValue(
+    new RegExp(marker),
+  );
 
   await page.goto("/en/tools/code-formatter");
   const formatterInput = page.getByRole("textbox", { name: /Input/ });

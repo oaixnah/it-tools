@@ -40,6 +40,7 @@ describe("toolRegistry icons", () => {
       "text-statistics": "chart-column",
       "regex-tester": "regex",
       "text-diff": "file-diff",
+      "merge-conflict-resolver": "git-merge",
       "code-formatter": "wand-sparkles",
       "markdown-workbench": "notebook-pen",
       "text-generator": "text-cursor-input",

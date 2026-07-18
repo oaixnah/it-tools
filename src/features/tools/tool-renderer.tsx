@@ -17,6 +17,7 @@ import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
+import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
@@ -69,6 +70,9 @@ export const toolRenderers = {
   "text-statistics": (locale) => <TextStatisticsTool locale={locale} />,
   "regex-tester": (locale) => <RegexTester locale={locale} />,
   "text-diff": (locale) => <TextDiffTool locale={locale} />,
+  "merge-conflict-resolver": (locale) => (
+    <MergeConflictResolver locale={locale} />
+  ),
   "code-formatter": (locale) => <CodeFormatter locale={locale} />,
   "markdown-workbench": (locale) => <MarkdownWorkbench locale={locale} />,
   "text-generator": (locale) => <TextGenerator locale={locale} />,

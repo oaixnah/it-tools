@@ -130,6 +130,7 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   escape: { zh: "转义", en: "Escape" },
   unescape: { zh: "反转义", en: "Unescape" },
   compare: { zh: "比较", en: "Compare" },
+  resolve: { zh: "解决冲突", en: "Resolve conflicts" },
   apply: { zh: "应用", en: "Apply" },
   preview: { zh: "预览", en: "Preview" },
   export: { zh: "导出", en: "Export" },

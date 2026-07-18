@@ -140,6 +140,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-statistics", "Text Statistics"],
     ["regex-tester", "Regex Tester"],
     ["text-diff", "Text Diff"],
+    ["merge-conflict-resolver", "Merge Conflict Resolver"],
     ["code-formatter", "Code Formatter"],
     ["markdown-workbench", "Markdown Workbench"],
     ["text-generator", "Text Generator"],
@@ -299,14 +300,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(29);
+  await expect(options).toHaveCount(30);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(29);
+  expect(new Set(icons).size).toBe(30);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -639,7 +640,9 @@ test("converts, processes, and analyzes text locally in real time", async ({
   ).toBeVisible();
 });
 
-test("runs regex, text diff, and code formatting workers", async ({ page }) => {
+test("runs regex, text diff, merge conflict, and code formatting workers", async ({
+  page,
+}) => {
   await page.goto("/en/tools/regex-tester");
   await page.getByRole("button", { name: "g", exact: true }).click();
   await page.getByRole("button", { name: "g", exact: true }).click();
@@ -657,6 +660,16 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await page.getByRole("button", { name: "Compare" }).click();
   await expect(page.getByLabel("Diff result")).toContainText("three");
   await expect(page.getByRole("button", { name: "Copy patch" })).toBeEnabled();
+
+  await page.goto("/en/tools/merge-conflict-resolver");
+  await page.getByRole("button", { name: "Parse conflicts" }).click();
+  await expect(page.getByText("1 conflict blocks")).toBeVisible();
+  await page.getByRole("button", { name: "Incoming", exact: true }).click();
+  await page.getByRole("button", { name: "Generate & validate" }).click();
+  await expect(page.getByLabel("Resolved result")).toHaveValue(
+    /Hello, \$\{name\}!/,
+  );
+  await expect(page.getByText("Conflict-free")).toBeVisible();
 
   await page.goto("/en/tools/code-formatter");
   await chooseSelectOption(

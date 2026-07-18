@@ -23,6 +23,7 @@ await build({
     "encoding.worker": "src/workers/encoding.worker.ts",
     "expression.worker": "src/workers/expression.worker.ts",
     "markdown.worker": "src/workers/markdown.worker.ts",
+    "merge-conflict.worker": "src/workers/merge-conflict.worker.ts",
     "schema.worker": "src/workers/schema.worker.ts",
     "tabular.worker": "src/workers/tabular.worker.ts",
     "text.worker": "src/workers/text.worker.ts",

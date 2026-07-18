@@ -27,6 +27,7 @@ export type ToolIconName =
   | "chart-column"
   | "regex"
   | "file-diff"
+  | "git-merge"
   | "wand-sparkles"
   | "notebook-pen"
   | "text-cursor-input"
