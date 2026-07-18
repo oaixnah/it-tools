@@ -1,5 +1,5 @@
 import { maxSerializationDepth, maxSerializationNodes } from "./types";
-import { base64ToBytes, bytesToBase64 } from "./binary";
+import { base64ToBytes, bytesToBase64 } from "../binary";
 
 export class MessagePackExtensionValue {
   constructor(

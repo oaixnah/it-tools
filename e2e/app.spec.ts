@@ -150,6 +150,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["punycode-converter", "Punycode Converter"],
     ["jose-inspector", "JWT / JWS / JWE Inspector"],
     ["binary-serialization", "Binary Serialization Workbench"],
+    ["compression", "Compression Workbench"],
     ["text-escape", "Text Escape & Unescape"],
   ] as const;
 
@@ -298,14 +299,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(28);
+  await expect(options).toHaveCount(29);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(28);
+  expect(new Set(icons).size).toBe(29);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -854,6 +855,28 @@ test("decodes MessagePack and CBOR locally @cross-browser", async ({
   await expect(page.getByLabel("Serialization output")).toHaveValue(/"a": 1/);
 });
 
+test("round-trips Gzip and Brotli locally @cross-browser", async ({ page }) => {
+  await page.goto("/en/tools/compression");
+  const marker = "compression-cross-browser-世界";
+
+  for (const format of ["Gzip", "Brotli"] as const) {
+    await page.getByRole("button", { name: format, exact: true }).click();
+    await chooseSelectOption(page, page.getByLabel("Operation"), "Compress");
+    await chooseSelectOption(page, page.getByLabel("Input mode"), "Text");
+    await page.getByLabel("Text to compress").fill(marker);
+    await page.getByRole("button", { name: "Compress", exact: true }).click();
+    await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+    await page.getByRole("button", { name: "Base64" }).click();
+    const compressed = await page.getByLabel("Compression output").inputValue();
+
+    await chooseSelectOption(page, page.getByLabel("Operation"), "Decompress");
+    await chooseSelectOption(page, page.getByLabel("Input mode"), "Base64");
+    await page.getByLabel("BASE64 compressed input").fill(compressed);
+    await page.getByRole("button", { name: "Decompress", exact: true }).click();
+    await expect(page.getByLabel("Compression output")).toHaveValue(marker);
+  }
+});
+
 test("keeps secret JOSE history in the current session only", async ({
   page,
 }) => {
@@ -939,6 +962,37 @@ test("restores a binary serialization workspace from opt-in local history", asyn
   await expect(
     page.getByRole("button", { name: "MessagePack" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("restores a compression workspace from opt-in local history", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/compression");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Brotli" }).click();
+  await page.getByLabel("Text to compress").fill("compression-history-marker");
+  await page.getByRole("button", { name: "Compress", exact: true }).click();
+  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Compress", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Text to compress")).toHaveValue(
+    "compression-history-marker",
+  );
+  await expect(page.getByRole("button", { name: "Brotli" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
 });
 
 test("restores a mail encoding operation from opt-in local history", async ({

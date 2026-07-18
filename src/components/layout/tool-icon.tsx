@@ -1,4 +1,5 @@
 import {
+  ArchiveRestore,
   Binary,
   Braces,
   CaseSensitive,
@@ -61,6 +62,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "globe-2": Globe2,
   "scan-search": ScanSearch,
   "package-search": PackageSearch,
+  "archive-restore": ArchiveRestore,
 };
 
 export function ToolIcon({

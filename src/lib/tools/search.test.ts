@@ -24,6 +24,8 @@ describe("searchTools", () => {
     expect(searchTools("JWT", "en")[0]?.slug).toBe("jose-inspector");
     expect(searchTools("查询字符串", "zh")[0]?.slug).toBe("url-encoder");
     expect(searchTools("HTML Entity", "en")[0]?.slug).toBe("text-escape");
+    expect(searchTools("Brotli", "en")[0]?.slug).toBe("compression");
+    expect(searchTools("解压缩", "zh")[0]?.slug).toBe("compression");
   });
 
   it("matches Chinese names and keywords", () => {

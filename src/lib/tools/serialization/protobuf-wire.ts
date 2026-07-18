@@ -1,4 +1,4 @@
-import { bytesToBase64, bytesToHex } from "./binary";
+import { bytesToBase64, bytesToHex } from "../binary";
 import {
   maxSerializationDepth,
   maxSerializationNodes,

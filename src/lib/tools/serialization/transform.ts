@@ -9,13 +9,8 @@ import { addExtension, Packr, Unpackr } from "msgpackr/index-no-eval";
 import * as protobuf from "protobufjs";
 
 import type { ToolExecutionResult } from "../types";
-import {
-  base64ToBytes,
-  bytesToBase64,
-  bytesToHex,
-  ensureOutputLimit,
-  parseBinaryInput,
-} from "./binary";
+import { base64ToBytes, bytesToBase64, bytesToHex } from "../binary";
+import { ensureOutputLimit, parseBinaryInput } from "./binary";
 import {
   finalizeCborEncoding,
   isSimpleTag,

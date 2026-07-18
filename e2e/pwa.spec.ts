@@ -28,6 +28,7 @@ const tools = [
   ["punycode-converter", "Punycode Converter"],
   ["jose-inspector", "JWT / JWS / JWE Inspector"],
   ["binary-serialization", "Binary Serialization Workbench"],
+  ["compression", "Compression Workbench"],
   ["text-escape", "Text Escape & Unescape"],
 ] as const;
 
@@ -135,7 +136,8 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
+  expect(cachedUrls).toContain("/workers/brotli_wasm_bg.wasm");
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -356,6 +358,12 @@ test("executes every worker family offline without uploading input", async ({
     .fill(JSON.stringify({ private: marker }));
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+
+  await page.goto("/en/tools/compression");
+  await page.getByRole("button", { name: "Brotli" }).click();
+  await page.getByLabel("Text to compress").fill(marker);
+  await page.getByRole("button", { name: "Compress", exact: true }).click();
+  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
 
   expect(exposedRequests).toEqual([]);
 });

@@ -5,6 +5,10 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),
+      "brotli-wasm": resolve(
+        import.meta.dirname,
+        "./node_modules/brotli-wasm/index.node.js",
+      ),
     },
   },
   test: {

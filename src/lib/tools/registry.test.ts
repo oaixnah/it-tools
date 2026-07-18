@@ -50,6 +50,7 @@ describe("toolRegistry icons", () => {
       "punycode-converter": "globe-2",
       "jose-inspector": "scan-search",
       "binary-serialization": "package-search",
+      compression: "archive-restore",
       "text-escape": "text-quote",
     });
   });

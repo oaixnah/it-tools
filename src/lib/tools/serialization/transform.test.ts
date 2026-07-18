@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bytesToBase64 } from "./binary";
+import { bytesToBase64 } from "../binary";
 import { parseExtendedJson, toExtendedJson } from "./extended-json";
 import { executeSerialization } from "./transform";
 import type { SerializationRequest, SerializationResponse } from "./types";

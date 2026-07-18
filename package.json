@@ -46,6 +46,7 @@
     "@xmldom/xmldom": "^0.9.10",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "brotli-wasm": "^3.0.1",
     "cbor-x": "^1.6.4",
     "chardet": "^2.2.0",
     "class-variance-authority": "latest",

@@ -1,10 +1,12 @@
 import { build } from "esbuild";
-import { mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outputDirectory = resolve(root, "public/workers");
+const require = createRequire(import.meta.url);
 
 rmSync(outputDirectory, { recursive: true, force: true });
 mkdirSync(outputDirectory, { recursive: true });
@@ -14,6 +16,7 @@ await build({
   entryPoints: {
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",
+    "compression.worker": "src/workers/compression.worker.ts",
     "data-diff.worker": "src/workers/data-diff.worker.ts",
     "data-transform.worker": "src/workers/data-transform.worker.ts",
     "delimited-data.worker": "src/workers/delimited-data.worker.ts",
@@ -40,3 +43,11 @@ await build({
   legalComments: "none",
   sourcemap: false,
 });
+
+copyFileSync(
+  resolve(
+    dirname(require.resolve("brotli-wasm")),
+    "pkg.web/brotli_wasm_bg.wasm",
+  ),
+  resolve(outputDirectory, "brotli_wasm_bg.wasm"),
+);

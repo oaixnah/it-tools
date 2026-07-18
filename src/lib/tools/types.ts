@@ -37,7 +37,8 @@ export type ToolIconName =
   | "text-quote"
   | "globe-2"
   | "scan-search"
-  | "package-search";
+  | "package-search"
+  | "archive-restore";
 
 export type LocalizedText = Record<Locale, string>;
 

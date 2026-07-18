@@ -143,6 +143,8 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   run: { zh: "运行", en: "Run" },
   encode: { zh: "编码", en: "Encode" },
   decode: { zh: "解码", en: "Decode" },
+  compress: { zh: "压缩", en: "Compress" },
+  decompress: { zh: "解压", en: "Decompress" },
   build: { zh: "构建", en: "Build" },
 };
 

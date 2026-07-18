@@ -7,6 +7,7 @@ import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
 import { BinarySerialization } from "./binary-serialization/binary-serialization";
+import { CompressionWorkbench } from "./compression/compression-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
@@ -74,6 +75,7 @@ export const toolRenderers = {
   "unicode-inspector": (locale) => <UnicodeInspector locale={locale} />,
   "base-encoder": (locale) => <BaseEncoder locale={locale} />,
   "binary-serialization": (locale) => <BinarySerialization locale={locale} />,
+  compression: (locale) => <CompressionWorkbench locale={locale} />,
   "mail-encoding": (locale) => <MailEncoding locale={locale} />,
   "url-encoder": (locale) => <UrlEncoder locale={locale} />,
   "punycode-converter": (locale) => <PunycodeConverter locale={locale} />,
