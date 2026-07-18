@@ -13,6 +13,16 @@ import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -189,88 +199,102 @@ export function TextEscape({
         ))}
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
-        <label>
-          {zh ? "操作" : "Operation"}
-          <select
-            aria-label={zh ? "操作" : "Operation"}
-            className="bg-background ml-2 h-9 rounded border px-2"
+        <label className="inline-flex items-center gap-2">
+          <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+          <Select
             value={operation}
-            onChange={(event) => {
-              setOperation(event.target.value as typeof operation);
+            onValueChange={(value) => {
+              setOperation(value as typeof operation);
               setResult(null);
             }}
           >
-            <option value="escape">{zh ? "转义" : "Escape"}</option>
-            <option value="unescape">{zh ? "反转义" : "Unescape"}</option>
-          </select>
+            <SelectTrigger
+              aria-label={zh ? "操作" : "Operation"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="escape">{zh ? "转义" : "Escape"}</SelectItem>
+              <SelectItem value="unescape">
+                {zh ? "反转义" : "Unescape"}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         {format === "html" && operation === "escape" ? (
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+          <label className={compactCheckboxLabelClasses}>
+            <Checkbox
+              aria-label={zh ? "转义全部非 ASCII" : "Escape all non-ASCII"}
               checked={htmlAllNonAscii}
-              onChange={(event) => setHtmlAllNonAscii(event.target.checked)}
+              onCheckedChange={(checked) =>
+                setHtmlAllNonAscii(checked === true)
+              }
             />
-            {zh ? "转义全部非 ASCII" : "Escape all non-ASCII"}
+            <span>{zh ? "转义全部非 ASCII" : "Escape all non-ASCII"}</span>
           </label>
         ) : null}
         {format === "unicode" && operation === "escape" ? (
           <>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "转义全部字符" : "Escape every character"}
                 checked={unicodeAll}
-                onChange={(event) => setUnicodeAll(event.target.checked)}
+                onCheckedChange={(checked) => setUnicodeAll(checked === true)}
               />
-              {zh ? "转义全部字符" : "Escape every character"}
+              <span>{zh ? "转义全部字符" : "Escape every character"}</span>
             </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "使用代理对" : "Use surrogate pairs"}
                 checked={unicodeSurrogatePairs}
-                onChange={(event) =>
-                  setUnicodeSurrogatePairs(event.target.checked)
+                onCheckedChange={(checked) =>
+                  setUnicodeSurrogatePairs(checked === true)
                 }
               />
-              {zh ? "使用代理对" : "Use surrogate pairs"}
+              <span>{zh ? "使用代理对" : "Use surrogate pairs"}</span>
             </label>
           </>
         ) : null}
         {format === "javascript" ? (
           <>
-            <label>
-              {zh ? "引号" : "Quote"}
-              <select
-                aria-label={zh ? "引号" : "Quote"}
-                className="bg-background ml-2 h-9 rounded border px-2"
+            <label className="inline-flex items-center gap-2">
+              <span className="shrink-0">{zh ? "引号" : "Quote"}</span>
+              <Select
                 value={quote}
-                onChange={(event) =>
-                  setQuote(event.target.value as typeof quote)
-                }
+                onValueChange={(value) => setQuote(value as typeof quote)}
               >
-                <option value="double">&quot;double&quot;</option>
-                <option value="single">&apos;single&apos;</option>
-                <option value="backtick">`template`</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "引号" : "Quote"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="double">&quot;double&quot;</SelectItem>
+                  <SelectItem value="single">&apos;single&apos;</SelectItem>
+                  <SelectItem value="backtick">`template`</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "包含外层引号" : "Include wrapper quotes"}
                 checked={wrap}
-                onChange={(event) => setWrap(event.target.checked)}
+                onCheckedChange={(checked) => setWrap(checked === true)}
               />
-              {zh ? "包含外层引号" : "Include wrapper quotes"}
+              <span>{zh ? "包含外层引号" : "Include wrapper quotes"}</span>
             </label>
             {operation === "escape" ? (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+              <label className={compactCheckboxLabelClasses}>
+                <Checkbox
+                  aria-label={zh ? "转义非 ASCII" : "Escape non-ASCII"}
                   checked={javascriptEscapeNonAscii}
-                  onChange={(event) =>
-                    setJavascriptEscapeNonAscii(event.target.checked)
+                  onCheckedChange={(checked) =>
+                    setJavascriptEscapeNonAscii(checked === true)
                   }
                 />
-                {zh ? "转义非 ASCII" : "Escape non-ASCII"}
+                <span>{zh ? "转义非 ASCII" : "Escape non-ASCII"}</span>
               </label>
             ) : null}
           </>
@@ -347,10 +371,10 @@ export function TextEscape({
           >
             {zh ? "输入" : "Input"}
           </label>
-          <textarea
+          <Textarea
             id="text-escape-input"
             aria-label={zh ? "输入" : "Input"}
-            className="bg-background min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="min-h-72 flex-1 resize-none font-mono text-sm"
             value={source}
             onChange={(event) => {
               setSource(event.target.value);
@@ -385,10 +409,10 @@ export function TextEscape({
               {zh ? "下载" : "Download"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="text-escape-output"
             aria-label={zh ? "输出" : "Output"}
-            className="bg-muted/20 min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={result?.text ?? ""}
           />

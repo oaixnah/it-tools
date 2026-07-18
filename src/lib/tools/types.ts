@@ -34,7 +34,9 @@ export type ToolIconName =
   | "binary"
   | "mail"
   | "link"
-  | "text-quote";
+  | "text-quote"
+  | "globe-2"
+  | "scan-search";
 
 export type LocalizedText = Record<Locale, string>;
 

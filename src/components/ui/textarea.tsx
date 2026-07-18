@@ -1,12 +1,19 @@
 import * as React from "react";
 
+import {
+  controlFrameClasses,
+  controlStateClasses,
+} from "@/components/ui/control-size";
 import { cn } from "@/lib/utils";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
+      data-slot="textarea"
       className={cn(
-        "border-input bg-background placeholder:text-muted-foreground flex min-h-24 w-full rounded-[4px] border px-3 py-2 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-24 w-full px-3 py-2 text-[13px]",
+        controlFrameClasses,
+        controlStateClasses,
         className,
       )}
       {...props}

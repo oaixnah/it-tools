@@ -3,9 +3,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import {
+  controlSizeClasses,
+  controlStateClasses,
+} from "@/components/ui/control-size";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0",
+  `inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 ${controlStateClasses}`,
   {
     variants: {
       variant: {
@@ -20,9 +24,9 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-3 sm:h-8",
-        sm: "h-10 px-2.5 text-xs sm:h-7",
-        lg: "h-10 px-4 sm:h-9",
+        default: `${controlSizeClasses.default} px-3`,
+        sm: `${controlSizeClasses.sm} px-2.5`,
+        lg: `${controlSizeClasses.lg} px-4`,
         icon: "size-10 sm:size-8",
       },
     },

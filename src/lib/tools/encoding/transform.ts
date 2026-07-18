@@ -1,6 +1,8 @@
 import { decodeHTMLStrict, encode, EncodingMode, EntityLevel } from "entities";
 
 import type { ToolExecutionResult } from "../types";
+import { inspectJose } from "./jose";
+import { convertPunycode } from "./punycode";
 import {
   maxBase58InputBytes,
   maxEncodingInputBytes,
@@ -1165,6 +1167,56 @@ function executeEscape(request: Extract<EncodingRequest, { kind: "escape" }>) {
   }
 }
 
+function executePunycode(
+  request: Extract<EncodingRequest, { kind: "punycode" }>,
+) {
+  const checked = checkInput(request.text);
+  if (typeof checked !== "number") return checked;
+  try {
+    const converted = convertPunycode(request.text, request.operation);
+    const outputSize = checkOutput(converted.text);
+    if (typeof outputSize !== "number") return outputSize;
+    return {
+      ok: true,
+      value: {
+        kind: "punycode",
+        operation: request.operation,
+        ...converted,
+        stats: { inputBytes: checked, outputBytes: outputSize },
+      },
+    } satisfies ToolExecutionResult<EncodingResponse>;
+  } catch (error) {
+    return failure(
+      "INVALID_INPUT",
+      error instanceof Error ? error.message : "Punycode conversion failed.",
+    );
+  }
+}
+
+function executeJose(
+  request: Extract<EncodingRequest, { kind: "jose-inspect" }>,
+) {
+  const checked = checkInput(request.text);
+  if (typeof checked !== "number") return checked;
+  try {
+    const report = inspectJose(request.text, request.referenceTimeSeconds);
+    const outputSize = checkOutput(JSON.stringify(report));
+    if (typeof outputSize !== "number") return outputSize;
+    return {
+      ok: true,
+      value: {
+        ...report,
+        stats: { inputBytes: checked, outputBytes: outputSize },
+      },
+    } satisfies ToolExecutionResult<EncodingResponse>;
+  } catch (error) {
+    return failure(
+      "INVALID_INPUT",
+      error instanceof Error ? error.message : "JOSE inspection failed.",
+    );
+  }
+}
+
 export function executeEncoding(
   request: EncodingRequest,
 ): ToolExecutionResult<EncodingResponse> {
@@ -1173,6 +1225,8 @@ export function executeEncoding(
   if (request.kind === "query-parse") return executeQueryParse(request);
   if (request.kind === "query-build") return executeQueryBuild(request);
   if (request.kind === "mail") return executeMail(request);
+  if (request.kind === "punycode") return executePunycode(request);
+  if (request.kind === "jose-inspect") return executeJose(request);
   return executeEscape(request);
 }
 

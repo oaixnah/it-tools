@@ -13,6 +13,16 @@ import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import {
   bytesFromSnapshot,
@@ -215,48 +225,66 @@ export function MailEncoding({
         ))}
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
-        <label>
-          {zh ? "操作" : "Operation"}
-          <select
-            aria-label={zh ? "操作" : "Operation"}
-            className="bg-background ml-2 h-9 rounded border px-2"
+        <label className="inline-flex items-center gap-2">
+          <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+          <Select
             value={operation}
-            onChange={(event) => {
-              setOperation(event.target.value as typeof operation);
+            onValueChange={(value) => {
+              setOperation(value as typeof operation);
               setFileBytes(null);
               setFileName("");
               resetResult();
             }}
           >
-            <option value="encode">{zh ? "编码" : "Encode"}</option>
-            <option value="decode">{zh ? "解码" : "Decode"}</option>
-          </select>
+            <SelectTrigger
+              aria-label={zh ? "操作" : "Operation"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="encode">{zh ? "编码" : "Encode"}</SelectItem>
+              <SelectItem value="decode">{zh ? "解码" : "Decode"}</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         {format === "mime-header" && operation === "encode" ? (
-          <label>
-            {zh ? "传输编码" : "Transfer encoding"}
-            <select
-              aria-label={zh ? "传输编码" : "Transfer encoding"}
-              className="bg-background ml-2 h-9 rounded border px-2"
+          <label className="inline-flex items-center gap-2">
+            <span className="shrink-0">
+              {zh ? "传输编码" : "Transfer encoding"}
+            </span>
+            <Select
               value={mimeEncoding}
-              onChange={(event) => {
-                setMimeEncoding(event.target.value as MimeWordEncoding);
+              onValueChange={(value) => {
+                setMimeEncoding(value as MimeWordEncoding);
                 resetResult();
               }}
             >
-              <option value="q">Q</option>
-              <option value="b">B</option>
-            </select>
+              <SelectTrigger
+                aria-label={zh ? "传输编码" : "Transfer encoding"}
+                controlSize="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="q">Q</SelectItem>
+                <SelectItem value="b">B</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
         ) : null}
         {operation === "decode" ? (
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+          <label className={compactCheckboxLabelClasses}>
+            <Checkbox
+              aria-label={
+                zh ? "兼容常见非规范输入" : "Accept common non-canonical input"
+              }
               checked={compatible}
-              onChange={(event) => setCompatible(event.target.checked)}
+              onCheckedChange={(checked) => setCompatible(checked === true)}
             />
-            {zh ? "兼容常见非规范输入" : "Accept common non-canonical input"}
+            <span>
+              {zh ? "兼容常见非规范输入" : "Accept common non-canonical input"}
+            </span>
           </label>
         ) : null}
         <Button
@@ -335,10 +363,10 @@ export function MailEncoding({
           >
             {zh ? "输入" : "Input"}
           </label>
-          <textarea
+          <Textarea
             id="mail-encoding-input"
             aria-label={zh ? "输入" : "Input"}
-            className="bg-background min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="min-h-72 flex-1 resize-none font-mono text-sm"
             value={source}
             disabled={Boolean(fileBytes)}
             onChange={(event) => {
@@ -389,7 +417,7 @@ export function MailEncoding({
               {zh ? "下载" : "Download"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="mail-encoding-output"
             aria-label={
               result?.binary
@@ -400,7 +428,7 @@ export function MailEncoding({
                   ? "输出"
                   : "Output"
             }
-            className="bg-muted/20 min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={result?.text ?? ""}
           />

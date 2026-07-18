@@ -20,6 +20,8 @@ describe("searchTools", () => {
     expect(searchTools("Base64URL", "en")[0]?.slug).toBe("base-encoder");
     expect(searchTools("Base58", "en")[0]?.slug).toBe("base-encoder");
     expect(searchTools("RFC 2047", "en")[0]?.slug).toBe("mail-encoding");
+    expect(searchTools("xn--", "en")[0]?.slug).toBe("punycode-converter");
+    expect(searchTools("JWT", "en")[0]?.slug).toBe("jose-inspector");
     expect(searchTools("查询字符串", "zh")[0]?.slug).toBe("url-encoder");
     expect(searchTools("HTML Entity", "en")[0]?.slug).toBe("text-escape");
   });

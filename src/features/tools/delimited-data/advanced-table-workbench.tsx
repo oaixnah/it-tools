@@ -15,6 +15,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
@@ -444,20 +452,23 @@ export function AdvancedTableWorkbench({
             {t[item]}
           </Button>
         ))}
-        <label className="ml-2 text-xs">
-          {t.export}
-          <select
-            aria-label={t.export}
+        <label className="inline-flex items-center gap-1 text-xs">
+          <span className="shrink-0">{t.export}</span>
+          <Select
             value={target}
-            onChange={(event) => setTarget(event.target.value as TabularFormat)}
-            className="bg-background ml-1 h-8 rounded border px-2"
+            onValueChange={(value) => setTarget(value as TabularFormat)}
           >
-            {formats.map((item) => (
-              <option key={item} value={item}>
-                {formatLabel(item)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t.export} controlSize="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {formats.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {formatLabel(item)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         {mode === "single" ? (
           <Button
@@ -490,25 +501,29 @@ export function AdvancedTableWorkbench({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-[400px] flex-col">
           <div className="flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-            <label>
-              {t.source}
-              <select
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{t.source}</span>
+              <Select
                 value={sourceFormat}
-                onChange={(event) => {
-                  setSourceFormat(event.target.value as TabularFormat);
+                onValueChange={(value) => {
+                  setSourceFormat(value as TabularFormat);
                   setDataset(null);
                   setFile(null);
                 }}
-                className="bg-background ml-1 h-8 rounded border px-2"
               >
-                {formats.map((item) => (
-                  <option key={item} value={item}>
-                    {formatLabel(item)}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={t.source} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {formats.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {formatLabel(item)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label className="inline-flex h-8 cursor-pointer items-center rounded border px-2">
+            <label className="inline-flex h-10 cursor-pointer items-center rounded border px-2 sm:h-7">
               <FileUp className="mr-1 size-4" />
               {t.file}
               <input
@@ -519,17 +534,20 @@ export function AdvancedTableWorkbench({
               />
             </label>
             {sheetNames.length ? (
-              <label>
-                {t.sheet}
-                <select
-                  value={sheetName}
-                  onChange={(event) => setSheetName(event.target.value)}
-                  className="bg-background ml-1 h-8 rounded border px-2"
-                >
-                  {sheetNames.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
+              <label className="inline-flex items-center gap-1">
+                <span className="shrink-0">{t.sheet}</span>
+                <Select value={sheetName} onValueChange={setSheetName}>
+                  <SelectTrigger aria-label={t.sheet} controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sheetNames.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             ) : null}
             <Button
@@ -565,20 +583,27 @@ export function AdvancedTableWorkbench({
             <div className="border-t">
               <div className="flex flex-wrap items-center gap-2 border-b p-2 text-xs">
                 <strong>{t.secondary}</strong>
-                <select
+                <Select
                   value={secondaryFormat}
-                  onChange={(event) =>
-                    setSecondaryFormat(event.target.value as TabularFormat)
+                  onValueChange={(value) =>
+                    setSecondaryFormat(value as TabularFormat)
                   }
-                  className="bg-background h-8 rounded border px-2"
                 >
-                  {formats.map((item) => (
-                    <option key={item} value={item}>
-                      {formatLabel(item)}
-                    </option>
-                  ))}
-                </select>
-                <label className="inline-flex h-8 cursor-pointer items-center rounded border px-2">
+                  <SelectTrigger
+                    aria-label={`${t.secondary} ${t.source}`}
+                    controlSize="sm"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {formats.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {formatLabel(item)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <label className="inline-flex h-10 cursor-pointer items-center rounded border px-2 sm:h-7">
                   <FileUp className="mr-1 size-4" />
                   {t.file}
                   <input
@@ -590,9 +615,9 @@ export function AdvancedTableWorkbench({
                 </label>
               </div>
               {secondaryFormat !== "xlsx" ? (
-                <textarea
+                <Textarea
                   aria-label={t.secondary}
-                  className="bg-background min-h-40 w-full resize-y p-3 font-mono text-xs outline-none"
+                  className="min-h-40 w-full resize-y rounded-none border-0 font-mono text-xs shadow-none"
                   value={secondaryText}
                   onChange={(event) => setSecondaryText(event.target.value)}
                 />
@@ -606,32 +631,44 @@ export function AdvancedTableWorkbench({
                   {t.append}
                 </Button>
                 {dataset ? (
-                  <select
-                    value={column}
-                    onChange={(event) => setColumn(Number(event.target.value))}
-                    className="bg-background h-8 rounded border px-2 text-xs"
+                  <Select
+                    value={String(column)}
+                    onValueChange={(value) => setColumn(Number(value))}
                   >
-                    {dataset.columns.map((item, index) => (
-                      <option key={item.id} value={index}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      aria-label={`${t.input} ${t.column}`}
+                      controlSize="sm"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {dataset.columns.map((item, index) => (
+                        <SelectItem key={item.id} value={String(index)}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : null}
                 {secondary ? (
-                  <select
-                    value={secondaryColumn}
-                    onChange={(event) =>
-                      setSecondaryColumn(Number(event.target.value))
-                    }
-                    className="bg-background h-8 rounded border px-2 text-xs"
+                  <Select
+                    value={String(secondaryColumn)}
+                    onValueChange={(value) => setSecondaryColumn(Number(value))}
                   >
-                    {secondary.columns.map((item, index) => (
-                      <option key={item.id} value={index}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      aria-label={`${t.secondary} ${t.column}`}
+                      controlSize="sm"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {secondary.columns.map((item, index) => (
+                        <SelectItem key={item.id} value={String(index)}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : null}
                 <Button
                   size="sm"
@@ -666,46 +703,55 @@ export function AdvancedTableWorkbench({
             <strong>{t.table}</strong>
             {dataset ? (
               <>
-                <select
-                  aria-label={t.column}
-                  value={column}
-                  onChange={(event) => setColumn(Number(event.target.value))}
-                  className="bg-background h-8 rounded border px-2"
+                <Select
+                  value={String(column)}
+                  onValueChange={(value) => setColumn(Number(value))}
                 >
-                  {dataset.columns.map((item, index) => (
-                    <option key={item.id} value={index}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label={t.column} controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dataset.columns.map((item, index) => (
+                      <SelectItem key={item.id} value={String(index)}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Input
                   aria-label={t.rename}
                   placeholder={t.rename}
                   value={rename}
                   onChange={(event) => setRename(event.target.value)}
                   className="w-28"
+                  controlSize="sm"
                 />
-                <select
-                  aria-label={t.type}
+                <Select
                   value={columnType}
-                  onChange={(event) =>
-                    setColumnType(event.target.value as TabularColumnType)
+                  onValueChange={(value) =>
+                    setColumnType(value as TabularColumnType)
                   }
-                  className="bg-background h-8 rounded border px-2"
                 >
-                  {(
-                    [
-                      "auto",
-                      "string",
-                      "integer",
-                      "number",
-                      "boolean",
-                      "date",
-                    ] as const
-                  ).map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label={t.type} controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(
+                      [
+                        "auto",
+                        "string",
+                        "integer",
+                        "number",
+                        "boolean",
+                        "date",
+                      ] as const
+                    ).map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   size="sm"
                   variant="outline"
@@ -798,10 +844,11 @@ export function AdvancedTableWorkbench({
           </div>
           {mode === "split" && dataset ? (
             <div className="flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-              <label>
-                {t.rows}
+              <label className="inline-flex items-center gap-1">
+                <span className="shrink-0">{t.rows}</span>
                 <Input
-                  className="ml-1 inline-flex w-24"
+                  className="w-24"
+                  controlSize="sm"
                   type="number"
                   min={1}
                   value={rowCount}

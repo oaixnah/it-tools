@@ -13,12 +13,14 @@ import {
   FileKey2,
   FlaskConical,
   GitCompareArrows,
+  Globe2,
   ListFilter,
   Link2,
   Mail,
   NotebookPen,
   Regex,
   ScanText,
+  ScanSearch,
   Settings2,
   Table2,
   TextCursorInput,
@@ -55,6 +57,8 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   mail: Mail,
   link: Link2,
   "text-quote": TextQuote,
+  "globe-2": Globe2,
+  "scan-search": ScanSearch,
 };
 
 export function ToolIcon({

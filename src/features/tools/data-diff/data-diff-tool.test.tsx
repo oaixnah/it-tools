@@ -178,10 +178,9 @@ describe("DataDiffTool", () => {
     expect(left).toHaveValue("name: right\n");
     expect(right).toHaveValue('{"name":"left"}');
     expect(screen.queryByText("/name")).not.toBeInTheDocument();
-    expect(
-      (document.querySelector("#data-diff-left-format") as HTMLSelectElement)
-        .value,
-    ).toBe("yaml");
+    expect(document.querySelector("#data-diff-left-format")).toHaveTextContent(
+      "YAML",
+    );
 
     fireEvent.change(left, { target: { value: "name: next\n" } });
     expect(screen.queryByText("/name")).not.toBeInTheDocument();

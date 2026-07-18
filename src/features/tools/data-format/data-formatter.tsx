@@ -25,6 +25,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type {
   DataFormatterDictionary,
@@ -433,25 +440,31 @@ export function DataFormatter({
           {copy.example}
         </Button>
 
-        <div className="flex h-10 items-center overflow-hidden rounded-[4px] border sm:h-7">
+        <div className="flex items-stretch overflow-hidden rounded-[4px] border">
           <label htmlFor={`${sourceFormat}-target-format`} className="sr-only">
             {copy.targetFormat}
           </label>
-          <select
-            id={`${sourceFormat}-target-format`}
+          <Select
             value={targetFormat}
-            onChange={(event) =>
-              setTargetFormat(event.target.value as DataFormat)
-            }
+            onValueChange={(value) => setTargetFormat(value as DataFormat)}
             disabled={isProcessing}
-            className="bg-background text-foreground h-full border-0 px-2 text-[11px] font-medium outline-none"
           >
-            {targets.map((format) => (
-              <option key={format} value={format}>
-                {formatNames[format]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={`${sourceFormat}-target-format`}
+              aria-label={copy.targetFormat}
+              className="rounded-none border-0 px-2 text-[11px] font-medium shadow-none"
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {targets.map((format) => (
+                <SelectItem key={format} value={format}>
+                  {formatNames[format]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button
             variant="secondary"
             size="sm"

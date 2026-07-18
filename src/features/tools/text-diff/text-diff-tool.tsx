@@ -12,6 +12,15 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import type {
@@ -167,35 +176,41 @@ export function TextDiffTool({
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-3 border-b p-2 text-xs">
-        <label>
-          {zh ? "差异粒度" : "Granularity"}
-          <select
-            aria-label={zh ? "差异粒度" : "Granularity"}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{zh ? "差异粒度" : "Granularity"}</span>
+          <Select
             value={granularity}
-            onChange={(event) =>
-              setGranularity(event.target.value as TextDiffGranularity)
+            onValueChange={(value) =>
+              setGranularity(value as TextDiffGranularity)
             }
           >
-            <option value="line">{zh ? "行级" : "Lines"}</option>
-            <option value="word">{zh ? "词级" : "Words"}</option>
-          </select>
+            <SelectTrigger
+              aria-label={zh ? "差异粒度" : "Granularity"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="line">{zh ? "行级" : "Lines"}</SelectItem>
+              <SelectItem value="word">{zh ? "词级" : "Words"}</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
+        <label className={compactCheckboxLabelClasses}>
+          <Checkbox
+            aria-label={zh ? "忽略空白" : "Ignore whitespace"}
             checked={ignoreWhitespace}
-            onChange={(event) => setIgnoreWhitespace(event.target.checked)}
+            onCheckedChange={(checked) => setIgnoreWhitespace(checked === true)}
           />
-          {zh ? "忽略空白" : "Ignore whitespace"}
+          <span>{zh ? "忽略空白" : "Ignore whitespace"}</span>
         </label>
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
+        <label className={compactCheckboxLabelClasses}>
+          <Checkbox
+            aria-label={zh ? "忽略大小写" : "Ignore case"}
             checked={ignoreCase}
-            onChange={(event) => setIgnoreCase(event.target.checked)}
+            onCheckedChange={(checked) => setIgnoreCase(checked === true)}
           />
-          {zh ? "忽略大小写" : "Ignore case"}
+          <span>{zh ? "忽略大小写" : "Ignore case"}</span>
         </label>
         <Button size="sm" variant="outline" onClick={swap}>
           <ArrowLeftRight />

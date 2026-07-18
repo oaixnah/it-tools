@@ -7,6 +7,7 @@ import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { executeTextTool } from "@/lib/tools/text/transform";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
+import { chooseSelectOption } from "@/test/select";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -23,6 +24,11 @@ describe("local text tools", () => {
   it("updates case conversions in real time and copies the current result", async () => {
     const user = userEvent.setup();
     render(<TextCaseConverter locale="en" executor={executor} />);
+    const titleCase = screen.getByRole("button", { name: "Title Case" });
+    const camelCase = screen.getByRole("button", { name: "camelCase" });
+    expect(screen.getByRole("group", { name: "Case format" })).toBeVisible();
+    expect(titleCase).toHaveAttribute("aria-pressed", "true");
+    expect(camelCase).toHaveAttribute("aria-pressed", "false");
     const input = screen.getByRole("textbox", { name: "Input" });
     await user.clear(input);
     await user.type(input, "hello HTTPServer");
@@ -31,7 +37,9 @@ describe("local text tools", () => {
         "Hello Httpserver",
       ),
     );
-    await user.click(screen.getByRole("button", { name: "camelCase" }));
+    await user.click(camelCase);
+    expect(titleCase).toHaveAttribute("aria-pressed", "false");
+    expect(camelCase).toHaveAttribute("aria-pressed", "true");
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "camelCase" })).toHaveValue(
         "helloHttpServer",
@@ -44,13 +52,13 @@ describe("local text tools", () => {
   it("switches line operations and validates contextual inputs", async () => {
     const user = userEvent.setup();
     render(<LineProcessor locale="en" executor={executor} />);
-    await user.selectOptions(screen.getByLabelText("Operation"), "deduplicate");
+    await chooseSelectOption(user, "Operation", "Remove duplicates");
     await waitFor(() =>
       expect(
         screen.getByRole("textbox", { name: "Remove duplicates" }),
       ).toHaveValue("line10\nline2\nAda\nLinus\n\nline1\n"),
     );
-    await user.selectOptions(screen.getByLabelText("Operation"), "filter");
+    await chooseSelectOption(user, "Operation", "Filter lines");
     await user.clear(screen.getByLabelText("Filter text"));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(

@@ -111,6 +111,16 @@
 }
 
 @layer base {
+  [data-slot="input"][type="number"] {
+    appearance: textfield;
+  }
+
+  [data-slot="input"][type="number"]::-webkit-inner-spin-button,
+  [data-slot="input"][type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+
   * {
     @apply border-border;
     scrollbar-color: var(--scrollbar-thumb) transparent;

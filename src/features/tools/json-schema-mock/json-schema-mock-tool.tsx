@@ -235,10 +235,11 @@ export function JsonSchemaMockTool({
         </Button>
         {mode === "mock" ? (
           <>
-            <label className="ml-2 text-xs">
-              {t.count}
+            <label className="inline-flex items-center gap-1 text-xs">
+              <span className="shrink-0">{t.count}</span>
               <Input
-                className="ml-1 inline-flex w-20"
+                className="w-20"
+                controlSize="sm"
                 type="number"
                 min={1}
                 max={100}
@@ -246,10 +247,11 @@ export function JsonSchemaMockTool({
                 onChange={(event) => setCount(Number(event.target.value))}
               />
             </label>
-            <label className="text-xs">
-              {t.seed}
+            <label className="inline-flex items-center gap-1 text-xs">
+              <span className="shrink-0">{t.seed}</span>
               <Input
-                className="ml-1 inline-flex w-24"
+                className="w-24"
+                controlSize="sm"
                 type="number"
                 value={seed}
                 onChange={(event) => setSeed(Number(event.target.value))}

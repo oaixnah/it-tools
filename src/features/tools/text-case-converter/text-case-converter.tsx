@@ -3,6 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type {
@@ -109,20 +110,25 @@ export function TextCaseConverter({
 
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
-      <div className="bg-card flex flex-wrap items-center gap-1 border-b p-2">
+      <div
+        className="bg-card flex flex-wrap items-center gap-1 border-b p-2"
+        role="group"
+        aria-label={locale === "zh" ? "转换格式" : "Case format"}
+      >
         <span className="text-muted-foreground mr-1 text-xs">
           {locale === "zh" ? "转换格式" : "Case format"}
         </span>
         {(Object.keys(modeLabels) as TextCaseMode[]).map((item) => (
-          <button
+          <Button
             key={item}
             type="button"
+            size="sm"
+            variant={mode === item ? "default" : "outline"}
             aria-pressed={mode === item}
-            className="aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-accent min-h-8 rounded-[4px] border px-2 text-xs transition-colors"
             onClick={() => setMode(item)}
           >
             {modeLabels[item][locale]}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">

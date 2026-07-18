@@ -10,6 +10,54 @@ export type EscapeFormat = "html" | "unicode" | "javascript";
 export type MailEncodingFormat = "quoted-printable" | "mime-header";
 export type MimeWordEncoding = "q" | "b";
 
+export interface PunycodeLabelMapping {
+  input: string;
+  output: string;
+  ace: boolean;
+  asciiBytes: number;
+}
+
+export type JoseIssueSeverity = "error" | "warning" | "info";
+
+export interface JoseIssue {
+  severity: JoseIssueSeverity;
+  code: string;
+  message: string;
+  path?: string;
+}
+
+export interface JoseHeader {
+  location: string;
+  protected: boolean;
+  value: Record<string, unknown>;
+}
+
+export interface JosePayload {
+  kind: "json" | "text" | "binary" | "detached" | "encrypted";
+  json?: unknown;
+  text?: string;
+  byteLength?: number;
+  hexPreview?: string;
+}
+
+export interface JoseSignature {
+  index: number;
+  signatureBytes: number;
+  empty: boolean;
+}
+
+export interface JoseRecipient {
+  index: number;
+  encryptedKeyBytes: number;
+}
+
+export interface JoseClaim {
+  name: "iss" | "sub" | "aud" | "jti" | "exp" | "nbf" | "iat";
+  value: unknown;
+  isoTime?: string;
+  status?: "expired" | "not-yet-valid" | "future" | "current";
+}
+
 export interface QueryEntry {
   key: string;
   value: string;
@@ -64,6 +112,16 @@ export type EncodingRequest =
       sourceName?: string;
       compatible?: boolean;
       mimeEncoding?: MimeWordEncoding;
+    }
+  | {
+      kind: "punycode";
+      operation: EncodingOperation;
+      text: string;
+    }
+  | {
+      kind: "jose-inspect";
+      text: string;
+      referenceTimeSeconds: number;
     };
 
 export interface EncodingStats {
@@ -104,6 +162,31 @@ export type EncodingResponse =
       binary: boolean;
       fileName: string;
       mimeType: string;
+      warnings: string[];
+      stats: EncodingStats;
+    }
+  | {
+      kind: "punycode";
+      operation: EncodingOperation;
+      text: string;
+      labels: PunycodeLabelMapping[];
+      warnings: string[];
+      stats: EncodingStats;
+    }
+  | {
+      kind: "jose";
+      family: "jws" | "jwe";
+      serialization: "compact" | "flattened-json" | "general-json";
+      validStructure: boolean;
+      verified: false;
+      decrypted: false;
+      inspectedAt: string;
+      headers: JoseHeader[];
+      payload: JosePayload;
+      signatures: JoseSignature[];
+      recipients: JoseRecipient[];
+      claims: JoseClaim[];
+      issues: JoseIssue[];
       warnings: string[];
       stats: EncodingStats;
     };

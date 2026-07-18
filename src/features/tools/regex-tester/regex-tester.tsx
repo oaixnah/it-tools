@@ -13,6 +13,13 @@ import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -41,6 +48,7 @@ const copy = {
     replaced: "替换预览",
     noMatches: "没有匹配项。",
     templates: "常用表达式",
+    flags: "正则标志",
     custom: "自定义",
     upload: "上传文本文件",
     copy: "复制替换结果",
@@ -56,6 +64,7 @@ const copy = {
     replaced: "Replacement preview",
     noMatches: "No matches.",
     templates: "Common expressions",
+    flags: "Regex flags",
     custom: "Custom",
     upload: "Upload text file",
     copy: "Copy replacement",
@@ -195,29 +204,38 @@ export function RegexTester({
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-        <label>
-          {t.templates}
-          <select
-            aria-label={t.templates}
-            className="bg-background ml-1 h-8 rounded border px-2"
-            defaultValue=""
-            onChange={(event) => loadTemplate(event.target.value)}
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{t.templates}</span>
+          <Select
+            defaultValue="custom"
+            onValueChange={(value) => value !== "custom" && loadTemplate(value)}
           >
-            <option value="">{t.custom}</option>
-            {regexTemplates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {templateNames[template.id][locale]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t.templates} controlSize="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="custom">{t.custom}</SelectItem>
+              {regexTemplates.map((template) => (
+                <SelectItem key={template.id} value={template.id}>
+                  {templateNames[template.id][locale]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
-        <div className="flex items-center gap-1" aria-label="Regex flags">
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={t.flags}
+        >
           {flags.map((flag) => (
-            <button
+            <Button
               key={flag}
               type="button"
+              size="sm"
+              variant={activeFlags.includes(flag) ? "default" : "outline"}
               aria-pressed={activeFlags.includes(flag)}
-              className="aria-pressed:bg-primary aria-pressed:text-primary-foreground h-8 w-8 rounded border font-mono"
+              className="w-10 px-0 font-mono sm:w-7"
               onClick={() =>
                 setActiveFlags((current) =>
                   current.includes(flag)
@@ -227,7 +245,7 @@ export function RegexTester({
               }
             >
               {flag}
-            </button>
+            </Button>
           ))}
         </div>
         <Button

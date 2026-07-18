@@ -8,6 +8,7 @@ import type {
   EncodingResponse,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { chooseSelectOption } from "@/test/select";
 import { BaseEncoder } from "./base-encoder/base-encoder";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { TextEscape } from "./text-escape/text-escape";
@@ -31,7 +32,7 @@ describe("encoding tools", () => {
     await user.click(screen.getByRole("button", { name: "Encode" }));
     expect(screen.getByLabelText("Output")).toHaveValue("AP8=");
 
-    await user.selectOptions(screen.getByLabelText("Operation"), "decode");
+    await chooseSelectOption(user, "Operation", "Decode");
     await user.clear(screen.getByLabelText("Input"));
     await user.type(screen.getByLabelText("Input"), "AP8=");
     await user.click(screen.getByRole("button", { name: "Decode" }));
@@ -127,7 +128,7 @@ describe("encoding tools", () => {
     await user.click(screen.getByRole("button", { name: "Encode" }));
     expect(screen.getByLabelText("Output")).toHaveValue("=00=FF");
 
-    await user.selectOptions(screen.getByLabelText("Operation"), "decode");
+    await chooseSelectOption(user, "Operation", "Decode");
     const input = screen.getByLabelText("Input");
     await user.clear(input);
     await user.type(input, "=00=FF");

@@ -5,6 +5,17 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   TextGeneratorKind,
@@ -197,41 +208,48 @@ export function TextGenerator({
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-xs">
         {kind === "slug" ? (
           <>
-            <label>
-              {zh ? "分隔符" : "Separator"}
-              <select
-                aria-label={zh ? "分隔符" : "Separator"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "分隔符" : "Separator"}</span>
+              <Select
                 value={separator}
-                onChange={(event) =>
-                  setSeparator(event.target.value as "-" | "_")
-                }
+                onValueChange={(value) => setSeparator(value as "-" | "_")}
               >
-                <option value="-">-</option>
-                <option value="_">_</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "分隔符" : "Separator"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="-">-</SelectItem>
+                  <SelectItem value="_">_</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "小写" : "Lowercase"}
                 checked={lowercase}
-                onChange={(event) => setLowercase(event.target.checked)}
+                onCheckedChange={(checked) => setLowercase(checked === true)}
               />
-              {zh ? "小写" : "Lowercase"}
+              <span>{zh ? "小写" : "Lowercase"}</span>
             </label>
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "仅 ASCII" : "ASCII only"}
                 checked={asciiOnly}
-                onChange={(event) => setAsciiOnly(event.target.checked)}
+                onCheckedChange={(checked) => setAsciiOnly(checked === true)}
               />
-              {zh ? "仅 ASCII" : "ASCII only"}
+              <span>{zh ? "仅 ASCII" : "ASCII only"}</span>
             </label>
-            <label>
-              {zh ? "最大长度" : "Maximum length"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">
+                {zh ? "最大长度" : "Maximum length"}
+              </span>
+              <Input
                 aria-label={zh ? "最大长度" : "Maximum length"}
-                className="bg-background ml-1 h-8 w-20 rounded border px-2"
+                className="w-20"
+                controlSize="sm"
                 type="number"
                 min={1}
                 max={200}
@@ -243,71 +261,92 @@ export function TextGenerator({
         ) : null}
         {kind === "lorem" ? (
           <>
-            <label>
-              {zh ? "单位" : "Unit"}
-              <select
-                aria-label={zh ? "单位" : "Unit"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "单位" : "Unit"}</span>
+              <Select
                 value={loremUnit}
-                onChange={(event) =>
-                  setLoremUnit(event.target.value as typeof loremUnit)
+                onValueChange={(value) =>
+                  setLoremUnit(value as typeof loremUnit)
                 }
               >
-                <option value="words">{zh ? "词" : "Words"}</option>
-                <option value="sentences">{zh ? "句" : "Sentences"}</option>
-                <option value="paragraphs">{zh ? "段" : "Paragraphs"}</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "单位" : "Unit"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="words">{zh ? "词" : "Words"}</SelectItem>
+                  <SelectItem value="sentences">
+                    {zh ? "句" : "Sentences"}
+                  </SelectItem>
+                  <SelectItem value="paragraphs">
+                    {zh ? "段" : "Paragraphs"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </label>
-            <label>
-              {zh ? "数量" : "Count"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "数量" : "Count"}</span>
+              <Input
                 aria-label={zh ? "数量" : "Count"}
-                className="bg-background ml-1 h-8 w-20 rounded border px-2"
+                className="w-20"
+                controlSize="sm"
                 type="number"
                 min={1}
                 value={count}
                 onChange={(event) => setCount(Number(event.target.value))}
               />
             </label>
-            <label>
-              {zh ? "种子" : "Seed"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "种子" : "Seed"}</span>
+              <Input
                 aria-label={zh ? "种子" : "Seed"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+                className="w-auto"
+                controlSize="sm"
                 value={seed}
                 onChange={(event) => setSeed(event.target.value)}
               />
             </label>
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "经典开头" : "Classic opening"}
                 checked={classicStart}
-                onChange={(event) => setClassicStart(event.target.checked)}
+                onCheckedChange={(checked) => setClassicStart(checked === true)}
               />
-              {zh ? "经典开头" : "Classic opening"}
+              <span>{zh ? "经典开头" : "Classic opening"}</span>
             </label>
           </>
         ) : null}
         {kind === "ascii-art" ? (
           <>
-            <label>
-              {zh ? "字体" : "Font"}
-              <select
-                aria-label={zh ? "字体" : "Font"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "字体" : "Font"}</span>
+              <Select
                 value={font}
-                onChange={(event) => setFont(event.target.value as typeof font)}
+                onValueChange={(value) => setFont(value as typeof font)}
               >
-                {["Standard", "Small", "Slant"].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "字体" : "Font"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["Standard", "Small", "Slant"].map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label>
-              {zh ? "宽度" : "Width"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "宽度" : "Width"}</span>
+              <Input
                 aria-label={zh ? "宽度" : "Width"}
-                className="bg-background ml-1 h-8 w-20 rounded border px-2"
+                className="w-20"
+                controlSize="sm"
                 type="number"
                 min={40}
                 max={200}
@@ -319,53 +358,61 @@ export function TextGenerator({
         ) : null}
         {kind === "snippet" ? (
           <>
-            <label>
-              {zh ? "目标" : "Target"}
-              <select
-                aria-label={zh ? "目标" : "Target"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "目标" : "Target"}</span>
+              <Select
                 value={target}
-                onChange={(event) =>
-                  setTarget(event.target.value as typeof target)
-                }
+                onValueChange={(value) => setTarget(value as typeof target)}
               >
-                <option value="vscode">VS Code</option>
-                <option value="sublime">Sublime Text</option>
-                <option value="jetbrains">JetBrains</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "目标" : "Target"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="vscode">VS Code</SelectItem>
+                  <SelectItem value="sublime">Sublime Text</SelectItem>
+                  <SelectItem value="jetbrains">JetBrains</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
-            <label>
-              {zh ? "名称" : "Name"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "名称" : "Name"}</span>
+              <Input
                 aria-label={zh ? "名称" : "Name"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+                className="w-auto"
+                controlSize="sm"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <label>
-              {zh ? "触发词" : "Trigger"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "触发词" : "Trigger"}</span>
+              <Input
                 aria-label={zh ? "触发词" : "Trigger"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+                className="w-auto"
+                controlSize="sm"
                 value={prefix}
                 onChange={(event) => setPrefix(event.target.value)}
               />
             </label>
-            <label>
-              {zh ? "作用域" : "Scope"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "作用域" : "Scope"}</span>
+              <Input
                 aria-label={zh ? "作用域" : "Scope"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+                className="w-auto"
+                controlSize="sm"
                 value={scope}
                 onChange={(event) => setScope(event.target.value)}
               />
             </label>
-            <label>
-              {zh ? "描述" : "Description"}
-              <input
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "描述" : "Description"}</span>
+              <Input
                 aria-label={zh ? "描述" : "Description"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+                className="w-auto"
+                controlSize="sm"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />
@@ -439,7 +486,7 @@ export function TextGenerator({
                 : "Choose parameters to generate deterministic placeholder text."}
             </p>
           ) : (
-            <textarea
+            <Textarea
               id="text-generator-input"
               aria-label={
                 kind === "snippet"
@@ -450,7 +497,7 @@ export function TextGenerator({
                     ? "输入"
                     : "Input"
               }
-              className="bg-background min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+              className="min-h-72 flex-1 resize-none font-mono text-sm"
               value={source}
               onChange={(event) => {
                 setSource(event.target.value);
@@ -489,10 +536,10 @@ export function TextGenerator({
               {zh ? "下载" : "Download"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="text-generator-output"
             aria-label={zh ? "生成结果" : "Generated output"}
-            className="bg-muted/20 min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             value={result?.text ?? ""}
             readOnly
             placeholder={zh ? "结果将在这里显示" : "Output appears here"}

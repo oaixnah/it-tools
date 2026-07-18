@@ -5,6 +5,8 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   UnicodeToolRequest,
@@ -163,11 +165,12 @@ export function UnicodeInspector({
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-2 border-b p-3">
         {mode === "lookup" ? (
-          <input
+          <Input
             aria-label={
               zh ? "字符、码点或名称" : "Character, code point, or name"
             }
-            className="bg-background h-9 min-w-64 flex-1 rounded border px-3 text-sm"
+            className="min-w-64 flex-1 px-3 text-sm"
+            controlSize="sm"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -269,10 +272,10 @@ export function UnicodeInspector({
           >
             {zh ? "待检查文本" : "Text to inspect"}
           </label>
-          <textarea
+          <Textarea
             id="unicode-inspect-input"
             aria-label={zh ? "待检查文本" : "Text to inspect"}
-            className="bg-background min-h-40 w-full resize-y rounded border p-3 font-mono text-sm"
+            className="min-h-40 w-full resize-y font-mono text-sm"
             value={text}
             onChange={(event) => {
               setText(event.target.value);
@@ -365,10 +368,10 @@ export function UnicodeInspector({
             >
               {zh ? "可视化转义文本" : "Visible escaped text"}
             </label>
-            <textarea
+            <Textarea
               id="unicode-escaped-text"
               aria-label={zh ? "可视化转义文本" : "Visible escaped text"}
-              className="bg-muted/20 min-h-28 w-full rounded border p-3 font-mono text-sm"
+              className="bg-muted/20 min-h-28 w-full font-mono text-sm"
               value={result.escapedText}
               readOnly
             />

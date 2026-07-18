@@ -11,10 +11,12 @@ import { DataStructureGenerator } from "./data-structure-generator/data-structur
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
+import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
+import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
@@ -72,6 +74,8 @@ export const toolRenderers = {
   "base-encoder": (locale) => <BaseEncoder locale={locale} />,
   "mail-encoding": (locale) => <MailEncoding locale={locale} />,
   "url-encoder": (locale) => <UrlEncoder locale={locale} />,
+  "punycode-converter": (locale) => <PunycodeConverter locale={locale} />,
+  "jose-inspector": (locale) => <JoseInspector locale={locale} />,
   "text-escape": (locale) => <TextEscape locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 

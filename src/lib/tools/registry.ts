@@ -6,6 +6,7 @@ import type {
   ToolCapability,
   ToolDefinition,
   ToolSeo,
+  ToolSensitivity,
 } from "./types";
 
 type ToolDefinitionInput = Omit<ToolDefinition, "seo"> & {
@@ -1001,6 +1002,90 @@ export const toolRegistry = [
     relatedTools: ["base-encoder", "text-escape", "json-formatter"],
   }),
   defineTool({
+    slug: "punycode-converter",
+    icon: "globe-2",
+    category: "encoding-decoding",
+    name: { zh: "Punycode 转换器", en: "Punycode Converter" },
+    description: {
+      zh: "在本地转换 Unicode 域名、单标签与规范 xn-- ASCII 表示。",
+      en: "Convert Unicode domains or individual labels to and from canonical xn-- ASCII locally.",
+    },
+    formatLabel: { zh: "Punycode / IDN", en: "Punycode / IDN" },
+    keywords: {
+      zh: [
+        "Punycode",
+        "IDN",
+        "国际化域名",
+        "Unicode 域名",
+        "xn--",
+        "DNS",
+        "编码",
+        "解码",
+      ],
+      en: [
+        "Punycode",
+        "IDN",
+        "international domain",
+        "Unicode domain",
+        "xn--",
+        "DNS",
+        "encode",
+        "decode",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: workerTextCapabilities,
+    requiredPlan: "free",
+    relatedTools: ["url-encoder", "unicode-inspector", "base-encoder"],
+  }),
+  defineTool({
+    slug: "jose-inspector",
+    icon: "scan-search",
+    category: "encoding-decoding",
+    name: { zh: "JWT / JWS / JWE 检查器", en: "JWT / JWS / JWE Inspector" },
+    description: {
+      zh: "在本地解码 JWT、JWS 与 JWE 序列化并检查结构，不进行验签或解密。",
+      en: "Decode and inspect JWT, JWS, and JWE structures locally without verification or decryption.",
+    },
+    formatLabel: { zh: "JOSE", en: "JOSE" },
+    keywords: {
+      zh: [
+        "JWT",
+        "JWS",
+        "JWE",
+        "JOSE",
+        "令牌",
+        "Claims",
+        "Header",
+        "Base64URL",
+        "结构检查",
+      ],
+      en: [
+        "JWT",
+        "JWS",
+        "JWE",
+        "JOSE",
+        "token",
+        "claims",
+        "header",
+        "Base64URL",
+        "structure inspection",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: workerTextCapabilities,
+    requiredPlan: "free",
+    relatedTools: ["base-encoder", "json-formatter", "text-escape"],
+  }),
+  defineTool({
     slug: "text-escape",
     icon: "text-quote",
     category: "encoding-decoding",
@@ -1087,6 +1172,12 @@ export function getToolMetadata(
   };
 }
 
+function getSensitivityValue(sensitivity: ToolSensitivity, zh: boolean) {
+  if (sensitivity === "normal") return zh ? "普通" : "Normal";
+  if (sensitivity === "personal") return zh ? "个人" : "Personal";
+  return zh ? "机密" : "Secret";
+}
+
 export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
   const zh = locale === "zh";
   return {
@@ -1095,18 +1186,7 @@ export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
     processingLabel: zh ? "处理位置" : "Processing",
     processingValue: zh ? "仅在此浏览器中" : "Only in this browser",
     sensitivityLabel: zh ? "敏感级别" : "Sensitivity",
-    sensitivityValue:
-      tool.sensitivity === "normal"
-        ? zh
-          ? "普通"
-          : "Normal"
-        : tool.sensitivity === "personal"
-          ? zh
-            ? "个人"
-            : "Personal"
-          : zh
-            ? "机密"
-            : "Secret",
+    sensitivityValue: getSensitivityValue(tool.sensitivity, zh),
     retentionLabel: zh ? "服务器保留" : "Server retention",
     retentionValue:
       tool.privacy.retention === "none"

@@ -6,6 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import {
   getCodeLanguage,
@@ -164,49 +171,56 @@ export function DataStructureGenerator({
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-        <label>
-          {t.source}
-          <select
-            aria-label={t.source}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{t.source}</span>
+          <Select
             value={sourceFormat}
-            onChange={(event) => {
-              const next = event.target.value as CodegenSourceFormat;
+            onValueChange={(value) => {
+              const next = value as CodegenSourceFormat;
               setSourceFormat(next);
               setInput(examples[next]);
               setResult(null);
             }}
           >
-            {(["json", "yaml", "xml"] as const).map((item) => (
-              <option key={item} value={item}>
-                {item.toUpperCase()}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t.source} controlSize="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["json", "yaml", "xml"] as const).map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item.toUpperCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
-        <label>
-          {t.language}
-          <select
-            aria-label={t.language}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{t.language}</span>
+          <Select
             value={language}
-            onChange={(event) => {
-              setLanguage(event.target.value as CodegenLanguage);
+            onValueChange={(value) => {
+              setLanguage(value as CodegenLanguage);
               setResult(null);
             }}
           >
-            {Object.entries(languageNames).map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t.language} controlSize="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(languageNames).map(([value, name]) => (
+                <SelectItem key={value} value={value}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
-        <label className="flex items-center">
-          {t.root}
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{t.root}</span>
           <Input
             aria-label={t.root}
-            className="ml-1 w-36"
+            className="w-36"
+            controlSize="sm"
             value={rootName}
             onChange={(event) => setRootName(event.target.value)}
           />

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { executeCodeFormat } from "@/lib/tools/code-format/transform";
@@ -39,6 +39,19 @@ describe("milestone 6 text and code tools", () => {
   it("runs regex replacement and exposes named captures", async () => {
     const user = userEvent.setup();
     render(<RegexTester locale="en" executor={regexExecutor} />);
+    const flags = screen.getByRole("group", { name: "Regex flags" });
+    const flagControls = within(flags);
+    const globalFlag = flagControls.getByRole("button", { name: "g" });
+    const insensitiveFlag = flagControls.getByRole("button", { name: "i" });
+    const multilineFlag = flagControls.getByRole("button", { name: "m" });
+    expect(globalFlag).toHaveAttribute("aria-pressed", "true");
+    expect(insensitiveFlag).toHaveAttribute("aria-pressed", "true");
+    expect(multilineFlag).toHaveAttribute("aria-pressed", "false");
+    await user.click(insensitiveFlag);
+    expect(insensitiveFlag).toHaveAttribute("aria-pressed", "false");
+    multilineFlag.focus();
+    await user.keyboard("{Enter}");
+    expect(multilineFlag).toHaveAttribute("aria-pressed", "true");
     await user.clear(screen.getByLabelText("Test text"));
     await user.type(screen.getByLabelText("Test text"), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Run regex" }));
@@ -77,7 +90,9 @@ describe("milestone 6 text and code tools", () => {
       value: async () => 'const message="hello"',
     });
     await user.upload(screen.getByLabelText("Upload code file"), file);
-    expect(screen.getByLabelText("Language")).toHaveValue("javascript");
+    expect(screen.getByLabelText("Language")).toHaveTextContent(
+      "JavaScript / JSX",
+    );
     await user.click(screen.getByLabelText("Single quotes"));
     await user.click(screen.getByRole("button", { name: "Format" }));
     const output = screen.getByRole("textbox", { name: "Formatted output" });

@@ -3,7 +3,16 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type {
@@ -173,63 +182,80 @@ export function LineProcessor({
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-        <label>
-          {locale === "zh" ? "操作" : "Operation"}
-          <select
-            aria-label={locale === "zh" ? "操作" : "Operation"}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">
+            {locale === "zh" ? "操作" : "Operation"}
+          </span>
+          <Select
             value={operation}
-            onChange={(event) =>
-              setOperation(event.target.value as LineOperation)
-            }
+            onValueChange={(value) => setOperation(value as LineOperation)}
           >
-            {(Object.keys(operationLabels) as LineOperation[]).map((item) => (
-              <option key={item} value={item}>
-                {operationLabels[item][locale]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label={locale === "zh" ? "操作" : "Operation"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(operationLabels) as LineOperation[]).map((item) => (
+                <SelectItem key={item} value={item}>
+                  {operationLabels[item][locale]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         {operation === "sort" ? (
-          <select
-            aria-label={locale === "zh" ? "排序方向" : "Sort direction"}
-            className="bg-background h-8 rounded border px-2"
+          <Select
             value={direction}
-            onChange={(event) =>
-              setDirection(event.target.value as typeof direction)
-            }
+            onValueChange={(value) => setDirection(value as typeof direction)}
           >
-            <option value="ascending">
-              {locale === "zh" ? "升序" : "Ascending"}
-            </option>
-            <option value="descending">
-              {locale === "zh" ? "降序" : "Descending"}
-            </option>
-          </select>
+            <SelectTrigger
+              aria-label={locale === "zh" ? "排序方向" : "Sort direction"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ascending">
+                {locale === "zh" ? "升序" : "Ascending"}
+              </SelectItem>
+              <SelectItem value="descending">
+                {locale === "zh" ? "降序" : "Descending"}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         ) : null}
         {operation === "filter" ? (
           <>
             <Input
               aria-label={locale === "zh" ? "筛选文本" : "Filter text"}
               className="w-40"
+              controlSize="sm"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <select
-              aria-label={locale === "zh" ? "筛选模式" : "Filter mode"}
-              className="bg-background h-8 rounded border px-2"
+            <Select
               value={filterMode}
-              onChange={(event) =>
-                setFilterMode(event.target.value as typeof filterMode)
+              onValueChange={(value) =>
+                setFilterMode(value as typeof filterMode)
               }
             >
-              <option value="include">
-                {locale === "zh" ? "保留匹配行" : "Include matches"}
-              </option>
-              <option value="exclude">
-                {locale === "zh" ? "排除匹配行" : "Exclude matches"}
-              </option>
-            </select>
+              <SelectTrigger
+                aria-label={locale === "zh" ? "筛选模式" : "Filter mode"}
+                controlSize="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="include">
+                  {locale === "zh" ? "保留匹配行" : "Include matches"}
+                </SelectItem>
+                <SelectItem value="exclude">
+                  {locale === "zh" ? "排除匹配行" : "Exclude matches"}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </>
         ) : null}
         {operation === "number" ? (
@@ -238,12 +264,14 @@ export function LineProcessor({
               type="number"
               aria-label={locale === "zh" ? "起始编号" : "Starting number"}
               className="w-24"
+              controlSize="sm"
               value={start}
               onChange={(event) => setStart(Number(event.target.value))}
             />
             <Input
               aria-label={locale === "zh" ? "编号分隔符" : "Number separator"}
               className="w-28"
+              controlSize="sm"
               value={separator}
               onChange={(event) => setSeparator(event.target.value)}
             />
@@ -254,6 +282,7 @@ export function LineProcessor({
             <Input
               aria-label={locale === "zh" ? "前缀" : "Prefix"}
               className="w-36"
+              controlSize="sm"
               placeholder={locale === "zh" ? "前缀" : "Prefix"}
               value={prefix}
               onChange={(event) => setPrefix(event.target.value)}
@@ -261,6 +290,7 @@ export function LineProcessor({
             <Input
               aria-label={locale === "zh" ? "后缀" : "Suffix"}
               className="w-36"
+              controlSize="sm"
               placeholder={locale === "zh" ? "后缀" : "Suffix"}
               value={suffix}
               onChange={(event) => setSuffix(event.target.value)}
@@ -272,25 +302,27 @@ export function LineProcessor({
             <Input
               aria-label={locale === "zh" ? "查找文本" : "Search text"}
               className="w-36"
+              controlSize="sm"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
             <Input
               aria-label={locale === "zh" ? "替换为" : "Replace with"}
               className="w-36"
+              controlSize="sm"
               value={replacement}
               onChange={(event) => setReplacement(event.target.value)}
             />
           </>
         ) : null}
         {operation === "filter" || operation === "replace" ? (
-          <label className="flex min-h-8 items-center gap-1.5">
-            <input
-              type="checkbox"
+          <label className={compactCheckboxLabelClasses}>
+            <Checkbox
+              aria-label={locale === "zh" ? "区分大小写" : "Case sensitive"}
               checked={caseSensitive}
-              onChange={(event) => setCaseSensitive(event.target.checked)}
+              onCheckedChange={(checked) => setCaseSensitive(checked === true)}
             />
-            {locale === "zh" ? "区分大小写" : "Case sensitive"}
+            <span>{locale === "zh" ? "区分大小写" : "Case sensitive"}</span>
           </label>
         ) : null}
       </div>

@@ -12,6 +12,7 @@ import type {
   UnicodeToolResponse,
 } from "@/lib/tools/unicode/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { chooseSelectOption } from "@/test/select";
 import { TextGenerator } from "./text-generator/text-generator";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 
@@ -42,7 +43,7 @@ describe("milestone 8 tools", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Editor snippet" }));
-    await user.selectOptions(screen.getByLabelText("Target"), "jetbrains");
+    await chooseSelectOption(user, "Target", "JetBrains");
     await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() =>
       expect(

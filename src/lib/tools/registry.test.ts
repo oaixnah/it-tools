@@ -47,6 +47,8 @@ describe("toolRegistry icons", () => {
       "base-encoder": "binary",
       "mail-encoding": "mail",
       "url-encoder": "link",
+      "punycode-converter": "globe-2",
+      "jose-inspector": "scan-search",
       "text-escape": "text-quote",
     });
   });
@@ -65,7 +67,9 @@ describe("toolRegistry icons", () => {
 
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
-      expect(tool.sensitivity).toBe("normal");
+      expect(tool.sensitivity).toBe(
+        tool.slug === "jose-inspector" ? "secret" : "normal",
+      );
       expect(tool.executionMode).toBe("local");
       expect(tool.privacy.retention).toBe("none");
       expect(tool.inputTypes.length).toBeGreaterThan(0);
@@ -99,5 +103,11 @@ describe("toolRegistry icons", () => {
       processingValue: "Only in this browser",
       retentionValue: "None",
     });
+  });
+
+  it("keeps JOSE inspection session-only because tokens are secret", () => {
+    const tool = getTool("jose-inspector")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(getToolPrivacyCopy(tool, "en").sensitivityValue).toBe("Secret");
   });
 });

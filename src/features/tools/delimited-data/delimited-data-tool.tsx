@@ -20,8 +20,17 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CodeEditor } from "@/components/ui/code-editor";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
@@ -395,38 +404,45 @@ function LegacyDelimitedDataTool({
           <BookOpen />
           {copy.example}
         </Button>
-        <label className="flex h-8 items-center gap-2 px-2 text-xs">
-          <input
-            type="checkbox"
+        <label className={`${compactCheckboxLabelClasses} px-2`}>
+          <Checkbox
+            aria-label={copy.hasHeader}
             checked={hasHeader}
-            onChange={(event) => {
+            onCheckedChange={(checked) => {
               invalidatePreview();
-              setHasHeader(event.target.checked);
+              setHasHeader(checked === true);
             }}
             disabled={isProcessing}
-            className="accent-primary size-3.5"
           />
-          {copy.hasHeader}
+          <span>{copy.hasHeader}</span>
         </label>
 
-        <div className="flex h-10 items-center overflow-hidden rounded-[4px] border sm:h-7">
+        <div className="flex items-stretch overflow-hidden rounded-[4px] border">
           <label htmlFor={`${format}-export-format`} className="sr-only">
             {copy.exportFormat}
           </label>
-          <select
-            id={`${format}-export-format`}
+          <Select
             value={targetFormat}
-            onChange={(event) =>
-              setTargetFormat(event.target.value as DelimitedExportFormat)
+            onValueChange={(value) =>
+              setTargetFormat(value as DelimitedExportFormat)
             }
             disabled={isProcessing}
-            className="bg-background text-foreground h-full border-0 px-2 text-[11px] font-medium outline-none"
           >
-            <option value="csv">{formatNames.csv}</option>
-            <option value="tsv">{formatNames.tsv}</option>
-            <option value="json">{formatNames.json}</option>
-            <option value="markdown">Markdown</option>
-          </select>
+            <SelectTrigger
+              id={`${format}-export-format`}
+              aria-label={copy.exportFormat}
+              className="rounded-none border-0 px-2 text-[11px] font-medium shadow-none"
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="csv">{formatNames.csv}</SelectItem>
+              <SelectItem value="tsv">{formatNames.tsv}</SelectItem>
+              <SelectItem value="json">{formatNames.json}</SelectItem>
+              <SelectItem value="markdown">Markdown</SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             variant="secondary"
             size="sm"
@@ -558,20 +574,19 @@ function LegacyDelimitedDataTool({
                         className="pl-7"
                       />
                     </div>
-                    <label className="flex h-8 items-center gap-2 px-1 text-xs">
-                      <input
-                        type="checkbox"
+                    <label className={`${compactCheckboxLabelClasses} px-1`}>
+                      <Checkbox
+                        aria-label={copy.deduplicate}
                         checked={transformOptions.deduplicate}
-                        onChange={(event) =>
+                        onCheckedChange={(checked) =>
                           setTransformOptions((current) => ({
                             ...current,
-                            deduplicate: event.target.checked,
+                            deduplicate: checked === true,
                           }))
                         }
                         disabled={isProcessing}
-                        className="accent-primary size-3.5"
                       />
-                      {copy.deduplicate}
+                      <span>{copy.deduplicate}</span>
                     </label>
                     <Button
                       variant="ghost"

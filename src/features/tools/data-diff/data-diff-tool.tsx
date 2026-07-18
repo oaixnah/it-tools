@@ -18,6 +18,13 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/ui/code-editor";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import type { DataDiffDictionary } from "@/lib/i18n/dictionaries";
 import type {
@@ -98,22 +105,27 @@ function FormatSelect({
       <label htmlFor={id} className="text-muted-foreground text-[10px]">
         {label}
       </label>
-      <select
-        id={id}
+      <Select
         value={value}
         disabled={disabled}
-        aria-label={ariaLabel}
-        onChange={(event) =>
-          onChange(event.target.value as StructuredDataFormat)
-        }
-        className="bg-background text-foreground h-7 rounded-[4px] border px-2 text-[11px] font-medium outline-none"
+        onValueChange={(next) => onChange(next as StructuredDataFormat)}
       >
-        {structuredDataFormats.map((format) => (
-          <option key={format} value={format}>
-            {names[format]}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          id={id}
+          aria-label={ariaLabel}
+          className="px-2 text-[11px] font-medium"
+          controlSize="sm"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {structuredDataFormats.map((format) => (
+            <SelectItem key={format} value={format}>
+              {names[format]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

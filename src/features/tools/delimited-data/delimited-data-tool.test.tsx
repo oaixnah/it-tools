@@ -16,6 +16,7 @@ import type {
   DelimitedWorkerOutput,
 } from "@/lib/tools/delimited-data/types";
 import type { ToolExecutionResult, ToolExecutor } from "@/lib/tools/types";
+import { chooseSelectOption } from "@/test/select";
 import { DelimitedDataTool } from "./delimited-data-tool";
 
 const { toastSuccess, toastError, clipboardWrite } = vi.hoisted(() => ({
@@ -259,7 +260,7 @@ describe("DelimitedDataTool", () => {
     renderTool();
     await preview("name,team\nAda,Tools\n");
 
-    await user.selectOptions(screen.getByLabelText("Export format"), "tsv");
+    await chooseSelectOption(user, "Export format", "TSV");
     await user.click(screen.getByRole("button", { name: "Export TSV" }));
     const output = await screen.findByLabelText("Output");
     expect(output).toHaveValue("name\tteam\nAda\tTools\n");

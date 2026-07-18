@@ -14,6 +14,7 @@ import type {
   DataTransformOutput,
 } from "@/lib/tools/data-format/types";
 import type { ToolExecutionResult, ToolExecutor } from "@/lib/tools/types";
+import { chooseSelectOption, readSelectOptions } from "@/test/select";
 import { DataFormatter } from "./data-formatter";
 
 const { toastSuccess, toastError, clipboardWrite } = vi.hoisted(() => ({
@@ -343,7 +344,7 @@ describe("DataFormatter", () => {
       target: { value: '{"root":{"name":"IT Tools"}}' },
     });
 
-    await user.selectOptions(screen.getByLabelText("Target format"), "xml");
+    await chooseSelectOption(user, "Target format", "XML");
     await user.click(screen.getByRole("button", { name: "Convert XML" }));
     await waitFor(() =>
       expect(
@@ -366,15 +367,15 @@ describe("DataFormatter", () => {
     );
   });
 
-  it("offers all other formats as conversion targets", () => {
+  it("offers all other formats as conversion targets", async () => {
+    const user = userEvent.setup();
     renderFormatter("ini");
-    const select = screen.getByLabelText("Target format") as HTMLSelectElement;
-    expect(Array.from(select.options, (option) => option.value)).toEqual([
-      "json",
-      "yaml",
-      "xml",
-      "toml",
-      "properties",
+    expect(await readSelectOptions(user, "Target format")).toEqual([
+      "JSON",
+      "YAML",
+      "XML",
+      "TOML",
+      "Properties",
     ]);
     expect(screen.queryByRole("button", { name: "Minify" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sort keys" })).toBeNull();
@@ -383,23 +384,22 @@ describe("DataFormatter", () => {
     expect(screen.queryByRole("button", { name: "Tree" })).toBeNull();
   });
 
-  it("adds CSV and TSV conversion targets only to JSON", () => {
+  it("adds CSV and TSV conversion targets only to JSON", async () => {
+    const user = userEvent.setup();
     const { unmount } = renderFormatter("json");
-    expect(
-      Array.from(
-        (screen.getByLabelText("Target format") as HTMLSelectElement).options,
-        (option) => option.value,
-      ),
-    ).toEqual(["yaml", "xml", "toml", "ini", "properties", "csv", "tsv"]);
+    expect(await readSelectOptions(user, "Target format")).toEqual([
+      "YAML",
+      "XML",
+      "TOML",
+      "INI",
+      "Properties",
+      "CSV",
+      "TSV",
+    ]);
 
     unmount();
     renderFormatter("yaml");
-    expect(
-      Array.from(
-        (screen.getByLabelText("Target format") as HTMLSelectElement).options,
-        (option) => option.value,
-      ),
-    ).not.toContain("csv");
+    expect(await readSelectOptions(user, "Target format")).not.toContain("CSV");
   });
 
   it("loads an example by replacing input and clearing stale state", async () => {

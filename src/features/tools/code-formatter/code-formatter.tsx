@@ -5,7 +5,16 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CodeEditor } from "@/components/ui/code-editor";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   CodeFormatLanguage,
@@ -214,126 +223,153 @@ export function CodeFormatter({
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
-        <label>
-          {zh ? "语言" : "Language"}
-          <select
-            aria-label={zh ? "语言" : "Language"}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{zh ? "语言" : "Language"}</span>
+          <Select
             value={language}
-            onChange={(event) =>
-              selectLanguage(event.target.value as CodeFormatLanguage)
+            onValueChange={(value) =>
+              selectLanguage(value as CodeFormatLanguage)
             }
           >
-            {languages.map((item) => (
-              <option key={item} value={item}>
-                {item === "javascript"
-                  ? "JavaScript / JSX"
-                  : item.toUpperCase()}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label={zh ? "语言" : "Language"}
+              controlSize="sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {languages.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item === "javascript"
+                    ? "JavaScript / JSX"
+                    : item.toUpperCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
-        <label>
-          {zh ? "缩进" : "Indent"}
-          <select
-            aria-label={zh ? "缩进" : "Indent"}
-            className="bg-background ml-1 h-8 rounded border px-2"
+        <label className="inline-flex items-center gap-1">
+          <span className="shrink-0">{zh ? "缩进" : "Indent"}</span>
+          <Select
             value={options.indent}
-            onChange={(event) =>
-              updateOption("indent", event.target.value as CodeIndent)
+            onValueChange={(value) =>
+              updateOption("indent", value as CodeIndent)
             }
           >
-            <option value="2">2 spaces</option>
-            <option value="4">4 spaces</option>
-            <option value="tab">Tab</option>
-          </select>
+            <SelectTrigger aria-label={zh ? "缩进" : "Indent"} controlSize="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="2">2 spaces</SelectItem>
+              <SelectItem value="4">4 spaces</SelectItem>
+              <SelectItem value="tab">Tab</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         {language !== "sql" ? (
-          <label>
-            {zh ? "行宽" : "Print width"}
-            <select
-              aria-label={zh ? "行宽" : "Print width"}
-              className="bg-background ml-1 h-8 rounded border px-2"
-              value={options.printWidth}
-              onChange={(event) =>
-                updateOption(
-                  "printWidth",
-                  Number(event.target.value) as 80 | 100 | 120,
-                )
+          <label className="inline-flex items-center gap-1">
+            <span className="shrink-0">{zh ? "行宽" : "Print width"}</span>
+            <Select
+              value={String(options.printWidth)}
+              onValueChange={(value) =>
+                updateOption("printWidth", Number(value) as 80 | 100 | 120)
               }
             >
-              {[80, 100, 120].map((width) => (
-                <option key={width}>{width}</option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label={zh ? "行宽" : "Print width"}
+                controlSize="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[80, 100, 120].map((width) => (
+                  <SelectItem key={width} value={String(width)}>
+                    {width}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         ) : null}
         {language === "javascript" ? (
           <>
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "单引号" : "Single quotes"}
                 checked={options.singleQuote}
-                onChange={(event) =>
-                  updateOption("singleQuote", event.target.checked)
+                onCheckedChange={(checked) =>
+                  updateOption("singleQuote", checked === true)
                 }
               />
-              {zh ? "单引号" : "Single quotes"}
+              <span>{zh ? "单引号" : "Single quotes"}</span>
             </label>
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "分号" : "Semicolons"}
                 checked={options.semi}
-                onChange={(event) => updateOption("semi", event.target.checked)}
+                onCheckedChange={(checked) =>
+                  updateOption("semi", checked === true)
+                }
               />
-              {zh ? "分号" : "Semicolons"}
+              <span>{zh ? "分号" : "Semicolons"}</span>
             </label>
           </>
         ) : null}
         {language === "sql" ? (
           <>
-            <label>
-              {zh ? "方言" : "Dialect"}
-              <select
-                aria-label={zh ? "方言" : "Dialect"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "方言" : "Dialect"}</span>
+              <Select
                 value={options.sqlDialect}
-                onChange={(event) =>
-                  updateOption("sqlDialect", event.target.value as SqlDialect)
+                onValueChange={(value) =>
+                  updateOption("sqlDialect", value as SqlDialect)
                 }
               >
-                {[
-                  "sql",
-                  "mysql",
-                  "postgresql",
-                  "sqlite",
-                  "transactsql",
-                  "plsql",
-                  "bigquery",
-                ].map((dialect) => (
-                  <option key={dialect} value={dialect}>
-                    {dialect}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "方言" : "Dialect"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[
+                    "sql",
+                    "mysql",
+                    "postgresql",
+                    "sqlite",
+                    "transactsql",
+                    "plsql",
+                    "bigquery",
+                  ].map((dialect) => (
+                    <SelectItem key={dialect} value={dialect}>
+                      {dialect}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label>
-              {zh ? "关键字" : "Keywords"}
-              <select
-                aria-label={zh ? "关键字" : "Keywords"}
-                className="bg-background ml-1 h-8 rounded border px-2"
+            <label className="inline-flex items-center gap-1">
+              <span className="shrink-0">{zh ? "关键字" : "Keywords"}</span>
+              <Select
                 value={options.sqlKeywordCase}
-                onChange={(event) =>
-                  updateOption(
-                    "sqlKeywordCase",
-                    event.target.value as SqlKeywordCase,
-                  )
+                onValueChange={(value) =>
+                  updateOption("sqlKeywordCase", value as SqlKeywordCase)
                 }
               >
-                <option value="preserve">{zh ? "保留" : "Preserve"}</option>
-                <option value="upper">UPPER</option>
-                <option value="lower">lower</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "关键字" : "Keywords"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="preserve">
+                    {zh ? "保留" : "Preserve"}
+                  </SelectItem>
+                  <SelectItem value="upper">UPPER</SelectItem>
+                  <SelectItem value="lower">lower</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </>
         ) : null}

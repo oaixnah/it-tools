@@ -15,6 +15,17 @@ import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -167,46 +178,68 @@ export function UrlEncoder({
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         {tab === "url" ? (
           <>
-            <label>
-              {zh ? "操作" : "Operation"}
-              <select
-                aria-label={zh ? "操作" : "Operation"}
-                className="bg-background ml-2 h-9 rounded border px-2"
+            <label className="inline-flex items-center gap-2">
+              <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+              <Select
                 value={operation}
-                onChange={(event) => {
-                  setOperation(event.target.value as typeof operation);
+                onValueChange={(value) => {
+                  setOperation(value as typeof operation);
                   setResult(null);
                 }}
               >
-                <option value="encode">{zh ? "编码" : "Encode"}</option>
-                <option value="decode">{zh ? "解码" : "Decode"}</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "操作" : "Operation"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="encode">
+                    {zh ? "编码" : "Encode"}
+                  </SelectItem>
+                  <SelectItem value="decode">
+                    {zh ? "解码" : "Decode"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </label>
-            <label>
-              {zh ? "范围" : "Scope"}
-              <select
-                aria-label={zh ? "范围" : "Scope"}
-                className="bg-background ml-2 h-9 rounded border px-2"
+            <label className="inline-flex items-center gap-2">
+              <span className="shrink-0">{zh ? "范围" : "Scope"}</span>
+              <Select
                 value={urlMode}
-                onChange={(event) => {
-                  setUrlMode(event.target.value as UrlMode);
+                onValueChange={(value) => {
+                  setUrlMode(value as UrlMode);
                   setResult(null);
                 }}
               >
-                <option value="component">
-                  {zh ? "URL 组件" : "URL component"}
-                </option>
-                <option value="uri">{zh ? "完整 URI" : "Full URI"}</option>
-              </select>
+                <SelectTrigger
+                  aria-label={zh ? "范围" : "Scope"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="component">
+                    {zh ? "URL 组件" : "URL component"}
+                  </SelectItem>
+                  <SelectItem value="uri">
+                    {zh ? "完整 URI" : "Full URI"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             {operation === "decode" ? (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+              <label className={compactCheckboxLabelClasses}>
+                <Checkbox
+                  aria-label={
+                    zh ? "保留非法百分号" : "Preserve malformed percent signs"
+                  }
                   checked={compatible}
-                  onChange={(event) => setCompatible(event.target.checked)}
+                  onCheckedChange={(checked) => setCompatible(checked === true)}
                 />
-                {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+                <span>
+                  {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+                </span>
               </label>
             ) : null}
             <Button
@@ -279,23 +312,27 @@ export function UrlEncoder({
             >
               {zh ? "构建" : "Build"}
             </Button>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={zh ? "包含 ? 前缀" : "Include ? prefix"}
                 checked={includeQuestionMark}
-                onChange={(event) =>
-                  setIncludeQuestionMark(event.target.checked)
+                onCheckedChange={(checked) =>
+                  setIncludeQuestionMark(checked === true)
                 }
               />
-              {zh ? "包含 ? 前缀" : "Include ? prefix"}
+              <span>{zh ? "包含 ? 前缀" : "Include ? prefix"}</span>
             </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label className={compactCheckboxLabelClasses}>
+              <Checkbox
+                aria-label={
+                  zh ? "保留非法百分号" : "Preserve malformed percent signs"
+                }
                 checked={compatible}
-                onChange={(event) => setCompatible(event.target.checked)}
+                onCheckedChange={(checked) => setCompatible(checked === true)}
               />
-              {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+              <span>
+                {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
+              </span>
             </label>
           </>
         )}
@@ -356,7 +393,7 @@ export function UrlEncoder({
                 ? "输入"
                 : "Input"}
           </label>
-          <textarea
+          <Textarea
             id="url-encoder-input"
             aria-label={
               tab === "query"
@@ -367,7 +404,7 @@ export function UrlEncoder({
                   ? "输入"
                   : "Input"
             }
-            className="bg-background min-h-48 resize-none rounded border p-3 font-mono text-sm"
+            className="min-h-48 resize-none font-mono text-sm"
             value={source}
             onChange={(event) => {
               setSource(event.target.value);
@@ -381,9 +418,9 @@ export function UrlEncoder({
             >
               {entries.map((entry, index) => (
                 <div key={index} className="flex gap-2">
-                  <input
+                  <Input
                     aria-label={`${zh ? "键" : "Key"} ${index + 1}`}
-                    className="bg-background min-w-0 flex-1 rounded border px-2 py-1 font-mono text-sm"
+                    className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.key}
                     onChange={(event) =>
                       setEntries((current) =>
@@ -395,9 +432,9 @@ export function UrlEncoder({
                       )
                     }
                   />
-                  <input
+                  <Input
                     aria-label={`${zh ? "值" : "Value"} ${index + 1}`}
-                    className="bg-background min-w-0 flex-1 rounded border px-2 py-1 font-mono text-sm"
+                    className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.value}
                     onChange={(event) =>
                       setEntries((current) =>
@@ -465,10 +502,10 @@ export function UrlEncoder({
               {zh ? "下载" : "Download"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="url-encoder-output"
             aria-label={zh ? "输出" : "Output"}
-            className="bg-muted/20 min-h-72 flex-1 resize-none rounded border p-3 font-mono text-sm"
+            className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={outputText}
           />

@@ -25,6 +25,8 @@ const tools = [
   ["base-encoder", "Base Encoder & Decoder"],
   ["mail-encoding", "Mail Encoder & Decoder"],
   ["url-encoder", "URL Encoder & Query Parser"],
+  ["punycode-converter", "Punycode Converter"],
+  ["jose-inspector", "JWT / JWS / JWE Inspector"],
   ["text-escape", "Text Escape & Unescape"],
 ] as const;
 
@@ -330,6 +332,21 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Input").fill(`<${marker}>`);
   await page.getByRole("button", { name: "Escape", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue(`&lt;${marker}&gt;`);
+
+  await page.goto("/en/tools/punycode-converter");
+  await page.getByLabel("Domain or label").fill("你好.example");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("xn--6qq79v.example");
+
+  await page.goto("/en/tools/jose-inspector");
+  const rawHeader = Buffer.from(
+    JSON.stringify({ alg: "HS256", b64: false, crit: ["b64"] }),
+  ).toString("base64url");
+  await page
+    .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
+    .fill(`${rawHeader}.${marker}.c2ln`);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByText(marker, { exact: true })).toBeVisible();
 
   expect(exposedRequests).toEqual([]);
 });

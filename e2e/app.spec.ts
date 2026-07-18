@@ -14,6 +14,38 @@ async function expectEditorValue(editor: Locator, expected: string | RegExp) {
   await expect.poll(() => getEditorValue(editor)).toMatch(expected);
 }
 
+async function chooseSelectOption(
+  page: Page,
+  trigger: Locator,
+  optionName: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+}
+
+async function expectSameControlHeight(...controls: Locator[]) {
+  const boxes = await Promise.all(
+    controls.map((control) => control.boundingBox()),
+  );
+  for (const box of boxes) expect(box).not.toBeNull();
+  const height = boxes[0]!.height;
+  for (const box of boxes.slice(1)) {
+    expect(Math.abs(box!.height - height)).toBeLessThanOrEqual(0.5);
+  }
+}
+
+async function expectVerticallyCentered(label: Locator, control: Locator) {
+  const [labelBox, controlBox] = await Promise.all([
+    label.boundingBox(),
+    control.boundingBox(),
+  ]);
+  expect(labelBox).not.toBeNull();
+  expect(controlBox).not.toBeNull();
+  const labelCenter = labelBox!.y + labelBox!.height / 2;
+  const controlCenter = controlBox!.y + controlBox!.height / 2;
+  expect(Math.abs(labelCenter - controlCenter)).toBeLessThanOrEqual(1);
+}
+
 function captureReactScriptWarnings(page: Page) {
   const warnings: string[] = [];
   page.on("console", (message) => {
@@ -114,6 +146,8 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["base-encoder", "Base Encoder & Decoder"],
     ["mail-encoding", "Mail Encoder & Decoder"],
     ["url-encoder", "URL Encoder & Query Parser"],
+    ["punycode-converter", "Punycode Converter"],
+    ["jose-inspector", "JWT / JWS / JWE Inspector"],
     ["text-escape", "Text Escape & Unescape"],
   ] as const;
 
@@ -262,14 +296,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(25);
+  await expect(options).toHaveCount(27);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(25);
+  expect(new Set(icons).size).toBe(27);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -299,6 +333,116 @@ test("keeps the animated search dialog inside a mobile viewport", async ({
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+});
+
+test("aligns compact form controls with buttons and keeps labels atomic", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile");
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/en/tools/text-generator");
+
+    const separator = page.getByLabel("Separator");
+    const maximumLength = page.getByLabel("Maximum length");
+    const lowercase = page.getByRole("checkbox", { name: "Lowercase" });
+    await expectSameControlHeight(
+      separator,
+      maximumLength,
+      page.getByRole("button", { name: "Upload", exact: true }),
+      page.getByRole("button", { name: "Generate" }),
+    );
+    await expectVerticallyCentered(
+      separator.locator("xpath=ancestor::label[1]").locator("span").first(),
+      separator,
+    );
+    const [checkboxBox, checkboxLabelBox] = await Promise.all([
+      lowercase.boundingBox(),
+      lowercase.locator("xpath=ancestor::label[1]").boundingBox(),
+    ]);
+    expect(checkboxBox).not.toBeNull();
+    expect(checkboxLabelBox).not.toBeNull();
+    expect(checkboxBox!.width).toBe(16);
+    expect(checkboxBox!.height).toBe(16);
+    expect(checkboxLabelBox!.height).toBe(width === 390 ? 40 : 28);
+    const lightCheckboxStyle = await lowercase.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        borderRadius: style.borderRadius,
+      };
+    });
+    expect(lightCheckboxStyle.borderRadius).toBe("4px");
+    await page.locator("html").evaluate((element) => {
+      element.classList.add("dark");
+    });
+    const darkCheckboxBackground = await lowercase.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    expect(darkCheckboxBackground).not.toBe(lightCheckboxStyle.backgroundColor);
+    await page.locator("html").evaluate((element) => {
+      element.classList.remove("dark");
+    });
+    await lowercase.focus();
+    await page.keyboard.press("Space");
+    await expect(lowercase).toHaveAttribute("aria-checked", "false");
+
+    await page.goto("/en/tools/unicode-inspector");
+    await expectSameControlHeight(
+      page.getByLabel("Character, code point, or name"),
+      page.getByRole("button", { name: "Lookup", exact: true }),
+    );
+
+    await page.goto("/en/tools/base-encoder");
+    const operation = page.getByLabel("Operation");
+    await expectSameControlHeight(
+      operation,
+      page.getByRole("button", { name: "Choose file", exact: true }),
+      page.getByRole("button", { name: "Encode", exact: true }),
+    );
+    await expectVerticallyCentered(
+      operation.locator("xpath=ancestor::label[1]").locator("span").first(),
+      operation,
+    );
+
+    await page.goto("/en/tools/text-case-converter");
+    const caseGroup = page.getByRole("group", { name: "Case format" });
+    const titleCase = caseGroup.getByRole("button", { name: "Title Case" });
+    const camelCase = caseGroup.getByRole("button", { name: "camelCase" });
+    const caseButtonBox = await titleCase.boundingBox();
+    expect(caseButtonBox).not.toBeNull();
+    expect(caseButtonBox!.height).toBe(width === 390 ? 40 : 28);
+    await expect(titleCase).toHaveAttribute("aria-pressed", "true");
+    await camelCase.click();
+    await expect(titleCase).toHaveAttribute("aria-pressed", "false");
+    await expect(camelCase).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await caseGroup.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+
+    await page.goto("/en/tools/regex-tester");
+    const regexFlags = page.getByRole("group", { name: "Regex flags" });
+    const globalFlag = regexFlags.getByRole("button", { name: "g" });
+    const regexTemplates = page.getByLabel("Common expressions");
+    const runRegex = page.getByRole("button", { name: "Run regex" });
+    await expectSameControlHeight(regexTemplates, globalFlag, runRegex);
+    const flagBox = await globalFlag.boundingBox();
+    expect(flagBox).not.toBeNull();
+    expect(flagBox!.width).toBe(width === 390 ? 40 : 28);
+    expect(flagBox!.height).toBe(width === 390 ? 40 : 28);
+    await expect(globalFlag).toHaveAttribute("aria-pressed", "true");
+    await globalFlag.focus();
+    await page.keyboard.press("Space");
+    await expect(globalFlag).toHaveAttribute("aria-pressed", "false");
+    expect(
+      await regexFlags
+        .locator("xpath=parent::*")
+        .evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
+  }
 });
 
 test("links representative execution buttons to required inputs", async ({
@@ -472,7 +616,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
   await expect(page.getByRole("textbox", { name: "Sort lines" })).toHaveValue(
     "line1\nline2\nline10\n",
   );
-  await page.getByLabel("Operation").selectOption("filter");
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Filter lines");
   await page.getByLabel("Filter text").fill("line2");
   await expect(page.getByRole("textbox", { name: "Filter lines" })).toHaveValue(
     "line2\n",
@@ -504,7 +648,7 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await expect(page.getByText(/user="ada"/)).toBeVisible();
 
   await page.goto("/en/tools/text-diff");
-  await page.getByLabel("Granularity").selectOption("line");
+  await chooseSelectOption(page, page.getByLabel("Granularity"), "Lines");
   await page.getByLabel("Original").fill("one\ntwo\n");
   await page.getByLabel("Changed").fill("one\nthree\n");
   await page.getByRole("button", { name: "Compare" }).click();
@@ -512,7 +656,11 @@ test("runs regex, text diff, and code formatting workers", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Copy patch" })).toBeEnabled();
 
   await page.goto("/en/tools/code-formatter");
-  await page.getByLabel("Language", { exact: true }).selectOption("javascript");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Language", { exact: true }),
+    "JavaScript / JSX",
+  );
   const formatterInput = page.getByRole("textbox", { name: /Input/ });
   await formatterInput.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -538,7 +686,7 @@ test("generates text and inspects Unicode entirely in the browser", async ({
     "privacy-first-it-tools",
   );
   await page.getByRole("button", { name: "Editor snippet" }).click();
-  await page.getByLabel("Target").selectOption("jetbrains");
+  await chooseSelectOption(page, page.getByLabel("Target"), "JetBrains");
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.getByLabel("Generated output")).toHaveValue(/\$P1\$/);
 
@@ -571,14 +719,14 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   ).toHaveValue("Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue("SGVsbG8g5LiW55WM");
-  await page.getByLabel("Operation").selectOption("decode");
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Decode");
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue("Hello 世界");
   await page.getByRole("button", { name: "Base32" }).click();
-  await page.getByLabel("Operation").selectOption("encode");
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Encode");
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("foobar");
@@ -635,6 +783,47 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page.getByLabel("Input").fill("😀");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
   await expect(page.getByLabel("Output")).toHaveValue("\\u{1F600}");
+
+  await page.goto("/en/tools/punycode-converter");
+  await page.getByLabel("Domain or label").fill("bücher.example");
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output")).toHaveValue("xn--bcher-kva.example");
+
+  await page.goto("/en/tools/jose-inspector");
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByText("Structure passed")).toBeVisible();
+  await expect(page.getByText("JWT Claims")).toBeVisible();
+  await expect(page.getByText(/signatures are not verified/i)).toBeVisible();
+});
+
+test("keeps secret JOSE history in the current session only", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/jose-inspector");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Current session only")).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Execution history" })
+      .getByText("Analyze", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(page.getByText("No restorable executions yet.")).toBeVisible();
 });
 
 test("restores a Base encoding operation from opt-in local history", async ({
@@ -846,7 +1035,7 @@ test("generates data models in the browser worker", async ({ page }) => {
     page.getByRole("textbox", { name: /Model code/ }),
     /export interface Root/,
   );
-  await page.getByLabel("Target language").selectOption("rust");
+  await chooseSelectOption(page, page.getByLabel("Target language"), "Rust");
   await page.getByRole("button", { name: "Generate" }).click();
   await expectEditorValue(
     page.getByRole("textbox", { name: /Model code/ }),
@@ -859,11 +1048,11 @@ test("uses the full table workspace for JSON to SQL conversion", async ({
 }) => {
   await page.goto("/en/tools/csv-viewer");
   await page.getByRole("button", { name: "Full table workspace" }).click();
-  await page.getByLabel("Input format").selectOption("json");
+  await chooseSelectOption(page, page.getByLabel("Input format"), "JSON");
   await page.getByRole("textbox").first().fill('[{"name":"Ada","age":36}]');
   await page.getByRole("button", { name: "Parse" }).click();
   await expect(page.getByRole("cell", { name: "Ada" })).toBeVisible();
-  await page.getByLabel("Export").selectOption("sql");
+  await chooseSelectOption(page, page.getByLabel("Export"), "SQL INSERT");
   await page.getByRole("button", { name: "Export", exact: true }).click();
   await expect(page.getByText(/INSERT INTO/)).toBeVisible();
 });
@@ -898,7 +1087,11 @@ test("@cross-browser runs jq, XSLT, and XLSX locally", async ({ page }) => {
   const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
   await page.goto("/en/tools/csv-viewer");
   await page.getByRole("button", { name: "Full table workspace" }).click();
-  await page.getByLabel("Input format").selectOption("xlsx");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Input format"),
+    "Excel (.xlsx)",
+  );
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "people.xlsx",
     mimeType:
@@ -947,7 +1140,11 @@ test("compares cross-format data and applies JSON Patch locally", async ({
   );
 
   await page.getByRole("button", { name: "Apply patch mode" }).click();
-  await page.locator("#data-diff-base-format").selectOption("yaml");
+  await chooseSelectOption(
+    page,
+    page.locator("#data-diff-base-format"),
+    "YAML",
+  );
   await page
     .getByRole("textbox", { name: "Base document" })
     .fill("app:\n  enabled: false\n");
@@ -982,7 +1179,7 @@ test("converts JSON to XML using an explicit root", async ({ page }) => {
   await page.goto("/en/tools/json-formatter");
 
   await page.getByLabel(/Input/).fill('{"person":{"@_id":"7","name":"Ada"}}');
-  await page.getByLabel("Target format").selectOption("xml");
+  await chooseSelectOption(page, page.getByLabel("Target format"), "XML");
   await page.getByRole("button", { name: "Convert XML" }).click();
 
   const output = page.getByRole("textbox", { name: /Output/ });
@@ -995,7 +1192,9 @@ test("formats Properties and converts it to INI locally", async ({ page }) => {
   await page.goto("/en/tools/properties-formatter");
 
   const target = page.getByLabel("Target format");
-  await expect(target.locator("option")).toHaveCount(5);
+  await target.click();
+  await expect(page.getByRole("option")).toHaveCount(5);
+  await page.keyboard.press("Escape");
   await page
     .getByLabel(/Input/)
     .fill("# keep this\napp.name: demo\napp.enabled = true\n");
@@ -1010,7 +1209,7 @@ test("formats Properties and converts it to INI locally", async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("formatted.properties");
 
-  await target.selectOption("ini");
+  await chooseSelectOption(page, target, "INI");
   await page.getByRole("button", { name: "Convert INI" }).click();
   await expectEditorValue(
     page.getByRole("textbox", { name: /Output/ }),
@@ -1047,7 +1246,11 @@ test("cleans CSV and exports every matching row through the worker", async ({
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByRole("table")).toBeVisible();
 
-  await page.getByRole("checkbox", { name: "Remove duplicate rows" }).check();
+  const deduplicate = page.getByRole("checkbox", {
+    name: "Remove duplicate rows",
+  });
+  await deduplicate.click();
+  await expect(deduplicate).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("2 / 3 rows")).toBeVisible();
   await page.getByRole("textbox", { name: "Filter" }).fill("core");
   await expect(page.getByText("1 / 3 rows")).toBeVisible();
@@ -1070,14 +1273,18 @@ test("cleans CSV and exports every matching row through the worker", async ({
 test("previews headerless TSV and exports Markdown", async ({ page }) => {
   await page.goto("/en/tools/tsv-viewer");
 
-  await page.getByRole("checkbox", { name: "First row is header" }).uncheck();
+  const hasHeader = page.getByRole("checkbox", {
+    name: "First row is header",
+  });
+  await hasHeader.click();
+  await expect(hasHeader).toHaveAttribute("aria-checked", "false");
   await page
     .getByRole("textbox", { name: /Input/ })
     .fill("Ada\tTools\nLin\tCore\n");
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByRole("button", { name: "Column 1" })).toBeVisible();
 
-  await page.getByLabel("Export format").selectOption("markdown");
+  await chooseSelectOption(page, page.getByLabel("Export format"), "Markdown");
   await page.getByRole("button", { name: "Export Markdown" }).click();
   const output = page.getByRole("textbox", { name: "Output" });
   await expectEditorValue(output, /\| Column 1 \| Column 2 \|/);
@@ -1092,7 +1299,7 @@ test("converts JSON arrays to CSV through the data worker", async ({
   await page
     .getByRole("textbox", { name: /Input/ })
     .fill('[{"name":"Ada","code":"001"},{"name":"Lin","enabled":true}]');
-  await page.getByLabel("Target format").selectOption("csv");
+  await chooseSelectOption(page, page.getByLabel("Target format"), "CSV");
   await page.getByRole("button", { name: "Convert CSV" }).click();
 
   const output = page.getByRole("textbox", { name: /Output/ });
