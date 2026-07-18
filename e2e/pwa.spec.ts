@@ -27,6 +27,7 @@ const tools = [
   ["url-encoder", "URL Encoder & Query Parser"],
   ["punycode-converter", "Punycode Converter"],
   ["jose-inspector", "JWT / JWS / JWE Inspector"],
+  ["binary-serialization", "Binary Serialization Workbench"],
   ["text-escape", "Text Escape & Unescape"],
 ] as const;
 
@@ -134,7 +135,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(15);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -347,6 +348,14 @@ test("executes every worker family offline without uploading input", async ({
     .fill(`${rawHeader}.${marker}.c2ln`);
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
   await expect(page.getByText(marker, { exact: true })).toBeVisible();
+
+  await page.goto("/en/tools/binary-serialization");
+  await page.getByRole("button", { name: "MessagePack" }).click();
+  await page
+    .getByLabel("Extended JSON input")
+    .fill(JSON.stringify({ private: marker }));
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
 
   expect(exposedRequests).toEqual([]);
 });

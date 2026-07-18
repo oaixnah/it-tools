@@ -49,6 +49,7 @@ describe("toolRegistry icons", () => {
       "url-encoder": "link",
       "punycode-converter": "globe-2",
       "jose-inspector": "scan-search",
+      "binary-serialization": "package-search",
       "text-escape": "text-quote",
     });
   });

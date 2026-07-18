@@ -18,6 +18,7 @@ import {
   Link2,
   Mail,
   NotebookPen,
+  PackageSearch,
   Regex,
   ScanText,
   ScanSearch,
@@ -59,6 +60,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "text-quote": TextQuote,
   "globe-2": Globe2,
   "scan-search": ScanSearch,
+  "package-search": PackageSearch,
 };
 
 export function ToolIcon({

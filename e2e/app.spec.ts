@@ -97,6 +97,7 @@ test("redirects the root path using browser language", async ({
     "Base Encoder & Decoder",
     "Mail Encoder & Decoder",
     "URL Encoder & Query Parser",
+    "Binary Serialization Workbench",
     "Text Escape & Unescape",
   ]) {
     await expect(
@@ -148,6 +149,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["url-encoder", "URL Encoder & Query Parser"],
     ["punycode-converter", "Punycode Converter"],
     ["jose-inspector", "JWT / JWS / JWE Inspector"],
+    ["binary-serialization", "Binary Serialization Workbench"],
     ["text-escape", "Text Escape & Unescape"],
   ] as const;
 
@@ -296,14 +298,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(27);
+  await expect(options).toHaveCount(28);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(27);
+  expect(new Set(icons).size).toBe(28);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -796,6 +798,62 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await expect(page.getByText(/signatures are not verified/i)).toBeVisible();
 });
 
+test("converts Protobuf with multiple local schemas and inspects raw wire data", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/binary-serialization");
+  await page.getByLabel("Choose Protobuf schema files").setInputFiles([
+    {
+      name: "common.proto",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        'syntax="proto3"; package demo; message Meta { string source = 1; }',
+      ),
+    },
+    {
+      name: "item.proto",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        'syntax="proto3"; package demo; import "common.proto"; message Item { int64 id = 1; Meta meta = 2; }',
+      ),
+    },
+  ]);
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Root schema file"),
+    "item.proto",
+  );
+  await page.getByLabel("Protobuf message type").fill("demo.Item");
+  await page
+    .getByLabel("Extended JSON input")
+    .fill('{"id":"42","meta":{"source":"e2e"}}');
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Wire Inspect");
+  await page.getByLabel("HEX input").fill("082a12050a03653265");
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).toHaveValue(
+    /"fieldNumber": 1/,
+  );
+});
+
+test("decodes MessagePack and CBOR locally @cross-browser", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/binary-serialization");
+  await page.getByRole("button", { name: "MessagePack" }).click();
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Binary → JSON");
+  await page.getByLabel("HEX input").fill("81a16101");
+  await page.getByRole("button", { name: "Decode", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).toHaveValue(/"a": 1/);
+
+  await page.getByRole("button", { name: "CBOR" }).click();
+  await page.getByLabel("HEX input").fill("a1616101");
+  await page.getByRole("button", { name: "Decode", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).toHaveValue(/"a": 1/);
+});
+
 test("keeps secret JOSE history in the current session only", async ({
   page,
 }) => {
@@ -851,6 +909,36 @@ test("restores a Base encoding operation from opt-in local history", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(input).toHaveValue("base-history-marker");
+});
+
+test("restores a binary serialization workspace from opt-in local history", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/binary-serialization");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await page
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "MessagePack" }).click();
+  const input = page.getByLabel("Extended JSON input");
+  await input.fill('{"marker":"serialization-history"}');
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Encode", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore", exact: true }).click();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByLabel("Extended JSON input")).toHaveValue(
+    '{"marker":"serialization-history"}',
+  );
+  await expect(
+    page.getByRole("button", { name: "MessagePack" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("restores a mail encoding operation from opt-in local history", async ({
