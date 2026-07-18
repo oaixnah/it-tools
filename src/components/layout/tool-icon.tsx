@@ -18,6 +18,7 @@ import {
   GitCompareArrows,
   GitMerge,
   Globe2,
+  KeyRound,
   ListFilter,
   Link2,
   Mail,
@@ -69,6 +70,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "archive-restore": ArchiveRestore,
   "dice-5": Dice5,
   fingerprint: Fingerprint,
+  "key-round": KeyRound,
 };
 
 export function ToolIcon({

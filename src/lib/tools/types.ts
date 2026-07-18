@@ -59,7 +59,8 @@ export type ToolIconName =
   | "package-search"
   | "archive-restore"
   | "dice-5"
-  | "fingerprint";
+  | "fingerprint"
+  | "key-round";
 
 export type LocalizedText = Record<Locale, string>;
 

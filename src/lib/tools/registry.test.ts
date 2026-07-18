@@ -55,6 +55,7 @@ describe("toolRegistry icons", () => {
       "text-escape": "text-quote",
       "secure-generator": "dice-5",
       "hash-hmac": "fingerprint",
+      "otp-workbench": "key-round",
     });
   });
 
@@ -73,7 +74,12 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        ["jose-inspector", "secure-generator", "hash-hmac"].includes(tool.slug)
+        [
+          "jose-inspector",
+          "secure-generator",
+          "hash-hmac",
+          "otp-workbench",
+        ].includes(tool.slug)
           ? "secret"
           : "normal",
       );
@@ -86,7 +92,9 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.title).toEqual(tool.name);
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
-      expect(hasToolCapability(tool, "history")).toBe(true);
+      expect(hasToolCapability(tool, "history")).toBe(
+        tool.slug !== "otp-workbench",
+      );
       const inputPorts = tool.workspace.ports.filter(
         (port) => port.direction === "input",
       );
@@ -94,7 +102,7 @@ describe("toolRegistry icons", () => {
         (port) => port.direction === "output",
       );
       expect(inputPorts).toEqual(
-        tool.inputTypes.includes("text")
+        (tool.inputTypes as readonly string[]).includes("text")
           ? [
               expect.objectContaining({
                 id: "primary-text",
@@ -167,6 +175,26 @@ describe("toolRegistry icons", () => {
     expect(tool.capabilities).toEqual(
       expect.arrayContaining(["offline", "progress", "cancel", "history"]),
     );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        primary: true,
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps OTP secrets session-only and disables execution history", () => {
+    const tool = getTool("otp-workbench")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
         id: "primary-text",

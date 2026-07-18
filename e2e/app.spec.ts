@@ -301,14 +301,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(32);
+  await expect(options).toHaveCount(33);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(32);
+  expect(new Set(icons).size).toBe(33);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -705,6 +705,59 @@ test("calculates and compares local Hash/HMAC values for text and files", async 
   )}`;
   expect(externalized).not.toContain("LOCAL_SECRET_KEY_42");
   expect(externalized).not.toContain("PRIVATE_HASH_FILE_9f10");
+});
+
+test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/otp-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "OTP Workbench",
+  );
+
+  await page.getByRole("button", { name: "Privacy & data handling" }).click();
+  await expect(page.getByText("Secret", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const totpUri =
+    "otpauth://totp/Example%3Aalice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA1&digits=6&period=30";
+  await page.getByLabel("Base32 secret or otpauth URI").fill(totpUri);
+  await page.getByRole("button", { name: "Import" }).click();
+  const output = page.getByLabel("Current code");
+  await expect(output).toHaveText(/^\d{6}$/u);
+  const code = (await output.textContent())!;
+  await page.getByLabel("Code to verify").fill(code);
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByText(/Code matches/u)).toBeVisible();
+  await page.getByRole("button", { name: "Show setup QR code" }).click();
+  await expect(
+    page.getByAltText("QR code containing the OTP setup"),
+  ).toBeVisible();
+
+  const hotpUri =
+    "otpauth://hotp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&counter=0";
+  await page.getByLabel("Base32 secret or otpauth URI").fill(hotpUri);
+  await page.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByLabel("Counter")).toHaveValue("0");
+  await expect(output).toHaveText("755224");
+  await page.getByLabel("Code to verify").fill("755224");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByText(/Matched counter: 0/u)).toBeVisible();
+  await page.getByRole("button", { name: "Use next counter" }).click();
+  await expect(page.getByLabel("Counter")).toHaveValue("1");
+  await expect(output).toHaveText("287082");
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  )}`;
+  expect(externalized).not.toContain("JBSWY3DPEHPK3PXP");
+  expect(externalized).not.toContain("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
 });
 
 test("restores opted-in drafts across tabs and keeps secret drafts session-only", async ({

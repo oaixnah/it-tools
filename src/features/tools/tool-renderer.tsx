@@ -19,6 +19,7 @@ import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
+import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
@@ -89,6 +90,7 @@ export const toolRenderers = {
   "text-escape": (locale) => <TextEscape locale={locale} />,
   "secure-generator": (locale) => <SecureGenerator locale={locale} />,
   "hash-hmac": (locale) => <HashHmacWorkbench locale={locale} />,
+  "otp-workbench": (locale) => <OtpWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

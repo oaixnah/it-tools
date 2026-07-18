@@ -33,6 +33,7 @@ const tools = [
   ["text-escape", "Text Escape & Unescape"],
   ["secure-generator", "Secure Generator Workbench"],
   ["hash-hmac", "Hash & HMAC Workbench"],
+  ["otp-workbench", "OTP Workbench"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -223,6 +224,16 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Digest result" }),
   ).toHaveValue(/^[0-9a-f]{64}$/u);
+
+  await page.goto("/en/tools/otp-workbench");
+  await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");
+  await page.getByLabel("Issuer").fill("Offline");
+  await page.getByLabel("Account label").fill("alice");
+  await expect(page.getByLabel("Current code")).toHaveText(/^\d{6}$/u);
+  await page.getByRole("button", { name: "Show setup QR code" }).click();
+  await expect(
+    page.getByAltText("QR code containing the OTP setup"),
+  ).toBeVisible();
 
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();
