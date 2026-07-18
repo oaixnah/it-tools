@@ -32,6 +32,7 @@ const tools = [
   ["compression", "Compression Workbench"],
   ["text-escape", "Text Escape & Unescape"],
   ["secure-generator", "Secure Generator Workbench"],
+  ["hash-hmac", "Hash & HMAC Workbench"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -163,6 +164,11 @@ test("publishes localized install metadata and a complete offline pack", async (
   });
   const cachedUrls = cacheBudget.urls;
 
+  await testInfo.attach("pwa-cache-budget.json", {
+    body: JSON.stringify(cacheBudget, null, 2),
+    contentType: "application/json",
+  });
+
   expect(cacheBudget.entries).toBeLessThanOrEqual(maxPrecacheEntries);
   expect(
     cacheBudget.bytes,
@@ -177,7 +183,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -210,6 +216,13 @@ test("renders every tool and preserves workspace navigation offline", async ({
   ).toHaveValue(
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
   );
+
+  await page.goto("/en/tools/hash-hmac");
+  await page.getByLabel("UTF-8 text").fill("offline hash");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Digest result" }),
+  ).toHaveValue(/^[0-9a-f]{64}$/u);
 
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();

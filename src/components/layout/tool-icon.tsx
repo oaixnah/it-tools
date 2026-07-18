@@ -13,6 +13,7 @@ import {
   FileDiff,
   FileJson2,
   FileKey2,
+  Fingerprint,
   FlaskConical,
   GitCompareArrows,
   GitMerge,
@@ -67,6 +68,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "package-search": PackageSearch,
   "archive-restore": ArchiveRestore,
   "dice-5": Dice5,
+  fingerprint: Fingerprint,
 };
 
 export function ToolIcon({

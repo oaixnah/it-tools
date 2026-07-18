@@ -54,6 +54,7 @@ describe("toolRegistry icons", () => {
       compression: "archive-restore",
       "text-escape": "text-quote",
       "secure-generator": "dice-5",
+      "hash-hmac": "fingerprint",
     });
   });
 
@@ -72,7 +73,7 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        ["jose-inspector", "secure-generator"].includes(tool.slug)
+        ["jose-inspector", "secure-generator", "hash-hmac"].includes(tool.slug)
           ? "secret"
           : "normal",
       );
@@ -150,6 +151,28 @@ describe("toolRegistry icons", () => {
     expect(tool.sensitivity).toBe("secret");
     expect(tool.inputTypes).toEqual([]);
     expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps Hash/HMAC input and results session-only", () => {
+    const tool = getTool("hash-hmac")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text"]);
+    expect(tool.capabilities).toEqual(
+      expect.arrayContaining(["offline", "progress", "cancel", "history"]),
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        primary: true,
+      }),
       expect.objectContaining({
         id: "primary-text-output",
         direction: "output",

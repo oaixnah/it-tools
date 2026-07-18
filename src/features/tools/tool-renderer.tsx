@@ -13,6 +13,7 @@ import { DataStructureGenerator } from "./data-structure-generator/data-structur
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
+import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
@@ -87,6 +88,7 @@ export const toolRenderers = {
   "jose-inspector": (locale) => <JoseInspector locale={locale} />,
   "text-escape": (locale) => <TextEscape locale={locale} />,
   "secure-generator": (locale) => <SecureGenerator locale={locale} />,
+  "hash-hmac": (locale) => <HashHmacWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

@@ -301,14 +301,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(31);
+  await expect(options).toHaveCount(32);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(31);
+  expect(new Set(icons).size).toBe(32);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -649,6 +649,62 @@ test("generates secrets locally and hands output to a compatible tool", async ({
   expect(
     await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
   ).not.toContain(generated);
+});
+
+test("calculates and compares local Hash/HMAC values for text and files", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/hash-hmac");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Hash & HMAC Workbench",
+  );
+
+  await page.getByRole("button", { name: "Privacy & data handling" }).click();
+  await expect(page.getByText("Secret", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByLabel("UTF-8 text").fill("abc");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  const output = page.getByRole("textbox", { name: "Digest result" });
+  await expect(output).toHaveValue(
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  );
+
+  await page
+    .getByLabel("Expected digest (optional)")
+    .fill("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Matches expected digest")).toBeVisible();
+
+  await chooseSelectOption(page, page.getByLabel("Mode"), "HMAC");
+  await page.getByLabel("HMAC Key").fill("LOCAL_SECRET_KEY_42");
+  await page.getByLabel("Expected digest (optional)").fill("");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(output).toHaveValue(/^[0-9a-f]{64}$/u);
+
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File");
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "checksum.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("PRIVATE_HASH_FILE_9f10"),
+  });
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(output).toHaveValue(/^[0-9a-f]{64}$/u);
+  await expect(
+    page.getByText("Input bytes: 22 · checksum.bin", { exact: true }),
+  ).toBeVisible();
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  )}`;
+  expect(externalized).not.toContain("LOCAL_SECRET_KEY_42");
+  expect(externalized).not.toContain("PRIVATE_HASH_FILE_9f10");
 });
 
 test("restores opted-in drafts across tabs and keeps secret drafts session-only", async ({
