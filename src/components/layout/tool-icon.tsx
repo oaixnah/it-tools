@@ -7,6 +7,7 @@ import {
   Code2,
   CodeXml,
   Columns3,
+  Dice5,
   FileCode2,
   FileCog,
   FileDiff,
@@ -65,6 +66,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "scan-search": ScanSearch,
   "package-search": PackageSearch,
   "archive-restore": ArchiveRestore,
+  "dice-5": Dice5,
 };
 
 export function ToolIcon({

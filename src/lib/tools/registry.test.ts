@@ -53,6 +53,7 @@ describe("toolRegistry icons", () => {
       "binary-serialization": "package-search",
       compression: "archive-restore",
       "text-escape": "text-quote",
+      "secure-generator": "dice-5",
     });
   });
 
@@ -71,11 +72,14 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        tool.slug === "jose-inspector" ? "secret" : "normal",
+        ["jose-inspector", "secure-generator"].includes(tool.slug)
+          ? "secret"
+          : "normal",
       );
       expect(tool.executionMode).toBe("local");
       expect(tool.privacy.retention).toBe("none");
-      expect(tool.inputTypes.length).toBeGreaterThan(0);
+      if (tool.slug === "secure-generator") expect(tool.inputTypes).toEqual([]);
+      else expect(tool.inputTypes.length).toBeGreaterThan(0);
       expect(tool.outputTypes.length).toBeGreaterThan(0);
       expect(tool.formatLabel.zh).not.toBe("");
       expect(tool.seo.title).toEqual(tool.name);
@@ -88,13 +92,17 @@ describe("toolRegistry icons", () => {
       const outputPorts = tool.workspace.ports.filter(
         (port) => port.direction === "output",
       );
-      expect(inputPorts).toEqual([
-        expect.objectContaining({
-          id: "primary-text",
-          kind: "text",
-          primary: true,
-        }),
-      ]);
+      expect(inputPorts).toEqual(
+        tool.inputTypes.includes("text")
+          ? [
+              expect.objectContaining({
+                id: "primary-text",
+                kind: "text",
+                primary: true,
+              }),
+            ]
+          : [],
+      );
       expect(outputPorts).toEqual([
         expect.objectContaining({
           id: "primary-text-output",
@@ -135,5 +143,18 @@ describe("toolRegistry icons", () => {
     const tool = getTool("jose-inspector")!;
     expect(tool.sensitivity).toBe("secret");
     expect(getToolPrivacyCopy(tool, "en").sensitivityValue).toBe("Secret");
+  });
+
+  it("keeps generated secrets output-only and session-only", () => {
+    const tool = getTool("secure-generator")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual([]);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        primary: true,
+      }),
+    ]);
   });
 });

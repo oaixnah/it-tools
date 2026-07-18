@@ -99,6 +99,7 @@ test("redirects the root path using browser language", async ({
     "URL Encoder & Query Parser",
     "Binary Serialization Workbench",
     "Text Escape & Unescape",
+    "Secure Generator Workbench",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -300,14 +301,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(30);
+  await expect(options).toHaveCount(31);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(30);
+  expect(new Set(icons).size).toBe(31);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -602,6 +603,52 @@ test("hands a text result to another tool without persisting the payload", async
   await expect
     .poll(() => getEditorValue(page.getByRole("textbox", { name: /Input/ })))
     .not.toContain(marker);
+});
+
+test("generates secrets locally and hands output to a compatible tool", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/secure-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Secure Generator Workbench",
+  );
+
+  await page.getByRole("button", { name: "Privacy & data handling" }).click();
+  await expect(page.getByText("Secret", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await chooseSelectOption(page, page.getByLabel("Type"), "UUID v7");
+  await page.getByLabel("Count").fill("2");
+  await page.getByRole("button", { name: "Generate securely" }).click();
+  const output = page.getByRole("textbox", { name: "Generated values" });
+  await expect(output).toHaveValue(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\n[0-9a-f-]{36}$/u,
+  );
+  const generated = await output.inputValue();
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enable drafts" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Base Encoder & Decoder" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/base-encoder$/);
+  await page
+    .getByRole("dialog", { name: "Replace target input?" })
+    .getByRole("button", { name: "Replace" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+    generated,
+  );
+  expect(requests.join("\n")).not.toContain(generated);
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
+  ).not.toContain(generated);
 });
 
 test("restores opted-in drafts across tabs and keeps secret drafts session-only", async ({

@@ -22,6 +22,7 @@ import { PropertiesFormatter } from "./properties-formatter/properties-formatter
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
+import { SecureGenerator } from "./secure-generator/secure-generator";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
 import { TextCaseConverter } from "./text-case-converter/text-case-converter";
@@ -85,6 +86,7 @@ export const toolRenderers = {
   "punycode-converter": (locale) => <PunycodeConverter locale={locale} />,
   "jose-inspector": (locale) => <JoseInspector locale={locale} />,
   "text-escape": (locale) => <TextEscape locale={locale} />,
+  "secure-generator": (locale) => <SecureGenerator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

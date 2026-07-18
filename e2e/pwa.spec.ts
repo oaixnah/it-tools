@@ -31,6 +31,7 @@ const tools = [
   ["binary-serialization", "Binary Serialization Workbench"],
   ["compression", "Compression Workbench"],
   ["text-escape", "Text Escape & Unescape"],
+  ["secure-generator", "Secure Generator Workbench"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -201,6 +202,14 @@ test("renders every tool and preserves workspace navigation offline", async ({
     await page.goto(`/en/tools/${slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   }
+
+  await page.goto("/en/tools/secure-generator");
+  await page.getByRole("button", { name: "Generate securely" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Generated values" }),
+  ).toHaveValue(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+  );
 
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();

@@ -2,7 +2,10 @@ import type { Locale } from "@/lib/i18n/config";
 
 export type ExecutionMode = "local" | "server" | "hybrid";
 export type ToolCategory =
-  "data-conversion" | "text-code" | "encoding-decoding";
+  | "data-conversion"
+  | "text-code"
+  | "encoding-decoding"
+  | "generators-cryptography";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -54,7 +57,8 @@ export type ToolIconName =
   | "globe-2"
   | "scan-search"
   | "package-search"
-  | "archive-restore";
+  | "archive-restore"
+  | "dice-5";
 
 export type LocalizedText = Record<Locale, string>;
 

@@ -60,6 +60,9 @@ export const toolCategories = {
   "encoding-decoding": {
     name: { zh: "编码与解码", en: "Encoding & decoding" },
   },
+  "generators-cryptography": {
+    name: { zh: "生成器与密码学", en: "Generators & cryptography" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -1300,6 +1303,53 @@ export const toolRegistry = [
     capabilities: workerTextCapabilities,
     requiredPlan: "free",
     relatedTools: ["base-encoder", "url-encoder", "unicode-inspector"],
+  }),
+  defineTool({
+    slug: "secure-generator",
+    icon: "dice-5",
+    category: "generators-cryptography",
+    name: { zh: "安全生成器工作台", en: "Secure Generator Workbench" },
+    description: {
+      zh: "使用浏览器安全随机源在本地生成标识符、密码、Token 与 Nonce。",
+      en: "Generate identifiers, passwords, tokens, and nonces locally with browser-secure randomness.",
+    },
+    formatLabel: { zh: "安全随机", en: "Secure random" },
+    keywords: {
+      zh: [
+        "UUID",
+        "UUID v4",
+        "UUID v7",
+        "ULID",
+        "NanoID",
+        "随机字符串",
+        "密码",
+        "Token",
+        "API Secret",
+        "CSP Nonce",
+        "安全随机数",
+      ],
+      en: [
+        "UUID",
+        "UUID v4",
+        "UUID v7",
+        "ULID",
+        "NanoID",
+        "random string",
+        "password",
+        "token",
+        "API secret",
+        "CSP nonce",
+        "secure random",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: [],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["base-encoder", "jose-inspector", "text-generator"],
   }),
 ] as const satisfies readonly ToolDefinition[];
 
