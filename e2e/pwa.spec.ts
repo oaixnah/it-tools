@@ -34,6 +34,7 @@ const tools = [
   ["secure-generator", "Secure Generator Workbench"],
   ["hash-hmac", "Hash & HMAC Workbench"],
   ["otp-workbench", "OTP Workbench"],
+  ["password-strength", "Password Strength Analyzer"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -185,7 +186,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -236,6 +237,15 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Show setup QR code" }).click();
   await expect(
     page.getByAltText("QR code containing the OTP setup"),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/password-strength");
+  await page.getByLabel("Password to analyze").fill("password123");
+  await expect(
+    page.getByRole("heading", { name: "Strength score" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Attack scenario estimates" }),
   ).toBeVisible();
 
   await page.goto("/en");

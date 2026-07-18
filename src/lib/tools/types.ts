@@ -60,7 +60,8 @@ export type ToolIconName =
   | "archive-restore"
   | "dice-5"
   | "fingerprint"
-  | "key-round";
+  | "key-round"
+  | "shield-check";
 
 export type LocalizedText = Record<Locale, string>;
 

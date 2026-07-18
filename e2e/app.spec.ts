@@ -301,14 +301,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(33);
+  await expect(options).toHaveCount(34);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(33);
+  expect(new Set(icons).size).toBe(34);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -649,6 +649,42 @@ test("generates secrets locally and hands output to a compatible tool", async ({
   expect(
     await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
   ).not.toContain(generated);
+});
+
+test("analyzes a generated password locally without persisting it", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/secure-generator");
+  await chooseSelectOption(page, page.getByLabel("Type"), "Password");
+  await page.getByRole("button", { name: "Generate securely" }).click();
+  const generated = await page.getByLabel("Generated values").inputValue();
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page
+    .getByRole("button", { name: "Password Strength Analyzer" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/password-strength$/);
+  await expect(page.getByLabel("Password to analyze")).toHaveValue(generated);
+  await expect(
+    page.getByRole("heading", { name: "Strength score" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Attack scenario estimates" }),
+  ).toBeVisible();
+  expect(
+    await page.getByLabel("Sanitized analysis report").inputValue(),
+  ).not.toContain(generated);
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  )}`;
+  expect(externalized).not.toContain(generated);
 });
 
 test("calculates and compares local Hash/HMAC values for text and files", async ({

@@ -56,6 +56,7 @@ describe("toolRegistry icons", () => {
       "secure-generator": "dice-5",
       "hash-hmac": "fingerprint",
       "otp-workbench": "key-round",
+      "password-strength": "shield-check",
     });
   });
 
@@ -79,6 +80,7 @@ describe("toolRegistry icons", () => {
           "secure-generator",
           "hash-hmac",
           "otp-workbench",
+          "password-strength",
         ].includes(tool.slug)
           ? "secret"
           : "normal",
@@ -93,7 +95,7 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
       expect(hasToolCapability(tool, "history")).toBe(
-        tool.slug !== "otp-workbench",
+        !["otp-workbench", "password-strength"].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
         (port) => port.direction === "input",
@@ -191,6 +193,26 @@ describe("toolRegistry icons", () => {
 
   it("keeps OTP secrets session-only and disables execution history", () => {
     const tool = getTool("otp-workbench")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        primary: true,
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps password analysis session-only and returns only a text report", () => {
+    const tool = getTool("password-strength")!;
     expect(tool.sensitivity).toBe("secret");
     expect(tool.inputTypes).toEqual(["text"]);
     expect(tool.outputTypes).toEqual(["text", "file"]);

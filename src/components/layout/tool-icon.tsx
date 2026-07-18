@@ -28,6 +28,7 @@ import {
   ScanText,
   ScanSearch,
   Settings2,
+  ShieldCheck,
   Table2,
   TextCursorInput,
   TextQuote,
@@ -71,6 +72,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "dice-5": Dice5,
   fingerprint: Fingerprint,
   "key-round": KeyRound,
+  "shield-check": ShieldCheck,
 };
 
 export function ToolIcon({
