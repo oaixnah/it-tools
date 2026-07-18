@@ -41,6 +41,7 @@ const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
+  "/workers/unicode.worker.js",
 ] as const;
 
 async function getEditorValue(editor: Locator) {
@@ -184,7 +185,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -211,12 +212,14 @@ test("renders every tool and preserves workspace navigation offline", async ({
   }
 
   await page.goto("/en/tools/secure-generator");
+  await page.getByLabel("Type").click();
+  await page.getByRole("option", { name: "Passphrase" }).click();
+  await page.getByLabel("Separator").click();
+  await page.getByRole("option", { name: "Underscore" }).click();
   await page.getByRole("button", { name: "Generate securely" }).click();
   await expect(
     page.getByRole("textbox", { name: "Generated values" }),
-  ).toHaveValue(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
-  );
+  ).toHaveValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
 
   await page.goto("/en/tools/hash-hmac");
   await page.getByLabel("UTF-8 text").fill("offline hash");

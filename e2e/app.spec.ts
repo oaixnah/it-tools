@@ -623,13 +623,13 @@ test("generates secrets locally and hands output to a compatible tool", async ({
   await expect(page.getByText("Secret", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await chooseSelectOption(page, page.getByLabel("Type"), "UUID v7");
-  await page.getByLabel("Count").fill("2");
+  await chooseSelectOption(page, page.getByLabel("Type"), "Passphrase");
+  await expect(page.getByLabel("Words")).toHaveValue("6");
+  await expect(page.getByText("About 77.5 bits of entropy")).toBeVisible();
+  await chooseSelectOption(page, page.getByLabel("Separator"), "Underscore");
   await page.getByRole("button", { name: "Generate securely" }).click();
   const output = page.getByRole("textbox", { name: "Generated values" });
-  await expect(output).toHaveValue(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\n[0-9a-f-]{36}$/u,
-  );
+  await expect(output).toHaveValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
   const generated = await output.inputValue();
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();

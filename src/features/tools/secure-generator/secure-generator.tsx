@@ -18,8 +18,15 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
-import { generateSecureValues } from "@/lib/tools/secure-generator/transform";
+import {
+  calculatePassphraseEntropy,
+  generateSecureValues,
+  passphraseMaximumWordCount,
+  passphraseMinimumWordCount,
+  passphraseRecommendedWordCount,
+} from "@/lib/tools/secure-generator/transform";
 import type {
+  PassphraseSeparator,
   SecureCharacterOptions,
   SecureGeneratorDependencies,
   SecureGeneratorKind,
@@ -36,6 +43,7 @@ const kinds: SecureGeneratorKind[] = [
   "nanoid",
   "random-string",
   "password",
+  "passphrase",
   "token",
   "api-secret",
   "csp-nonce",
@@ -59,6 +67,7 @@ function copyFor(locale: Locale) {
       nanoid: "NanoID",
       "random-string": zh ? "随机字符串" : "Random string",
       password: zh ? "密码" : "Password",
+      passphrase: zh ? "助记口令" : "Passphrase",
       token: "Token",
       "api-secret": "API Secret",
       "csp-nonce": "CSP Nonce",
@@ -67,7 +76,15 @@ function copyFor(locale: Locale) {
     count: zh ? "数量" : "Count",
     length: zh ? "长度" : "Length",
     bytes: zh ? "字节数" : "Bytes",
+    words: zh ? "单词数" : "Words",
     encoding: zh ? "编码" : "Encoding",
+    separator: zh ? "分隔符" : "Separator",
+    separators: {
+      space: zh ? "空格" : "Space",
+      hyphen: zh ? "连字符" : "Hyphen",
+      underscore: zh ? "下划线" : "Underscore",
+      period: zh ? "句点" : "Period",
+    } satisfies Record<PassphraseSeparator, string>,
     lowercase: zh ? "小写字母" : "Lowercase",
     uppercase: zh ? "大写字母" : "Uppercase",
     numbers: zh ? "数字" : "Numbers",
@@ -83,6 +100,13 @@ function copyFor(locale: Locale) {
     localNotice: zh
       ? "仅使用浏览器 Web Crypto；不会上传或回退到不安全随机数。"
       : "Uses browser Web Crypto only; values are never uploaded or generated with an insecure fallback.",
+    entropy: (bits: number) =>
+      zh
+        ? `理论熵约 ${bits.toFixed(1)} bit`
+        : `About ${bits.toFixed(1)} bits of entropy`,
+    lowWordCount: zh
+      ? "少于 6 个词低于 EFF 推荐配置。"
+      : "Fewer than 6 words is below the EFF recommendation.",
   };
 }
 
@@ -95,6 +119,10 @@ function localizedError(error: ToolError, locale: Locale) {
       return "长度超出当前生成类型允许的范围。";
     case "byteLength":
       return "Token 字节数必须是 16 到 128 之间的整数。";
+    case "wordCount":
+      return `单词数必须是 ${passphraseMinimumWordCount} 到 ${passphraseMaximumWordCount} 之间的整数。`;
+    case "separator":
+      return "请选择支持的助记口令分隔符。";
     case "characters":
       return "请至少选择一种字符组。";
     case "output":
@@ -110,6 +138,17 @@ function isKind(value: unknown): value is SecureGeneratorKind {
   return kinds.includes(value as SecureGeneratorKind);
 }
 
+const passphraseSeparators: PassphraseSeparator[] = [
+  "space",
+  "hyphen",
+  "underscore",
+  "period",
+];
+
+function isPassphraseSeparator(value: unknown): value is PassphraseSeparator {
+  return passphraseSeparators.includes(value as PassphraseSeparator);
+}
+
 export function SecureGenerator({
   locale,
   dependencies,
@@ -123,6 +162,11 @@ export function SecureGenerator({
   const [nanoidLength, setNanoidLength] = React.useState(21);
   const [randomStringLength, setRandomStringLength] = React.useState(32);
   const [passwordLength, setPasswordLength] = React.useState(20);
+  const [passphraseWordCount, setPassphraseWordCount] = React.useState(
+    passphraseRecommendedWordCount,
+  );
+  const [passphraseSeparator, setPassphraseSeparator] =
+    React.useState<PassphraseSeparator>("space");
   const [tokenByteLength, setTokenByteLength] = React.useState(32);
   const [tokenEncoding, setTokenEncoding] = React.useState<
     "hex" | "base64" | "base64url"
@@ -142,6 +186,8 @@ export function SecureGenerator({
       nanoidLength,
       randomStringLength,
       passwordLength,
+      passphraseWordCount,
+      passphraseSeparator,
       tokenByteLength,
       tokenEncoding,
       characters,
@@ -151,6 +197,8 @@ export function SecureGenerator({
       count,
       kind,
       nanoidLength,
+      passphraseSeparator,
+      passphraseWordCount,
       passwordLength,
       randomStringLength,
       tokenByteLength,
@@ -170,6 +218,10 @@ export function SecureGenerator({
       setRandomStringLength(next.randomStringLength);
     if (typeof next.passwordLength === "number")
       setPasswordLength(next.passwordLength);
+    if (typeof next.passphraseWordCount === "number")
+      setPassphraseWordCount(next.passphraseWordCount);
+    if (isPassphraseSeparator(next.passphraseSeparator))
+      setPassphraseSeparator(next.passphraseSeparator);
     if (typeof next.tokenByteLength === "number")
       setTokenByteLength(next.tokenByteLength);
     if (["hex", "base64", "base64url"].includes(String(next.tokenEncoding)))
@@ -206,6 +258,13 @@ export function SecureGenerator({
       return { kind, count, length: randomStringLength, characters };
     if (kind === "password")
       return { kind, count, length: passwordLength, characters };
+    if (kind === "passphrase")
+      return {
+        kind,
+        count,
+        wordCount: passphraseWordCount,
+        separator: passphraseSeparator,
+      };
     if (kind === "token")
       return {
         kind,
@@ -219,6 +278,8 @@ export function SecureGenerator({
     count,
     kind,
     nanoidLength,
+    passphraseSeparator,
+    passphraseWordCount,
     passwordLength,
     randomStringLength,
     tokenByteLength,
@@ -368,6 +429,43 @@ export function SecureGenerator({
             }}
           />
         ) : null}
+        {kind === "passphrase" ? (
+          <>
+            <LengthControl
+              label={copy.words}
+              value={passphraseWordCount}
+              min={passphraseMinimumWordCount}
+              max={passphraseMaximumWordCount}
+              onChange={(value) => {
+                setPassphraseWordCount(value);
+                setResult(null);
+                setError(null);
+              }}
+            />
+            <label className="inline-flex items-center gap-1.5 text-xs">
+              <span>{copy.separator}</span>
+              <Select
+                value={passphraseSeparator}
+                onValueChange={(value) => {
+                  setPassphraseSeparator(value as PassphraseSeparator);
+                  setResult(null);
+                  setError(null);
+                }}
+              >
+                <SelectTrigger aria-label={copy.separator} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {passphraseSeparators.map((separator) => (
+                    <SelectItem key={separator} value={separator}>
+                      {copy.separators[separator]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </>
+        ) : null}
         {kind === "token" ? (
           <>
             <LengthControl
@@ -434,6 +532,19 @@ export function SecureGenerator({
             />
             <span>{copy.ambiguous}</span>
           </label>
+        </div>
+      ) : null}
+
+      {kind === "passphrase" ? (
+        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-b px-3 py-2 text-xs">
+          <span>
+            {copy.entropy(calculatePassphraseEntropy(passphraseWordCount))}
+          </span>
+          {passphraseWordCount < passphraseRecommendedWordCount ? (
+            <span className="text-amber-700 dark:text-amber-400">
+              {copy.lowWordCount}
+            </span>
+          ) : null}
         </div>
       ) : null}
 

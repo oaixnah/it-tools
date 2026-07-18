@@ -5,6 +5,7 @@ export type SecureGeneratorKind =
   | "nanoid"
   | "random-string"
   | "password"
+  | "passphrase"
   | "token"
   | "api-secret"
   | "csp-nonce";
@@ -17,6 +18,8 @@ export interface SecureCharacterOptions {
   excludeAmbiguous: boolean;
 }
 
+export type PassphraseSeparator = "space" | "hyphen" | "underscore" | "period";
+
 interface SecureGeneratorRequestBase {
   count: number;
 }
@@ -28,6 +31,11 @@ export type SecureGeneratorRequest =
       kind: "random-string" | "password";
       length: number;
       characters: SecureCharacterOptions;
+    })
+  | (SecureGeneratorRequestBase & {
+      kind: "passphrase";
+      wordCount: number;
+      separator: PassphraseSeparator;
     })
   | (SecureGeneratorRequestBase & {
       kind: "token";

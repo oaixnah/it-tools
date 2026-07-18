@@ -17,6 +17,7 @@ export const pwaOfflineUrl = "/offline";
 export const pwaOnDemandAssets = [
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
+  "/workers/unicode.worker.js",
 ] as const;
 
 export const pwaIcons = [

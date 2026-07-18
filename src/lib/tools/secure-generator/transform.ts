@@ -1,5 +1,7 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import { effLongWordlist } from "./eff-long-wordlist";
 import type {
+  PassphraseSeparator,
   SecureCharacterOptions,
   SecureGeneratorDependencies,
   SecureGeneratorRequest,
@@ -8,6 +10,10 @@ import type {
 
 export const secureGeneratorCountLimit = 100;
 export const secureGeneratorOutputByteLimit = 128 * 1024;
+export const passphraseMinimumWordCount = 4;
+export const passphraseRecommendedWordCount = 6;
+export const passphraseMaximumWordCount = 12;
+export const passphraseWordlistSize = 7_776;
 
 const lowercaseCharacters = "abcdefghijklmnopqrstuvwxyz";
 const uppercaseCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -18,6 +24,20 @@ const nanoidAlphabet =
   "_-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const ulidAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const maximumUlidTimestamp = 2 ** 48 - 1;
+const passphraseSeparators = {
+  space: " ",
+  hyphen: "-",
+  underscore: "_",
+  period: ".",
+} as const satisfies Record<PassphraseSeparator, string>;
+const longestPassphraseWord = effLongWordlist.reduce(
+  (maximum, word) => Math.max(maximum, word.length),
+  0,
+);
+
+export function calculatePassphraseEntropy(wordCount: number) {
+  return wordCount * Math.log2(passphraseWordlistSize);
+}
 
 function failure(
   code: "INVALID_INPUT" | "LIMIT_EXCEEDED" | "INTERNAL_ERROR",
@@ -57,12 +77,15 @@ class SecureRandomStream {
   }
 
   index(size: number) {
-    if (!Number.isInteger(size) || size < 1 || size > 256) {
+    if (!Number.isInteger(size) || size < 1 || size > 65_536) {
       throw new Error("The random alphabet size is unsupported.");
     }
-    const ceiling = 256 - (256 % size);
-    let value = this.byte();
-    while (value >= ceiling) value = this.byte();
+    const range = size <= 256 ? 256 : 65_536;
+    const ceiling = range - (range % size);
+    const sample = () =>
+      size <= 256 ? this.byte() : this.byte() * 256 + this.byte();
+    let value = sample();
+    while (value >= ceiling) value = sample();
     return value % size;
   }
 
@@ -232,6 +255,11 @@ function valueLength(request: SecureGeneratorRequest) {
     case "random-string":
     case "password":
       return request.length;
+    case "passphrase":
+      return (
+        request.wordCount * longestPassphraseWord +
+        Math.max(0, request.wordCount - 1)
+      );
     case "token":
       if (request.encoding === "hex") return request.byteLength * 2;
       if (request.encoding === "base64")
@@ -295,6 +323,26 @@ function validateRequest(request: SecureGeneratorRequest) {
         "Password length must fit every selected character group.",
         "length",
       );
+  }
+  if (request.kind === "passphrase") {
+    if (
+      !Number.isInteger(request.wordCount) ||
+      request.wordCount < passphraseMinimumWordCount ||
+      request.wordCount > passphraseMaximumWordCount
+    ) {
+      return failure(
+        "INVALID_INPUT",
+        `Passphrase word count must be between ${passphraseMinimumWordCount} and ${passphraseMaximumWordCount}.`,
+        "wordCount",
+      );
+    }
+    if (!(request.separator in passphraseSeparators)) {
+      return failure(
+        "INVALID_INPUT",
+        "Select a supported passphrase separator.",
+        "separator",
+      );
+    }
   }
   if (
     request.kind === "token" &&
@@ -379,6 +427,14 @@ export function generateSecureValues(
         case "password": {
           const groups = characterGroups(request.characters);
           values.push(securePassword(random, groups, request.length));
+          break;
+        }
+        case "passphrase": {
+          const words = Array.from(
+            { length: request.wordCount },
+            () => effLongWordlist[random.index(effLongWordlist.length)]!,
+          );
+          values.push(words.join(passphraseSeparators[request.separator]));
           break;
         }
         case "token": {

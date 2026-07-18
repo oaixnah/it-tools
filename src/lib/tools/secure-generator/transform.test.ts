@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { generateSecureValues } from "./transform";
+import { effLongWordlist } from "./eff-long-wordlist";
+import { calculatePassphraseEntropy, generateSecureValues } from "./transform";
 import type { SecureGeneratorDependencies } from "./types";
 
 function deterministic(seed = 0, now = 1_700_000_000_123) {
@@ -85,6 +86,48 @@ describe("generateSecureValues", () => {
     expect(password).toMatch(/[!@#$%^&*()_=+[\]{};:,.?-]/u);
   });
 
+  it("generates independent EFF-wordlist passphrases with the selected separator", () => {
+    const result = generateSecureValues(
+      {
+        kind: "passphrase",
+        count: 2,
+        wordCount: 6,
+        separator: "underscore",
+      },
+      deterministic(),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.values).toHaveLength(2);
+    for (const value of result.value.values) {
+      const words = value.split("_");
+      expect(words).toHaveLength(6);
+      expect(words.every((word) => effLongWordlist.includes(word))).toBe(true);
+    }
+    expect(calculatePassphraseEntropy(6)).toBeCloseTo(77.55, 2);
+  });
+
+  it("allows repeated words and rejects out-of-range 16-bit samples", () => {
+    const result = generateSecureValues(
+      {
+        kind: "passphrase",
+        count: 1,
+        wordCount: 4,
+        separator: "space",
+      },
+      {
+        now: () => 0,
+        randomBytes: (size) =>
+          Uint8Array.from({ length: size }, (_, index) =>
+            index < 2 ? 255 : 0,
+          ),
+      },
+    );
+    expect(result.ok && result.value.values[0]).toBe(
+      "abacus abacus abacus abacus",
+    );
+  });
+
   it("removes ambiguous characters and rejects biased random bytes", () => {
     let calls = 0;
     const result = generateSecureValues(
@@ -164,6 +207,22 @@ describe("generateSecureValues", () => {
         },
       }),
     ).toMatchObject({ ok: false, error: { path: "characters" } });
+    expect(
+      generateSecureValues({
+        kind: "passphrase",
+        count: 1,
+        wordCount: 3,
+        separator: "space",
+      }),
+    ).toMatchObject({ ok: false, error: { path: "wordCount" } });
+    expect(
+      generateSecureValues({
+        kind: "passphrase",
+        count: 1,
+        wordCount: 6,
+        separator: "comma" as "space",
+      }),
+    ).toMatchObject({ ok: false, error: { path: "separator" } });
     expect(
       generateSecureValues({
         kind: "random-string",

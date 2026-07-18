@@ -65,6 +65,7 @@ describe("PWA configuration", () => {
     expect(pwaOnDemandAssets).toEqual([
       "/workers/code-format.worker.js",
       "/workers/expression.worker.js",
+      "/workers/unicode.worker.js",
     ]);
   });
 });

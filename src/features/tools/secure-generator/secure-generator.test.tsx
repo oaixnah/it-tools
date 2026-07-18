@@ -99,7 +99,7 @@ describe("SecureGenerator", () => {
     render(<SecureGenerator locale="en" dependencies={dependencies()} />);
 
     await user.click(screen.getByLabelText("Type"));
-    expect(screen.getAllByRole("option")).toHaveLength(9);
+    expect(screen.getAllByRole("option")).toHaveLength(10);
     await user.keyboard("{Escape}");
 
     await chooseSelectOption(user, "Type", "Password");
@@ -117,6 +117,43 @@ describe("SecureGenerator", () => {
     expect(
       (screen.getByLabelText("Generated values") as HTMLTextAreaElement).value,
     ).toMatch(/^[0-9a-f]{64}$/u);
+  });
+
+  it("generates EFF passphrases, reports entropy, and warns below six words", async () => {
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue(undefined);
+    render(<SecureGenerator locale="en" dependencies={dependencies()} />);
+
+    await chooseSelectOption(user, "Type", "Passphrase");
+    expect(screen.getByLabelText("Words")).toHaveValue(6);
+    expect(screen.getByLabelText("Separator")).toHaveTextContent("Space");
+    expect(screen.getByText("About 77.5 bits of entropy")).toBeVisible();
+
+    await user.clear(screen.getByLabelText("Words"));
+    await user.type(screen.getByLabelText("Words"), "4");
+    expect(
+      screen.getByText("Fewer than 6 words is below the EFF recommendation."),
+    ).toBeVisible();
+    await chooseSelectOption(user, "Separator", "Underscore");
+    await user.click(screen.getByRole("button", { name: "Generate securely" }));
+    const output = (
+      screen.getByLabelText("Generated values") as HTMLTextAreaElement
+    ).value;
+    expect(output).toMatch(/^[a-z-]+(?:_[a-z-]+){3}$/u);
+    await user.click(screen.getByRole("button", { name: "Copy all" }));
+    expect(writeText).toHaveBeenCalledWith(output);
+    expect(hooks.recordSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: {
+          kind: "passphrase",
+          count: 1,
+          wordCount: 4,
+          separator: "underscore",
+        },
+      }),
+    );
   });
 
   it("captures only safe settings in presets and applies them", async () => {
@@ -174,6 +211,19 @@ describe("SecureGenerator", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "浏览器没有提供可用的安全随机源",
       ),
+    );
+  });
+
+  it("localizes invalid passphrase word counts", async () => {
+    const user = userEvent.setup();
+    render(<SecureGenerator locale="zh" dependencies={dependencies()} />);
+
+    await chooseSelectOption(user, "类型", "助记口令");
+    await user.clear(screen.getByLabelText("单词数"));
+    await user.type(screen.getByLabelText("单词数"), "3");
+    await user.click(screen.getByRole("button", { name: "安全生成" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "单词数必须是 4 到 12 之间的整数",
     );
   });
 });
