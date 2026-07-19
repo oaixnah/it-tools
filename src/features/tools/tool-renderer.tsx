@@ -31,6 +31,7 @@ import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { SecureGenerator } from "./secure-generator/secure-generator";
 import { SelfSignedCertificateGenerator } from "./self-signed-certificate-generator/self-signed-certificate-generator";
+import { SriIntegrityTool } from "./sri-integrity/sri-integrity";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
 import { TextCaseConverter } from "./text-case-converter/text-case-converter";
@@ -105,6 +106,7 @@ export const toolRenderers = {
   "self-signed-certificate-generator": (locale) => (
     <SelfSignedCertificateGenerator locale={locale} />
   ),
+  "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

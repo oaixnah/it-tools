@@ -43,6 +43,7 @@ const tools = [
   ["csr-inspector", "PKCS#10 CSR Inspector"],
   ["csr-generator", "PKCS#10 CSR Generator"],
   ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
+  ["sri-integrity", "SRI Integrity Generator & Verifier"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -52,6 +53,7 @@ const onDemandOfflineAssets = [
   "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
+  "/workers/compression.worker.js",
   "/workers/data-diff.worker.js",
   "/workers/expression.worker.js",
   "/workers/markdown.worker.js",
@@ -59,6 +61,7 @@ const onDemandOfflineAssets = [
   "/workers/schema.worker.js",
   "/workers/serialization.worker.js",
   "/workers/tabular.worker.js",
+  "/workers/text-generator.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 
@@ -212,7 +215,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(10);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(8);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -254,6 +257,13 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Digest result" }),
   ).toHaveValue(/^[0-9a-f]{64}$/u);
+
+  await page.goto("/en/tools/sri-integrity");
+  await page.getByLabel("Resource text (UTF-8)").fill("offline sri");
+  await page.getByRole("button", { name: "Generate metadata" }).click();
+  await expect(page.getByLabel("Computed SRI metadata")).toHaveValue(
+    /^sha384-[A-Za-z0-9+/]{64}$/u,
+  );
 
   await page.goto("/en/tools/otp-workbench");
   await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");

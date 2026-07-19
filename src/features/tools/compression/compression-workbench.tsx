@@ -359,6 +359,12 @@ export function CompressionWorkbench({
         ))}
       </div>
 
+      <p className="text-muted-foreground border-b px-3 py-2 text-xs">
+        {zh
+          ? "压缩引擎会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
+          : "The compression engine downloads on first online use and is then cached for offline use."}
+      </p>
+
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
           <span>{zh ? "操作" : "Operation"}</span>

@@ -4,6 +4,7 @@ import type {
   ToolExecutor,
 } from "@/lib/tools/types";
 import type { HashRequest, HashResult } from "@/lib/tools/hash-hmac/types";
+import type { HashCryptoWorkerInput } from "@/lib/tools/hash-hmac/worker-protocol";
 import { isChecksumAlgorithm } from "@/lib/tools/hash-hmac/algorithms";
 import type {
   WorkerToolRequest,
@@ -83,7 +84,14 @@ export class HashWorkerExecutor implements ToolExecutor<
       options.signal?.addEventListener("abort", abort, { once: true });
       options.onProgress?.({ phase: "processing", completed: 0, total: 1 });
 
-      const message: WorkerToolRequest<HashRequest> = { id, input };
+      const workerInput: HashRequest | HashCryptoWorkerInput =
+        isChecksumAlgorithm(input.algorithm)
+          ? input
+          : { task: "hash-hmac", request: input };
+      const message: WorkerToolRequest<HashRequest | HashCryptoWorkerInput> = {
+        id,
+        input: workerInput,
+      };
       if (input.input.kind === "file") {
         worker.postMessage(message, [input.input.bytes.buffer]);
       } else {

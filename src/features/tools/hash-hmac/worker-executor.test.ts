@@ -63,7 +63,10 @@ describe("HashWorkerExecutor", () => {
     const worker = FakeWorker.instances[0]!;
     expect(worker.url).toBe("/workers/hash-hmac.worker.js");
     expect(worker.postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "request-id" }),
+      {
+        id: "request-id",
+        input: { task: "hash-hmac", request: expect.any(Object) },
+      },
       [bytes.buffer],
     );
     worker.onmessage?.({

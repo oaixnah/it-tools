@@ -62,6 +62,7 @@ describe("toolRegistry icons", () => {
       "csr-inspector": "file-signature",
       "csr-generator": "file-plus-2",
       "self-signed-certificate-generator": "shield-plus",
+      "sri-integrity": "shield-ellipsis",
     });
   });
 
@@ -92,6 +93,7 @@ describe("toolRegistry icons", () => {
                 "csr-inspector",
                 "csr-generator",
                 "self-signed-certificate-generator",
+                "sri-integrity",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -229,6 +231,28 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps SRI source content and metadata session-only", () => {
+    const tool = getTool("sri-integrity")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text"]);
+    expect(tool.capabilities).toEqual(
+      expect.arrayContaining(["offline", "progress", "cancel", "history"]),
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "resource text",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "sri metadata",
       }),
     ]);
   });

@@ -29,7 +29,7 @@ function encodeHex(bytes: Uint8Array) {
   );
 }
 
-function encodeBase64(bytes: Uint8Array) {
+export function encodeBase64(bytes: Uint8Array) {
   const alphabet =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   let output = "";

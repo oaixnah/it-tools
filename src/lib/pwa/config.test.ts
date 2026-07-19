@@ -67,6 +67,7 @@ describe("PWA configuration", () => {
       "/workers/codegen.worker.js",
       "/workers/checksum.worker.js",
       "/workers/code-format.worker.js",
+      "/workers/compression.worker.js",
       "/workers/data-diff.worker.js",
       "/workers/expression.worker.js",
       "/workers/markdown.worker.js",
@@ -74,6 +75,7 @@ describe("PWA configuration", () => {
       "/workers/schema.worker.js",
       "/workers/serialization.worker.js",
       "/workers/tabular.worker.js",
+      "/workers/text-generator.worker.js",
       "/workers/unicode.worker.js",
     ]);
   });

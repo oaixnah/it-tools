@@ -3,14 +3,22 @@ import type {
   WorkerToolResponse,
 } from "../features/tools/worker-tool-executor";
 import { executeHashRequest } from "../lib/tools/hash-hmac/transform";
-import type { HashRequest, HashResult } from "../lib/tools/hash-hmac/types";
+import type {
+  HashCryptoWorkerInput,
+  HashCryptoWorkerOutput,
+} from "../lib/tools/hash-hmac/worker-protocol";
+import { executeSriRequest } from "../lib/tools/sri-integrity/transform";
 
 self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<HashRequest>>,
+  event: MessageEvent<WorkerToolRequest<HashCryptoWorkerInput>>,
 ) => {
-  const response: WorkerToolResponse<HashResult> = {
+  const input = event.data.input;
+  const response: WorkerToolResponse<HashCryptoWorkerOutput> = {
     id: event.data.id,
-    result: await executeHashRequest(event.data.input),
+    result:
+      input.task === "hash-hmac"
+        ? await executeHashRequest(input.request)
+        : await executeSriRequest(input.request),
   };
   self.postMessage(response);
 };

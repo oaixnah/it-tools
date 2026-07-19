@@ -305,14 +305,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(39);
+  await expect(options).toHaveCount(40);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(39);
+  expect(new Set(icons).size).toBe(40);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -761,6 +761,64 @@ test("calculates and compares local Hash/HMAC values for text and files", async 
   )}`;
   expect(externalized).not.toContain("LOCAL_SECRET_KEY_42");
   expect(externalized).not.toContain("PRIVATE_HASH_FILE_9f10");
+});
+
+test("generates and verifies SRI metadata locally for text and files", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/sri-integrity");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SRI Integrity Generator & Verifier",
+  );
+
+  const privateText = "PRIVATE_SRI_ASSET_81f2";
+  await page.getByLabel("Resource text (UTF-8)").fill(privateText);
+  await page.getByLabel("sha256").click();
+  await page.getByLabel("sha512").click();
+  await page.getByRole("button", { name: "Generate metadata" }).click();
+  const output = page.getByLabel("Computed SRI metadata");
+  await expect(output).toHaveValue(
+    /^sha256-[A-Za-z0-9+/]{43}= sha384-[A-Za-z0-9+/]{64} sha512-[A-Za-z0-9+/]{86}==$/u,
+  );
+  const generated = await output.inputValue();
+
+  await chooseSelectOption(page, page.getByLabel("Mode"), "Verify");
+  await page
+    .getByRole("textbox", { name: "SRI metadata", exact: true })
+    .fill(generated);
+  await page.getByRole("button", { name: "Verify metadata" }).click();
+  await expect(page.getByText("Strongest metadata matches")).toBeVisible();
+
+  await page.getByLabel("Resource text (UTF-8)").fill(`${privateText}-changed`);
+  await page.getByRole("button", { name: "Verify metadata" }).click();
+  await expect(
+    page.getByText("Strongest metadata does not match"),
+  ).toBeVisible();
+
+  await chooseSelectOption(page, page.getByLabel("Mode"), "Generate");
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File");
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "asset.js",
+    mimeType: "application/javascript",
+    buffer: Buffer.from("PRIVATE_SRI_FILE_4c0a"),
+  });
+  await page.getByRole("button", { name: "Generate metadata" }).click();
+  await expect(output).toHaveValue(/^sha256-[A-Za-z0-9+/]{43}=/u);
+  await expect(
+    page.getByText("Input bytes: 21 · asset.js", { exact: true }),
+  ).toBeVisible();
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  )}`;
+  expect(externalized).not.toContain(privateText);
+  expect(externalized).not.toContain("PRIVATE_SRI_FILE_4c0a");
 });
 
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
