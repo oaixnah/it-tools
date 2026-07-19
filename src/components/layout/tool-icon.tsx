@@ -19,6 +19,7 @@ import {
   GitMerge,
   Globe2,
   KeyRound,
+  KeySquare,
   ListFilter,
   Link2,
   Mail,
@@ -73,6 +74,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   fingerprint: Fingerprint,
   "key-round": KeyRound,
   "shield-check": ShieldCheck,
+  "key-square": KeySquare,
 };
 
 export function ToolIcon({

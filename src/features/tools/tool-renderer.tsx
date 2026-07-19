@@ -15,6 +15,7 @@ import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
+import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
@@ -93,6 +94,7 @@ export const toolRenderers = {
   "hash-hmac": (locale) => <HashHmacWorkbench locale={locale} />,
   "otp-workbench": (locale) => <OtpWorkbench locale={locale} />,
   "password-strength": (locale) => <PasswordStrengthAnalyzer locale={locale} />,
+  "key-pair-workbench": (locale) => <KeyPairWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

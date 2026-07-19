@@ -35,6 +35,7 @@ const tools = [
   ["hash-hmac", "Hash & HMAC Workbench"],
   ["otp-workbench", "OTP Workbench"],
   ["password-strength", "Password Strength Analyzer"],
+  ["key-pair-workbench", "Key Pair Workbench"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -55,6 +56,15 @@ async function expectEditorValue(editor: Locator, expected: string | RegExp) {
   } else {
     await expect.poll(() => getEditorValue(editor)).toMatch(expected);
   }
+}
+
+async function chooseSelectOption(
+  page: Page,
+  trigger: Locator,
+  optionName: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
 }
 
 async function installOfflinePack(page: Page) {
@@ -247,6 +257,11 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("heading", { name: "Attack scenario estimates" }),
   ).toBeVisible();
+
+  await page.goto("/en/tools/key-pair-workbench");
+  await page.getByRole("button", { name: "Generate key pair" }).click();
+  await expect(page.getByText(/^[A-Za-z0-9_-]{43}$/u)).toBeVisible();
+  await expect(page.getByLabel("Public key JWK")).toHaveValue(/"kty": "EC"/u);
 
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();
@@ -493,6 +508,19 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Text to compress").fill(marker);
   await page.getByRole("button", { name: "Compress", exact: true }).click();
   await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+
+  await page.goto("/en/tools/key-pair-workbench");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation"),
+    "Import and inspect",
+  );
+  await page.getByLabel("JWK or PEM key").fill(marker);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enable drafts" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Close" }).click();
 
   expect(exposedRequests).toEqual([]);
 });

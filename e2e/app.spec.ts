@@ -301,14 +301,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(34);
+  await expect(options).toHaveCount(35);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(34);
+  expect(new Set(icons).size).toBe(35);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -794,6 +794,99 @@ test("imports, verifies, and provisions local TOTP and HOTP configurations", asy
   )}`;
   expect(externalized).not.toContain("JBSWY3DPEHPK3PXP");
   expect(externalized).not.toContain("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+});
+
+test("generates and reimports an EC key pair locally @cross-browser", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/key-pair-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Key Pair Workbench",
+  );
+  await page.getByRole("button", { name: "Generate key pair" }).click();
+  const thumbprint = await page.getByText(/^[A-Za-z0-9_-]{43}$/u).textContent();
+  const privateJwk = page.getByLabel("Private key JWK");
+  await expect(privateJwk).toHaveCount(0);
+  await page.getByRole("button", { name: "Reveal private key" }).click();
+  const privateText = await privateJwk.inputValue();
+  expect(privateText).toContain('"d"');
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation"),
+    "Import and inspect",
+  );
+  await page.getByLabel("JWK or PEM key").fill(privateText);
+  await page.getByRole("button", { name: "Import and inspect" }).click();
+  await expect(page.getByText(thumbprint!, { exact: true })).toBeVisible();
+});
+
+test("never registers private key input as a draft, history item, or handoff", async ({
+  page,
+}) => {
+  const marker = "PRIVATE_KEY_INPUT_81c4f0";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(`${request.url()} ${request.postData() ?? ""}`),
+  );
+  await page.goto("/en/tools/key-pair-workbench");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation"),
+    "Import and inspect",
+  );
+  await page.getByLabel("JWK or PEM key").fill(marker);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enable drafts" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("This tool declares no safe preset fields."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(`${requests.join("\n")}\n${stored}`).not.toContain(marker);
 });
 
 test("restores opted-in drafts across tabs and keeps secret drafts session-only", async ({

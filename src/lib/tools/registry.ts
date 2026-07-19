@@ -11,10 +11,11 @@ import type {
 
 type ToolDefinitionInput = Omit<ToolDefinition, "seo" | "workspace"> & {
   seo?: Partial<ToolSeo>;
+  workspace?: ToolDefinition["workspace"];
 };
 
 function defineTool<const T extends ToolDefinitionInput>(tool: T) {
-  const ports = [
+  const ports = tool.workspace?.ports ?? [
     ...(tool.inputTypes.includes("text")
       ? [
           {
@@ -1368,6 +1369,7 @@ export const toolRegistry = [
       "hash-hmac",
       "otp-workbench",
       "password-strength",
+      "key-pair-workbench",
     ],
   }),
   defineTool({
@@ -1518,7 +1520,74 @@ export const toolRegistry = [
       "hash-hmac",
       "otp-workbench",
       "text-generator",
+      "key-pair-workbench",
     ],
+  }),
+  defineTool({
+    slug: "key-pair-workbench",
+    icon: "key-square",
+    category: "generators-cryptography",
+    name: { zh: "密钥对工作台", en: "Key Pair Workbench" },
+    description: {
+      zh: "使用 Web Crypto 在本地生成、导入、检查和导出 RSA 与 ECC 密钥。",
+      en: "Generate, import, inspect, and export RSA and ECC keys locally with Web Crypto.",
+    },
+    formatLabel: { zh: "JWK / PEM", en: "JWK / PEM" },
+    keywords: {
+      zh: [
+        "密钥对",
+        "RSA",
+        "ECC",
+        "ECDSA",
+        "ECDH",
+        "RSA-PSS",
+        "RSA-OAEP",
+        "JWK",
+        "PEM",
+        "SPKI",
+        "PKCS8",
+        "指纹",
+      ],
+      en: [
+        "key pair",
+        "RSA",
+        "ECC",
+        "ECDSA",
+        "ECDH",
+        "RSA-PSS",
+        "RSA-OAEP",
+        "JWK",
+        "PEM",
+        "SPKI",
+        "PKCS8",
+        "thumbprint",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output"],
+    requiredPlan: "free",
+    relatedTools: [
+      "secure-generator",
+      "hash-hmac",
+      "jose-inspector",
+      "base-encoder",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "public jwk",
+          label: { zh: "公钥 JWK", en: "Public key JWK" },
+          primary: true,
+        },
+      ],
+    },
   }),
 ] as const satisfies readonly ToolDefinition[];
 

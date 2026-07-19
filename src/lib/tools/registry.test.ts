@@ -57,6 +57,7 @@ describe("toolRegistry icons", () => {
       "hash-hmac": "fingerprint",
       "otp-workbench": "key-round",
       "password-strength": "shield-check",
+      "key-pair-workbench": "key-square",
     });
   });
 
@@ -81,6 +82,7 @@ describe("toolRegistry icons", () => {
           "hash-hmac",
           "otp-workbench",
           "password-strength",
+          "key-pair-workbench",
         ].includes(tool.slug)
           ? "secret"
           : "normal",
@@ -95,7 +97,9 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
       expect(hasToolCapability(tool, "history")).toBe(
-        !["otp-workbench", "password-strength"].includes(tool.slug),
+        !["otp-workbench", "password-strength", "key-pair-workbench"].includes(
+          tool.slug,
+        ),
       );
       const inputPorts = tool.workspace.ports.filter(
         (port) => port.direction === "input",
@@ -104,7 +108,8 @@ describe("toolRegistry icons", () => {
         (port) => port.direction === "output",
       );
       expect(inputPorts).toEqual(
-        (tool.inputTypes as readonly string[]).includes("text")
+        (tool.inputTypes as readonly string[]).includes("text") &&
+          tool.slug !== "key-pair-workbench"
           ? [
               expect.objectContaining({
                 id: "primary-text",
@@ -226,6 +231,22 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         id: "primary-text-output",
         direction: "output",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("isolates private key input and exposes only a public JWK output port", () => {
+    const tool = getTool("key-pair-workbench")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "public jwk",
         primary: true,
       }),
     ]);

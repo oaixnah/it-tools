@@ -61,7 +61,8 @@ export type ToolIconName =
   | "dice-5"
   | "fingerprint"
   | "key-round"
-  | "shield-check";
+  | "shield-check"
+  | "key-square";
 
 export type LocalizedText = Record<Locale, string>;
 
