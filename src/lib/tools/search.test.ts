@@ -54,6 +54,8 @@ describe("searchTools", () => {
       "certificate-inspector",
     );
     expect(searchTools("证书", "zh")[0]?.slug).toBe("certificate-inspector");
+    expect(searchTools("PKCS#10", "en")[0]?.slug).toBe("csr-inspector");
+    expect(searchTools("证书签名请求", "zh")[0]?.slug).toBe("csr-inspector");
   });
 
   it("returns no tools for an unrelated query", () => {

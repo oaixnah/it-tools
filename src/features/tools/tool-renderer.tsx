@@ -8,6 +8,7 @@ import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
 import { BinarySerialization } from "./binary-serialization/binary-serialization";
 import { CertificateInspector } from "./certificate-inspector/certificate-inspector";
+import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
@@ -97,6 +98,7 @@ export const toolRenderers = {
   "password-strength": (locale) => <PasswordStrengthAnalyzer locale={locale} />,
   "key-pair-workbench": (locale) => <KeyPairWorkbench locale={locale} />,
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
+  "csr-inspector": (locale) => <CsrInspector locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

@@ -16,10 +16,12 @@ export const pwaOfflineUrl = "/offline";
 // instead of inflating the default offline pack beyond its 14 MiB budget.
 export const pwaOnDemandAssets = [
   "/workers/certificate.worker.js",
+  "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
   "/workers/password-strength.worker.js",
+  "/workers/schema.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 

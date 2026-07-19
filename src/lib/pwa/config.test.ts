@@ -64,10 +64,12 @@ describe("PWA configuration", () => {
     expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
     expect(pwaOnDemandAssets).toEqual([
       "/workers/certificate.worker.js",
+      "/workers/codegen.worker.js",
       "/workers/checksum.worker.js",
       "/workers/code-format.worker.js",
       "/workers/expression.worker.js",
       "/workers/password-strength.worker.js",
+      "/workers/schema.worker.js",
       "/workers/unicode.worker.js",
     ]);
   });

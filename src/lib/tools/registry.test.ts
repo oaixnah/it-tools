@@ -59,6 +59,7 @@ describe("toolRegistry icons", () => {
       "password-strength": "shield-check",
       "key-pair-workbench": "key-square",
       "certificate-inspector": "badge-check",
+      "csr-inspector": "file-signature",
     });
   });
 
@@ -86,6 +87,7 @@ describe("toolRegistry icons", () => {
                 "otp-workbench",
                 "password-strength",
                 "key-pair-workbench",
+                "csr-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -273,6 +275,28 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "certificate report json",
+      }),
+    ]);
+  });
+
+  it("keeps CSR input session-only and exposes only a redacted JSON report", () => {
+    const tool = getTool("csr-inspector")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(tool.capabilities).toEqual(
+      expect.arrayContaining(["offline", "progress", "cancel", "history"]),
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "pkcs#10 csr pem",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "csr report json",
       }),
     ]);
   });

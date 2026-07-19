@@ -7,10 +7,8 @@ import type {
   ToolExecutionResult,
   ToolExecutor,
 } from "@/lib/tools/types";
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../worker-tool-executor";
+import type { WorkerToolResponse } from "../worker-tool-executor";
+import type { PkiWorkerRequest } from "../pki-worker-protocol";
 
 export const certificateWorkerTimeoutMs = 10_000;
 
@@ -83,8 +81,9 @@ export class CertificateWorkerExecutor implements ToolExecutor<
         });
       options.signal?.addEventListener("abort", abort, { once: true });
       options.onProgress?.({ phase: "processing", completed: 0, total: 1 });
-      const message: WorkerToolRequest<CertificateInspectionRequest> = {
+      const message: PkiWorkerRequest<CertificateInspectionRequest> = {
         id,
+        operation: "certificate",
         input,
       };
       worker.postMessage(message);

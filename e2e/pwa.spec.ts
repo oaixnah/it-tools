@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { sampleCertificatePem } from "../src/test/certificate";
+import { sampleCsrPem } from "../src/test/csr";
 
 const tools = [
   ["json-formatter", "JSON Formatter"],
@@ -39,16 +40,19 @@ const tools = [
   ["password-strength", "Password Strength Analyzer"],
   ["key-pair-workbench", "Key Pair Workbench"],
   ["certificate-inspector", "X.509 Certificate Inspector"],
+  ["csr-inspector", "PKCS#10 CSR Inspector"],
 ] as const;
 
 const maxPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/workers/certificate.worker.js",
+  "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
   "/workers/password-strength.worker.js",
+  "/workers/schema.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 
@@ -202,7 +206,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(14);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -355,6 +359,15 @@ test("executes every worker family offline without uploading input", async ({
   await expect(
     page
       .getByText("CN=example.test, O=Example, O=Second", { exact: true })
+      .first(),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/csr-inspector");
+  await page.getByRole("textbox", { name: "PKCS#10 CSR" }).fill(sampleCsrPem);
+  await page.getByRole("button", { name: "Inspect CSR" }).click();
+  await expect(
+    page
+      .getByText("CN=csr.example.test, O=Example, O=Second", { exact: true })
       .first(),
   ).toBeVisible();
 

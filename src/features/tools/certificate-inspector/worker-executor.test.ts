@@ -50,6 +50,7 @@ describe("CertificateWorkerExecutor", () => {
     expect(worker.options).toEqual({ type: "module" });
     expect(worker.postMessage).toHaveBeenCalledWith({
       id: "request-id",
+      operation: "certificate",
       input: request,
     });
     worker.onmessage?.({
