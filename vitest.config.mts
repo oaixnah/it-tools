@@ -1,6 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
+const localMaxWorkers = process.env.CI ? undefined : 4;
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -12,11 +14,36 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     exclude: ["e2e/**", "node_modules/**", ".next/**"],
     globals: true,
-    setupFiles: ["./src/test/setup.ts"],
+    maxWorkers: localMaxWorkers,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/lib/**/*.test.ts"],
+          exclude: ["src/lib/tools/code-format/transform.test.ts"],
+          environment: "node",
+          setupFiles: [],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "component",
+          include: [
+            "src/{components,features}/**/*.test.{ts,tsx}",
+            // html-minifier-terser checks XMLHttpRequest support at import time.
+            "src/lib/tools/code-format/transform.test.ts",
+          ],
+          environment: "jsdom",
+          setupFiles: ["./src/test/setup.ts"],
+        },
+      },
+    ],
     coverage: {
+      processingConcurrency: localMaxWorkers,
       provider: "v8",
       reporter: ["text", "html"],
       thresholds: {

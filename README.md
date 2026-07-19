@@ -12,12 +12,19 @@ pnpm install
 pnpm dev
 pnpm lint
 pnpm format:check
-pnpm test
-pnpm test:coverage
-pnpm test:e2e
-pnpm test:e2e:pwa
+pnpm test                  # all Vitest projects (local concurrency capped at 4)
+pnpm test:unit             # Node-compatible src/lib logic
+pnpm test:component        # component and interaction tests in jsdom
+pnpm test:coverage         # all Vitest projects with coverage thresholds
+pnpm test:e2e:chromium     # everyday Chromium browser check
+pnpm test:e2e              # full desktop, mobile, Firefox, and WebKit matrix
+pnpm test:e2e:pwa          # production PWA and offline checks
 pnpm build
 ```
+
+Local Playwright runs use at most two workers. CI retains its existing test
+coverage and automatic concurrency. Pass Vitest `--maxWorkers` or Playwright
+`--workers` after `--` when a one-off override is needed.
 
 ## Documentation
 
