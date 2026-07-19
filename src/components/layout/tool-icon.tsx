@@ -33,6 +33,7 @@ import {
   ScanSearch,
   Settings2,
   ShieldCheck,
+  ShieldPlus,
   Table2,
   TextCursorInput,
   TextQuote,
@@ -81,6 +82,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "badge-check": BadgeCheck,
   "file-signature": FileSignature,
   "file-plus-2": FilePlus2,
+  "shield-plus": ShieldPlus,
 };
 
 export function ToolIcon({

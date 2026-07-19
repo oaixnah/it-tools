@@ -17,21 +17,36 @@ import type {
   CsrGenerationRequest,
   CsrGenerationResult,
 } from "../lib/tools/csr-generator/types";
+import { generateSelfSignedCertificate } from "../lib/tools/self-signed-certificate/transform";
+import type {
+  SelfSignedCertificateGenerationRequest,
+  SelfSignedCertificateGenerationResult,
+} from "../lib/tools/self-signed-certificate/types";
 
 type PkiInput =
-  CertificateInspectionRequest | CsrInspectionRequest | CsrGenerationRequest;
+  | CertificateInspectionRequest
+  | CsrInspectionRequest
+  | CsrGenerationRequest
+  | SelfSignedCertificateGenerationRequest;
 type PkiResult =
-  CertificateInspectionResult | CsrInspectionResult | CsrGenerationResult;
+  | CertificateInspectionResult
+  | CsrInspectionResult
+  | CsrGenerationResult
+  | SelfSignedCertificateGenerationResult;
 
 self.onmessage = async (event: MessageEvent<PkiWorkerRequest<PkiInput>>) => {
   const result =
-    event.data.operation === "csr-generate"
-      ? await generateCsr(event.data.input as CsrGenerationRequest)
-      : event.data.operation === "csr"
-        ? await inspectCsr(event.data.input as CsrInspectionRequest)
-        : await inspectCertificate(
-            event.data.input as CertificateInspectionRequest,
-          );
+    event.data.operation === "certificate-generate"
+      ? await generateSelfSignedCertificate(
+          event.data.input as SelfSignedCertificateGenerationRequest,
+        )
+      : event.data.operation === "csr-generate"
+        ? await generateCsr(event.data.input as CsrGenerationRequest)
+        : event.data.operation === "csr"
+          ? await inspectCsr(event.data.input as CsrInspectionRequest)
+          : await inspectCertificate(
+              event.data.input as CertificateInspectionRequest,
+            );
   const response: WorkerToolResponse<PkiResult> = {
     id: event.data.id,
     result,

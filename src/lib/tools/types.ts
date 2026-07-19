@@ -65,7 +65,8 @@ export type ToolIconName =
   | "key-square"
   | "badge-check"
   | "file-signature"
-  | "file-plus-2";
+  | "file-plus-2"
+  | "shield-plus";
 
 export type LocalizedText = Record<Locale, string>;
 

@@ -42,6 +42,7 @@ const tools = [
   ["certificate-inspector", "X.509 Certificate Inspector"],
   ["csr-inspector", "PKCS#10 CSR Inspector"],
   ["csr-generator", "PKCS#10 CSR Generator"],
+  ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
 ] as const;
 
 const maxPrecacheEntries = 120;
@@ -51,10 +52,12 @@ const onDemandOfflineAssets = [
   "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
+  "/workers/data-diff.worker.js",
   "/workers/expression.worker.js",
   "/workers/markdown.worker.js",
   "/workers/password-strength.worker.js",
   "/workers/schema.worker.js",
+  "/workers/serialization.worker.js",
   "/workers/tabular.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
@@ -209,7 +212,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(12);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(10);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -380,6 +383,14 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByRole("button", { name: "Generate CSR" }).click();
   await expect(page.getByLabel("CSR PEM")).toHaveValue(
     /BEGIN CERTIFICATE REQUEST/u,
+  );
+
+  await page.goto("/en/tools/self-signed-certificate-generator");
+  await page.getByLabel("Common name (CN)").fill("offline-cert.example.test");
+  await page.getByLabel("SAN value 1").fill("offline-cert.example.test");
+  await page.getByRole("button", { name: "Generate certificate" }).click();
+  await expect(page.getByLabel("Certificate PEM")).toHaveValue(
+    /BEGIN CERTIFICATE/u,
   );
 
   await page.goto("/en/tools/json-formatter");

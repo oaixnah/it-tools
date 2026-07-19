@@ -61,6 +61,7 @@ describe("toolRegistry icons", () => {
       "certificate-inspector": "badge-check",
       "csr-inspector": "file-signature",
       "csr-generator": "file-plus-2",
+      "self-signed-certificate-generator": "shield-plus",
     });
   });
 
@@ -90,6 +91,7 @@ describe("toolRegistry icons", () => {
                 "key-pair-workbench",
                 "csr-inspector",
                 "csr-generator",
+                "self-signed-certificate-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -109,6 +111,7 @@ describe("toolRegistry icons", () => {
           "password-strength",
           "key-pair-workbench",
           "csr-generator",
+          "self-signed-certificate-generator",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -119,7 +122,11 @@ describe("toolRegistry icons", () => {
       );
       expect(inputPorts).toEqual(
         (tool.inputTypes as readonly string[]).includes("text") &&
-          !["key-pair-workbench", "csr-generator"].includes(tool.slug)
+          ![
+            "key-pair-workbench",
+            "csr-generator",
+            "self-signed-certificate-generator",
+          ].includes(tool.slug)
           ? [
               expect.objectContaining({
                 id: "primary-text",
@@ -320,6 +327,25 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "pkcs#10 csr pem",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("isolates self-signed certificate private keys and exposes only certificate PEM", () => {
+    const tool = getTool("self-signed-certificate-generator")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "x.509 certificate pem",
         primary: true,
       }),
     ]);

@@ -1588,6 +1588,7 @@ export const toolRegistry = [
       "certificate-inspector",
       "csr-inspector",
       "csr-generator",
+      "self-signed-certificate-generator",
     ],
     workspace: {
       ports: [
@@ -1661,6 +1662,7 @@ export const toolRegistry = [
       "key-pair-workbench",
       "csr-inspector",
       "csr-generator",
+      "self-signed-certificate-generator",
       "hash-hmac",
       "base-encoder",
       "json-formatter",
@@ -1742,6 +1744,7 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "certificate-inspector",
+      "self-signed-certificate-generator",
       "key-pair-workbench",
       "csr-generator",
       "hash-hmac",
@@ -1827,6 +1830,7 @@ export const toolRegistry = [
       "certificate-inspector",
       "hash-hmac",
       "punycode-converter",
+      "self-signed-certificate-generator",
     ],
     workspace: {
       ports: [
@@ -1836,6 +1840,81 @@ export const toolRegistry = [
           kind: "text",
           format: "pkcs#10 csr pem",
           label: { zh: "PKCS#10 CSR PEM", en: "PKCS#10 CSR PEM" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "self-signed-certificate-generator",
+    icon: "shield-plus",
+    category: "generators-cryptography",
+    name: {
+      zh: "自签名证书生成器",
+      en: "Self-Signed Certificate Generator",
+    },
+    description: {
+      zh: "在本地生成或导入 RSA/ECDSA 私钥，并创建经过验证的 CA=false TLS 终端证书。",
+      en: "Generate or import an RSA/ECDSA private key locally and create a verified CA=false TLS end-entity certificate.",
+    },
+    formatLabel: { zh: "证书 PEM", en: "Certificate PEM" },
+    keywords: {
+      zh: [
+        "X.509",
+        "自签名证书",
+        "TLS",
+        "HTTPS",
+        "mTLS",
+        "RSA",
+        "ECDSA",
+        "PKCS#8",
+        "SAN",
+        "PEM",
+        "DER",
+      ],
+      en: [
+        "X.509",
+        "self-signed certificate",
+        "TLS",
+        "HTTPS",
+        "mTLS",
+        "RSA",
+        "ECDSA",
+        "PKCS#8",
+        "SAN",
+        "PEM",
+        "DER",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "certificate-inspector",
+      "csr-generator",
+      "csr-inspector",
+      "key-pair-workbench",
+      "hash-hmac",
+      "punycode-converter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "x.509 certificate pem",
+          label: { zh: "证书 PEM", en: "Certificate PEM" },
           primary: true,
         },
       ],
@@ -1918,7 +1997,11 @@ export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
           : zh
             ? "账户内"
             : "In your account",
-    workspace: ["key-pair-workbench", "csr-generator"].includes(tool.slug)
+    workspace: [
+      "key-pair-workbench",
+      "csr-generator",
+      "self-signed-certificate-generator",
+    ].includes(tool.slug)
       ? zh
         ? "此工具不提供草稿、预设或执行历史；安全输出只保留在当前页面内存中，不会上传至服务器。"
         : "Drafts, presets, and execution history are unavailable for this tool. Sensitive output stays only in the current page memory and is never uploaded."

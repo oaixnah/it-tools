@@ -212,3 +212,19 @@ English prompt:
 建议修复、负责人和复测条件：待填写
 
 完成汇总后，将证据链接和结论填入发布候选清单。只有完整发布门槛全部通过，才能在开发进度中把产品状态提升为“试用验证”。
+
+## 自签名证书专项补充任务
+
+本任务用于收集里程碑 N 的理解成本，不替代上面的三项发布门槛任务，也不计入总体独立完成率。仅邀请日常接触 TLS/证书的参与者，在主任务后增加约 10 分钟。
+
+中文提示：
+
+> 为 `local.example.test` 生成一个有效期 365 天的 TLS 服务端自签名证书，使用同名 DNS SAN。查看私钥警告后，将证书通过连续工作区发送到 X.509 证书检查器。最后说明这个证书是否会自动受系统信任，以及私钥和表单是否会被保存。
+
+English prompt:
+
+> Generate a 365-day self-signed TLS server certificate for `local.example.test` with the same DNS SAN. Review the private-key warning, then send the certificate to the X.509 Certificate Inspector through the continuous workspace. Finally, explain whether the certificate is automatically trusted and whether the private key or form is saved.
+
+成功条件：用途为 TLS 服务端；CN、DNS SAN 和有效期正确；证书检查结果为有效自签名且 `CA=false`；只有证书 PEM 被传递；参与者理解证书不会自动受信任，私钥与表单只在当前页面内存中且不进入草稿、预设或历史。
+
+观察重点：用途预设、服务端 SAN 错误、有效期、私钥显隐、自签名信任警告、首次在线预热和生成→检查传递是否可独立理解。专项记录使用 `独立完成 / 提示后完成 / 失败`、用时、提示次数和最短必要原话，但与三项主任务分开汇总。

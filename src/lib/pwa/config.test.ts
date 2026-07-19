@@ -67,10 +67,12 @@ describe("PWA configuration", () => {
       "/workers/codegen.worker.js",
       "/workers/checksum.worker.js",
       "/workers/code-format.worker.js",
+      "/workers/data-diff.worker.js",
       "/workers/expression.worker.js",
       "/workers/markdown.worker.js",
       "/workers/password-strength.worker.js",
       "/workers/schema.worker.js",
+      "/workers/serialization.worker.js",
       "/workers/tabular.worker.js",
       "/workers/unicode.worker.js",
     ]);

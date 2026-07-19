@@ -305,14 +305,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(38);
+  await expect(options).toHaveCount(39);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(38);
+  expect(new Set(icons).size).toBe(39);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -932,6 +932,52 @@ test("generates, protects, and hands off a PKCS#10 CSR locally @cross-browser", 
   ).toHaveValue(/BEGIN CERTIFICATE REQUEST/u);
   await page.getByRole("button", { name: "Inspect CSR" }).click();
   await expect(page.getByText("Valid", { exact: true }).first()).toBeVisible();
+  expect(requests.join("\n")).not.toContain("BEGIN PRIVATE KEY");
+});
+
+test("generates, protects, and inspects a self-signed certificate locally @cross-browser", async ({
+  page,
+}) => {
+  const marker = "private-self-signed-marker-7d3a";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(`${request.url()} ${request.postData() ?? ""}`),
+  );
+  await page.goto("/en/tools/self-signed-certificate-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Self-Signed Certificate Generator",
+  );
+  await page.getByLabel("Common name (CN)").fill("local.example.test");
+  await page.getByLabel("Organization (O)").fill(marker);
+  await page.getByLabel("SAN value 1").fill("local.example.test");
+  await page.getByRole("button", { name: "Generate certificate" }).click();
+
+  const certificate = page.getByLabel("Certificate PEM");
+  await expect(certificate).toHaveValue(/BEGIN CERTIFICATE/u);
+  await expect(page.getByText("EC P-256").first()).toBeVisible();
+  await expect(page.getByText("DNS: local.example.test")).toBeVisible();
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Reveal private-key exports" })
+    .click();
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveValue(
+    /BEGIN PRIVATE KEY/u,
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enable drafts" }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "X.509 Certificate Inspector" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/certificate-inspector$/u);
+  await expect(
+    page.getByRole("textbox", { name: "X.509 certificate" }),
+  ).toHaveValue(/BEGIN CERTIFICATE/u);
+  await page.getByRole("button", { name: "Inspect certificate" }).click();
+  await expect(page.getByText("SELF_SIGNED")).toBeVisible();
+  expect(requests.join("\n")).not.toContain(marker);
   expect(requests.join("\n")).not.toContain("BEGIN PRIVATE KEY");
 });
 
