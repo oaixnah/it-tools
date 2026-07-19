@@ -1590,6 +1590,7 @@ export const toolRegistry = [
       "csr-inspector",
       "csr-generator",
       "self-signed-certificate-generator",
+      "pem-der-converter",
     ],
     workspace: {
       ports: [
@@ -1666,6 +1667,7 @@ export const toolRegistry = [
       "self-signed-certificate-generator",
       "hash-hmac",
       "base-encoder",
+      "pem-der-converter",
       "json-formatter",
       "data-diff",
     ],
@@ -1751,6 +1753,7 @@ export const toolRegistry = [
       "hash-hmac",
       "base-encoder",
       "json-formatter",
+      "pem-der-converter",
     ],
     workspace: {
       ports: [
@@ -1832,6 +1835,7 @@ export const toolRegistry = [
       "hash-hmac",
       "punycode-converter",
       "self-signed-certificate-generator",
+      "pem-der-converter",
     ],
     workspace: {
       ports: [
@@ -1907,6 +1911,7 @@ export const toolRegistry = [
       "key-pair-workbench",
       "hash-hmac",
       "punycode-converter",
+      "pem-der-converter",
     ],
     workspace: {
       ports: [
@@ -1916,6 +1921,90 @@ export const toolRegistry = [
           kind: "text",
           format: "x.509 certificate pem",
           label: { zh: "证书 PEM", en: "Certificate PEM" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "pem-der-converter",
+    icon: "file-lock",
+    category: "generators-cryptography",
+    name: {
+      zh: "PEM / DER 查看与转换",
+      en: "PEM / DER Inspector & Converter",
+    },
+    description: {
+      zh: "在本地识别 X.509、PKCS#10、SPKI 与未加密 PKCS#8 对象，并在 PEM 与 DER 之间无损转换。",
+      en: "Identify X.509, PKCS#10, SPKI, and unencrypted PKCS#8 objects locally and convert losslessly between PEM and DER.",
+    },
+    formatLabel: { zh: "PEM / DER", en: "PEM / DER" },
+    keywords: {
+      zh: [
+        "PEM",
+        "DER",
+        "ASN.1",
+        "X.509",
+        "PKCS#10",
+        "CSR",
+        "SPKI",
+        "PKCS#8",
+        "证书",
+        "公钥",
+        "私钥",
+        "格式转换",
+      ],
+      en: [
+        "PEM",
+        "DER",
+        "ASN.1",
+        "X.509",
+        "PKCS#10",
+        "CSR",
+        "SPKI",
+        "PKCS#8",
+        "certificate",
+        "public key",
+        "private key",
+        "format converter",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "certificate-inspector",
+      "csr-inspector",
+      "key-pair-workbench",
+      "hash-hmac",
+      "base-encoder",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "pki pem",
+          label: { zh: "PEM 对象", en: "PEM object" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "pki pem",
+          label: { zh: "规范化公开 PEM", en: "Normalized public PEM" },
           primary: true,
         },
       ],

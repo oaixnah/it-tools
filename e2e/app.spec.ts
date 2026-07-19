@@ -305,14 +305,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(40);
+  await expect(options).toHaveCount(41);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(40);
+  expect(new Set(icons).size).toBe(41);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -922,6 +922,29 @@ test("inspects an X.509 certificate locally @cross-browser", async ({
   await expect(
     page.getByRole("button", { name: "Download JSON" }),
   ).toBeEnabled();
+});
+
+test("identifies and converts a PEM certificate locally @cross-browser", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/pem-der-converter");
+  await page.getByLabel("PEM object").fill(sampleCertificatePem);
+  await page.getByRole("button", { name: "Inspect and convert" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Envelope summary" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("X.509 certificate", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("CERTIFICATE", { exact: true })).toBeVisible();
+  await expect(page.getByText(/1\.2\.840\.113549\.1\.1\.11/u)).toBeVisible();
+  await expect(page.getByLabel("Normalized PEM")).toHaveValue(
+    /-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/u,
+  );
+  await expect(
+    page.getByRole("link", { name: "Open detailed inspector" }),
+  ).toHaveAttribute("href", "/en/tools/certificate-inspector");
 });
 
 test("inspects and verifies a PKCS#10 CSR locally @cross-browser", async ({

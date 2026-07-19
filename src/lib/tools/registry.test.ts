@@ -62,6 +62,7 @@ describe("toolRegistry icons", () => {
       "csr-inspector": "file-signature",
       "csr-generator": "file-plus-2",
       "self-signed-certificate-generator": "shield-plus",
+      "pem-der-converter": "file-lock",
       "sri-integrity": "shield-ellipsis",
     });
   });
@@ -93,6 +94,7 @@ describe("toolRegistry icons", () => {
                 "csr-inspector",
                 "csr-generator",
                 "self-signed-certificate-generator",
+                "pem-der-converter",
                 "sri-integrity",
               ].includes(tool.slug)
             ? "secret"
@@ -114,6 +116,7 @@ describe("toolRegistry icons", () => {
           "key-pair-workbench",
           "csr-generator",
           "self-signed-certificate-generator",
+          "pem-der-converter",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -371,6 +374,26 @@ describe("toolRegistry icons", () => {
         direction: "output",
         format: "x.509 certificate pem",
         primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps PEM / DER private material session-only and out of history", () => {
+    const tool = getTool("pem-der-converter")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "pki pem",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "pki pem",
       }),
     ]);
   });

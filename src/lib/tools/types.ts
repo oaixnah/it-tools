@@ -35,6 +35,7 @@ export type ToolIconName =
   | "file-cog"
   | "settings"
   | "file-key"
+  | "file-lock"
   | "table"
   | "columns"
   | "file-json"

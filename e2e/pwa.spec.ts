@@ -43,6 +43,7 @@ const tools = [
   ["csr-inspector", "PKCS#10 CSR Inspector"],
   ["csr-generator", "PKCS#10 CSR Generator"],
   ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
+  ["pem-der-converter", "PEM / DER Inspector & Converter"],
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
 ] as const;
 
@@ -57,7 +58,9 @@ const onDemandOfflineAssets = [
   "/workers/data-diff.worker.js",
   "/workers/expression.worker.js",
   "/workers/markdown.worker.js",
+  "/workers/merge-conflict.worker.js",
   "/workers/password-strength.worker.js",
+  "/workers/regex.worker.js",
   "/workers/schema.worker.js",
   "/workers/serialization.worker.js",
   "/workers/tabular.worker.js",
@@ -215,7 +218,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(8);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(6);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -377,6 +380,16 @@ test("executes every worker family offline without uploading input", async ({
       .getByText("CN=example.test, O=Example, O=Second", { exact: true })
       .first(),
   ).toBeVisible();
+
+  await page.goto("/en/tools/pem-der-converter");
+  await page.getByLabel("PEM object").fill(sampleCertificatePem);
+  await page.getByRole("button", { name: "Inspect and convert" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Envelope summary" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Normalized PEM")).toHaveValue(
+    /-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/u,
+  );
 
   await page.goto("/en/tools/csr-inspector");
   await page.getByRole("textbox", { name: "PKCS#10 CSR" }).fill(sampleCsrPem);
