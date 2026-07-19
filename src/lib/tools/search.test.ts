@@ -49,7 +49,14 @@ describe("searchTools", () => {
     expect(searchTools("RFC 6902", "en")[0]?.slug).toBe("data-diff");
   });
 
+  it("finds the certificate inspector by certificate concepts", () => {
+    expect(searchTools("certificate", "en")[0]?.slug).toBe(
+      "certificate-inspector",
+    );
+    expect(searchTools("证书", "zh")[0]?.slug).toBe("certificate-inspector");
+  });
+
   it("returns no tools for an unrelated query", () => {
-    expect(searchTools("certificate", "en")).toEqual([]);
+    expect(searchTools("quantum teapot", "en")).toEqual([]);
   });
 });

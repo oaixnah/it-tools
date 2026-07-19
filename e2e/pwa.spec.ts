@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { sampleCertificatePem } from "../src/test/certificate";
+
 const tools = [
   ["json-formatter", "JSON Formatter"],
   ["data-diff", "Data Diff & Patch"],
@@ -36,11 +38,13 @@ const tools = [
   ["otp-workbench", "OTP Workbench"],
   ["password-strength", "Password Strength Analyzer"],
   ["key-pair-workbench", "Key Pair Workbench"],
+  ["certificate-inspector", "X.509 Certificate Inspector"],
 ] as const;
 
 const maxPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
+  "/workers/certificate.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
@@ -341,6 +345,17 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Password to analyze").fill("password123");
   await expect(
     page.getByRole("heading", { name: "Strength score" }),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/certificate-inspector");
+  await page
+    .getByRole("textbox", { name: "X.509 certificate" })
+    .fill(sampleCertificatePem);
+  await page.getByRole("button", { name: "Inspect certificate" }).click();
+  await expect(
+    page
+      .getByText("CN=example.test, O=Example, O=Second", { exact: true })
+      .first(),
   ).toBeVisible();
 
   await page.goto("/en/tools/json-formatter");

@@ -1,5 +1,6 @@
 import {
   ArchiveRestore,
+  BadgeCheck,
   Binary,
   Braces,
   CaseSensitive,
@@ -75,6 +76,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "key-round": KeyRound,
   "shield-check": ShieldCheck,
   "key-square": KeySquare,
+  "badge-check": BadgeCheck,
 };
 
 export function ToolIcon({

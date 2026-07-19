@@ -15,6 +15,7 @@ export const pwaOfflineUrl = "/offline";
 // These large or optional workers are cached after their first online use
 // instead of inflating the default offline pack beyond its 14 MiB budget.
 export const pwaOnDemandAssets = [
+  "/workers/certificate.worker.js",
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",

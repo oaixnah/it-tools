@@ -58,6 +58,7 @@ describe("toolRegistry icons", () => {
       "otp-workbench": "key-round",
       "password-strength": "shield-check",
       "key-pair-workbench": "key-square",
+      "certificate-inspector": "badge-check",
     });
   });
 
@@ -76,16 +77,18 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        [
-          "jose-inspector",
-          "secure-generator",
-          "hash-hmac",
-          "otp-workbench",
-          "password-strength",
-          "key-pair-workbench",
-        ].includes(tool.slug)
-          ? "secret"
-          : "normal",
+        tool.slug === "certificate-inspector"
+          ? "personal"
+          : [
+                "jose-inspector",
+                "secure-generator",
+                "hash-hmac",
+                "otp-workbench",
+                "password-strength",
+                "key-pair-workbench",
+              ].includes(tool.slug)
+            ? "secret"
+            : "normal",
       );
       expect(tool.executionMode).toBe("local");
       expect(tool.privacy.retention).toBe("none");
@@ -248,6 +251,28 @@ describe("toolRegistry icons", () => {
         direction: "output",
         format: "public jwk",
         primary: true,
+      }),
+    ]);
+  });
+
+  it("treats certificate metadata as personal and exposes a JSON report", () => {
+    const tool = getTool("certificate-inspector")!;
+    expect(tool.sensitivity).toBe("personal");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(tool.capabilities).toEqual(
+      expect.arrayContaining(["offline", "progress", "cancel", "history"]),
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "x.509 certificate pem",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "certificate report json",
       }),
     ]);
   });

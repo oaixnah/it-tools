@@ -14,6 +14,7 @@ mkdirSync(outputDirectory, { recursive: true });
 await build({
   absWorkingDir: root,
   entryPoints: {
+    "certificate.worker": "src/workers/certificate.worker.ts",
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",
     "checksum.worker": "src/workers/checksum.worker.ts",

@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 
+import { sampleCertificatePem } from "../src/test/certificate";
+
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
 }
@@ -301,14 +303,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(35);
+  await expect(options).toHaveCount(36);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(35);
+  expect(new Set(icons).size).toBe(36);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -835,6 +837,31 @@ test("generates and reimports an EC key pair locally @cross-browser", async ({
   await page.getByLabel("JWK or PEM key").fill(privateText);
   await page.getByRole("button", { name: "Import and inspect" }).click();
   await expect(page.getByText(thumbprint!, { exact: true })).toBeVisible();
+});
+
+test("inspects an X.509 certificate locally @cross-browser", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/certificate-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "X.509 Certificate Inspector",
+  );
+  await page
+    .getByRole("textbox", { name: "X.509 certificate" })
+    .fill(sampleCertificatePem);
+  await page.getByRole("button", { name: "Inspect certificate" }).click();
+
+  await expect(
+    page
+      .getByText("CN=example.test, O=Example, O=Second", { exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText(/DNS: example\.test/u)).toBeVisible();
+  await expect(page.getByText(/06:c9:6a:9c:e6:b0/u)).toBeVisible();
+  await expect(page.getByText("TRUST_NOT_EVALUATED")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download JSON" }),
+  ).toBeEnabled();
 });
 
 test("never registers private key input as a draft, history item, or handoff", async ({
