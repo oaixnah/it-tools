@@ -305,14 +305,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(37);
+  await expect(options).toHaveCount(38);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(37);
+  expect(new Set(icons).size).toBe(38);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -892,6 +892,47 @@ test("inspects and verifies a PKCS#10 CSR locally @cross-browser", async ({
     page.getByRole("button", { name: "Download JSON" }),
   ).toBeEnabled();
   expect(requests.join("\n")).not.toContain("BEGIN CERTIFICATE REQUEST");
+});
+
+test("generates, protects, and hands off a PKCS#10 CSR locally @cross-browser", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(`${request.url()} ${request.postData() ?? ""}`),
+  );
+  await page.goto("/en/tools/csr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PKCS#10 CSR Generator",
+  );
+  await page.getByLabel("Common name (CN)").fill("generated.example.test");
+  await page.getByLabel("SAN value 1").fill("generated.example.test");
+  await page.getByRole("button", { name: "Generate CSR" }).click();
+
+  const csr = page.getByLabel("CSR PEM");
+  await expect(csr).toHaveValue(/BEGIN CERTIFICATE REQUEST/u);
+  await expect(page.getByText("ECDSA · SHA-256")).toBeVisible();
+  await expect(page.getByText("DNS: generated.example.test")).toBeVisible();
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Reveal private-key exports" })
+    .click();
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveValue(
+    /BEGIN PRIVATE KEY/u,
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page.getByRole("button", { name: "Enable drafts" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "PKCS#10 CSR Inspector" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/csr-inspector$/u);
+  await expect(
+    page.getByRole("textbox", { name: "PKCS#10 CSR", exact: true }),
+  ).toHaveValue(/BEGIN CERTIFICATE REQUEST/u);
+  await page.getByRole("button", { name: "Inspect CSR" }).click();
+  await expect(page.getByText("Valid", { exact: true }).first()).toBeVisible();
+  expect(requests.join("\n")).not.toContain("BEGIN PRIVATE KEY");
 });
 
 test("never registers private key input as a draft, history item, or handoff", async ({

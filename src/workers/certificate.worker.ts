@@ -12,17 +12,26 @@ import type {
   CsrInspectionRequest,
   CsrInspectionResult,
 } from "../lib/tools/csr/types";
+import { generateCsr } from "../lib/tools/csr-generator/transform";
+import type {
+  CsrGenerationRequest,
+  CsrGenerationResult,
+} from "../lib/tools/csr-generator/types";
 
-type PkiInput = CertificateInspectionRequest | CsrInspectionRequest;
-type PkiResult = CertificateInspectionResult | CsrInspectionResult;
+type PkiInput =
+  CertificateInspectionRequest | CsrInspectionRequest | CsrGenerationRequest;
+type PkiResult =
+  CertificateInspectionResult | CsrInspectionResult | CsrGenerationResult;
 
 self.onmessage = async (event: MessageEvent<PkiWorkerRequest<PkiInput>>) => {
   const result =
-    event.data.operation === "csr"
-      ? await inspectCsr(event.data.input as CsrInspectionRequest)
-      : await inspectCertificate(
-          event.data.input as CertificateInspectionRequest,
-        );
+    event.data.operation === "csr-generate"
+      ? await generateCsr(event.data.input as CsrGenerationRequest)
+      : event.data.operation === "csr"
+        ? await inspectCsr(event.data.input as CsrInspectionRequest)
+        : await inspectCertificate(
+            event.data.input as CertificateInspectionRequest,
+          );
   const response: WorkerToolResponse<PkiResult> = {
     id: event.data.id,
     result,

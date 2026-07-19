@@ -20,8 +20,10 @@ export const pwaOnDemandAssets = [
   "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
+  "/workers/markdown.worker.js",
   "/workers/password-strength.worker.js",
   "/workers/schema.worker.js",
+  "/workers/tabular.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 

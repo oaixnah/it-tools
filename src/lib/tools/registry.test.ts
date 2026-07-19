@@ -60,6 +60,7 @@ describe("toolRegistry icons", () => {
       "key-pair-workbench": "key-square",
       "certificate-inspector": "badge-check",
       "csr-inspector": "file-signature",
+      "csr-generator": "file-plus-2",
     });
   });
 
@@ -88,6 +89,7 @@ describe("toolRegistry icons", () => {
                 "password-strength",
                 "key-pair-workbench",
                 "csr-inspector",
+                "csr-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -102,9 +104,12 @@ describe("toolRegistry icons", () => {
       expect(tool.seo.description).toEqual(tool.description);
       expect(hasToolCapability(tool, "offline")).toBe(true);
       expect(hasToolCapability(tool, "history")).toBe(
-        !["otp-workbench", "password-strength", "key-pair-workbench"].includes(
-          tool.slug,
-        ),
+        ![
+          "otp-workbench",
+          "password-strength",
+          "key-pair-workbench",
+          "csr-generator",
+        ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
         (port) => port.direction === "input",
@@ -114,7 +119,7 @@ describe("toolRegistry icons", () => {
       );
       expect(inputPorts).toEqual(
         (tool.inputTypes as readonly string[]).includes("text") &&
-          tool.slug !== "key-pair-workbench"
+          !["key-pair-workbench", "csr-generator"].includes(tool.slug)
           ? [
               expect.objectContaining({
                 id: "primary-text",
@@ -297,6 +302,25 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "csr report json",
+      }),
+    ]);
+  });
+
+  it("isolates CSR generator private keys and exposes only CSR PEM", () => {
+    const tool = getTool("csr-generator")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "pkcs#10 csr pem",
+        primary: true,
       }),
     ]);
   });

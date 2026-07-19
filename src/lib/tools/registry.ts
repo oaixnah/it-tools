@@ -1587,6 +1587,7 @@ export const toolRegistry = [
       "base-encoder",
       "certificate-inspector",
       "csr-inspector",
+      "csr-generator",
     ],
     workspace: {
       ports: [
@@ -1659,6 +1660,7 @@ export const toolRegistry = [
     relatedTools: [
       "key-pair-workbench",
       "csr-inspector",
+      "csr-generator",
       "hash-hmac",
       "base-encoder",
       "json-formatter",
@@ -1741,6 +1743,7 @@ export const toolRegistry = [
     relatedTools: [
       "certificate-inspector",
       "key-pair-workbench",
+      "csr-generator",
       "hash-hmac",
       "base-encoder",
       "json-formatter",
@@ -1761,6 +1764,78 @@ export const toolRegistry = [
           kind: "text",
           format: "csr report json",
           label: { zh: "CSR JSON 报告", en: "CSR JSON report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "csr-generator",
+    icon: "file-plus-2",
+    category: "generators-cryptography",
+    name: {
+      zh: "PKCS#10 CSR 生成器",
+      en: "PKCS#10 CSR Generator",
+    },
+    description: {
+      zh: "在本地生成或导入 RSA/ECDSA 私钥，并创建经过自签名验证的 PKCS#10 CSR。",
+      en: "Generate or import an RSA/ECDSA private key locally and create a self-verified PKCS#10 CSR.",
+    },
+    formatLabel: { zh: "CSR PEM", en: "CSR PEM" },
+    keywords: {
+      zh: [
+        "PKCS#10",
+        "CSR",
+        "证书签名请求",
+        "生成",
+        "RSA",
+        "ECDSA",
+        "PKCS#8",
+        "SAN",
+        "PEM",
+        "DER",
+      ],
+      en: [
+        "PKCS#10",
+        "CSR",
+        "certificate signing request",
+        "generate",
+        "RSA",
+        "ECDSA",
+        "PKCS#8",
+        "SAN",
+        "PEM",
+        "DER",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "csr-inspector",
+      "key-pair-workbench",
+      "certificate-inspector",
+      "hash-hmac",
+      "punycode-converter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "pkcs#10 csr pem",
+          label: { zh: "PKCS#10 CSR PEM", en: "PKCS#10 CSR PEM" },
           primary: true,
         },
       ],
@@ -1843,8 +1918,12 @@ export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
           : zh
             ? "账户内"
             : "In your account",
-    workspace: zh
-      ? "执行历史默认关闭。只有在你为此工具明确开启后，浏览器才会在本地保存可恢复快照；不会上传至服务器。"
-      : "Execution history is off by default. Restorable snapshots are saved locally only after you explicitly enable it for this tool; nothing is uploaded.",
+    workspace: ["key-pair-workbench", "csr-generator"].includes(tool.slug)
+      ? zh
+        ? "此工具不提供草稿、预设或执行历史；安全输出只保留在当前页面内存中，不会上传至服务器。"
+        : "Drafts, presets, and execution history are unavailable for this tool. Sensitive output stays only in the current page memory and is never uploaded."
+      : zh
+        ? "执行历史默认关闭。只有在你为此工具明确开启后，浏览器才会在本地保存可恢复快照；不会上传至服务器。"
+        : "Execution history is off by default. Restorable snapshots are saved locally only after you explicitly enable it for this tool; nothing is uploaded.",
   };
 }

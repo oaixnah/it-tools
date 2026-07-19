@@ -56,6 +56,8 @@ describe("searchTools", () => {
     expect(searchTools("证书", "zh")[0]?.slug).toBe("certificate-inspector");
     expect(searchTools("PKCS#10", "en")[0]?.slug).toBe("csr-inspector");
     expect(searchTools("证书签名请求", "zh")[0]?.slug).toBe("csr-inspector");
+    expect(searchTools("CSR Generator", "en")[0]?.slug).toBe("csr-generator");
+    expect(searchTools("CSR 生成器", "zh")[0]?.slug).toBe("csr-generator");
   });
 
   it("returns no tools for an unrelated query", () => {

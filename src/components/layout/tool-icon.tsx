@@ -14,6 +14,7 @@ import {
   FileDiff,
   FileJson2,
   FileKey2,
+  FilePlus2,
   FileSignature,
   Fingerprint,
   FlaskConical,
@@ -79,6 +80,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "key-square": KeySquare,
   "badge-check": BadgeCheck,
   "file-signature": FileSignature,
+  "file-plus-2": FilePlus2,
 };
 
 export function ToolIcon({
