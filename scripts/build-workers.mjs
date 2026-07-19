@@ -16,6 +16,7 @@ await build({
   entryPoints: {
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",
+    "checksum.worker": "src/workers/checksum.worker.ts",
     "compression.worker": "src/workers/compression.worker.ts",
     "data-diff.worker": "src/workers/data-diff.worker.ts",
     "data-transform.worker": "src/workers/data-transform.worker.ts",

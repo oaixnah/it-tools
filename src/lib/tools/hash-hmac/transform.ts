@@ -1,4 +1,10 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import {
+  hashAlgorithmCapabilities,
+  isHashAlgorithm,
+  isShaHashAlgorithm,
+  supportsHashMode,
+} from "./algorithms";
 import type {
   HashCryptoDependencies,
   HashOutputEncoding,
@@ -130,6 +136,21 @@ export async function executeHashRequest(
   request: HashRequest,
   dependencies: HashCryptoDependencies = {},
 ): Promise<ToolExecutionResult<HashResult>> {
+  if (!isHashAlgorithm(request.algorithm)) {
+    return failure(
+      "INVALID_INPUT",
+      "The Hash algorithm is invalid.",
+      "algorithm",
+    );
+  }
+  if (!supportsHashMode(request.algorithm, request.mode)) {
+    return failure(
+      "INVALID_INPUT",
+      `${request.algorithm} does not support HMAC mode.`,
+      "algorithm",
+    );
+  }
+
   let input: Uint8Array<ArrayBuffer>;
   if (request.input.kind === "text") {
     input = new TextEncoder().encode(request.input.text);
@@ -182,21 +203,20 @@ export async function executeHashRequest(
     }
   }
 
-  const subtle =
-    dependencies.subtle === undefined
-      ? globalThis.crypto?.subtle
-      : dependencies.subtle;
-  if (!subtle) {
-    return failure(
-      "INTERNAL_ERROR",
-      "Browser Web Crypto is unavailable.",
-      "crypto",
-    );
-  }
-
   try {
-    let digestBuffer: ArrayBuffer;
+    let digestBytes: Uint8Array;
     if (request.mode === "hmac") {
+      const subtle =
+        dependencies.subtle === undefined
+          ? globalThis.crypto?.subtle
+          : dependencies.subtle;
+      if (!subtle) {
+        return failure(
+          "INTERNAL_ERROR",
+          "Browser Web Crypto is unavailable.",
+          "crypto",
+        );
+      }
       const cryptoKey = await subtle.importKey(
         "raw",
         key!,
@@ -204,11 +224,42 @@ export async function executeHashRequest(
         false,
         ["sign"],
       );
-      digestBuffer = await subtle.sign("HMAC", cryptoKey, input);
+      digestBytes = new Uint8Array(await subtle.sign("HMAC", cryptoKey, input));
+    } else if (isShaHashAlgorithm(request.algorithm)) {
+      const subtle =
+        dependencies.subtle === undefined
+          ? globalThis.crypto?.subtle
+          : dependencies.subtle;
+      if (!subtle) {
+        return failure(
+          "INTERNAL_ERROR",
+          "Browser Web Crypto is unavailable.",
+          "crypto",
+        );
+      }
+      digestBytes = new Uint8Array(
+        await subtle.digest(request.algorithm, input),
+      );
     } else {
-      digestBuffer = await subtle.digest(request.algorithm, input);
+      if (!dependencies.digest) {
+        return failure(
+          "INTERNAL_ERROR",
+          "The local checksum engine is unavailable.",
+          "crypto",
+        );
+      }
+      digestBytes = await dependencies.digest(request.algorithm, input);
+      if (
+        digestBytes.byteLength !==
+        hashAlgorithmCapabilities[request.algorithm].digestBytes
+      ) {
+        return failure(
+          "INTERNAL_ERROR",
+          "The local checksum engine returned an invalid digest.",
+          "crypto",
+        );
+      }
     }
-    const digestBytes = new Uint8Array(digestBuffer);
     const digest = encodeDigest(digestBytes, request.outputEncoding);
     return {
       ok: true,
@@ -228,7 +279,7 @@ export async function executeHashRequest(
   } catch {
     return failure(
       "INTERNAL_ERROR",
-      "Web Crypto could not calculate the digest.",
+      "The browser could not calculate the digest.",
       "crypto",
     );
   }

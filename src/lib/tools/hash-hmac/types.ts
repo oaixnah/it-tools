@@ -1,4 +1,9 @@
-export type HashAlgorithm = "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512";
+export type ShaHashAlgorithm = "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512";
+
+export type ChecksumAlgorithm =
+  "MD5" | "CRC-32" | "CRC-32C" | "BLAKE2b-512" | "BLAKE2s-256" | "BLAKE3-256";
+
+export type HashAlgorithm = ShaHashAlgorithm | ChecksumAlgorithm;
 
 export type HashMode = "hash" | "hmac";
 
@@ -42,4 +47,8 @@ export interface HashResult {
 
 export interface HashCryptoDependencies {
   subtle?: SubtleCrypto | null;
+  digest?: (
+    algorithm: ChecksumAlgorithm,
+    input: Uint8Array<ArrayBuffer>,
+  ) => Promise<Uint8Array>;
 }

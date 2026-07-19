@@ -191,12 +191,43 @@ describe("HashHmacWorkbench", () => {
     render(<HashHmacWorkbench locale="zh" executor={executor} />);
 
     await chooseSelectOption(user, "算法", "SHA-1");
-    expect(screen.getByText(/SHA-1 仅应用于兼容性校验/)).toBeVisible();
+    expect(screen.getByText(/此算法仅应用于兼容性校验/)).toBeVisible();
     await chooseSelectOption(user, "模式", "HMAC");
     await user.click(screen.getByRole("button", { name: "计算" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("HMAC Key 不能为空"),
     );
+  });
+
+  it("shows checksum guidance and resets unsupported algorithms for HMAC", async () => {
+    const user = userEvent.setup();
+    render(<HashHmacWorkbench locale="en" executor={fakeExecutor()} />);
+
+    await chooseSelectOption(user, "Algorithm", "CRC-32C");
+    expect(
+      screen.getByText(/detects accidental corruption only/),
+    ).toBeVisible();
+    expect(screen.getByText(/downloads on first online use/)).toBeVisible();
+    expect(hooks.presetAdapter?.capture()).toMatchObject({
+      mode: "hash",
+      algorithm: "CRC-32C",
+    });
+    expect(
+      hooks.presetAdapter?.apply({
+        mode: "hmac",
+        algorithm: "MD5",
+        inputKind: "text",
+        outputEncoding: "hex",
+        keyEncoding: "text",
+      }),
+    ).toBe(false);
+
+    await chooseSelectOption(user, "Mode", "HMAC");
+    expect(screen.getByLabelText("Algorithm")).toHaveTextContent("SHA-256");
+    await user.click(screen.getByLabelText("Algorithm"));
+    expect(screen.queryByRole("option", { name: "CRC-32C" })).toBeNull();
+    expect(screen.getByRole("option", { name: "SHA-512" })).toBeVisible();
+    await user.keyboard("{Escape}");
   });
 
   it("cancels an active calculation", async () => {

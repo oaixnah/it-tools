@@ -69,6 +69,7 @@
     "fontoxpath": "^3.34.0",
     "geist": "latest",
     "github-slugger": "^2.0.0",
+    "hash-wasm": "^4.12.0",
     "html-minifier-terser": "^7.2.0",
     "jmespath": "^0.16.0",
     "jq-wasm": "3.0.0-jq-1.8.2",

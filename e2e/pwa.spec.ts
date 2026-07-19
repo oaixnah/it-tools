@@ -41,8 +41,10 @@ const tools = [
 const maxPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
+  "/workers/checksum.worker.js",
   "/workers/code-format.worker.js",
   "/workers/expression.worker.js",
+  "/workers/password-strength.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 
@@ -196,7 +198,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(17);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(16);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -247,15 +249,6 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Show setup QR code" }).click();
   await expect(
     page.getByAltText("QR code containing the OTP setup"),
-  ).toBeVisible();
-
-  await page.goto("/en/tools/password-strength");
-  await page.getByLabel("Password to analyze").fill("password123");
-  await expect(
-    page.getByRole("heading", { name: "Strength score" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Attack scenario estimates" }),
   ).toBeVisible();
 
   await page.goto("/en/tools/key-pair-workbench");
@@ -337,6 +330,18 @@ test("executes every worker family offline without uploading input", async ({
     }
   });
   await context.setOffline(true);
+
+  await page.goto("/en/tools/hash-hmac");
+  await chooseSelectOption(page, page.getByLabel("Algorithm"), "BLAKE3-256");
+  await page.getByLabel("UTF-8 text").fill(marker);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByLabel("Digest result")).toHaveValue(/^[0-9a-f]{64}$/u);
+
+  await page.goto("/en/tools/password-strength");
+  await page.getByLabel("Password to analyze").fill("password123");
+  await expect(
+    page.getByRole("heading", { name: "Strength score" }),
+  ).toBeVisible();
 
   await page.goto("/en/tools/json-formatter");
   await page

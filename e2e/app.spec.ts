@@ -718,12 +718,28 @@ test("calculates and compares local Hash/HMAC values for text and files", async 
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("Matches expected digest")).toBeVisible();
 
+  await chooseSelectOption(page, page.getByLabel("Algorithm"), "MD5");
+  await page.getByLabel("Expected digest (optional)").fill("");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(output).toHaveValue("900150983cd24fb0d6963f7d28e17f72");
+  await expect(page.getByText(/only for compatibility checks/)).toBeVisible();
+
+  await chooseSelectOption(page, page.getByLabel("Algorithm"), "CRC-32C");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(output).toHaveValue("364b3fb7");
+  await expect(
+    page.getByText(/detects accidental corruption only/),
+  ).toBeVisible();
+
   await chooseSelectOption(page, page.getByLabel("Mode"), "HMAC");
+  await expect(page.getByLabel("Algorithm")).toHaveText("SHA-256");
   await page.getByLabel("HMAC Key").fill("LOCAL_SECRET_KEY_42");
   await page.getByLabel("Expected digest (optional)").fill("");
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(output).toHaveValue(/^[0-9a-f]{64}$/u);
 
+  await chooseSelectOption(page, page.getByLabel("Mode"), "Hash");
+  await chooseSelectOption(page, page.getByLabel("Algorithm"), "BLAKE3-256");
   await chooseSelectOption(page, page.getByLabel("Input type"), "File");
   await page.getByLabel("Choose file").setInputFiles({
     name: "checksum.bin",

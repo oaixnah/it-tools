@@ -4,6 +4,7 @@ import type {
   ToolExecutor,
 } from "@/lib/tools/types";
 import type { HashRequest, HashResult } from "@/lib/tools/hash-hmac/types";
+import { isChecksumAlgorithm } from "@/lib/tools/hash-hmac/algorithms";
 import type {
   WorkerToolRequest,
   WorkerToolResponse,
@@ -28,7 +29,10 @@ export class HashWorkerExecutor implements ToolExecutor<
         return;
       }
 
-      const worker = new Worker("/workers/hash-hmac.worker.js", {
+      const workerUrl = isChecksumAlgorithm(input.algorithm)
+        ? "/workers/checksum.worker.js"
+        : "/workers/hash-hmac.worker.js";
+      const worker = new Worker(workerUrl, {
         type: "module",
       });
       const id = crypto.randomUUID();
@@ -72,7 +76,7 @@ export class HashWorkerExecutor implements ToolExecutor<
           error: {
             code: "INTERNAL_ERROR",
             message:
-              event.message || "The Hash/HMAC worker could not complete.",
+              event.message || "The Hash/checksum worker could not complete.",
             path: "worker",
           },
         });

@@ -17,10 +17,13 @@ class FakeWorker {
   }
 }
 
-function request(input: HashRequest["input"]): HashRequest {
+function request(
+  input: HashRequest["input"],
+  algorithm: HashRequest["algorithm"] = "SHA-256",
+): HashRequest {
   return {
     mode: "hash",
-    algorithm: "SHA-256",
+    algorithm,
     input,
     outputEncoding: "hex",
   };
@@ -94,6 +97,18 @@ describe("HashWorkerExecutor", () => {
     expect(FakeWorker.instances[0]!.terminate).toHaveBeenCalledOnce();
   });
 
+  it("routes non-native algorithms to the on-demand checksum worker", async () => {
+    const promise = new HashWorkerExecutor().execute(
+      request({ kind: "text", text: "abc" }, "BLAKE3-256"),
+    );
+    const worker = FakeWorker.instances[0]!;
+    expect(worker.url).toBe("/workers/checksum.worker.js");
+    worker.onmessage?.({
+      data: { id: "request-id", result: { ok: true, value: result } },
+    } as MessageEvent);
+    await expect(promise).resolves.toEqual({ ok: true, value: result });
+  });
+
   it("rejects already-cancelled requests without creating a worker", async () => {
     const controller = new AbortController();
     controller.abort();
@@ -103,6 +118,23 @@ describe("HashWorkerExecutor", () => {
       }),
     ).resolves.toMatchObject({ ok: false, error: { code: "CANCELLED" } });
     expect(FakeWorker.instances).toHaveLength(0);
+  });
+
+  it("surfaces worker execution errors", async () => {
+    const promise = new HashWorkerExecutor().execute(
+      request({ kind: "text", text: "abc" }, "CRC-32"),
+    );
+    const worker = FakeWorker.instances[0]!;
+    worker.onerror?.({ message: "checksum failed" } as ErrorEvent);
+    await expect(promise).resolves.toMatchObject({
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "checksum failed",
+        path: "worker",
+      },
+    });
+    expect(worker.terminate).toHaveBeenCalledOnce();
   });
 
   it("stops calculations after the safe timeout", async () => {

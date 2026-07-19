@@ -67,6 +67,9 @@ function copyFor(locale: Locale) {
     localNotice: zh
       ? "密码仅发送到此浏览器内的专用 Worker；不会上传，也不会写入执行历史。"
       : "The password is sent only to a dedicated worker in this browser. It is never uploaded or written to execution history.",
+    onDemandNotice: zh
+      ? "分析模型会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
+      : "The analysis model downloads on first online use and is then cached for offline use.",
     empty: zh
       ? "输入密码后将自动显示本地分析结果。"
       : "Enter a password to see the local analysis update automatically.",
@@ -354,7 +357,9 @@ export function PasswordStrengthAnalyzer({
           <CardTitle className="text-sm">{copy.input}</CardTitle>
           <CardDescription className="flex items-start gap-1.5 text-xs">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-            {copy.localNotice}
+            <span>
+              {copy.localNotice} {copy.onDemandNotice}
+            </span>
           </CardDescription>
         </CardHeader>
         <CardContent>

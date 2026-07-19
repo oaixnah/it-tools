@@ -28,6 +28,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  hashAlgorithmCapabilities,
+  hashAlgorithms,
+  supportsHashMode,
+} from "@/lib/tools/hash-hmac/algorithms";
 import { hashFileByteLimit } from "@/lib/tools/hash-hmac/transform";
 import type {
   HashAlgorithm,
@@ -43,7 +48,6 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { hashWorkerExecutor } from "./worker-executor";
 
-const algorithms: HashAlgorithm[] = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"];
 const modes: HashMode[] = ["hash", "hmac"];
 const inputKinds = ["text", "file"] as const;
 const outputEncodings: HashOutputEncoding[] = ["hex", "base64", "base64url"];
@@ -94,11 +98,17 @@ function copyFor(locale: Locale) {
     copy: zh ? "复制" : "Copy",
     download: zh ? "下载" : "Download",
     localNotice: zh
-      ? "文本、文件和 Key 仅在此浏览器中由 Web Crypto 处理；不会上传。"
-      : "Text, files, and keys are processed only in this browser with Web Crypto and are never uploaded.",
-    sha1Warning: zh
-      ? "SHA-1 仅应用于兼容性校验，不应用于新的安全设计。"
-      : "Use SHA-1 only for compatibility checks, not for new security designs.",
+      ? "文本、文件和 Key 仅在此浏览器中由 Web Crypto 或本地 WASM 处理；不会上传。"
+      : "Text, files, and keys are processed only in this browser with Web Crypto or local WASM and are never uploaded.",
+    compatibilityWarning: zh
+      ? "此算法仅应用于兼容性校验，不应用于新的安全设计。"
+      : "Use this algorithm only for compatibility checks, not for new security designs.",
+    corruptionWarning: zh
+      ? "CRC 只能检测意外损坏，不能验证数据未被恶意篡改。"
+      : "CRC detects accidental corruption only; it cannot prove that data was not maliciously changed.",
+    onDemandNotice: zh
+      ? "此校验引擎会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
+      : "This checksum engine downloads on first online use and is then cached for offline use.",
     matched: zh ? "与期望摘要匹配" : "Matches expected digest",
     mismatched: zh ? "与期望摘要不匹配" : "Does not match expected digest",
     notCompared: zh ? "未提供期望摘要" : "No expected digest supplied",
@@ -124,12 +134,14 @@ function localizedError(error: ToolError, locale: Locale) {
       return "HMAC Key 不能为空，且必须符合所选编码。";
     case "expected":
       return "期望摘要不符合当前输出编码。";
+    case "algorithm":
+      return "所选算法不支持当前模式。";
     case "timeout":
       return "计算超过 30 秒安全时限，已停止。";
     case "crypto":
-      return "浏览器 Web Crypto 不可用或无法完成计算。";
+      return "浏览器密码学或本地校验引擎不可用，无法完成计算。";
     case "worker":
-      return "Hash / HMAC Worker 无法完成计算。";
+      return "Hash / 校验和 Worker 无法完成计算。";
     default:
       return error.code === "CANCELLED" ? "计算已取消。" : "计算失败。";
   }
@@ -147,7 +159,8 @@ function validResult(value: unknown): value is HashResult {
   const result = value as Partial<HashResult>;
   return (
     isMember(modes, result.mode) &&
-    isMember(algorithms, result.algorithm) &&
+    isMember(hashAlgorithms, result.algorithm) &&
+    supportsHashMode(result.algorithm, result.mode) &&
     isMember(outputEncodings, result.outputEncoding) &&
     typeof result.digest === "string" &&
     typeof result.text === "string" &&
@@ -190,13 +203,19 @@ export function HashHmacWorkbench({
     () => ({ mode, algorithm, inputKind, outputEncoding, keyEncoding }),
     [algorithm, inputKind, keyEncoding, mode, outputEncoding],
   );
+  const availableAlgorithms = React.useMemo(
+    () => hashAlgorithms.filter((value) => supportsHashMode(value, mode)),
+    [mode],
+  );
+  const algorithmCapability = hashAlgorithmCapabilities[algorithm];
 
   const applySettings = React.useCallback((value: unknown) => {
     if (!value || typeof value !== "object") return false;
     const next = value as Partial<SafeSettings>;
     if (
       !isMember(modes, next.mode) ||
-      !isMember(algorithms, next.algorithm) ||
+      !isMember(hashAlgorithms, next.algorithm) ||
+      !supportsHashMode(next.algorithm, next.mode) ||
       !isMember(inputKinds, next.inputKind) ||
       !isMember(outputEncodings, next.outputEncoding) ||
       !isMember(keyEncodings, next.keyEncoding)
@@ -363,7 +382,11 @@ export function HashHmacWorkbench({
           label={copy.mode}
           value={mode}
           onValueChange={(value) => {
-            setMode(value as HashMode);
+            const nextMode = value as HashMode;
+            setMode(nextMode);
+            if (!supportsHashMode(algorithm, nextMode)) {
+              setAlgorithm("SHA-256");
+            }
             clearResult();
           }}
           options={modes.map((value) => ({ value, label: copy.modes[value] }))}
@@ -375,7 +398,10 @@ export function HashHmacWorkbench({
             setAlgorithm(value as HashAlgorithm);
             clearResult();
           }}
-          options={algorithms.map((value) => ({ value, label: value }))}
+          options={availableAlgorithms.map((value) => ({
+            value,
+            label: value,
+          }))}
         />
         <SelectControl
           label={copy.inputType}
@@ -422,10 +448,12 @@ export function HashHmacWorkbench({
         </Button>
       </div>
 
-      {algorithm === "SHA-1" ? (
+      {algorithmCapability.warning ? (
         <p className="flex items-center gap-2 border-b bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           <TriangleAlert className="size-3.5 shrink-0" />
-          {copy.sha1Warning}
+          {algorithmCapability.warning === "compatibility"
+            ? copy.compatibilityWarning
+            : copy.corruptionWarning}
         </p>
       ) : null}
 
@@ -433,6 +461,12 @@ export function HashHmacWorkbench({
         <ShieldCheck className="text-primary size-3.5 shrink-0" />
         {copy.localNotice}
       </p>
+
+      {algorithmCapability.engine === "wasm" ? (
+        <p className="text-muted-foreground border-b px-3 py-2 text-xs">
+          {copy.onDemandNotice}
+        </p>
+      ) : null}
 
       {mode === "hmac" ? (
         <div className="flex flex-wrap items-end gap-2 border-b px-3 py-2">
