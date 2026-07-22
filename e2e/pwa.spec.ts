@@ -48,9 +48,11 @@ const tools = [
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
 ] as const;
 
-const maxPrecacheEntries = 120;
+const maxPrecacheEntries = 116;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
+  "/icons/apple-touch-icon.png",
+  "/workers/brotli_wasm_bg.wasm",
   "/workers/certificate.worker.js",
   "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
@@ -225,7 +227,7 @@ test("publishes localized install metadata and a complete offline pack", async (
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
-  expect(cachedUrls).toContain("/workers/brotli_wasm_bg.wasm");
+  expect(cachedUrls.some((url) => /\.(?:woff|woff2)$/u.test(url))).toBe(false);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({
@@ -343,6 +345,18 @@ test("executes every worker family offline without uploading input", async ({
   test.setTimeout(60_000);
 
   await installOfflinePack(page);
+  const fontAssets = await page.evaluate(() => [
+    ...new Set(
+      performance
+        .getEntriesByType("resource")
+        .map((entry) => new URL(entry.name).pathname)
+        .filter((pathname) =>
+          /^\/_next\/static\/media\/.+\.(?:woff|woff2)$/u.test(pathname),
+        ),
+    ),
+  ]);
+  expect(fontAssets).toHaveLength(2);
+  const warmUpAssets = [...onDemandOfflineAssets, ...fontAssets];
   await page.evaluate(async (assets) => {
     await Promise.all(
       assets.map(async (asset) => {
@@ -350,7 +364,7 @@ test("executes every worker family offline without uploading input", async ({
         if (!response.ok) throw new Error(`Unable to cache ${asset}`);
       }),
     );
-  }, onDemandOfflineAssets);
+  }, warmUpAssets);
   await expect
     .poll(() =>
       page.evaluate(async (assets) => {
@@ -367,7 +381,7 @@ test("executes every worker family offline without uploading input", async ({
           }),
         );
         return matches.every(Boolean);
-      }, onDemandOfflineAssets),
+      }, warmUpAssets),
     )
     .toBe(true);
   const marker = "PWA_PRIVATE_INPUT_7c93f1";
@@ -381,6 +395,12 @@ test("executes every worker family offline without uploading input", async ({
     }
   });
   await context.setOffline(true);
+  expect(
+    await page.evaluate(async (assets) => {
+      const responses = await Promise.all(assets.map((asset) => fetch(asset)));
+      return responses.every((response) => response.ok);
+    }, warmUpAssets),
+  ).toBe(true);
 
   await page.goto("/en/tools/hash-hmac");
   await chooseSelectOption(page, page.getByLabel("Algorithm"), "BLAKE3-256");

@@ -12,9 +12,11 @@ export const pwaThemeColor = "#2563eb";
 export const pwaServiceWorkerUrl = "/serwist/sw.js";
 export const pwaOfflineUrl = "/offline";
 
-// These large or optional workers are cached after their first online use
-// instead of inflating the default offline pack beyond its 14 MiB budget.
+// These large or optional static assets are cached after their first online
+// use instead of inflating the default offline pack beyond its hard budget.
 export const pwaOnDemandAssets = [
+  "/icons/apple-touch-icon.png",
+  "/workers/brotli_wasm_bg.wasm",
   "/workers/certificate.worker.js",
   "/workers/codegen.worker.js",
   "/workers/checksum.worker.js",
@@ -33,6 +35,12 @@ export const pwaOnDemandAssets = [
   "/workers/text-generator.worker.js",
   "/workers/text-diff.worker.js",
   "/workers/unicode.worker.js",
+] as const;
+
+// Next fingerprints bundled fonts, so exclude them with build-relative globs
+// while the runtime static-asset policy caches the resolved URLs on demand.
+export const pwaOnDemandBuildGlobs = [
+  ".next/static/media/*.{woff,woff2}",
 ] as const;
 
 export const pwaIcons = [

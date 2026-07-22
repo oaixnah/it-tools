@@ -12,6 +12,7 @@ import {
   pwaIcons,
   pwaOfflineUrl,
   pwaOnDemandAssets,
+  pwaOnDemandBuildGlobs,
 } from "./config";
 
 describe("PWA configuration", () => {
@@ -60,9 +61,11 @@ describe("PWA configuration", () => {
     );
   });
 
-  it("keeps large workers in the on-demand offline package", () => {
+  it("keeps optional static assets in the on-demand offline package", () => {
     expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
     expect(pwaOnDemandAssets).toEqual([
+      "/icons/apple-touch-icon.png",
+      "/workers/brotli_wasm_bg.wasm",
       "/workers/certificate.worker.js",
       "/workers/codegen.worker.js",
       "/workers/checksum.worker.js",
@@ -81,6 +84,13 @@ describe("PWA configuration", () => {
       "/workers/text-generator.worker.js",
       "/workers/text-diff.worker.js",
       "/workers/unicode.worker.js",
+    ]);
+
+    expect(new Set(pwaOnDemandBuildGlobs).size).toBe(
+      pwaOnDemandBuildGlobs.length,
+    );
+    expect(pwaOnDemandBuildGlobs).toEqual([
+      ".next/static/media/*.{woff,woff2}",
     ]);
   });
 });
