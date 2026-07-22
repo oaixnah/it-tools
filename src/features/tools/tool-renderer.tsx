@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { ToolSlug } from "@/lib/tools/registry";
+import { AesGcmWorkbench } from "./aes-gcm/aes-gcm-workbench";
 import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
@@ -99,6 +100,7 @@ export const toolRenderers = {
   "text-escape": (locale) => <TextEscape locale={locale} />,
   "secure-generator": (locale) => <SecureGenerator locale={locale} />,
   "hash-hmac": (locale) => <HashHmacWorkbench locale={locale} />,
+  "aes-gcm": (locale) => <AesGcmWorkbench locale={locale} />,
   "otp-workbench": (locale) => <OtpWorkbench locale={locale} />,
   "password-strength": (locale) => <PasswordStrengthAnalyzer locale={locale} />,
   "key-pair-workbench": (locale) => <KeyPairWorkbench locale={locale} />,

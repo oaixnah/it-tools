@@ -55,6 +55,7 @@ describe("toolRegistry icons", () => {
       "text-escape": "text-quote",
       "secure-generator": "dice-5",
       "hash-hmac": "fingerprint",
+      "aes-gcm": "lock-keyhole",
       "otp-workbench": "key-round",
       "password-strength": "shield-check",
       "key-pair-workbench": "key-square",
@@ -89,6 +90,7 @@ describe("toolRegistry icons", () => {
                 "jose-inspector",
                 "secure-generator",
                 "hash-hmac",
+                "aes-gcm",
                 "otp-workbench",
                 "password-strength",
                 "key-pair-workbench",
@@ -117,6 +119,7 @@ describe("toolRegistry icons", () => {
           "password-strength",
           "key-pair-workbench",
           "digital-signature",
+          "aes-gcm",
           "csr-generator",
           "self-signed-certificate-generator",
           "pem-der-converter",
@@ -237,6 +240,35 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps AES-GCM keys and payloads session-only", () => {
+    const tool = getTool("aes-gcm")!;
+    expect(tool.sensitivity).toBe("secret");
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.outputTypes).toEqual(["text", "file"]);
+    expect(tool.capabilities).toEqual(
+      expect.arrayContaining([
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ]),
+    );
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "plaintext or aes-gcm envelope",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "aes-gcm envelope or authenticated plaintext",
       }),
     ]);
   });

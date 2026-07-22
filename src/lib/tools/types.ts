@@ -61,6 +61,7 @@ export type ToolIconName =
   | "archive-restore"
   | "dice-5"
   | "fingerprint"
+  | "lock-keyhole"
   | "key-round"
   | "shield-check"
   | "key-square"
