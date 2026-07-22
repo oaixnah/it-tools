@@ -104,11 +104,13 @@ describe("UnixTimeConverter", () => {
 
     await user.click(screen.getByRole("button", { name: "Copy Unix seconds" }));
     expect(await navigator.clipboard.readText()).toBe("1704067200.123");
+    expect(hooks.toastSuccess).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", { name: "Copy full report" }));
     expect(await navigator.clipboard.readText()).toContain(
       "ISO 8601 (UTC): 2024-01-01T00:00:00.123Z",
     );
+    expect(hooks.toastSuccess).toHaveBeenCalledTimes(2);
     expect(hooks.recordSuccess).toHaveBeenCalledWith(
       expect.objectContaining({ action: "convert" }),
     );

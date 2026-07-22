@@ -930,6 +930,137 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   ).toBeVisible();
 });
 
+test("converts Unix time locally with copy, download, localization, and explicit formats", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = [
+    "1704067200.123",
+    "-1",
+    "2024-01-01T08:30:00+08:00",
+    "Sun, 06 Nov 1994 08:49:37 GMT",
+    "2024-01-01T00:00:00",
+  ];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/unix-time-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Unix Time Converter",
+  );
+  await expect(
+    page.getByText(
+      /never guesses Unix units or uses the browser's local time zone/u,
+    ),
+  ).toBeVisible();
+
+  const input = page.getByLabel("Time value");
+  await input.fill(inputs[0]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
+    "1704067200.123",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix milliseconds" }),
+  ).toHaveValue("1704067200123");
+  await expect(
+    page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
+  ).toHaveValue("2024-01-01T00:00:00.123Z");
+  await expect(page.getByRole("textbox", { name: "HTTP-date" })).toHaveValue(
+    "Mon, 01 Jan 2024 00:00:00 GMT",
+  );
+  await expect(page.getByRole("status")).toContainText(
+    "milliseconds are omitted",
+  );
+
+  await page.getByRole("button", { name: "Copy Unix seconds" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("1704067200.123");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("ISO 8601 (UTC): 2024-01-01T00:00:00.123Z");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "unix-time-report.txt",
+  );
+
+  await chooseSelectOption(page, page.getByLabel("Unix unit"), "Milliseconds");
+  await input.fill(inputs[1]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
+    "-0.001",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
+  ).toHaveValue("1969-12-31T23:59:59.999Z");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Input format"),
+    "Date and time",
+  );
+  await input.fill(inputs[2]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
+    "1704069000",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
+  ).toHaveValue("2024-01-01T00:30:00.000Z");
+  await expect(page.locator("dd").filter({ hasText: "RFC 3339" })).toHaveText(
+    "RFC 3339",
+  );
+
+  await input.fill(inputs[3]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
+    "784111777",
+  );
+  await expect(page.getByRole("textbox", { name: "HTTP-date" })).toHaveValue(
+    inputs[3],
+  );
+  await expect(page.locator("dd").filter({ hasText: "HTTP-date" })).toHaveText(
+    "HTTP-date",
+  );
+
+  await input.fill(inputs[4]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByText(
+      "Enter a strict RFC 3339 date-time with an explicit offset or an IMF-fixdate HTTP date.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const value of inputs) {
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
+  }
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/unix-time-converter$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Unix 时间转换",
+  );
+  await expect(page.getByLabel("输入格式")).toHaveText("Unix 时间戳");
+  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(page.getByText(/不会猜测 Unix 单位/u)).toBeVisible();
+});
+
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
   page,
 }) => {

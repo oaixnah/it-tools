@@ -47,10 +47,11 @@ const tools = [
   ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
   ["pem-der-converter", "PEM / DER Inspector & Converter"],
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
+  ["unix-time-converter", "Unix Time Converter"],
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 118;
+const expectedPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
@@ -275,6 +276,16 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(page.getByLabel("Computed SRI metadata")).toHaveValue(
     /^sha384-[A-Za-z0-9+/]{64}$/u,
   );
+
+  await page.goto("/en/tools/unix-time-converter");
+  await page.getByLabel("Time value").fill("1704067200.123");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Unix milliseconds" }),
+  ).toHaveValue("1704067200123");
+  await expect(
+    page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
+  ).toHaveValue("2024-01-01T00:00:00.123Z");
 
   await page.goto("/en/tools/otp-workbench");
   await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");
