@@ -36,6 +36,7 @@ const tools = [
   ["text-escape", "Text Escape & Unescape"],
   ["secure-generator", "Secure Generator Workbench"],
   ["hash-hmac", "Hash & HMAC Workbench"],
+  ["aes-gcm", "AES-GCM Encryption Workbench"],
   ["otp-workbench", "OTP Workbench"],
   ["password-strength", "Password Strength Analyzer"],
   ["key-pair-workbench", "Key Pair Workbench"],
@@ -48,7 +49,8 @@ const tools = [
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
 ] as const;
 
-const maxPrecacheEntries = 116;
+const maxPrecacheEntries = 120;
+const expectedPrecacheEntries = 118;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
@@ -209,6 +211,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     contentType: "application/json",
   });
 
+  expect(cacheBudget.entries).toBe(expectedPrecacheEntries);
   expect(cacheBudget.entries).toBeLessThanOrEqual(maxPrecacheEntries);
   expect(
     cacheBudget.bytes,
@@ -407,6 +410,16 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("UTF-8 text").fill(marker);
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByLabel("Digest result")).toHaveValue(/^[0-9a-f]{64}$/u);
+
+  await page.goto("/en/tools/aes-gcm");
+  await page.getByRole("button", { name: "Generate new key" }).click();
+  await page.getByLabel("Plaintext to encrypt").fill(marker);
+  await page.getByRole("button", { name: "Encrypt", exact: true }).click();
+  const envelope = await page.getByLabel("Canonical JSON package").inputValue();
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Decrypt");
+  await page.getByLabel("AES-GCM JSON package").fill(envelope);
+  await page.getByRole("button", { name: "Authenticate and decrypt" }).click();
+  await expect(page.getByLabel("Result")).toHaveValue(marker);
 
   await page.goto("/en/tools/password-strength");
   await page.getByLabel("Password to analyze").fill("password123");

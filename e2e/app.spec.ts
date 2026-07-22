@@ -821,6 +821,115 @@ test("generates and verifies SRI metadata locally for text and files", async ({
   expect(externalized).not.toContain("PRIVATE_SRI_FILE_4c0a");
 });
 
+test("round-trips AES-GCM text locally with copy, download, and localization", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "PRIVATE_AES_GCM_7f31_秘密";
+  const aad = "tenant:研发";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/aes-gcm");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "AES-GCM Encryption Workbench",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Generated key length"),
+    "AES-256",
+  );
+  await page.getByRole("button", { name: "Generate new key" }).click();
+  const key = page.getByLabel("AES key");
+  await expect(key).toHaveValue(/^[A-Za-z0-9_-]{43}$/u);
+  await expect(key).toHaveCSS("-webkit-text-security", "disc");
+  await expect(page.getByRole("button", { name: "Show key" })).toBeVisible();
+
+  await page.getByLabel("Plaintext to encrypt").fill(marker);
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Additional authenticated data (AAD)"),
+    "AAD text",
+  );
+  await page
+    .getByRole("textbox", {
+      name: "Additional authenticated data (AAD)",
+      exact: true,
+    })
+    .fill(aad);
+  await page.getByRole("button", { name: "Encrypt", exact: true }).click();
+  await expect(
+    page.getByText("Encryption and authentication completed"),
+  ).toBeVisible();
+
+  const packageOutput = page.getByLabel("Canonical JSON package");
+  const envelope = await packageOutput.inputValue();
+  expect(JSON.parse(envelope)).toMatchObject({
+    format: "it-tools-aes-gcm",
+    version: 1,
+    algorithm: "AES-GCM",
+    keyLength: 256,
+    tagLength: 128,
+  });
+  await page.getByRole("button", { name: "Copy JSON package" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(envelope);
+
+  for (const [button, fileName] of [
+    ["Download JSON package", "aes-gcm-envelope.json"],
+    ["Download ciphertext", "aes-gcm-ciphertext.bin"],
+    ["Download report", "aes-gcm-report.json"],
+  ] as const) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(fileName);
+  }
+
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Decrypt");
+  await page.getByLabel("AES-GCM JSON package").fill(envelope);
+  await page.getByRole("button", { name: "Authenticate and decrypt" }).click();
+  await expect(
+    page.getByText("Authentication valid; decryption completed"),
+  ).toBeVisible();
+  await expect(page.getByLabel("Result")).toHaveValue(marker);
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(marker);
+  const plaintextDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download plaintext" }).click();
+  expect((await plaintextDownload).suggestedFilename()).toBe(
+    "aes-gcm-plaintext.txt",
+  );
+
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(aad);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/aes-gcm$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "AES-GCM 加解密工作台",
+  );
+  await expect(page.getByLabel("操作")).toHaveText("加密");
+  await expect(page.getByRole("button", { name: "生成新密钥" })).toBeVisible();
+  await expect(
+    page.getByText(/所有密码学操作仅在当前浏览器 Worker 中完成/u),
+  ).toBeVisible();
+});
+
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
   page,
 }) => {
