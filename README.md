@@ -29,7 +29,9 @@ coverage and automatic concurrency. Pass Vitest `--maxWorkers` or Playwright
 ## Documentation
 
 - [Product blueprint](docs/product-blueprint.md) — complete feature catalog, platform capabilities, monetization, and acceptance criteria.
+- [Active development](docs/active-development.md) — compact checkpoint scope, working-tree state, verification, and executable handoff.
 - [Development progress](docs/development-progress.md) — current implementation status, known gaps, quality baseline, and roadmap.
+- [Development history](docs/development-history.md) — archived milestone evidence and update history, read only when tracing prior decisions.
 - [Roadmap decision framework](docs/roadmap-decision-framework.md) — four-axis status, evidence levels, and weighted prioritization.
 - [Release readiness checklist](docs/release-readiness-checklist.md) — candidate identity, CI, accessibility, privacy, offline, and Go/No-Go gates.
 - [Usability trial protocol](docs/usability-trial-protocol.md) — bilingual moderated tasks, anonymous session records, and evidence aggregation.

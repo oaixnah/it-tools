@@ -8,11 +8,37 @@ Default to Server Components. Add `"use client"` only for interactive or browser
 
 ## Product Planning & Progress
 
-Treat `docs/product-blueprint.md` as the source of truth for long-term product scope and acceptance expectations. Treat `docs/development-progress.md` as the source of truth for the current implementation status, near-term development track, known issues, and roadmap.
+Use the planning documents by role instead of loading all project history into every task:
 
-Before starting feature work, read the relevant sections of both documents and follow the current development track unless the user explicitly changes the priority. When a change completes a tool, platform capability, or milestone, update `docs/development-progress.md` in the same change: revise the affected status, quality baseline, known issues, and update log as applicable.
+- `docs/active-development.md` is the compact handoff for the current checkpoint and the first project document to read.
+- `docs/development-progress.md` is the source of truth for current implementation status, quality evidence, active risks, and near-term direction. Read only the sections relevant to the task.
+- `docs/product-blueprint.md` is the source of truth for long-term scope and acceptance expectations. Read the relevant section only when the task changes product scope or needs an acceptance decision.
+- `docs/development-history.md` is an audit archive. Do not read it during normal task startup; consult it only to trace an earlier decision or implementation milestone.
+
+When a change completes a tool, platform capability, or milestone, update `docs/development-progress.md` in the same change. Move durable milestone detail and update-log entries to `docs/development-history.md`; do not grow the current progress document with cumulative narratives.
 
 Only mark capabilities as completed when the implementation and appropriate test evidence exist. Do not report blueprint goals or planned work as implemented. Record only an existing, verified commit as the progress baseline; never prefill a commit hash that has not been created.
+
+## Continuous Development & Handoff
+
+Treat repository state and `docs/active-development.md`, not chat history, as the continuity mechanism.
+
+At the start of a development task:
+
+1. Read `AGENTS.md` and `docs/active-development.md`.
+2. Check `git status --short` and `git diff --stat`, then compare the working tree with the handoff before editing.
+3. Read the relevant implementation files and only the necessary sections of current progress or the product blueprint.
+4. Preserve and report any user changes that are not explained by the handoff; never overwrite them.
+
+One task may cover at most one stable checkpoint:
+
+- **Contract and core logic:** public types, pure transformations, worker protocol, and unit tests.
+- **UI and platform integration:** components, registry, localization, workspace integration, and component tests.
+- **Acceptance and closeout:** targeted end-to-end or PWA evidence plus progress and history maintenance.
+
+A small defect may complete all necessary work in one task when it stays narrowly scoped. If work crosses into the next checkpoint, exposes an unrelated refactor, or discovers a separate defect, stop at a safe state and update `docs/active-development.md` instead of expanding the task.
+
+At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. Do not paste raw command output or cumulative history. Checkpoints do not create Git commits unless the user explicitly requests one, so tasks sharing an uncommitted worktree must run serially.
 
 ## Build, Test, and Development Commands
 
@@ -34,6 +60,14 @@ Use TypeScript strict mode, two-space indentation, and automated formatting. Pre
 ## Testing Guidelines
 
 Use Vitest for tool logic and component behavior in `*.test.ts(x)` files. Use Playwright for critical workflows in `*.spec.ts`. Cover valid, malformed, empty, and large input plus copy/download behavior. Add regression tests for bug fixes where practical.
+
+Use layered verification:
+
+- During development, run only affected unit, component, or browser tests.
+- At a checkpoint, run lint, format checking, and affected tests. Add a production build for route, build, or public-contract changes, and targeted Chromium coverage for user-facing workflows.
+- Pull-request CI remains responsible for full coverage, production build, and Chromium E2E.
+- Pushes to `main` or `codex/dev`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
+- Release candidates must still satisfy the full automated, privacy, accessibility, offline, and user-trial checklist.
 
 ## Commit & Pull Request Guidelines
 
