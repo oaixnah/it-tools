@@ -45,6 +45,7 @@ import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 import { UnixTimeConverter } from "./unix-time-converter/unix-time-converter";
 import { UrlEncoder } from "./url-encoder/url-encoder";
 import { TextEscape } from "./text-escape/text-escape";
+import { TimeZoneConverter } from "./time-zone-converter/time-zone-converter";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
 
@@ -117,6 +118,7 @@ export const toolRenderers = {
   "pem-der-converter": (locale) => <PemDerConverter locale={locale} />,
   "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
+  "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

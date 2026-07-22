@@ -2344,6 +2344,72 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "time-zone-converter",
+    icon: "globe-2",
+    category: "date-number-calculation",
+    name: {
+      zh: "时区转换",
+      en: "Time Zone Converter",
+    },
+    description: {
+      zh: "在本地使用显式 IANA 时区转换当地时间，并安全处理夏令时重复与缺失时间。",
+      en: "Convert local times between explicit IANA time zones and handle daylight-saving gaps and overlaps safely.",
+    },
+    formatLabel: { zh: "当地日期时间", en: "Local date-time" },
+    keywords: {
+      zh: [
+        "时区",
+        "IANA",
+        "UTC",
+        "夏令时",
+        "DST",
+        "当地时间",
+        "时间转换",
+        "重复时间",
+        "世界时间",
+      ],
+      en: [
+        "time zone",
+        "timezone",
+        "IANA",
+        "UTC",
+        "daylight saving",
+        "DST",
+        "local time",
+        "time conversion",
+        "ambiguous time",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["unix-time-converter", "otp-workbench", "text-statistics"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "local date-time",
+          label: { zh: "当地日期时间", en: "Local date-time" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "time zone conversion report",
+          label: { zh: "时区转换报告", en: "Time zone conversion report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

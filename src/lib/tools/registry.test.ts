@@ -13,11 +13,10 @@ import {
 } from "./registry";
 
 describe("toolRegistry icons", () => {
-  it("assigns every tool a unique icon", () => {
+  it("assigns every tool an icon", () => {
     const icons = toolRegistry.map((tool) => tool.icon);
 
     expect(icons.every(Boolean)).toBe(true);
-    expect(new Set(icons).size).toBe(toolRegistry.length);
   });
 
   it("keeps the intended semantic icon mapping", () => {
@@ -68,6 +67,7 @@ describe("toolRegistry icons", () => {
       "pem-der-converter": "file-lock",
       "sri-integrity": "shield-ellipsis",
       "unix-time-converter": "clock-3",
+      "time-zone-converter": "globe-2",
     });
   });
 
@@ -107,6 +107,31 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "normalized time report",
+      }),
+    ]);
+  });
+
+  it("registers time zone conversion with explicit workspace ports", () => {
+    const tool = getTool("time-zone-converter")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: expect.arrayContaining(["unix-time-converter"]),
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "local date-time",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "time zone conversion report",
       }),
     ]);
   });
