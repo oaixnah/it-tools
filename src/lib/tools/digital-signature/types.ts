@@ -1,10 +1,17 @@
 import type { EcCurve, KeyHash } from "@/lib/tools/key-pair/types";
+import type {
+  CertificateFinding,
+  CertificateKeyUsage,
+  CertificateReport,
+} from "@/lib/tools/certificate/types";
 
 export type DigitalSignatureMode = "sign" | "verify";
 export type DigitalSignatureAlgorithm = "ecdsa" | "rsa-pss" | "rsa-pkcs1";
 export type DigitalSignatureEncoding = "base64" | "base64url" | "hex";
 export type EcdsaSignatureFormat = "der" | "ieee-p1363";
 export type EcdsaVerificationFormat = EcdsaSignatureFormat | "auto";
+export type DigitalSignatureVerificationKeyKind =
+  "public-key" | "x509-certificate";
 
 export type DigitalSignatureData =
   | { kind: "text"; text: string }
@@ -41,6 +48,7 @@ export interface DigitalSignatureVerifyRequest extends DigitalSignatureRequestBa
   mode: "verify";
   signature: string;
   ecdsaFormat: EcdsaVerificationFormat;
+  verificationKeyKind?: DigitalSignatureVerificationKeyKind;
 }
 
 export type DigitalSignatureRequest =
@@ -51,6 +59,18 @@ export interface DigitalSignatureKeyReport {
   modulusLength?: number;
   curve?: EcCurve;
   thumbprint: string;
+  source: "private-key" | "public-key" | "x509-certificate";
+}
+
+export interface DigitalSignatureCertificateContext {
+  subject: string;
+  serialNumber: string;
+  fingerprintSha256: string;
+  validity: CertificateReport["validity"];
+  keyUsage: CertificateKeyUsage[];
+  keyUsageAllowsDigitalSignature?: boolean;
+  findings: CertificateFinding[];
+  trustEvaluation: "not-evaluated";
 }
 
 export interface DigitalSignatureResult {
@@ -67,6 +87,7 @@ export interface DigitalSignatureResult {
   signatureBytes: Uint8Array<ArrayBuffer>;
   verification: "valid" | "invalid";
   key: DigitalSignatureKeyReport;
+  certificate?: DigitalSignatureCertificateContext;
   warnings: string[];
   reportJson: string;
 }

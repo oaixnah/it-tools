@@ -86,7 +86,10 @@ export class CertificateWorkerExecutor implements ToolExecutor<
         operation: "certificate",
         input,
       };
-      worker.postMessage(message);
+      worker.postMessage(
+        message,
+        input.source.kind === "file" ? [input.source.bytes.buffer] : [],
+      );
     });
   }
 }

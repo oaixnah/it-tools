@@ -545,6 +545,9 @@ export async function inspectCertificate(
         report,
         reportJson: JSON.stringify(report, null, 2),
         normalizedPem: certificate.toString("pem"),
+        publicKeySpki: new Uint8Array(
+          certificate.publicKey.rawData.slice(0),
+        ) as Uint8Array<ArrayBuffer>,
       },
     };
   } catch (error) {

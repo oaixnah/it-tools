@@ -123,6 +123,7 @@ export interface CertificateInspectionResult {
   report: CertificateReport;
   reportJson: string;
   normalizedPem: string;
+  publicKeySpki: Uint8Array<ArrayBuffer>;
 }
 
 export interface CertificateInspectionOptions {

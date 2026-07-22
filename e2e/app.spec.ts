@@ -993,6 +993,56 @@ test("signs and verifies detached ECDSA and RSA signatures locally @cross-browse
   }
 });
 
+test("verifies a detached signature with an X.509 certificate locally @cross-browser", async ({
+  page,
+}) => {
+  const marker = "CERTIFICATE_SIGNATURE_MESSAGE_91c7";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(`${request.url()} ${request.postData() ?? ""}`),
+  );
+
+  await page.goto("/en/tools/self-signed-certificate-generator");
+  await page.getByLabel("Common name (CN)").fill("signature.example.test");
+  await page.getByLabel("SAN value 1").fill("signature.example.test");
+  await page.getByRole("button", { name: "Generate certificate" }).click();
+  const certificate = await page.getByLabel("Certificate PEM").inputValue();
+  await page
+    .getByRole("button", { name: "Reveal private-key exports" })
+    .click();
+  const privateKey = await page
+    .getByLabel("Private key PKCS#8 PEM")
+    .inputValue();
+
+  await page.goto("/en/tools/digital-signature");
+  await page.getByLabel("Message to sign").fill(marker);
+  await page.getByLabel("Private JWK or PKCS#8 PEM").fill(privateKey);
+  await page.getByRole("button", { name: "Generate signature" }).click();
+  const signature = await page.getByLabel("Detached signature").inputValue();
+
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Verify");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Verification key source"),
+    "X.509 certificate",
+  );
+  await page
+    .getByRole("textbox", { name: "X.509 certificate", exact: true })
+    .fill(certificate);
+  await expect(page.getByLabel("Detached signature")).toHaveValue(signature);
+  await page.getByRole("button", { name: "Verify signature" }).click();
+  await expect(page.getByText("Signature valid")).toBeVisible();
+  await expect(page.getByText("CN=signature.example.test")).toBeVisible();
+  await expect(page.getByText("TRUST_NOT_EVALUATED")).toBeVisible();
+
+  await page.getByLabel("Message to verify").fill(`${marker}-changed`);
+  await page.getByRole("button", { name: "Verify signature" }).click();
+  await expect(page.getByText("Signature invalid")).toBeVisible();
+  expect(requests.join("\n")).not.toContain(marker);
+  expect(requests.join("\n")).not.toContain("BEGIN PRIVATE KEY");
+  expect(requests.join("\n")).not.toContain("BEGIN CERTIFICATE");
+});
+
 test("inspects an X.509 certificate locally @cross-browser", async ({
   page,
 }) => {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { bytesToBase64 } from "@/lib/tools/binary";
+import { inspectCertificate } from "@/lib/tools/certificate/transform";
 import type { EcCurve, KeyHash } from "@/lib/tools/key-pair/types";
+import { sampleCertificatePem } from "@/test/certificate";
 import {
   digitalSignatureFileByteLimit,
   digitalSignatureTextByteLimit,
@@ -196,6 +198,54 @@ describe("digital signature transform", () => {
       }),
     );
     expect(verified.verification).toBe("invalid");
+  });
+
+  it("accepts an extracted RSA certificate SPKI only with an RSA algorithm", async () => {
+    const inspection = await inspectCertificate({
+      source: { kind: "text", text: sampleCertificatePem },
+    });
+    expect(inspection.ok).toBe(true);
+    if (!inspection.ok) return;
+    const key = {
+      kind: "file" as const,
+      bytes: inspection.value.publicKeySpki,
+      fileName: "certificate-public-key.der",
+    };
+    const signature = bytesToBase64(new Uint8Array(256));
+    const rsa = await executeDigitalSignatureRequest({
+      mode: "verify",
+      algorithm: "rsa-pkcs1",
+      hash: "SHA-256",
+      curve: "P-256",
+      encoding: "base64",
+      ecdsaFormat: "auto",
+      data: { kind: "text", text: "message" },
+      key,
+      signature,
+    });
+    expect(rsa).toMatchObject({
+      ok: true,
+      value: { verification: "invalid", key: { keyType: "RSA" } },
+    });
+
+    const ecdsa = await executeDigitalSignatureRequest({
+      mode: "verify",
+      algorithm: "ecdsa",
+      hash: "SHA-256",
+      curve: "P-256",
+      encoding: "base64",
+      ecdsaFormat: "auto",
+      data: { kind: "text", text: "message" },
+      key: {
+        ...key,
+        bytes: new Uint8Array(inspection.value.publicKeySpki),
+      },
+      signature: bytesToBase64(new Uint8Array(64)),
+    });
+    expect(ecdsa).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "key" },
+    });
   });
 
   it("produces the same deterministic signature for text and equivalent file bytes", async () => {

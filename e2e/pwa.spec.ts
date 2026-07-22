@@ -439,6 +439,37 @@ test("executes every worker family offline without uploading input", async ({
   await expect(page.getByLabel("Certificate PEM")).toHaveValue(
     /BEGIN CERTIFICATE/u,
   );
+  const offlineCertificate = await page
+    .getByLabel("Certificate PEM")
+    .inputValue();
+  await page
+    .getByRole("button", { name: "Reveal private-key exports" })
+    .click();
+  const offlinePrivateKey = await page
+    .getByLabel("Private key PKCS#8 PEM")
+    .inputValue();
+
+  await page.goto("/en/tools/digital-signature");
+  await page
+    .getByLabel("Message to sign")
+    .fill("offline certificate signature");
+  await page.getByLabel("Private JWK or PKCS#8 PEM").fill(offlinePrivateKey);
+  await page.getByRole("button", { name: "Generate signature" }).click();
+  await expect(
+    page.getByText("Signature generated and self-verified"),
+  ).toBeVisible();
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Verify");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Verification key source"),
+    "X.509 certificate",
+  );
+  await page
+    .getByRole("textbox", { name: "X.509 certificate", exact: true })
+    .fill(offlineCertificate);
+  await page.getByRole("button", { name: "Verify signature" }).click();
+  await expect(page.getByText("Signature valid")).toBeVisible();
+  await expect(page.getByText("CN=offline-cert.example.test")).toBeVisible();
 
   await page.goto("/en/tools/json-formatter");
   await page

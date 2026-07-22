@@ -55,6 +55,7 @@ vi.mock(
 );
 
 const result: CertificateInspectionResult = {
+  publicKeySpki: new Uint8Array([1, 2, 3]),
   report: {
     schemaVersion: 1,
     sourceFormat: "pem",

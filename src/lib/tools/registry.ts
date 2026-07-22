@@ -1616,8 +1616,8 @@ export const toolRegistry = [
       en: "Digital Signature Workbench",
     },
     description: {
-      zh: "使用 ECDSA、RSA-PSS 或 RSA PKCS#1 v1.5 在本地为文本和文件生成、校验分离签名。",
-      en: "Create and verify detached signatures for text and files locally with ECDSA, RSA-PSS, or RSA PKCS#1 v1.5.",
+      zh: "使用 ECDSA、RSA-PSS 或 RSA PKCS#1 v1.5 在本地为文本和文件生成分离签名，并通过公钥或 X.509 证书验签。",
+      en: "Create detached signatures for text and files locally with ECDSA, RSA-PSS, or RSA PKCS#1 v1.5, then verify with a public key or X.509 certificate.",
     },
     formatLabel: { zh: "分离签名", en: "Detached signature" },
     keywords: {
@@ -1632,6 +1632,8 @@ export const toolRegistry = [
         "P1363",
         "Web Crypto",
         "文件签名",
+        "X.509 证书验签",
+        "证书公钥",
       ],
       en: [
         "digital signature",
@@ -1644,6 +1646,8 @@ export const toolRegistry = [
         "P1363",
         "Web Crypto",
         "file signing",
+        "X.509 certificate verification",
+        "certificate public key",
       ],
     },
     executionMode: "local",
@@ -1661,6 +1665,8 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "key-pair-workbench",
+      "certificate-inspector",
+      "self-signed-certificate-generator",
       "hash-hmac",
       "base-encoder",
       "jose-inspector",
@@ -1749,6 +1755,7 @@ export const toolRegistry = [
       "hash-hmac",
       "base-encoder",
       "pem-der-converter",
+      "digital-signature",
       "json-formatter",
       "data-diff",
     ],

@@ -314,7 +314,9 @@ function pssSaltLength(
   return saltLength;
 }
 
-function reportJson(result: Omit<DigitalSignatureResult, "reportJson">) {
+export function createDigitalSignatureReportJson(
+  result: Omit<DigitalSignatureResult, "reportJson">,
+) {
   return JSON.stringify(
     {
       mode: result.mode,
@@ -328,6 +330,7 @@ function reportJson(result: Omit<DigitalSignatureResult, "reportJson">) {
       signatureFormat: result.signatureFormat,
       verification: result.verification,
       key: result.key,
+      certificate: result.certificate,
       warnings: result.warnings,
     },
     null,
@@ -532,6 +535,7 @@ export async function executeDigitalSignatureRequest(
         modulusLength,
         curve: keyResult.value.report.curve,
         thumbprint: keyResult.value.report.thumbprint,
+        source: request.mode === "sign" ? "private-key" : "public-key",
       },
       warnings,
     };
@@ -539,7 +543,7 @@ export async function executeDigitalSignatureRequest(
       ok: true,
       value: {
         ...resultWithoutJson,
-        reportJson: reportJson(resultWithoutJson),
+        reportJson: createDigitalSignatureReportJson(resultWithoutJson),
       },
     };
   } catch (error) {

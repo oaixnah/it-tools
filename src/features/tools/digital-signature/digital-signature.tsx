@@ -33,6 +33,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import type { CertificateFinding } from "@/lib/tools/certificate/types";
 import {
   digitalSignatureFileByteLimit,
   digitalSignatureKeyByteLimit,
@@ -44,6 +45,7 @@ import type {
   DigitalSignatureMode,
   DigitalSignatureRequest,
   DigitalSignatureResult,
+  DigitalSignatureVerificationKeyKind,
   EcdsaSignatureFormat,
   EcdsaVerificationFormat,
 } from "@/lib/tools/digital-signature/types";
@@ -63,6 +65,7 @@ interface SafeSettings {
   encoding: DigitalSignatureEncoding;
   ecdsaFormat: EcdsaVerificationFormat;
   pssSaltLength: number;
+  verificationKeyKind?: DigitalSignatureVerificationKeyKind;
 }
 
 const curveHashes: Record<EcCurve, KeyHash> = {
@@ -121,14 +124,22 @@ function copyFor(locale: Locale) {
     chooseMessageFile: zh ? "选择消息文件" : "Choose message file",
     choosePrivateKey: zh ? "选择私钥文件" : "Choose private-key file",
     choosePublicKey: zh ? "选择公钥文件" : "Choose public-key file",
+    chooseCertificate: zh ? "选择证书文件" : "Choose certificate file",
     privateKey: zh ? "私钥 JWK 或 PKCS#8 PEM" : "Private JWK or PKCS#8 PEM",
     publicKey: zh ? "公钥 JWK 或 SPKI PEM" : "Public JWK or SPKI PEM",
+    certificate: zh ? "X.509 证书" : "X.509 certificate",
+    verificationKeySource: zh ? "验签密钥来源" : "Verification key source",
+    publicKeySource: zh ? "公开 JWK / SPKI" : "Public JWK / SPKI",
+    certificateSource: zh ? "X.509 证书" : "X.509 certificate",
     privatePlaceholder: zh
       ? "粘贴私有 JWK 或 PRIVATE KEY PEM"
       : "Paste a private JWK or PRIVATE KEY PEM",
     publicPlaceholder: zh
       ? "粘贴公开 JWK 或 PUBLIC KEY PEM"
       : "Paste a public JWK or PUBLIC KEY PEM",
+    certificatePlaceholder: zh
+      ? "粘贴单张 CERTIFICATE PEM；DER 请使用文件选择"
+      : "Paste one CERTIFICATE PEM; choose a file for DER",
     signature: zh ? "分离签名" : "Detached signature",
     signaturePlaceholder: zh
       ? "粘贴与所选编码一致的签名"
@@ -151,20 +162,36 @@ function copyFor(locale: Locale) {
       : "Run a signing or verification operation to see its safe summary.",
     bytes: zh ? "消息字节数" : "Message bytes",
     fingerprint: zh ? "公钥 JWK SHA-256 指纹" : "Public JWK SHA-256 thumbprint",
+    certificateSubject: zh ? "证书 Subject" : "Certificate subject",
+    certificateSerial: zh ? "证书序列号" : "Certificate serial number",
+    certificateFingerprint: zh
+      ? "证书 SHA-256 指纹"
+      : "Certificate SHA-256 fingerprint",
+    certificateValidity: zh ? "证书有效期" : "Certificate validity",
+    certificateKeyUsage: "KeyUsage",
+    noKeyUsage: zh ? "未声明" : "Not declared",
+    trustNotEvaluated: zh
+      ? "未评估证书链、系统信任、主机名、吊销或身份所有权。"
+      : "Certificate chains, system trust, hostname matching, revocation, and identity ownership were not evaluated.",
+    keyUsageWarning: zh
+      ? "证书 KeyUsage 已声明但不包含 digitalSignature；下方结果仍仅表示密码学验签结果。"
+      : "The certificate KeyUsage extension does not include digitalSignature; the result below still represents cryptographic verification only.",
     format: zh ? "签名字节格式" : "Signature byte format",
     privacy: zh
-      ? "所有操作仅在当前浏览器完成。私钥、密钥文件、消息文件和签名任务不会进入草稿、历史、预设、日志或工具传递；JavaScript 内存无法保证安全擦除。"
-      : "Everything stays in this browser. Private keys, key files, message files, and signature tasks never enter drafts, history, presets, logs, or tool handoff; JavaScript memory cannot guarantee secure erasure.",
+      ? "所有操作仅在当前浏览器完成。私钥、证书、密钥文件、消息文件和签名任务不会进入草稿、历史、预设、日志或工具传递；JavaScript 内存无法保证安全擦除。"
+      : "Everything stays in this browser. Private keys, certificates, key files, message files, and signature tasks never enter drafts, history, presets, logs, or tool handoff; JavaScript memory cannot guarantee secure erasure.",
     boundary: zh
-      ? "首版不支持 JWS、证书公钥、Ed25519、加密私钥、PKCS#1/SEC1 私钥或加解密。"
-      : "This version does not support JWS, certificate public keys, Ed25519, encrypted keys, PKCS#1/SEC1 private keys, or encryption/decryption.",
+      ? "证书只用于提取验签公钥，不评估信任。首版不支持 JWS、Ed25519、加密私钥、PKCS#1/SEC1 私钥或加解密。"
+      : "Certificates are used only to extract verification keys; trust is not evaluated. This version does not support JWS, Ed25519, encrypted keys, PKCS#1/SEC1 private keys, or encryption/decryption.",
     compatibility: zh
       ? "PKCS#1 v1.5 仅用于兼容场景；新设计优先使用 RSA-PSS。"
       : "PKCS#1 v1.5 is for compatibility only; prefer RSA-PSS for new designs.",
     messageTooLarge: zh
       ? "文本不能超过 5 MiB，文件不能超过 50 MiB。"
       : "Text is limited to 5 MiB and files to 50 MiB.",
-    keyTooLarge: zh ? "密钥不能超过 1 MiB。" : "Keys are limited to 1 MiB.",
+    keyTooLarge: zh
+      ? "密钥或证书不能超过 1 MiB。"
+      : "Keys and certificates are limited to 1 MiB.",
     chooseMessage: zh ? "请先选择消息文件。" : "Choose a message file first.",
     enterKey: zh ? "请输入或选择密钥。" : "Enter or choose a key.",
     enterSignature: zh ? "请输入分离签名。" : "Enter a detached signature.",
@@ -178,6 +205,8 @@ function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
   if (error.code === "CANCELLED") return "签名操作已取消。";
   if (error.path === "timeout") return "签名操作超过 30 秒安全时限。";
+  if (error.message.includes("certificate parser is unavailable"))
+    return "证书解析组件尚未离线缓存；请先在线打开一次证书相关功能。";
   if (error.path === "worker") return "本地签名组件不可用。";
   if (error.code === "LIMIT_EXCEEDED") return "输入超过允许的安全上限。";
   if (error.path === "pssSaltLength")
@@ -191,6 +220,64 @@ function localizedError(error: ToolError, locale: Locale) {
   return `签名操作失败：${error.message}`;
 }
 
+function certificateFindingText(finding: CertificateFinding, locale: Locale) {
+  const zh = locale === "zh";
+  switch (finding.code) {
+    case "EXPIRED":
+      return zh ? "证书已过期。" : "The certificate has expired.";
+    case "NOT_YET_VALID":
+      return zh ? "证书尚未生效。" : "The certificate is not yet valid.";
+    case "EXPIRING_SOON":
+      return zh
+        ? `证书约 ${finding.details?.days ?? 0} 天后到期。`
+        : `The certificate expires in about ${finding.details?.days ?? 0} days.`;
+    case "WEAK_SIGNATURE_HASH":
+      return zh
+        ? "证书使用了弱签名摘要。"
+        : "The certificate uses a weak signature hash.";
+    case "UNKNOWN_SIGNATURE_ALGORITHM":
+      return zh
+        ? "无法识别证书签名算法。"
+        : "The certificate signature algorithm is unknown.";
+    case "WEAK_RSA_KEY":
+      return zh
+        ? `证书 RSA 公钥只有 ${finding.details?.bits ?? 0} 位。`
+        : `The certificate RSA public key is only ${finding.details?.bits ?? 0} bits.`;
+    case "UNSUPPORTED_PUBLIC_KEY":
+      return zh
+        ? "证书公钥算法不受当前验签工具支持。"
+        : "The certificate public-key algorithm is unsupported by this verifier.";
+    case "UNKNOWN_CRITICAL_EXTENSION":
+      return zh
+        ? "证书包含未知的 critical 扩展。"
+        : "The certificate contains an unknown critical extension.";
+    case "DUPLICATE_EXTENSION":
+      return zh
+        ? "证书包含重复扩展。"
+        : "The certificate contains a duplicate extension.";
+    case "KEY_USAGE_BASIC_CONSTRAINTS_MISMATCH":
+      return zh
+        ? "证书 KeyUsage 与 Basic Constraints 不一致。"
+        : "Certificate KeyUsage conflicts with Basic Constraints.";
+    case "SELF_SIGNED":
+      return zh
+        ? "证书为已验证的自签名证书。"
+        : "The certificate is self-signed.";
+    case "SELF_ISSUED_SIGNATURE_INVALID":
+      return zh
+        ? "证书为自颁发形式，但自签名无效。"
+        : "The certificate is self-issued but its self-signature is invalid.";
+    case "SELF_SIGNED_INDETERMINATE":
+      return zh
+        ? "无法判断自签名是否有效。"
+        : "The self-signature could not be evaluated.";
+    case "TRUST_NOT_EVALUATED":
+      return zh
+        ? "未评估证书链、系统信任或吊销状态。"
+        : "Certificate chain, system trust, and revocation were not evaluated.";
+  }
+}
+
 function isSafeSettings(value: unknown): value is SafeSettings {
   if (!value || typeof value !== "object") return false;
   const item = value as Partial<SafeSettings>;
@@ -202,6 +289,9 @@ function isSafeSettings(value: unknown): value is SafeSettings {
     (item.inputKind === "text" || item.inputKind === "file") &&
     encodings.includes(item.encoding as DigitalSignatureEncoding) &&
     ["auto", "der", "ieee-p1363"].includes(String(item.ecdsaFormat)) &&
+    (item.verificationKeyKind === undefined ||
+      item.verificationKeyKind === "public-key" ||
+      item.verificationKeyKind === "x509-certificate") &&
     typeof item.pssSaltLength === "number" &&
     Number.isInteger(item.pssSaltLength) &&
     item.pssSaltLength >= 0
@@ -238,6 +328,8 @@ export function DigitalSignatureWorkbench({
     React.useState<DigitalSignatureEncoding>("base64");
   const [ecdsaFormat, setEcdsaFormat] =
     React.useState<EcdsaVerificationFormat>("der");
+  const [verificationKeyKind, setVerificationKeyKind] =
+    React.useState<DigitalSignatureVerificationKeyKind>("public-key");
   const [source, setSource] = React.useState("");
   const [messageFile, setMessageFile] = React.useState<File | null>(null);
   const [keySource, setKeySource] = React.useState("");
@@ -264,6 +356,7 @@ export function DigitalSignatureWorkbench({
       encoding,
       ecdsaFormat,
       pssSaltLength,
+      verificationKeyKind,
     }),
     [
       algorithm,
@@ -274,6 +367,7 @@ export function DigitalSignatureWorkbench({
       inputKind,
       mode,
       pssSaltLength,
+      verificationKeyKind,
     ],
   );
 
@@ -293,6 +387,7 @@ export function DigitalSignatureWorkbench({
         : value.ecdsaFormat,
     );
     setPssSaltLength(value.pssSaltLength);
+    setVerificationKeyKind(value.verificationKeyKind ?? "public-key");
     setMessageFile(null);
     setKeyFile(null);
     setResult(null);
@@ -424,7 +519,13 @@ export function DigitalSignatureWorkbench({
                 ? "der"
                 : ecdsaFormat) as EcdsaSignatureFormat,
             }
-          : { ...common, mode, ecdsaFormat, signature };
+          : {
+              ...common,
+              mode,
+              ecdsaFormat,
+              signature,
+              verificationKeyKind,
+            };
       const controller = new AbortController();
       controllerRef.current = controller;
       setRunning(true);
@@ -448,7 +549,18 @@ export function DigitalSignatureWorkbench({
   }
 
   const actionLabel = mode === "sign" ? copy.runSign : copy.runVerify;
-  const keyLabel = mode === "sign" ? copy.privateKey : copy.publicKey;
+  const keyLabel =
+    mode === "sign"
+      ? copy.privateKey
+      : verificationKeyKind === "x509-certificate"
+        ? copy.certificate
+        : copy.publicKey;
+  const chooseKeyFileLabel =
+    mode === "sign"
+      ? copy.choosePrivateKey
+      : verificationKeyKind === "x509-certificate"
+        ? copy.chooseCertificate
+        : copy.choosePublicKey;
 
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col">
@@ -476,6 +588,38 @@ export function DigitalSignatureWorkbench({
             </SelectContent>
           </Select>
         </label>
+        {mode === "verify" ? (
+          <label className="inline-flex items-center gap-1.5 text-xs">
+            <span>{copy.verificationKeySource}</span>
+            <Select
+              value={verificationKeyKind}
+              onValueChange={(value) => {
+                setVerificationKeyKind(
+                  value as DigitalSignatureVerificationKeyKind,
+                );
+                setKeySource("");
+                setKeyFile(null);
+                if (keyFileRef.current) keyFileRef.current.value = "";
+                resetResult();
+              }}
+            >
+              <SelectTrigger
+                aria-label={copy.verificationKeySource}
+                controlSize="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public-key">
+                  {copy.publicKeySource}
+                </SelectItem>
+                <SelectItem value="x509-certificate">
+                  {copy.certificateSource}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
+        ) : null}
         <label className="inline-flex items-center gap-1.5 text-xs">
           <span>{copy.algorithm}</span>
           <Select
@@ -722,17 +866,19 @@ export function DigitalSignatureWorkbench({
                 variant="outline"
                 onClick={() => keyFileRef.current?.click()}
               >
-                <FileKey2 />{" "}
-                {mode === "sign" ? copy.choosePrivateKey : copy.choosePublicKey}
+                <FileKey2 /> {chooseKeyFileLabel}
               </Button>
               <input
                 ref={keyFileRef}
                 className="sr-only"
                 type="file"
-                accept=".jwk,.json,.pem,.key,.der,application/json,text/plain,application/octet-stream"
-                aria-label={
-                  mode === "sign" ? copy.choosePrivateKey : copy.choosePublicKey
+                accept={
+                  mode === "verify" &&
+                  verificationKeyKind === "x509-certificate"
+                    ? ".pem,.crt,.cer,.der,application/pkix-cert,text/plain,application/octet-stream"
+                    : ".jwk,.json,.pem,.key,.der,application/json,text/plain,application/octet-stream"
                 }
+                aria-label={chooseKeyFileLabel}
                 onChange={(event) => selectKeyFile(event.target.files?.[0])}
               />
               {keyFile ? (
@@ -759,7 +905,9 @@ export function DigitalSignatureWorkbench({
                 placeholder={
                   mode === "sign"
                     ? copy.privatePlaceholder
-                    : copy.publicPlaceholder
+                    : verificationKeyKind === "x509-certificate"
+                      ? copy.certificatePlaceholder
+                      : copy.publicPlaceholder
                 }
                 spellCheck={false}
                 onChange={(event) => {
@@ -841,6 +989,71 @@ export function DigitalSignatureWorkbench({
                   {result.key.thumbprint}
                 </dd>
               </dl>
+              {result.certificate ? (
+                <section className="space-y-2 rounded-md border p-3 text-sm">
+                  <dl className="grid gap-2 sm:grid-cols-[max-content_1fr]">
+                    <dt className="text-muted-foreground">
+                      {copy.certificateSubject}
+                    </dt>
+                    <dd className="break-all">{result.certificate.subject}</dd>
+                    <dt className="text-muted-foreground">
+                      {copy.certificateSerial}
+                    </dt>
+                    <dd className="font-mono text-xs break-all">
+                      {result.certificate.serialNumber}
+                    </dd>
+                    <dt className="text-muted-foreground">
+                      {copy.certificateFingerprint}
+                    </dt>
+                    <dd className="font-mono text-xs break-all">
+                      {result.certificate.fingerprintSha256}
+                    </dd>
+                    <dt className="text-muted-foreground">
+                      {copy.certificateValidity}
+                    </dt>
+                    <dd>
+                      {new Date(
+                        result.certificate.validity.notBefore,
+                      ).toLocaleString(locale)}{" "}
+                      –{" "}
+                      {new Date(
+                        result.certificate.validity.notAfter,
+                      ).toLocaleString(locale)}
+                    </dd>
+                    <dt className="text-muted-foreground">
+                      {copy.certificateKeyUsage}
+                    </dt>
+                    <dd>
+                      {result.certificate.keyUsage.length
+                        ? result.certificate.keyUsage.join(", ")
+                        : copy.noKeyUsage}
+                    </dd>
+                  </dl>
+                  {result.certificate.keyUsageAllowsDigitalSignature ===
+                  false ? (
+                    <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
+                      {copy.keyUsageWarning}
+                    </p>
+                  ) : null}
+                  {result.certificate.findings.map((finding) => (
+                    <p
+                      key={`${finding.code}:${finding.path}`}
+                      className={
+                        finding.severity === "warning"
+                          ? "rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200"
+                          : "bg-muted/35 text-muted-foreground rounded-md border p-3"
+                      }
+                    >
+                      <span className="font-mono text-xs">{finding.code}</span>
+                      {" — "}
+                      {certificateFindingText(finding, locale)}
+                    </p>
+                  ))}
+                  <p className="text-muted-foreground text-xs">
+                    {copy.trustNotEvaluated}
+                  </p>
+                </section>
+              ) : null}
               {result.warnings.map((warning) => (
                 <p
                   key={warning}

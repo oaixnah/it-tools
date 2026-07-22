@@ -89,6 +89,16 @@ describe("certificate inspection", () => {
     });
     expect(JSON.parse(result.value.reportJson)).toEqual(result.value.report);
     expect(result.value.normalizedPem).toMatch(/^-----BEGIN CERTIFICATE-----/u);
+    expect(result.value.publicKeySpki.byteLength).toBeGreaterThan(256);
+    await expect(
+      crypto.subtle.importKey(
+        "spki",
+        result.value.publicKeySpki,
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+        false,
+        ["verify"],
+      ),
+    ).resolves.toMatchObject({ type: "public" });
     expect(result.value.report.findings.map((item) => item.code)).toEqual(
       expect.arrayContaining([
         "EXPIRING_SOON",
@@ -116,6 +126,7 @@ describe("certificate inspection", () => {
       expect(der.value.report.fingerprints).toEqual(
         pem.value.report.fingerprints,
       );
+      expect(der.value.publicKeySpki).toEqual(pem.value.publicKeySpki);
     }
   });
 
@@ -148,6 +159,15 @@ describe("certificate inspection", () => {
       kind: "ec",
       namedCurve: "P-256",
     });
+    await expect(
+      crypto.subtle.importKey(
+        "spki",
+        result.value.publicKeySpki,
+        { name: "ECDSA", namedCurve: "P-256" },
+        false,
+        ["verify"],
+      ),
+    ).resolves.toMatchObject({ type: "public" });
     expect(result.value.report.extensions.unknown).toContainEqual({
       oid: "1.2.3.4.5",
       critical: true,

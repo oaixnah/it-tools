@@ -48,11 +48,14 @@ describe("CertificateWorkerExecutor", () => {
     const worker = FakeWorker.instances[0]!;
     expect(worker.url).toBe("/workers/certificate.worker.js");
     expect(worker.options).toEqual({ type: "module" });
-    expect(worker.postMessage).toHaveBeenCalledWith({
-      id: "request-id",
-      operation: "certificate",
-      input: request,
-    });
+    expect(worker.postMessage).toHaveBeenCalledWith(
+      {
+        id: "request-id",
+        operation: "certificate",
+        input: request,
+      },
+      [],
+    );
     worker.onmessage?.({
       data: { id: "request-id", result: { ok: true, value } },
     } as MessageEvent);
