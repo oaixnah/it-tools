@@ -65,6 +65,8 @@ describe("PWA configuration", () => {
     expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
     expect(pwaOnDemandAssets).toEqual([
       "/icons/apple-touch-icon.png",
+      "/icons/icon-512.png",
+      "/icons/icon-maskable-512.png",
       "/workers/brotli_wasm_bg.wasm",
       "/workers/certificate.worker.js",
       "/workers/codegen.worker.js",

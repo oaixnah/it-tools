@@ -51,10 +51,12 @@ const tools = [
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 120;
+const expectedPrecacheEntries = 118;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
   "/workers/brotli_wasm_bg.wasm",
   "/workers/certificate.worker.js",
   "/workers/codegen.worker.js",
@@ -227,6 +229,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
+  expect(cachedUrls).toContain("/icons/icon-192.png");
   expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(4);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);

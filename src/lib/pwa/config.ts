@@ -16,6 +16,8 @@ export const pwaOfflineUrl = "/offline";
 // use instead of inflating the default offline pack beyond its hard budget.
 export const pwaOnDemandAssets = [
   "/icons/apple-touch-icon.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
   "/workers/brotli_wasm_bg.wasm",
   "/workers/certificate.worker.js",
   "/workers/codegen.worker.js",
