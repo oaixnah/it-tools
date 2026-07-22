@@ -38,7 +38,9 @@ One task may cover at most one stable checkpoint:
 
 A small defect may complete all necessary work in one task when it stays narrowly scoped. If work crosses into the next checkpoint, exposes an unrelated refactor, or discovers a separate defect, stop at a safe state and update `docs/active-development.md` instead of expanding the task.
 
-At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. Do not paste raw command output or cumulative history. Checkpoints do not create Git commits unless the user explicitly requests one, so tasks sharing an uncommitted worktree must run serially.
+At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. Do not paste raw command output or cumulative history.
+
+After a stable checkpoint passes its required verification, automatically create one Conventional Commit that contains the checkpoint and its final handoff update. Stage only files that belong to the documented checkpoint, preserve unrelated user changes, and report the commit in the final response. Do not commit an incomplete, failing, or blocked checkpoint; leave its scoped changes uncommitted, describe them in the handoff, and keep subsequent work serial. If unrelated changes overlap a checkpoint file and cannot be separated safely, do not commit until the user resolves the boundary.
 
 ## Build, Test, and Development Commands
 
@@ -71,7 +73,7 @@ Use layered verification:
 
 ## Commit & Pull Request Guidelines
 
-Git history contains only `init`, so no convention exists yet. Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
+Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Each stable checkpoint should produce one focused commit after verification; do not mix unrelated working-tree changes into it. Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
 
 ## Security & Privacy
 
