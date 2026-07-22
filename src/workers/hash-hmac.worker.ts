@@ -11,25 +11,53 @@ import { executeDigitalSignatureRequest } from "../lib/tools/digital-signature/t
 import { executeJoseVerificationRequest } from "../lib/tools/jws-verification/transform";
 import { executeJoseSigningRequest } from "../lib/tools/jws-signing/transform";
 import { executeSriRequest } from "../lib/tools/sri-integrity/transform";
+import {
+  aesGcmResultTransferables,
+  executeAesGcmRequest,
+} from "../lib/tools/aes-gcm/transform";
+
+function postResponse<Output>(
+  response: WorkerToolResponse<Output>,
+  transfer: Transferable[] = [],
+) {
+  self.postMessage(response, transfer);
+}
 
 self.onmessage = async (
   event: MessageEvent<WorkerToolRequest<HashCryptoWorkerInput>>,
 ) => {
   const input = event.data.input;
+  if (input.task === "aes-gcm") {
+    const result = await executeAesGcmRequest(input.request);
+    postResponse(
+      { id: event.data.id, result },
+      aesGcmResultTransferables(result),
+    );
+    return;
+  }
+  let result;
+  switch (input.task) {
+    case "hash-hmac":
+      result = await executeHashRequest(input.request);
+      break;
+    case "digital-signature":
+      result = await executeDigitalSignatureRequest(input.request);
+      break;
+    case "jws-signing":
+      result = await executeJoseSigningRequest(input.request);
+      break;
+    case "jws-verification":
+      result = await executeJoseVerificationRequest(input.request);
+      break;
+    case "sri-integrity":
+      result = await executeSriRequest(input.request);
+      break;
+  }
   const response: WorkerToolResponse<HashCryptoWorkerOutput> = {
     id: event.data.id,
-    result:
-      input.task === "hash-hmac"
-        ? await executeHashRequest(input.request)
-        : input.task === "digital-signature"
-          ? await executeDigitalSignatureRequest(input.request)
-          : input.task === "jws-signing"
-            ? await executeJoseSigningRequest(input.request)
-            : input.task === "jws-verification"
-              ? await executeJoseVerificationRequest(input.request)
-              : await executeSriRequest(input.request),
+    result,
   };
-  self.postMessage(response);
+  postResponse(response);
 };
 
 export {};

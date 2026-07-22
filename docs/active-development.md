@@ -7,52 +7,53 @@
 | 项目       | 当前值                                                           |
 | ---------- | ---------------------------------------------------------------- |
 | 状态       | 已交接                                                           |
-| 当前目标   | 恢复 PWA 预缓存条目余量                                          |
-| 当前检查点 | 小范围平台治理与验收（已完成）                                   |
-| 工作树基准 | `a56d3e2`；该提交已有 `development-progress.md` 所列本地质量证据 |
+| 当前目标   | 新增 AES-GCM 本地加解密工具                                      |
+| 当前检查点 | 公共契约与核心逻辑（已完成）                                     |
+| 工作树基准 | `73b751d`；该提交已有 `development-progress.md` 所列本地质量证据 |
 | 开始日期   | 2026-07-22（Asia/Shanghai）                                      |
 
 ## 成功标准
 
-- 默认安装包不超过 116 条且继续低于 14 MiB。
-- 全部双语工具页面、离线兜底页、Manifest 图标和 4 个关键 Worker 保持预缓存。
-- Apple Touch、Brotli WASM 和构建字体在线使用后可缓存并断网复用。
+- 公共契约覆盖密钥生成、加密和解密，以及文本、文件、原始字段和 JSON 包。
+- AES-128/192/256-GCM 固定向量、认证失败、严格输入和大小边界具有单元证据。
+- 复用现有 Crypto Worker，不新增依赖、路由或预缓存条目。
 
 ## 范围与决定
 
-- 路线图加权约 4.25 分，优先解除新增双语工具路由的 PWA 硬阻塞。
-- Apple Touch 图标、Brotli WASM、Geist Sans/Mono 字体改为按需缓存。
-- 字体未预热时使用系统字体回退；工具行为、隐私边界、路由和依赖不变。
-- 预缓存硬预算仍为 120 条、14 MiB；本检查点不创建 Git 提交。
+- 密钥支持 Hex、Base64、Base64URL 和受约束 `oct` JWK；不支持口令 KDF。
+- IV 固定 96 bit、tag 固定 128 bit；自动生成 IV，手动 IV 返回禁止复用警告。
+- 项目 JSON 包使用版本 1 严格结构和规范 Base64URL，不含密钥、明文或文件元数据。
+- 文本、文件、AAD 和密钥输入上限分别为 5 MiB、50 MiB、64 KiB 和 16 KiB。
+- 本检查点不接入组件、注册表、双语路由、工作区或 E2E，不更新长期进度和历史。
 
 ## 已完成
 
-- PWA 配置新增确定 URL 与构建字体 glob 两类按需排除声明。
-- Serwist 构建路由统一组合两类排除项，运行时静态资源继续使用 CacheFirst。
-- 单元和生产态 PWA 用例覆盖默认排除、在线预热及断网复用。
-- 当前进度已更新实测预算与活跃风险，耐久证据已进入开发历史。
+- 新增 AES-GCM 公共类型、编码辅助、密钥/JWK 校验、纯转换和脱敏报告。
+- 加密结果严格拆分 ciphertext/tag；解密统一模糊认证失败并支持严格 UTF-8 输出。
+- 新增版本化 JSON 包的严格序列化、解析和未知字段/版本拒绝。
+- 共享 Hash/Crypto Worker 新增 `aes-gcm` 任务，大结果缓冲区使用 transferable 返回。
+- 单元用例覆盖 NIST 向量、Unicode/二进制往返、三种编码、JWK、篡改和边界。
 
 ## 未提交工作树
 
-- PWA 配置与构建接入：`src/lib/pwa/config.ts`、`src/app/serwist/[path]/route.ts`。
-- 自动化：`src/lib/pwa/config.test.ts`、`e2e/pwa.spec.ts`。
-- 交接与证据：本页、`docs/development-progress.md`、`docs/development-history.md`。
+- AES-GCM 契约、转换与测试：`src/lib/tools/aes-gcm/`。
+- Worker 协议与入口：`src/lib/tools/hash-hmac/worker-protocol.ts`、`src/workers/hash-hmac.worker.ts`。
+- 交接：本页。
 
 ## 验证
 
-- PWA 配置定向 Vitest：2 个文件、7 项通过。
-- `pnpm lint`、`pnpm format:check`：通过。
-- `pnpm build`：通过；93 个静态页面，Serwist 生成 116 个预缓存条目。
-- `pnpm test:e2e:pwa`：4 项通过、4 项按条件跳过。
-- Cache Storage：116 条、11,293,304 字节（约 10.77 MiB）。
-- 全部工具页面和关键冷启动离线流程通过；全部按需资源预热后断网读取通过。
+- AES-GCM 定向 Vitest：1 个文件、18 项通过。
+- `pnpm lint`、`pnpm format:check`、`git diff --check`：通过。
+- `pnpm build`：通过；93 个静态页面，Serwist 仍生成 116 个预缓存条目。
+- 生产态 PWA 预算定向用例：1 项通过；116 条且低于 14 MiB。
+- 探索性完整 unit 运行发现既有自签名证书随机序列号用例偶发失败，与本工作树无关。
 
 ## 剩余工作与风险
 
-- 本检查点无剩余实现工作，当前改动尚未提交。
-- 当前仅有 4 条预缓存余量；每个新增双语工具路由预计消耗 2 条。
-- 远端 CI、人工无障碍/隐私复核和目标用户试用仍属于发布旁线。
+- 工具尚未注册或用户可见；执行器、UI、双语路由、隐私接入和组件/E2E 属于下一检查点。
+- 新增双语路由预计将预缓存增至 118 条，仅剩 2 条余量；必须重新实测体积。
+- 自签名证书序列号生成与测试约束存在既有随机失败，需作为独立缺陷处理。
 
 ## 下一任务目标
 
-结合尚待收集的 JWS/证书工作流理解成本重新评分下一独立候选；若选择新增工具，先确认其双语路由与静态资源不会耗尽当前 4 条 PWA 余量。
+完成 AES-GCM UI 与平台集成：新增 30 秒可取消执行器、`secret` 双语工作台、注册表和路由接入、复制/下载及 JSON 包导入，并以组件、Chromium 和生产态 PWA 证据验收。
