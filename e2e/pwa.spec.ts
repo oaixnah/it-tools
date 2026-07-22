@@ -628,6 +628,32 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
   await expect(page.getByText(marker, { exact: true })).toBeVisible();
 
+  const compactJws =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+  const joseInput = page.getByRole("textbox", {
+    name: "JWT / JWS / JWE",
+    exact: true,
+  });
+  await joseInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(compactJws);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Verification key", exact: true })
+    .fill(
+      JSON.stringify({
+        kty: "oct",
+        k: Buffer.from("your-256-bit-secret").toString("base64url"),
+        alg: "HS256",
+        use: "sig",
+        key_ops: ["verify"],
+      }),
+    );
+  await page.getByRole("button", { name: "Verify signatures" }).click();
+  await expect(
+    page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
+  ).toBeVisible();
+
   await page.goto("/en/tools/binary-serialization");
   await page.getByRole("button", { name: "MessagePack" }).click();
   await page

@@ -4,6 +4,7 @@ import {
   Clipboard,
   Download,
   FileUp,
+  KeyRound,
   Play,
   Square,
   Trash2,
@@ -15,20 +16,75 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
   EncodingResponse,
   JosePayload,
 } from "@/lib/tools/encoding/types";
+import {
+  joseDetachedFileByteLimit,
+  joseVerificationKeyByteLimit,
+} from "@/lib/tools/jws-verification/transform";
+import type {
+  JoseDetachedPayload,
+  JoseVerificationKeySource,
+  JoseVerificationRequest,
+  JoseVerificationResult,
+} from "@/lib/tools/jws-verification/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
+import { joseVerificationWorkerExecutor } from "./verification-executor";
 
 const exampleToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMiLCJpYXQiOjE3MDAwMDAwMDB9.c2lnbmF0dXJl";
+
+type VerificationKeyKind = JoseVerificationKeySource["kind"];
+type DetachedInputKind = JoseDetachedPayload["kind"];
+
+export function normalizeJoseResult(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.kind !== "jose") return null;
+  const signatures = Array.isArray(candidate.signatures)
+    ? candidate.signatures.map((signature) => {
+        const item = signature as Record<string, unknown>;
+        return {
+          ...item,
+          verification:
+            item.verification && typeof item.verification === "object"
+              ? item.verification
+              : { status: "not-requested" },
+        };
+      })
+    : [];
+  const { verified: _legacyVerified, ...normalized } = candidate;
+  return {
+    ...normalized,
+    signatures,
+    verification:
+      candidate.verification && typeof candidate.verification === "object"
+        ? candidate.verification
+        : {
+            status: "not-requested",
+            attempted: 0,
+            valid: 0,
+            invalid: 0,
+            unresolved: 0,
+          },
+  } as Extract<EncodingResponse, { kind: "jose" }>;
+}
 
 function reportJson(result: Extract<EncodingResponse, { kind: "jose" }>) {
   return JSON.stringify(result, null, 2);
@@ -58,9 +114,14 @@ function payloadText(payload: JosePayload, zh: boolean) {
 export function JoseInspector({
   locale,
   executor = encodingWorkerExecutor,
+  verificationExecutor = joseVerificationWorkerExecutor,
 }: {
   locale: Locale;
   executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
+  verificationExecutor?: ToolExecutor<
+    JoseVerificationRequest,
+    JoseVerificationResult
+  >;
 }) {
   const zh = locale === "zh";
   const [source, setSource] = React.useState(exampleToken);
@@ -70,8 +131,23 @@ export function JoseInspector({
   > | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
+  const [verifying, setVerifying] = React.useState(false);
+  const [verificationError, setVerificationError] = React.useState<
+    string | null
+  >(null);
+  const [keyKind, setKeyKind] =
+    React.useState<VerificationKeyKind>("jwk-or-jwks");
+  const [keySource, setKeySource] = React.useState("");
+  const [keyFile, setKeyFile] = React.useState<File | null>(null);
+  const [detachedKind, setDetachedKind] =
+    React.useState<DetachedInputKind>("text");
+  const [detachedText, setDetachedText] = React.useState("");
+  const [detachedFile, setDetachedFile] = React.useState<File | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const keyFileRef = React.useRef<HTMLInputElement>(null);
+  const detachedFileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
+  const verificationControllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   useToolTextOutput(result ? JSON.stringify(result, null, 2) : "");
 
@@ -90,17 +166,27 @@ export function JoseInspector({
             return;
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.source === "string") setSource(state.source);
-          const restored = state.result as EncodingResponse | undefined;
-          setResult(restored?.kind === "jose" ? restored : null);
+          setResult(normalizeJoseResult(state.result));
         },
       }),
     [registerRestore, result, source],
   );
 
   function resetResult() {
+    verificationControllerRef.current?.abort();
     setResult(null);
     setError(null);
+    setVerificationError(null);
+    setVerifying(false);
   }
+
+  React.useEffect(
+    () => () => {
+      controllerRef.current?.abort();
+      verificationControllerRef.current?.abort();
+    },
+    [],
+  );
 
   async function inspect() {
     controllerRef.current?.abort();
@@ -114,7 +200,22 @@ export function JoseInspector({
       text: source,
       referenceTimeSeconds: Math.floor(startedAt / 1000),
     };
-    const next = await executor.execute(request, { signal: controller.signal });
+    let next;
+    try {
+      next = await executor.execute(request, { signal: controller.signal });
+    } catch (executionError) {
+      if (controller.signal.aborted) return;
+      setRunning(false);
+      setResult(null);
+      setError(
+        executionError instanceof Error
+          ? executionError.message
+          : zh
+            ? "检查失败。"
+            : "Inspection failed.",
+      );
+      return;
+    }
     if (controller.signal.aborted) return;
     setRunning(false);
     if (!next.ok) {
@@ -150,12 +251,104 @@ export function JoseInspector({
     }
   }
 
+  async function verifySignatures() {
+    if (!result || result.family !== "jws" || verifying) return;
+    if (!keyFile && !keySource.trim()) {
+      setVerificationError(
+        zh ? "请提供验签密钥或 JWKS。" : "Provide a verification key or JWKS.",
+      );
+      return;
+    }
+    if (keyFile && keyFile.size > joseVerificationKeyByteLimit) {
+      setVerificationError(
+        zh ? "密钥输入上限为 1 MiB。" : "Key input is limited to 1 MiB.",
+      );
+      return;
+    }
+    if (
+      result.payload.kind === "detached" &&
+      detachedKind === "file" &&
+      !detachedFile
+    ) {
+      setVerificationError(
+        zh ? "请选择分离载荷文件。" : "Choose the detached payload file.",
+      );
+      return;
+    }
+    if (detachedFile && detachedFile.size > joseDetachedFileByteLimit) {
+      setVerificationError(
+        zh
+          ? "分离载荷文件上限为 50 MiB。"
+          : "Detached payload files are limited to 50 MiB.",
+      );
+      return;
+    }
+
+    try {
+      const keySourceValue = keyFile
+        ? {
+            kind: "file" as const,
+            bytes: new Uint8Array(await keyFile.arrayBuffer()),
+            fileName: keyFile.name,
+          }
+        : { kind: "text" as const, text: keySource };
+      let detachedPayload: JoseDetachedPayload | undefined;
+      if (result.payload.kind === "detached") {
+        detachedPayload =
+          detachedKind === "file"
+            ? {
+                kind: "file",
+                bytes: new Uint8Array(await detachedFile!.arrayBuffer()),
+                fileName: detachedFile!.name,
+              }
+            : { kind: "text", text: detachedText };
+      }
+      const request: JoseVerificationRequest = {
+        source,
+        referenceTimeSeconds: Math.floor(Date.now() / 1000),
+        key: { kind: keyKind, source: keySourceValue },
+        detachedPayload,
+      };
+      const controller = new AbortController();
+      verificationControllerRef.current = controller;
+      setVerifying(true);
+      setVerificationError(null);
+      const next = await verificationExecutor.execute(request, {
+        signal: controller.signal,
+      });
+      if (verificationControllerRef.current === controller) {
+        verificationControllerRef.current = null;
+      }
+      if (controller.signal.aborted) return;
+      setVerifying(false);
+      if (!next.ok) {
+        setVerificationError(next.error.message);
+        return;
+      }
+      setResult(next.value.report);
+    } catch {
+      setVerifying(false);
+      setVerificationError(
+        zh ? "无法读取验签输入。" : "Could not read the verification input.",
+      );
+    }
+  }
+
   function clear() {
     controllerRef.current?.abort();
+    verificationControllerRef.current?.abort();
     setSource("");
     setResult(null);
     setError(null);
     setRunning(false);
+    setVerifying(false);
+    setVerificationError(null);
+    setKeySource("");
+    setKeyFile(null);
+    setDetachedText("");
+    setDetachedFile(null);
+    if (keyFileRef.current) keyFileRef.current.value = "";
+    if (detachedFileRef.current) detachedFileRef.current.value = "";
   }
 
   return (
@@ -225,8 +418,8 @@ export function JoseInspector({
       </div>
       <p className="border-b px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300">
         {zh
-          ? "仅解码和检查结构：不会验证签名，也不会解密 JWE。不要把解析成功视为令牌可信。"
-          : "Decode and structure inspection only: signatures are not verified and JWE is not decrypted. A parsed token is not necessarily trustworthy."}
+          ? "检查默认只解析结构；JWS 只有在你显式提供密钥后才会验签，JWE 不会解密。签名有效不等于令牌、证书或 Claims 值得信任。"
+          : "Inspection parses structure only. JWS verification runs only with a key you explicitly provide, and JWE is not decrypted. A valid signature does not establish token, certificate, or claim trust."}
       </p>
       {error ? (
         <p
@@ -236,12 +429,217 @@ export function JoseInspector({
           {error}
         </p>
       ) : null}
+      {result?.family === "jws" ? (
+        <section
+          aria-label={zh ? "JWS 验签" : "JWS verification"}
+          className="bg-muted/10 space-y-3 border-b p-3"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+              <KeyRound className="size-4" />
+              {zh ? "可选的本地 JWS 验签" : "Optional local JWS verification"}
+            </h2>
+            <label className="inline-flex items-center gap-1.5 text-xs">
+              <span>{zh ? "密钥来源" : "Key source"}</span>
+              <Select
+                value={keyKind}
+                onValueChange={(value) => {
+                  setKeyKind(value as VerificationKeyKind);
+                  setKeySource("");
+                  setKeyFile(null);
+                  setVerificationError(null);
+                  if (keyFileRef.current) keyFileRef.current.value = "";
+                }}
+              >
+                <SelectTrigger
+                  aria-label={zh ? "验签密钥来源" : "Verification key source"}
+                  controlSize="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="jwk-or-jwks">JWK / JWKS</SelectItem>
+                  <SelectItem value="public-key">
+                    {zh ? "SPKI 公钥" : "SPKI public key"}
+                  </SelectItem>
+                  <SelectItem value="x509-certificate">
+                    {zh ? "X.509 证书" : "X.509 certificate"}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => keyFileRef.current?.click()}
+            >
+              <FileUp />
+              {zh ? "选择密钥文件" : "Choose key file"}
+            </Button>
+            <input
+              ref={keyFileRef}
+              type="file"
+              className="sr-only"
+              aria-label={
+                zh ? "选择验签密钥文件" : "Choose verification key file"
+              }
+              accept=".json,.jwk,.jwks,.pem,.der,.cer,.crt,application/json"
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                setKeyFile(file);
+                if (file) setKeySource("");
+                setVerificationError(null);
+              }}
+            />
+            {keyFile ? (
+              <span className="text-muted-foreground text-xs">
+                {keyFile.name} · {formatBytes(keyFile.size)}
+              </span>
+            ) : null}
+          </div>
+          {!keyFile ? (
+            <div>
+              <label
+                htmlFor="jose-verification-key"
+                className="mb-1 block text-xs font-semibold"
+              >
+                {keyKind === "jwk-or-jwks"
+                  ? "JWK / JWKS"
+                  : keyKind === "public-key"
+                    ? zh
+                      ? "PUBLIC KEY PEM"
+                      : "PUBLIC KEY PEM"
+                    : zh
+                      ? "X.509 证书 PEM"
+                      : "X.509 certificate PEM"}
+              </label>
+              <Textarea
+                id="jose-verification-key"
+                aria-label={zh ? "验签密钥" : "Verification key"}
+                className="font-mono text-xs"
+                value={keySource}
+                spellCheck={false}
+                onChange={(event) => {
+                  setKeySource(event.target.value);
+                  setVerificationError(null);
+                }}
+              />
+            </div>
+          ) : null}
+
+          {result.payload.kind === "detached" ? (
+            <div className="space-y-2 rounded-md border p-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold">
+                  {zh ? "分离载荷" : "Detached payload"}
+                </span>
+                <Select
+                  value={detachedKind}
+                  onValueChange={(value) => {
+                    setDetachedKind(value as DetachedInputKind);
+                    setDetachedFile(null);
+                    setVerificationError(null);
+                    if (detachedFileRef.current)
+                      detachedFileRef.current.value = "";
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={zh ? "分离载荷类型" : "Detached payload type"}
+                    controlSize="sm"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="text">UTF-8 text</SelectItem>
+                    <SelectItem value="file">
+                      {zh ? "原始文件" : "Raw file"}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {detachedKind === "text" ? (
+                <Textarea
+                  aria-label={zh ? "分离载荷文本" : "Detached payload text"}
+                  className="min-h-20 font-mono text-xs"
+                  value={detachedText}
+                  onChange={(event) => {
+                    setDetachedText(event.target.value);
+                    setVerificationError(null);
+                  }}
+                />
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => detachedFileRef.current?.click()}
+                  >
+                    <FileUp />
+                    {zh ? "选择载荷文件" : "Choose payload file"}
+                  </Button>
+                  <input
+                    ref={detachedFileRef}
+                    type="file"
+                    className="sr-only"
+                    aria-label={
+                      zh ? "选择分离载荷文件" : "Choose detached payload file"
+                    }
+                    onChange={(event) => {
+                      setDetachedFile(event.target.files?.[0] ?? null);
+                      setVerificationError(null);
+                    }}
+                  />
+                  {detachedFile ? (
+                    <span className="text-muted-foreground text-xs">
+                      {detachedFile.name} · {formatBytes(detachedFile.size)}
+                    </span>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              disabled={verifying}
+              onClick={() => void verifySignatures()}
+            >
+              <KeyRound />
+              {zh ? "验证签名" : "Verify signatures"}
+            </Button>
+            {verifying ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  verificationControllerRef.current?.abort();
+                  setVerifying(false);
+                }}
+              >
+                <Square />
+                {zh ? "取消验签" : "Cancel verification"}
+              </Button>
+            ) : null}
+            <span className="text-muted-foreground text-xs">
+              {zh
+                ? "不会使用 Header 内嵌密钥或访问远程 JWKS。"
+                : "Embedded header keys and remote JWKS URLs are never used."}
+            </span>
+          </div>
+          {verificationError ? (
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+              {verificationError}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <label htmlFor="jose-input" className="mb-2 text-xs font-semibold">
             JWT / JWS / JWE
           </label>
-          <Textarea
+          <WorkspaceTextarea
             id="jose-input"
             aria-label="JWT / JWS / JWE"
             className="min-h-80 flex-1 resize-none font-mono text-sm break-all"
@@ -284,10 +682,46 @@ export function JoseInspector({
                 </Badge>
                 <Badge variant="outline">{result.family.toUpperCase()}</Badge>
                 <Badge variant="outline">{result.serialization}</Badge>
+                {result.verification.status !== "not-requested" ? (
+                  <Badge
+                    variant="outline"
+                    className={
+                      result.verification.invalid > 0
+                        ? "border-red-500 text-red-600 dark:text-red-400"
+                        : result.verification.valid > 0 &&
+                            result.verification.unresolved === 0
+                          ? "border-emerald-600 text-emerald-700 dark:text-emerald-400"
+                          : "border-amber-500 text-amber-700 dark:text-amber-300"
+                    }
+                  >
+                    {zh ? "验签" : "Verification"} · {result.verification.valid}
+                    /{result.signatures.length} {zh ? "有效" : "valid"}
+                  </Badge>
+                ) : null}
                 <span className="text-muted-foreground text-xs">
                   {formatBytes(result.stats.inputBytes)}
                 </span>
               </div>
+
+              {result.verification.status !== "not-requested" ? (
+                <div className="rounded-md border p-2 text-xs">
+                  <div className="font-semibold">
+                    {zh
+                      ? "密码学验签汇总"
+                      : "Cryptographic verification summary"}
+                  </div>
+                  <div className="text-muted-foreground mt-1">
+                    {zh
+                      ? `${result.verification.valid} 有效 · ${result.verification.invalid} 无效 · ${result.verification.unresolved} 未决`
+                      : `${result.verification.valid} valid · ${result.verification.invalid} invalid · ${result.verification.unresolved} unresolved`}
+                  </div>
+                  <p className="mt-1 text-amber-700 dark:text-amber-300">
+                    {zh
+                      ? "此结果只证明所提供密钥对应的签名，不评价签发者、权限、Claims 或证书信任。"
+                      : "This proves only the signature for the supplied key; it does not evaluate issuer, authorization, claims, or certificate trust."}
+                  </p>
+                </div>
+              ) : null}
 
               {result.issues.length > 0 ? (
                 <div>
@@ -400,10 +834,32 @@ export function JoseInspector({
                   </h2>
                   <ul className="space-y-1 text-xs">
                     {result.signatures.map((signature) => (
-                      <li key={signature.index}>
+                      <li
+                        key={signature.index}
+                        className="rounded-md border px-2 py-1.5"
+                      >
                         #{signature.index + 1} · {signature.signatureBytes}{" "}
                         {zh ? "字节" : "bytes"}
                         {signature.empty ? ` · ${zh ? "空签名" : "empty"}` : ""}
+                        {signature.algorithm ? ` · ${signature.algorithm}` : ""}
+                        {signature.keyId ? ` · kid=${signature.keyId}` : ""}
+                        <div
+                          className={
+                            signature.verification.status === "valid"
+                              ? "mt-1 text-emerald-700 dark:text-emerald-400"
+                              : signature.verification.status === "invalid"
+                                ? "mt-1 text-red-600 dark:text-red-400"
+                                : "text-muted-foreground mt-1"
+                          }
+                        >
+                          {signature.verification.status}
+                          {signature.verification.keyType
+                            ? ` · ${signature.verification.keyType}`
+                            : ""}
+                          {signature.verification.message
+                            ? ` · ${signature.verification.message}`
+                            : ""}
+                        </div>
                       </li>
                     ))}
                     {result.recipients.map((recipient) => (
@@ -413,6 +869,37 @@ export function JoseInspector({
                       </li>
                     ))}
                   </ul>
+                </div>
+              ) : null}
+
+              {result.verification.certificate ? (
+                <div>
+                  <h2 className="mb-2 text-sm font-semibold">
+                    {zh ? "证书公开摘要" : "Public certificate summary"}
+                  </h2>
+                  <dl className="grid gap-1 rounded-md border p-2 text-xs sm:grid-cols-[auto_1fr]">
+                    <dt className="font-semibold">Subject</dt>
+                    <dd className="break-all">
+                      {result.verification.certificate.subject}
+                    </dd>
+                    <dt className="font-semibold">
+                      {zh ? "有效期状态" : "Validity"}
+                    </dt>
+                    <dd>{result.verification.certificate.validity.status}</dd>
+                    <dt className="font-semibold">KeyUsage</dt>
+                    <dd>
+                      {result.verification.certificate.keyUsage.join(", ") ||
+                        "—"}
+                    </dd>
+                    <dt className="font-semibold">SHA-256</dt>
+                    <dd className="font-mono break-all">
+                      {result.verification.certificate.fingerprintSha256}
+                    </dd>
+                    <dt className="font-semibold">
+                      {zh ? "信任评价" : "Trust evaluation"}
+                    </dt>
+                    <dd>{result.verification.certificate.trustEvaluation}</dd>
+                  </dl>
                 </div>
               ) : null}
             </div>

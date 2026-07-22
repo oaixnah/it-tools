@@ -44,6 +44,55 @@ export interface JoseSignature {
   index: number;
   signatureBytes: number;
   empty: boolean;
+  algorithm?: string;
+  keyId?: string;
+  verification: JoseSignatureVerification;
+}
+
+export type JoseSignatureVerificationStatus =
+  | "not-requested"
+  | "valid"
+  | "invalid"
+  | "unsupported-algorithm"
+  | "key-not-found"
+  | "ambiguous-key"
+  | "key-incompatible"
+  | "structure-blocked";
+
+export interface JoseSignatureVerification {
+  status: JoseSignatureVerificationStatus;
+  message?: string;
+  keyType?: "oct" | "RSA" | "EC";
+  keyThumbprint?: string;
+}
+
+export interface JoseCertificateVerificationContext {
+  subject: string;
+  serialNumber: string;
+  fingerprintSha256: string;
+  validity: {
+    notBefore: string;
+    notAfter: string;
+    status: "current" | "expired" | "not-yet-valid";
+  };
+  keyUsage: string[];
+  keyUsageAllowsDigitalSignature?: boolean;
+  trustEvaluation: "not-evaluated";
+  findings: Array<{
+    code: string;
+    severity: "warning" | "info";
+    path: string;
+    details?: Record<string, string | number | boolean>;
+  }>;
+}
+
+export interface JoseVerificationSummary {
+  status: "not-requested" | "complete" | "partial" | "blocked";
+  attempted: number;
+  valid: number;
+  invalid: number;
+  unresolved: number;
+  certificate?: JoseCertificateVerificationContext;
 }
 
 export interface JoseRecipient {
@@ -178,7 +227,7 @@ export type EncodingResponse =
       family: "jws" | "jwe";
       serialization: "compact" | "flattened-json" | "general-json";
       validStructure: boolean;
-      verified: false;
+      verification: JoseVerificationSummary;
       decrypted: false;
       inspectedAt: string;
       headers: JoseHeader[];

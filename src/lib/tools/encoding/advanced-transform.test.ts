@@ -93,7 +93,7 @@ describe("JOSE compact inspection", () => {
       family: "jws",
       serialization: "compact",
       validStructure: true,
-      verified: false,
+      verification: { status: "not-requested" },
       decrypted: false,
     });
     if (result.kind === "jose") {

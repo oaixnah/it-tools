@@ -4,11 +4,16 @@ import type {
   DigitalSignatureRequest,
   DigitalSignatureResult,
 } from "@/lib/tools/digital-signature/types";
+import type {
+  JoseVerificationRequest,
+  JoseVerificationResult,
+} from "@/lib/tools/jws-verification/types";
 
 export type HashCryptoWorkerInput =
   | { task: "hash-hmac"; request: HashRequest }
   | { task: "sri-integrity"; request: SriRequest }
-  | { task: "digital-signature"; request: DigitalSignatureRequest };
+  | { task: "digital-signature"; request: DigitalSignatureRequest }
+  | { task: "jws-verification"; request: JoseVerificationRequest };
 
 export type HashCryptoWorkerOutput =
-  HashResult | SriResult | DigitalSignatureResult;
+  HashResult | SriResult | DigitalSignatureResult | JoseVerificationResult;

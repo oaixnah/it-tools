@@ -1575,7 +1575,55 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
   await expect(page.getByText("Structure passed")).toBeVisible();
   await expect(page.getByText("JWT Claims")).toBeVisible();
-  await expect(page.getByText(/signatures are not verified/i)).toBeVisible();
+  await expect(
+    page.getByText(/verification runs only with a key you explicitly provide/i),
+  ).toBeVisible();
+});
+
+test("verifies a compact JWS only with an explicitly supplied local key @cross-browser", async ({
+  page,
+}) => {
+  const token =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+  const jwk = JSON.stringify({
+    kty: "oct",
+    k: Buffer.from("your-256-bit-secret").toString("base64url"),
+    alg: "HS256",
+    use: "sig",
+    key_ops: ["verify"],
+  });
+
+  await page.goto("/en/tools/jose-inspector");
+  const joseInput = page.getByRole("textbox", {
+    name: "JWT / JWS / JWE",
+    exact: true,
+  });
+  await joseInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(token);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByText("Structure passed")).toBeVisible();
+  await expect(
+    page.getByText("Cryptographic verification summary"),
+  ).not.toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Verification key", exact: true })
+    .fill(jwk);
+  await page.getByRole("button", { name: "Verify signatures" }).click();
+  await expect(
+    page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
+  ).toBeVisible();
+  await expect(page.getByText(/^valid · oct/u)).toBeVisible();
+
+  const tampered = token.replace("eyJzdWIiOiIx", "eyJzdWIiOiIy");
+  await joseInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(tampered);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("button", { name: "Verify signatures" }).click();
+  await expect(
+    page.getByText(/0 valid · 1 invalid · 0 unresolved/i),
+  ).toBeVisible();
 });
 
 test("converts Protobuf with multiple local schemas and inspects raw wire data", async ({

@@ -6,6 +6,7 @@ import type {
   JosePayload,
   JoseRecipient,
   JoseSignature,
+  JoseVerificationSummary,
 } from "./types";
 
 const encoder = new TextEncoder();
@@ -14,12 +15,12 @@ const base64Alphabet =
 
 type JsonObject = Record<string, unknown>;
 
-interface JoseReport {
+export interface JoseReport {
   kind: "jose";
   family: "jws" | "jwe";
   serialization: "compact" | "flattened-json" | "general-json";
   validStructure: boolean;
-  verified: false;
+  verification: JoseVerificationSummary;
   decrypted: false;
   inspectedAt: string;
   headers: JoseHeader[];
@@ -235,6 +236,15 @@ function validateAlgorithm(
   issues: JoseIssue[],
   path: string,
 ) {
+  if (header.kid !== undefined && typeof header.kid !== "string") {
+    issue(
+      issues,
+      "error",
+      "INVALID_KID",
+      "The kid header parameter must be a string.",
+      path,
+    );
+  }
   if (typeof header.alg !== "string" || header.alg.length === 0) {
     issue(
       issues,
@@ -394,7 +404,7 @@ function finish(
     JoseReport,
     | "kind"
     | "validStructure"
-    | "verified"
+    | "verification"
     | "decrypted"
     | "inspectedAt"
     | "warnings"
@@ -413,7 +423,13 @@ function finish(
     ...report,
     claims,
     validStructure: !report.issues.some((item) => item.severity === "error"),
-    verified: false as const,
+    verification: {
+      status: "not-requested" as const,
+      attempted: 0 as const,
+      valid: 0 as const,
+      invalid: 0 as const,
+      unresolved: 0 as const,
+    },
     decrypted: false as const,
     inspectedAt: new Date(referenceTimeSeconds * 1000).toISOString(),
     warnings: report.issues
@@ -470,6 +486,15 @@ function inspectCompact(source: string, referenceTimeSeconds: number) {
             index: 0,
             signatureBytes: signature.byteLength,
             empty: signature.byteLength === 0,
+            algorithm:
+              typeof protectedHeader.alg === "string"
+                ? protectedHeader.alg
+                : undefined,
+            keyId:
+              typeof protectedHeader.kid === "string"
+                ? protectedHeader.kid
+                : undefined,
+            verification: { status: "not-requested" },
           },
         ],
         recipients: [],
@@ -628,6 +653,9 @@ function inspectJsonJws(
       index,
       signatureBytes: signature.byteLength,
       empty: signature.byteLength === 0,
+      algorithm: typeof merged.alg === "string" ? merged.alg : undefined,
+      keyId: typeof merged.kid === "string" ? merged.kid : undefined,
+      verification: { status: "not-requested" },
     });
   }
   if (new Set(b64Values).size > 1) {
@@ -853,4 +881,150 @@ export function inspectJose(source: string, referenceTimeSeconds: number) {
   return jwsCue
     ? inspectJsonJws(parsed, source, referenceTimeSeconds)
     : inspectJsonJwe(parsed, source, referenceTimeSeconds);
+}
+
+export interface PreparedJwsSignature {
+  index: number;
+  algorithm?: string;
+  keyId?: string;
+  signature: Uint8Array<ArrayBuffer>;
+  signingInput: Uint8Array<ArrayBuffer>;
+}
+
+const nonBlockingVerificationIssueCodes = new Set([
+  "INVALID_CLAIM_TYPE",
+  "INVALID_NUMERIC_DATE",
+]);
+
+export function hasJwsVerificationBlockingIssues(report: JoseReport) {
+  return report.issues.some(
+    (item) =>
+      item.severity === "error" &&
+      !nonBlockingVerificationIssueCodes.has(item.code),
+  );
+}
+
+function joinBytes(
+  prefix: Uint8Array,
+  payload: Uint8Array,
+): Uint8Array<ArrayBuffer> {
+  const output = new Uint8Array(prefix.byteLength + payload.byteLength);
+  output.set(prefix, 0);
+  output.set(payload, prefix.byteLength);
+  return output as Uint8Array<ArrayBuffer>;
+}
+
+function verificationPayload(
+  encodedPayload: string | undefined,
+  b64: boolean,
+  detached: boolean,
+  detachedPayload?: Uint8Array<ArrayBuffer>,
+) {
+  if (detached) {
+    if (detachedPayload === undefined) {
+      throw new Error("A detached payload is required for verification.");
+    }
+    return b64
+      ? encoder.encode(bytesToBase64Url(detachedPayload))
+      : detachedPayload;
+  }
+  return encoder.encode(encodedPayload);
+}
+
+function preparedSignature(
+  index: number,
+  protectedValue: string,
+  protectedHeader: JsonObject,
+  unprotectedHeader: JsonObject,
+  signatureValue: string,
+  payloadValue: string | undefined,
+  detached: boolean,
+  detachedPayload?: Uint8Array<ArrayBuffer>,
+): PreparedJwsSignature {
+  const header = { ...protectedHeader, ...unprotectedHeader };
+  const b64 = protectedHeader.b64 !== false;
+  const payload = verificationPayload(
+    payloadValue,
+    b64,
+    detached,
+    detachedPayload,
+  );
+  return {
+    index,
+    algorithm: typeof header.alg === "string" ? header.alg : undefined,
+    keyId: typeof header.kid === "string" ? header.kid : undefined,
+    signature: decodeBase64Url(
+      signatureValue,
+      index === 0 ? "signature" : `signatures[${index}].signature`,
+    ) as Uint8Array<ArrayBuffer>,
+    signingInput: joinBytes(encoder.encode(`${protectedValue}.`), payload),
+  };
+}
+
+/**
+ * Reconstructs the exact RFC 7515 signing inputs after the public inspector has
+ * accepted the structure. Key material is deliberately handled elsewhere.
+ */
+export function prepareJwsVerification(
+  source: string,
+  referenceTimeSeconds: number,
+  detachedPayload?: Uint8Array<ArrayBuffer>,
+) {
+  const report = inspectJose(source, referenceTimeSeconds);
+  if (report.family !== "jws") {
+    return { report, signatures: [] as PreparedJwsSignature[] };
+  }
+  if (hasJwsVerificationBlockingIssues(report)) {
+    return { report, signatures: [] as PreparedJwsSignature[] };
+  }
+
+  const trimmed = source.trim();
+  if (!trimmed.startsWith("{")) {
+    const parts = trimmed.split(".");
+    const protectedHeader = decodeProtected(parts[0]!, "protected", []);
+    return {
+      report,
+      signatures: [
+        preparedSignature(
+          0,
+          parts[0]!,
+          protectedHeader,
+          {},
+          parts[2]!,
+          parts[1],
+          parts[1]!.length === 0,
+          detachedPayload,
+        ),
+      ],
+    };
+  }
+
+  const object = JSON.parse(trimmed) as JsonObject;
+  const general = Array.isArray(object.signatures);
+  const rawSignatures = (
+    general ? object.signatures : [object]
+  ) as JsonObject[];
+  const payloadValue =
+    typeof object.payload === "string" ? object.payload : undefined;
+  return {
+    report,
+    signatures: rawSignatures.map((raw, index) => {
+      const protectedValue =
+        typeof raw.protected === "string" ? raw.protected : "";
+      const protectedHeader = protectedValue
+        ? decodeProtected(protectedValue, `signatures[${index}].protected`, [])
+        : {};
+      const unprotectedHeader = isObject(raw.header) ? raw.header : {};
+      return preparedSignature(
+        index,
+        protectedValue,
+        protectedHeader,
+        unprotectedHeader,
+        raw.signature as string,
+        payloadValue,
+        object.payload === undefined,
+        detachedPayload,
+      );
+    }),
+  };
 }
