@@ -1626,6 +1626,83 @@ test("verifies a compact JWS only with an explicitly supplied local key @cross-b
   ).toBeVisible();
 });
 
+test("generates and self-verifies symmetric and asymmetric JWS values @cross-browser", async ({
+  page,
+}) => {
+  const hmacJwk = JSON.stringify({
+    kty: "oct",
+    k: Buffer.alloc(32, 7).toString("base64url"),
+    alg: "HS256",
+    use: "sig",
+    key_ops: ["sign"],
+  });
+  const pair = (await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const ecJwk = JSON.stringify(
+    await crypto.subtle.exportKey("jwk", pair.privateKey),
+  );
+
+  await page.goto("/en/tools/jose-inspector");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("JOSE operation"),
+    "Generate JWS",
+  );
+  await page
+    .getByLabel("Signing payload text")
+    .fill('{"sub":"e2e","scope":"read"}');
+  await page
+    .getByRole("textbox", { name: "Signing key", exact: true })
+    .fill(hmacJwk);
+  await page.getByRole("button", { name: "Generate and self-verify" }).click();
+  await expect(
+    page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
+  ).toBeVisible();
+  const compact = await page
+    .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
+    .inputValue();
+  expect(compact.split(".")).toHaveLength(3);
+  await expect(page.getByRole("button", { name: "Copy JWS" })).toBeEnabled();
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("JOSE operation"),
+    "Generate JWS",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("JWS signing algorithm"),
+    "ES256",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("JWS serialization"),
+    "Flattened JSON",
+  );
+  await page
+    .getByRole("textbox", { name: "Signing key", exact: true })
+    .fill(ecJwk);
+  await page.getByRole("button", { name: "Generate and self-verify" }).click();
+  await expect(
+    page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
+  ).toBeVisible();
+  const flattened = JSON.parse(
+    await page
+      .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
+      .inputValue(),
+  ) as Record<string, string>;
+  expect(flattened).toEqual(
+    expect.objectContaining({
+      protected: expect.any(String),
+      payload: expect.any(String),
+      signature: expect.any(String),
+    }),
+  );
+});
+
 test("converts Protobuf with multiple local schemas and inspects raw wire data", async ({
   page,
 }) => {

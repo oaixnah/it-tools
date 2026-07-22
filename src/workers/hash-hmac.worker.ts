@@ -9,6 +9,7 @@ import type {
 } from "../lib/tools/hash-hmac/worker-protocol";
 import { executeDigitalSignatureRequest } from "../lib/tools/digital-signature/transform";
 import { executeJoseVerificationRequest } from "../lib/tools/jws-verification/transform";
+import { executeJoseSigningRequest } from "../lib/tools/jws-signing/transform";
 import { executeSriRequest } from "../lib/tools/sri-integrity/transform";
 
 self.onmessage = async (
@@ -22,9 +23,11 @@ self.onmessage = async (
         ? await executeHashRequest(input.request)
         : input.task === "digital-signature"
           ? await executeDigitalSignatureRequest(input.request)
-          : input.task === "jws-verification"
-            ? await executeJoseVerificationRequest(input.request)
-            : await executeSriRequest(input.request),
+          : input.task === "jws-signing"
+            ? await executeJoseSigningRequest(input.request)
+            : input.task === "jws-verification"
+              ? await executeJoseVerificationRequest(input.request)
+              : await executeSriRequest(input.request),
   };
   self.postMessage(response);
 };

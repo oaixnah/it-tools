@@ -11,8 +11,14 @@ import {
   importKeyMaterial,
   keyInputByteLimit,
 } from "@/lib/tools/key-pair/transform";
-import type { EcCurve, KeyHash, KeyPurpose } from "@/lib/tools/key-pair/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import {
+  isSupportedJoseAlgorithm,
+  joseAlgorithmDetails,
+  joseImportAlgorithm,
+  joseOperationAlgorithm,
+  type SupportedJoseAlgorithm,
+} from "./algorithms";
 import type {
   JoseDetachedPayload,
   JoseVerificationCryptoDependencies,
@@ -26,29 +32,6 @@ export const joseDetachedFileByteLimit = 50 * 1024 * 1024;
 export const joseVerificationKeyByteLimit = keyInputByteLimit;
 export const joseVerificationMaxJwksKeys = 100;
 
-type SupportedJoseAlgorithm =
-  | "HS256"
-  | "HS384"
-  | "HS512"
-  | "RS256"
-  | "RS384"
-  | "RS512"
-  | "PS256"
-  | "PS384"
-  | "PS512"
-  | "ES256"
-  | "ES384"
-  | "ES512";
-
-interface AlgorithmDetails {
-  family: "hmac" | "rsa-pkcs1" | "rsa-pss" | "ecdsa";
-  hash: KeyHash;
-  keyType: "oct" | "RSA" | "EC";
-  curve: EcCurve;
-  purpose?: KeyPurpose;
-  saltLength?: number;
-}
-
 type ParsedJwk = JsonWebKey & { kid?: string };
 
 interface ParsedJwkSource {
@@ -57,78 +40,6 @@ interface ParsedJwkSource {
 }
 
 const encoder = new TextEncoder();
-
-const algorithmDetails: Record<SupportedJoseAlgorithm, AlgorithmDetails> = {
-  HS256: { family: "hmac", hash: "SHA-256", keyType: "oct", curve: "P-256" },
-  HS384: { family: "hmac", hash: "SHA-384", keyType: "oct", curve: "P-384" },
-  HS512: { family: "hmac", hash: "SHA-512", keyType: "oct", curve: "P-521" },
-  RS256: {
-    family: "rsa-pkcs1",
-    hash: "SHA-256",
-    keyType: "RSA",
-    curve: "P-256",
-    purpose: "rsa-pkcs1",
-  },
-  RS384: {
-    family: "rsa-pkcs1",
-    hash: "SHA-384",
-    keyType: "RSA",
-    curve: "P-384",
-    purpose: "rsa-pkcs1",
-  },
-  RS512: {
-    family: "rsa-pkcs1",
-    hash: "SHA-512",
-    keyType: "RSA",
-    curve: "P-521",
-    purpose: "rsa-pkcs1",
-  },
-  PS256: {
-    family: "rsa-pss",
-    hash: "SHA-256",
-    keyType: "RSA",
-    curve: "P-256",
-    purpose: "rsa-pss",
-    saltLength: 32,
-  },
-  PS384: {
-    family: "rsa-pss",
-    hash: "SHA-384",
-    keyType: "RSA",
-    curve: "P-384",
-    purpose: "rsa-pss",
-    saltLength: 48,
-  },
-  PS512: {
-    family: "rsa-pss",
-    hash: "SHA-512",
-    keyType: "RSA",
-    curve: "P-521",
-    purpose: "rsa-pss",
-    saltLength: 64,
-  },
-  ES256: {
-    family: "ecdsa",
-    hash: "SHA-256",
-    keyType: "EC",
-    curve: "P-256",
-    purpose: "ecdsa",
-  },
-  ES384: {
-    family: "ecdsa",
-    hash: "SHA-384",
-    keyType: "EC",
-    curve: "P-384",
-    purpose: "ecdsa",
-  },
-  ES512: {
-    family: "ecdsa",
-    hash: "SHA-512",
-    keyType: "EC",
-    curve: "P-521",
-    purpose: "ecdsa",
-  },
-};
 
 function failure(
   code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED" | "INTERNAL_ERROR",
@@ -217,12 +128,8 @@ function parseJwkSource(source: JoseVerificationSource): ParsedJwkSource {
   return { kind: isSet ? "set" : "single", keys: jwks };
 }
 
-function isSupportedAlgorithm(value?: string): value is SupportedJoseAlgorithm {
-  return Boolean(value && value in algorithmDetails);
-}
-
 function jwkCompatible(jwk: ParsedJwk, algorithm: SupportedJoseAlgorithm) {
-  const details = algorithmDetails[algorithm];
+  const details = joseAlgorithmDetails[algorithm];
   if (jwk.kty !== details.keyType) return false;
   if (jwk.alg && jwk.alg !== algorithm) return false;
   if (jwk.use && jwk.use !== "sig") return false;
@@ -282,36 +189,13 @@ function equalBytes(left: Uint8Array, right: Uint8Array) {
   return difference === 0;
 }
 
-function importAlgorithm(details: AlgorithmDetails) {
-  if (details.family === "ecdsa") {
-    return { name: "ECDSA", namedCurve: details.curve } as const;
-  }
-  if (details.family === "rsa-pss") {
-    return { name: "RSA-PSS", hash: details.hash } as const;
-  }
-  return { name: "RSASSA-PKCS1-v1_5", hash: details.hash } as const;
-}
-
-function operationAlgorithm(details: AlgorithmDetails) {
-  if (details.family === "ecdsa") {
-    return { name: "ECDSA", hash: details.hash } as EcdsaParams;
-  }
-  if (details.family === "rsa-pss") {
-    return {
-      name: "RSA-PSS",
-      saltLength: details.saltLength!,
-    } as RsaPssParams;
-  }
-  return { name: "RSASSA-PKCS1-v1_5" } as AlgorithmIdentifier;
-}
-
 async function verifyWithJwk(
   signature: PreparedJwsSignature,
   algorithm: SupportedJoseAlgorithm,
   jwk: ParsedJwk,
   subtle: SubtleCrypto,
 ) {
-  const details = algorithmDetails[algorithm];
+  const details = joseAlgorithmDetails[algorithm];
   if (details.family === "hmac") {
     const cryptoKey = await subtle.importKey(
       "raw",
@@ -331,12 +215,12 @@ async function verifyWithJwk(
   const cryptoKey = await subtle.importKey(
     "jwk",
     jwk,
-    importAlgorithm(details),
+    joseImportAlgorithm(details),
     false,
     ["verify"],
   );
   const valid = await subtle.verify(
-    operationAlgorithm(details),
+    joseOperationAlgorithm(details),
     cryptoKey,
     signature.signature,
     signature.signingInput,
@@ -354,7 +238,7 @@ async function verifyWithPublicKey(
   source: JoseVerificationSource,
   subtle: SubtleCrypto,
 ) {
-  const details = algorithmDetails[algorithm];
+  const details = joseAlgorithmDetails[algorithm];
   if (!details.purpose) throw new Error("HMAC requires an oct JWK.");
   const imported = await importKeyMaterial(
     {
@@ -379,12 +263,12 @@ async function verifyWithPublicKey(
   const cryptoKey = await subtle.importKey(
     "jwk",
     imported.value.publicKey.jwk,
-    importAlgorithm(details),
+    joseImportAlgorithm(details),
     false,
     ["verify"],
   );
   const valid = await subtle.verify(
-    operationAlgorithm(details),
+    joseOperationAlgorithm(details),
     cryptoKey,
     signature.signature,
     signature.signingInput,
@@ -516,7 +400,7 @@ export async function executeJoseVerificationRequest(
     PreparedJwsSignature & { verification: JoseSignature["verification"] }
   > = [];
   for (const signature of prepared.signatures) {
-    if (!isSupportedAlgorithm(signature.algorithm)) {
+    if (!isSupportedJoseAlgorithm(signature.algorithm)) {
       outcomes.push({
         ...signature,
         verification: {

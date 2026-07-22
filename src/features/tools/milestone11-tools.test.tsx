@@ -11,6 +11,10 @@ import type {
   JoseVerificationRequest,
   JoseVerificationResult,
 } from "@/lib/tools/jws-verification/types";
+import type {
+  JoseSigningRequest,
+  JoseSigningResult,
+} from "@/lib/tools/jws-signing/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { chooseSelectOption } from "@/test/select";
 import {
@@ -159,6 +163,100 @@ describe("milestone 11 tools", () => {
     expect(
       screen.getByText(/1 valid · 0 invalid · 0 unresolved/i),
     ).toBeVisible();
+  });
+
+  it("generates a JWS, self-verifies it, and loads the inspector", async () => {
+    const generated =
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl";
+    const inspected = executeEncoding({
+      kind: "jose-inspect",
+      text: generated,
+      referenceTimeSeconds: 1_700_000_000,
+    });
+    if (!inspected.ok || inspected.value.kind !== "jose") {
+      throw new Error("Could not create the JWS fixture.");
+    }
+    const report = {
+      ...inspected.value,
+      signatures: inspected.value.signatures.map((signature) => ({
+        ...signature,
+        verification: { status: "valid" as const, keyType: "oct" as const },
+      })),
+      verification: {
+        status: "complete" as const,
+        attempted: 1,
+        valid: 1,
+        invalid: 0,
+        unresolved: 0,
+      },
+    };
+    let captured: JoseSigningRequest | undefined;
+    const signingExecutor: ToolExecutor<JoseSigningRequest, JoseSigningResult> =
+      {
+        async execute(input) {
+          captured = input;
+          return {
+            ok: true,
+            value: {
+              serialized: generated,
+              serialization: "compact",
+              algorithm: "HS256",
+              detached: false,
+              unencodedPayload: false,
+              payloadByteLength: 13,
+              key: { keyType: "oct", sourceFormat: "jwk" },
+              warnings: [],
+              report,
+              reportJson: JSON.stringify(report),
+            },
+          };
+        },
+      };
+    const user = userEvent.setup();
+    render(
+      <JoseInspector
+        locale="en"
+        executor={executor}
+        signingExecutor={signingExecutor}
+      />,
+    );
+
+    await chooseSelectOption(user, "JOSE operation", "Generate JWS");
+    expect(
+      screen.getByRole("region", { name: "JWS generation" }),
+    ).toBeVisible();
+    await user.click(screen.getByLabelText("Signing key"));
+    await user.paste(
+      JSON.stringify({
+        kty: "oct",
+        k: "c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0",
+        key_ops: ["sign"],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate and self-verify" }),
+    );
+
+    expect(await screen.findByLabelText("JWT / JWS / JWE")).toHaveValue(
+      generated,
+    );
+    expect(
+      screen.getByText("Cryptographic verification summary"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy JWS" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Download JWS" })).toBeEnabled();
+    expect(captured).toMatchObject({
+      algorithm: "HS256",
+      serialization: "compact",
+      payload: { kind: "text" },
+      key: { kind: "text" },
+      protectedHeader: { typ: "JWT" },
+    });
+
+    await chooseSelectOption(user, "JOSE operation", "Generate JWS");
+    expect(
+      (screen.getByLabelText("Signing key") as HTMLTextAreaElement).value,
+    ).toContain('"kty":"oct"');
   });
 
   it("reports recognizable JOSE structure errors instead of discarding the report", async () => {

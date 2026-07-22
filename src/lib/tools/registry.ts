@@ -1127,8 +1127,8 @@ export const toolRegistry = [
     category: "encoding-decoding",
     name: { zh: "JWT / JWS / JWE 检查器", en: "JWT / JWS / JWE Inspector" },
     description: {
-      zh: "在本地检查 JWT、JWS 与 JWE，并使用显式提供的 JWK、JWKS、公钥或证书验证 JWS；JWE 不解密。",
-      en: "Inspect JWT, JWS, and JWE locally, and verify JWS with an explicitly supplied JWK, JWKS, public key, or certificate; JWE is not decrypted.",
+      zh: "在本地生成、检查和验证 JWS，并检查 JWT 与 JWE 结构；密钥由用户显式提供，JWE 不解密。",
+      en: "Generate, inspect, and verify JWS locally, and inspect JWT and JWE structures; keys are supplied explicitly and JWE is not decrypted.",
     },
     formatLabel: { zh: "JOSE", en: "JOSE" },
     keywords: {
@@ -1142,6 +1142,8 @@ export const toolRegistry = [
         "Header",
         "Base64URL",
         "结构检查",
+        "签名",
+        "生成",
         "验签",
         "JWKS",
         "X.509",
@@ -1156,6 +1158,8 @@ export const toolRegistry = [
         "header",
         "Base64URL",
         "structure inspection",
+        "sign",
+        "generate",
         "verify signature",
         "JWKS",
         "X.509",

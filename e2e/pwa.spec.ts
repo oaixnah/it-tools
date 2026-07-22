@@ -654,6 +654,27 @@ test("executes every worker family offline without uploading input", async ({
     page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
   ).toBeVisible();
 
+  await chooseSelectOption(
+    page,
+    page.getByLabel("JOSE operation"),
+    "Generate JWS",
+  );
+  await page.getByLabel("Signing payload text").fill(`${marker} generated`);
+  await page.getByRole("textbox", { name: "Signing key", exact: true }).fill(
+    JSON.stringify({
+      kty: "oct",
+      k: Buffer.alloc(32, 9).toString("base64url"),
+      alg: "HS256",
+      use: "sig",
+      key_ops: ["sign"],
+    }),
+  );
+  await page.getByRole("button", { name: "Generate and self-verify" }).click();
+  await expect(
+    page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy JWS" })).toBeEnabled();
+
   await page.goto("/en/tools/binary-serialization");
   await page.getByRole("button", { name: "MessagePack" }).click();
   await page
