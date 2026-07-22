@@ -13,6 +13,7 @@ import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
+import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
@@ -101,6 +102,9 @@ export const toolRenderers = {
   "otp-workbench": (locale) => <OtpWorkbench locale={locale} />,
   "password-strength": (locale) => <PasswordStrengthAnalyzer locale={locale} />,
   "key-pair-workbench": (locale) => <KeyPairWorkbench locale={locale} />,
+  "digital-signature": (locale) => (
+    <DigitalSignatureWorkbench locale={locale} />
+  ),
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,
   "csr-generator": (locale) => <CsrGenerator locale={locale} />,

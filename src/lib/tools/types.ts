@@ -66,6 +66,7 @@ export type ToolIconName =
   | "key-square"
   | "badge-check"
   | "file-signature"
+  | "signature"
   | "file-plus-2"
   | "shield-plus"
   | "shield-ellipsis";

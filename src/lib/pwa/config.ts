@@ -21,6 +21,7 @@ export const pwaOnDemandAssets = [
   "/workers/code-format.worker.js",
   "/workers/compression.worker.js",
   "/workers/data-diff.worker.js",
+  "/workers/delimited-data.worker.js",
   "/workers/expression.worker.js",
   "/workers/markdown.worker.js",
   "/workers/merge-conflict.worker.js",
@@ -30,6 +31,7 @@ export const pwaOnDemandAssets = [
   "/workers/serialization.worker.js",
   "/workers/tabular.worker.js",
   "/workers/text-generator.worker.js",
+  "/workers/text-diff.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 

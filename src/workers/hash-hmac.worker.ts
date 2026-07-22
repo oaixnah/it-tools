@@ -7,6 +7,7 @@ import type {
   HashCryptoWorkerInput,
   HashCryptoWorkerOutput,
 } from "../lib/tools/hash-hmac/worker-protocol";
+import { executeDigitalSignatureRequest } from "../lib/tools/digital-signature/transform";
 import { executeSriRequest } from "../lib/tools/sri-integrity/transform";
 
 self.onmessage = async (
@@ -18,7 +19,9 @@ self.onmessage = async (
     result:
       input.task === "hash-hmac"
         ? await executeHashRequest(input.request)
-        : await executeSriRequest(input.request),
+        : input.task === "digital-signature"
+          ? await executeDigitalSignatureRequest(input.request)
+          : await executeSriRequest(input.request),
   };
   self.postMessage(response);
 };

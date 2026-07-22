@@ -39,6 +39,7 @@ const tools = [
   ["otp-workbench", "OTP Workbench"],
   ["password-strength", "Password Strength Analyzer"],
   ["key-pair-workbench", "Key Pair Workbench"],
+  ["digital-signature", "Digital Signature Workbench"],
   ["certificate-inspector", "X.509 Certificate Inspector"],
   ["csr-inspector", "PKCS#10 CSR Inspector"],
   ["csr-generator", "PKCS#10 CSR Generator"],
@@ -56,6 +57,7 @@ const onDemandOfflineAssets = [
   "/workers/code-format.worker.js",
   "/workers/compression.worker.js",
   "/workers/data-diff.worker.js",
+  "/workers/delimited-data.worker.js",
   "/workers/expression.worker.js",
   "/workers/markdown.worker.js",
   "/workers/merge-conflict.worker.js",
@@ -65,6 +67,7 @@ const onDemandOfflineAssets = [
   "/workers/serialization.worker.js",
   "/workers/tabular.worker.js",
   "/workers/text-generator.worker.js",
+  "/workers/text-diff.worker.js",
   "/workers/unicode.worker.js",
 ] as const;
 
@@ -218,7 +221,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(6);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(4);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -282,6 +285,27 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Generate key pair" }).click();
   await expect(page.getByText(/^[A-Za-z0-9_-]{43}$/u)).toBeVisible();
   await expect(page.getByLabel("Public key JWK")).toHaveValue(/"kty": "EC"/u);
+
+  const privateJwk = await page.evaluate(async () => {
+    const pair = (await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+    return JSON.stringify(
+      await crypto.subtle.exportKey("jwk", pair.privateKey),
+    );
+  });
+  await page.goto("/en/tools/digital-signature");
+  await page.getByLabel("Message to sign").fill("offline signature");
+  await page.getByLabel("Private JWK or PKCS#8 PEM").fill(privateJwk);
+  await page.getByRole("button", { name: "Generate signature" }).click();
+  await expect(
+    page.getByText("Signature generated and self-verified"),
+  ).toBeVisible();
+  await expect(page.getByLabel("Detached signature")).toHaveValue(
+    /^[A-Za-z0-9+/]+=*$/u,
+  );
 
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Favorites" })).toBeVisible();

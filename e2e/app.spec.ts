@@ -305,14 +305,14 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(41);
+  await expect(options).toHaveCount(42);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(41);
+  expect(new Set(icons).size).toBe(42);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -899,6 +899,100 @@ test("generates and reimports an EC key pair locally @cross-browser", async ({
   await expect(page.getByText(thumbprint!, { exact: true })).toBeVisible();
 });
 
+test("signs and verifies detached ECDSA and RSA signatures locally @cross-browser", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(`${request.url()} ${request.postData() ?? ""}`),
+  );
+  const scenarios = [
+    {
+      option: "ECDSA",
+      webCrypto: { name: "ECDSA", namedCurve: "P-256" },
+      usages: ["sign", "verify"] as KeyUsage[],
+    },
+    {
+      option: "RSA-PSS",
+      webCrypto: {
+        name: "RSA-PSS",
+        hash: "SHA-256",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+      },
+      usages: ["sign", "verify"] as KeyUsage[],
+    },
+    {
+      option: "RSA PKCS#1 v1.5 (compatibility)",
+      webCrypto: {
+        name: "RSASSA-PKCS1-v1_5",
+        hash: "SHA-256",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+      },
+      usages: ["sign", "verify"] as KeyUsage[],
+    },
+  ] as const;
+
+  for (const [index, scenario] of scenarios.entries()) {
+    await page.goto("/en/tools/digital-signature");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Digital Signature Workbench",
+    );
+    const keys = await page.evaluate(
+      async ({ algorithm, usages }) => {
+        const pair = (await crypto.subtle.generateKey(
+          algorithm,
+          true,
+          usages,
+        )) as CryptoKeyPair;
+        return {
+          privateJwk: JSON.stringify(
+            await crypto.subtle.exportKey("jwk", pair.privateKey),
+          ),
+          publicJwk: JSON.stringify(
+            await crypto.subtle.exportKey("jwk", pair.publicKey),
+          ),
+        };
+      },
+      { algorithm: scenario.webCrypto, usages: scenario.usages },
+    );
+    if (scenario.option !== "ECDSA") {
+      await chooseSelectOption(
+        page,
+        page.getByLabel("Signature algorithm"),
+        scenario.option,
+      );
+    }
+    const marker = `PRIVATE_SIGNATURE_MESSAGE_${index}_7e91`;
+    await page.getByLabel("Message to sign").fill(marker);
+    await page.getByLabel("Private JWK or PKCS#8 PEM").fill(keys.privateJwk);
+    await page.getByRole("button", { name: "Generate signature" }).click();
+    const output = page.getByLabel("Detached signature");
+    await expect(output).toHaveValue(/^[A-Za-z0-9+/]+=*$/u);
+    const signature = await output.inputValue();
+
+    await chooseSelectOption(page, page.getByLabel("Operation"), "Verify");
+    await page.getByLabel("Public JWK or SPKI PEM").fill(keys.publicJwk);
+    await expect(page.getByLabel("Detached signature")).toHaveValue(signature);
+    await page.getByRole("button", { name: "Verify signature" }).click();
+    await expect(page.getByText("Signature valid")).toBeVisible();
+
+    await page.getByLabel("Message to verify").fill(`${marker}-changed`);
+    await page.getByRole("button", { name: "Verify signature" }).click();
+    await expect(page.getByText("Signature invalid")).toBeVisible();
+
+    const persisted = await page.evaluate(
+      () =>
+        `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+    );
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(
+      keys.privateJwk,
+    );
+  }
+});
+
 test("inspects an X.509 certificate locally @cross-browser", async ({
   page,
 }) => {
@@ -928,8 +1022,15 @@ test("identifies and converts a PEM certificate locally @cross-browser", async (
   page,
 }) => {
   await page.goto("/en/tools/pem-der-converter");
-  await page.getByLabel("PEM object").fill(sampleCertificatePem);
-  await page.getByRole("button", { name: "Inspect and convert" }).click();
+  const input = page.getByLabel("PEM object");
+  const inspectButton = page.getByRole("button", {
+    name: "Inspect and convert",
+  });
+  await expect(async () => {
+    await input.fill(sampleCertificatePem);
+    await expect(inspectButton).toBeEnabled();
+  }).toPass();
+  await inspectButton.click();
 
   await expect(
     page.getByRole("heading", { name: "Envelope summary" }),
