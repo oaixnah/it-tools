@@ -26,6 +26,14 @@ async function chooseSelectOption(
   await page.getByRole("option", { name: optionName, exact: true }).click();
 }
 
+async function chooseTimeZone(page: Page, label: string, timeZone: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  const search = page.getByPlaceholder("Search IANA time zones…");
+  await search.fill(timeZone);
+  await page.getByRole("option", { name: timeZone, exact: true }).click();
+  if (await search.isVisible()) await page.keyboard.press("Escape");
+}
+
 async function expectSameControlHeight(...controls: Locator[]) {
   const boxes = await Promise.all(
     controls.map((control) => control.boundingBox()),
@@ -103,6 +111,7 @@ test("redirects the root path using browser language", async ({
     "Binary Serialization Workbench",
     "Text Escape & Unescape",
     "Secure Generator Workbench",
+    "Time Zone Converter",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -158,6 +167,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["binary-serialization", "Binary Serialization Workbench"],
     ["compression", "Compression Workbench"],
     ["text-escape", "Text Escape & Unescape"],
+    ["time-zone-converter", "Time Zone Converter"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -305,14 +315,16 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(42);
+  await expect(options).toHaveCount(45);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(new Set(icons).size).toBe(42);
+  expect(icons).toHaveLength(45);
+  expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
+  expect(new Set(icons).size).toBe(44);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -1059,6 +1071,135 @@ test("converts Unix time locally with copy, download, localization, and explicit
   await expect(page.getByLabel("输入格式")).toHaveText("Unix 时间戳");
   await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
   await expect(page.getByText(/不会猜测 Unix 单位/u)).toBeVisible();
+});
+
+test("converts IANA time zones locally with DST, copy, download, and localization", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = [
+    "2024-01-01T08:30:00.007",
+    "2024-11-03T01:30",
+    "2024-03-10T02:30",
+    "2023-02-29T12:00",
+  ];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/time-zone-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Time Zone Converter",
+  );
+  await expect(
+    page.getByText(
+      /Repeated or nonexistent local times are never adjusted silently/u,
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove UTC" })).toBeVisible();
+
+  await chooseTimeZone(page, "Source time zone", "Asia/Shanghai");
+  await chooseTimeZone(page, "Target time zones", "America/New_York");
+  const input = page.getByLabel("Local date and time");
+  await input.fill(inputs[0]);
+  await page.getByRole("button", { name: "Convert" }).click();
+
+  await expect(
+    page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
+  ).toHaveValue("2024-01-01T00:30:00.007Z");
+  await expect(
+    page.getByRole("textbox", { name: "Epoch milliseconds" }),
+  ).toHaveValue("1704069000007");
+  const newYork = page.getByRole("article").filter({
+    hasText: "Targets: America/New_York",
+  });
+  await expect(
+    newYork.getByRole("textbox", { name: "Local time" }),
+  ).toHaveValue("2023-12-31T19:30:00.007");
+  await expect(
+    newYork.getByRole("textbox", { name: "UTC offset" }),
+  ).toHaveValue("-05:00");
+  await expect(
+    newYork.getByRole("textbox", { name: "Offset date-time" }),
+  ).toHaveValue("2023-12-31T19:30:00.007-05:00");
+
+  await newYork.getByRole("button", { name: "Copy Offset date-time" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("2023-12-31T19:30:00.007-05:00");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Target: America/New_York | 2023-12-31T19:30:00.007-05:00");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "time-zone-conversion-report.txt",
+  );
+
+  await chooseTimeZone(page, "Source time zone", "America/New_York");
+  await input.fill(inputs[1]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByText("Repeated local time")).toBeVisible();
+  const candidates = page.getByRole("textbox", {
+    name: "Absolute instant (ISO 8601)",
+  });
+  await expect(candidates).toHaveCount(2);
+  await expect(candidates.nth(0)).toHaveValue("2024-11-03T05:30:00.000Z");
+  await expect(candidates.nth(1)).toHaveValue("2024-11-03T06:30:00.000Z");
+  await page.getByRole("button", { name: "Use later candidate" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "explicitly resolved to the later instant",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
+  ).toHaveValue("2024-11-03T06:30:00.000Z");
+
+  await input.fill(inputs[2]);
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Repeated-time policy"),
+    "Reject and show candidates",
+  );
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Local time does not exist",
+  );
+  await expect(page.getByRole("status")).toContainText(
+    "was not shifted automatically",
+  );
+
+  await input.fill(inputs[3]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "Enter a valid local date-time",
+  );
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const value of inputs) {
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/time-zone-converter$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("时区转换");
+  await expect(page.getByLabel("来源时区")).toBeVisible();
+  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(page.getByText(/不会被静默调整/u)).toBeVisible();
 });
 
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({

@@ -40,3 +40,46 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   await page.getByRole("button", { name: "Open execution history" }).click();
   await expectNoSeriousViolations(page);
 });
+
+test("keeps time zone selection and DST results keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/time-zone-converter");
+  await expectNoSeriousViolations(page);
+
+  const source = page.getByRole("combobox", { name: "Source time zone" });
+  await source.focus();
+  await page.keyboard.press("Enter");
+  const search = page.getByPlaceholder("Search IANA time zones…");
+  await expect(search).toBeFocused();
+  await expectNoSeriousViolations(page);
+  await page.keyboard.type("America/New_York");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(source).toContainText("America/New_York");
+
+  const targets = page.getByRole("combobox", { name: "Target time zones" });
+  await targets.focus();
+  await page.keyboard.press("Enter");
+  await expect(search).toBeFocused();
+  await page.keyboard.type("America/Los_Angeles");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Remove America/Los_Angeles" }),
+  ).toBeVisible();
+  const removeUtc = page.getByRole("button", { name: "Remove UTC" });
+  await removeUtc.focus();
+  await page.keyboard.press("Enter");
+  await expect(removeUtc).not.toBeVisible();
+
+  const input = page.getByLabel("Local date and time");
+  await input.focus();
+  await page.keyboard.type("2024-11-03T01:30");
+  const convert = page.getByRole("button", { name: "Convert" });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Repeated local time")).toBeVisible();
+  await expectNoSeriousViolations(page);
+});

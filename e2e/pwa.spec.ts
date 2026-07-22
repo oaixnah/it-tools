@@ -48,10 +48,11 @@ const tools = [
   ["pem-der-converter", "PEM / DER Inspector & Converter"],
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
   ["unix-time-converter", "Unix Time Converter"],
+  ["time-zone-converter", "Time Zone Converter"],
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 118;
+const expectedPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
@@ -289,6 +290,18 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
   ).toHaveValue("2024-01-01T00:00:00.123Z");
+
+  await page.goto("/en/tools/time-zone-converter");
+  await page.getByRole("combobox", { name: "Source time zone" }).click();
+  await page.getByPlaceholder("Search IANA time zones…").fill("Asia/Shanghai");
+  await page
+    .getByRole("option", { name: "Asia/Shanghai", exact: true })
+    .click();
+  await page.getByLabel("Local date and time").fill("2024-01-01T08:30:00.007");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
+  ).toHaveValue("2024-01-01T00:30:00.007Z");
 
   await page.goto("/en/tools/otp-workbench");
   await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");
@@ -768,6 +781,26 @@ test("keeps the offline state and fallback visible on mobile", async ({
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(412);
+
+  await page.goto("/en/tools/time-zone-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Time Zone Converter",
+  );
+  await page.getByRole("combobox", { name: "Source time zone" }).click();
+  await page.getByPlaceholder("Search IANA time zones…").fill("Asia/Shanghai");
+  await page
+    .getByRole("option", { name: "Asia/Shanghai", exact: true })
+    .click();
+  await page.getByLabel("Local date and time").fill("2024-01-01T08:30");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
+  ).toHaveValue("2024-01-01T00:30:00.000Z");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 
   await page.goto("/mobile-page-not-cached");
   await expect(page.getByText("当前页面尚未缓存")).toBeVisible();
