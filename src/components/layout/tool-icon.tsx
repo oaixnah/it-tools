@@ -5,6 +5,7 @@ import {
   Braces,
   CaseSensitive,
   ChartColumn,
+  Clock3,
   Code2,
   CodeXml,
   Columns3,
@@ -91,6 +92,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "file-plus-2": FilePlus2,
   "shield-plus": ShieldPlus,
   "shield-ellipsis": ShieldEllipsis,
+  "clock-3": Clock3,
 };
 
 export function ToolIcon({

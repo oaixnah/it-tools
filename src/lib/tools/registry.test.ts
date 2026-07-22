@@ -8,6 +8,7 @@ import {
   getToolMetadata,
   getToolPrivacyCopy,
   hasToolCapability,
+  toolCategories,
   toolRegistry,
 } from "./registry";
 
@@ -66,6 +67,7 @@ describe("toolRegistry icons", () => {
       "self-signed-certificate-generator": "shield-plus",
       "pem-der-converter": "file-lock",
       "sri-integrity": "shield-ellipsis",
+      "unix-time-converter": "clock-3",
     });
   });
 
@@ -79,6 +81,34 @@ describe("toolRegistry icons", () => {
       expect(getRelatedTools(tool)).toHaveLength(tool.relatedTools.length);
       expect(tool.relatedTools.every((slug) => getTool(slug))).toBe(true);
     }
+  });
+
+  it("registers Unix time conversion in the date and number category", () => {
+    const tool = getTool("unix-time-converter")!;
+
+    expect(toolCategories["date-number-calculation"].name).toEqual({
+      zh: "日期、数字与计算",
+      en: "Date, numbers & calculations",
+    });
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "time value",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "normalized time report",
+      }),
+    ]);
   });
 
   it("exposes complete platform metadata and capabilities", () => {

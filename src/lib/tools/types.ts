@@ -5,7 +5,8 @@ export type ToolCategory =
   | "data-conversion"
   | "text-code"
   | "encoding-decoding"
-  | "generators-cryptography";
+  | "generators-cryptography"
+  | "date-number-calculation";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -70,7 +71,8 @@ export type ToolIconName =
   | "signature"
   | "file-plus-2"
   | "shield-plus"
-  | "shield-ellipsis";
+  | "shield-ellipsis"
+  | "clock-3";
 
 export type LocalizedText = Record<Locale, string>;
 

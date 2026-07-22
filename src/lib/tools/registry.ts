@@ -64,6 +64,9 @@ export const toolCategories = {
   "generators-cryptography": {
     name: { zh: "生成器与密码学", en: "Generators & cryptography" },
   },
+  "date-number-calculation": {
+    name: { zh: "日期、数字与计算", en: "Date, numbers & calculations" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -2269,6 +2272,73 @@ export const toolRegistry = [
           kind: "text",
           format: "sri metadata",
           label: { zh: "SRI metadata", en: "SRI metadata" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "unix-time-converter",
+    icon: "clock-3",
+    category: "date-number-calculation",
+    name: {
+      zh: "Unix 时间转换",
+      en: "Unix Time Converter",
+    },
+    description: {
+      zh: "在本地显式转换 Unix 秒、毫秒、RFC 3339 和 HTTP-date。",
+      en: "Explicitly convert Unix seconds, milliseconds, RFC 3339, and HTTP-date locally.",
+    },
+    formatLabel: { zh: "时间值", en: "Time value" },
+    keywords: {
+      zh: [
+        "Unix",
+        "时间戳",
+        "秒",
+        "毫秒",
+        "RFC 3339",
+        "ISO 8601",
+        "HTTP-date",
+        "UTC",
+        "日期转换",
+      ],
+      en: [
+        "Unix",
+        "timestamp",
+        "epoch",
+        "seconds",
+        "milliseconds",
+        "RFC 3339",
+        "ISO 8601",
+        "HTTP-date",
+        "UTC",
+        "date conversion",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["otp-workbench", "text-statistics", "json-formatter"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "time value",
+          label: { zh: "时间值", en: "Time value" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "normalized time report",
+          label: { zh: "规范化时间报告", en: "Normalized time report" },
           primary: true,
         },
       ],

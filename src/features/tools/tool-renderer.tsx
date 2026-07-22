@@ -42,6 +42,7 @@ import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
+import { UnixTimeConverter } from "./unix-time-converter/unix-time-converter";
 import { UrlEncoder } from "./url-encoder/url-encoder";
 import { TextEscape } from "./text-escape/text-escape";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
@@ -115,6 +116,7 @@ export const toolRenderers = {
   ),
   "pem-der-converter": (locale) => <PemDerConverter locale={locale} />,
   "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
+  "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

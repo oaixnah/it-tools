@@ -4,55 +4,56 @@
 
 ## 当前状态
 
-| 项目       | 当前值                                             |
-| ---------- | -------------------------------------------------- |
-| 状态       | 已完成；验证通过后随本页自动提交                   |
-| 当前目标   | 建立第 44 个工具 Unix 时间转换的纯 TypeScript 核心 |
-| 当前检查点 | 契约与核心逻辑                                     |
-| 开始基准   | `e7bc83a`；开发流程治理已提交且工作树干净          |
-| 开始日期   | 2026-07-22（Asia/Shanghai）                        |
+| 项目       | 当前值                                     |
+| ---------- | ------------------------------------------ |
+| 状态       | 已完成；验证通过后随本页自动提交           |
+| 当前目标   | 将第 44 个工具 Unix 时间转换接入产品       |
+| 当前检查点 | UI 与平台集成                              |
+| 开始基准   | `bc7fafe`；Unix 时间核心已提交且工作树干净 |
+| 开始日期   | 2026-07-22（Asia/Shanghai）                |
 
 ## 成功标准
 
-- 显式转换 Unix 秒/毫秒、严格 RFC 3339 和 IMF-fixdate，不猜测单位或本地时区。
-- 精确处理毫秒、负时间、日历和偏移，并统一输出 Unix、UTC ISO 与 HTTP-date。
-- 核心保持纯同步、无状态、无 Worker，定向单元测试和检查点质量门槛通过。
+- 双语工作台显式转换 Unix 秒/毫秒、RFC 3339 与 HTTP-date，不猜测单位或本地时区。
+- 注册表、日期/数字分类、图标、renderer、工作区、历史和 PWA 静态路由完整接入。
+- 组件、注册表、质量门槛和生产构建通过，预缓存保持在 120 条/14 MiB 硬预算内。
 
 ## 范围与决定
 
-- 范围内：`src/lib/tools/unix-time/` 的公开类型、转换逻辑和单元测试。
-- 范围外：React、注册表、路由、分类、工作区、PWA、进度与历史归档。
-- Unix 秒允许最多三位小数，毫秒必须为整数；内部用 BigInt 精确归一化。
-- 日期只接受带明确 offset 的 RFC 3339 或严格 IMF-fixdate；拒绝无时区、`-00:00`、闰秒、`24:00` 和宽松浏览器格式。
-- 输入上限 128 字符并限制在 JavaScript Date 范围；非整秒输出 HTTP-date 时给出精度损失警告。
-- 微秒、纳秒、任意 IANA 时区和浏览器本地展示后置。
+- 范围内：Unix 时间工作台、组件测试、注册表、分类、图标、renderer 与本页交接。
+- 范围外：核心契约、Worker、Chromium/PWA 验收、长期进度与历史归档。
+- 默认 Unix 秒且初始输入为空；转换只由用户明确触发，预设只保存模式和单位。
+- 工作区输出四种规范表示的纯文本报告；历史恢复重新执行核心转换，不信任持久化结果。
+- 不增加当前时间、本地/IANA 时区、微秒、纳秒或自动单位检测。
 
 ## 已完成
 
-- 新增 `UnixTimeRequest`、`UnixTimeResult`、单位、来源格式、精度和警告契约。
-- 新增 `convertUnixTime`，覆盖精确 Unix 解析、自校验日历/offset、UTC 规范化和结构化错误。
-- 新增 22 项单元测试，覆盖 epoch、负数、毫秒、offset、闰日、HTTP-date 和失败边界。
+- 新增“日期、数字与计算 / Date, numbers & calculations”分类和唯一 `clock-3` 图标。
+- 注册 `unix-time-converter` 的双语路由、搜索、Metadata、关系、能力和文本工作区端口。
+- 新增双语工作台、显式模式/单位、四种结果、逐项/完整复制、报告下载、错误与精度警告。
+- 接入安全预设、用户主动开启的执行历史和可重新校验的恢复快照。
+- 新增 4 项组件测试和 Unix 时间注册表定向断言。
 
 ## 当前检查点文件
 
-- `src/lib/tools/unix-time/types.ts`。
-- `src/lib/tools/unix-time/transform.ts`。
-- `src/lib/tools/unix-time/transform.test.ts`。
-- `docs/active-development.md`。
+- 工作台与组件测试：`src/features/tools/unix-time-converter/`。
+- 平台接入：`src/lib/tools/`、`src/features/tools/tool-renderer.tsx`、`src/components/layout/tool-icon.tsx`。
+- 交接：本页。
 
 ## 验证
 
-- 定向 unit：1 个文件、22 项通过。
-- `pnpm lint`：通过。
-- `pnpm format:check`：通过。
-- `pnpm build`：通过；95 个静态页面，118 条 PWA 预缓存。
-- `git diff --check`：通过。
+- Unix 核心、注册表、PWA 配置：3 个 unit 文件、45 项通过。
+- Unix 时间工作台：1 个 component 文件、4 项通过。
+- `pnpm lint`、`pnpm format:check`、`git diff --check`：通过。
+- `pnpm build`：通过；97 个静态页面，120 个预缓存条目，构建报告约 2.93 MiB。
 
 ## 剩余工作与风险
 
-- 核心尚未注册或暴露给用户，因此不更新长期进度和历史归档。
-- UI 集成新增双语离线路由后预计达到 PWA 硬上限 120/120；不得顺带新增工具或重构。
+- 尚未运行真实 Chromium 的转换、复制/下载、双语和无网络请求工作流。
+- 120 条已触及 PWA 条目硬上限；后续新增离线路由前必须先完成缓存治理。
+- 生产态 Cache Storage 体积和全新安装后断网转换仍需下一检查点实测。
+- 工具未完成验收，因此 `development-progress.md` 与历史归档尚未更新。
 
 ## 下一任务目标
 
-从本检查点提交启动 Unix 时间转换 UI 与平台集成：新增日期/数字分类、双语工作台、注册表与 renderer 接入、组件测试、定向 Chromium 验收，并验证 120 条 PWA 硬预算。
+完成 Unix 时间转换验收与里程碑关闭：新增定向 Chromium 工作流和 PWA 工具清单，实测生产态 120 条/14 MiB 预算及全新安装后离线转换，通过后更新开发进度与历史归档并收敛本页。
