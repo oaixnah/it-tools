@@ -1893,6 +1893,184 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
   );
 });
 
+test("evaluates SemVer locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "private-semver-7c93";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/semver");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SemVer Compare & Range",
+  );
+  await expect(
+    page.getByText(/Prereleases only match explicit/u),
+  ).toBeVisible();
+
+  await page.getByLabel("Left version").fill(`1.0.0+${marker}`);
+  await page.getByLabel("Right version").fill("1.0.0+right");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Precedence relationship" }),
+  ).toHaveValue(`1.0.0+${marker} = 1.0.0+right`);
+  await expect(
+    page.getByRole("textbox", { name: "Comparison value" }),
+  ).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Copy Comparison value" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("0");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain(`Left: 1.0.0+${marker}\nRight: 1.0.0+right`);
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe("semver-report.txt");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Test version range",
+  );
+  await page.getByLabel("Version to test").fill("2.1.0-beta.2");
+  await page
+    .getByLabel("Version range")
+    .fill("^1.0.0 || >=2.1.0-beta.1 <2.2.0");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("Yes");
+  await expect(
+    page.getByRole("textbox", { name: "Matched alternative" }),
+  ).toHaveValue("2");
+
+  await page.getByLabel("Version range").fill(">=2.1.0 <3.0.0");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("No");
+  await expect(
+    page.getByRole("textbox", { name: "Matched alternative" }),
+  ).toHaveValue("None");
+  await page.getByLabel("Version to test").fill("v2.1.0");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.locator("p[role='alert']")).toContainText(
+    "Enter a strict SemVer 2.0 version",
+  );
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/semver$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SemVer 比较与范围",
+  );
+  await expect(page.getByLabel("操作模式")).toContainText("比较版本");
+  await expect(page.getByRole("button", { name: "运行" })).toBeVisible();
+  await expect(page.getByText(/预发布版本仅匹配/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores SemVer drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/semver");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Left version").fill("3.2.1");
+  await page.getByLabel("Right version").fill("4.0.0");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Left version")).toHaveValue("3.2.1");
+  await expect(page.getByLabel("Right version")).toHaveValue("");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Test version range",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("range mode");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Compare versions",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Operation mode")).toContainText(
+    "Test version range",
+  );
+  await expect(page.getByLabel("Version to test")).toHaveValue("");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Version to test").fill("3.2.1");
+  await page.getByLabel("Version range").fill("^3.0.0");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("Yes");
+
+  await page.getByLabel("Version to test").fill("4.0.0");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Version to test")).toHaveValue("3.2.1");
+  await expect(page.getByLabel("Version range")).toHaveValue("^3.0.0");
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("Yes");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Mode: range[\s\S]*Version: 3.2.1[\s\S]*Range: \^3.0.0[\s\S]*Satisfies: yes[\s\S]*Matched alternative: 1/u,
+  );
+});
+
 test("converts Unix time locally with copy, download, localization, and explicit formats", async ({
   page,
   context,

@@ -193,6 +193,37 @@ test("keeps Unix permission modes keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps SemVer modes keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/semver");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Operation mode" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Compare versions" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Test version range");
+
+  await page.getByLabel("Version to test").focus();
+  await page.keyboard.type("2.1.0");
+  await page.getByLabel("Version range").focus();
+  await page.keyboard.type("^2.0.0");
+  const run = page.getByRole("button", { name: "Run" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("Yes");
+  await expect(
+    page.getByRole("textbox", { name: "Matched alternative" }),
+  ).toHaveValue("1");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

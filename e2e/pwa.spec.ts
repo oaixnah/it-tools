@@ -50,6 +50,7 @@ const tools = [
   ["pem-der-converter", "PEM / DER Inspector & Converter"],
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
   ["unix-permissions", "Unix Permissions & chmod"],
+  ["semver", "SemVer Compare & Range"],
   ["unix-time-converter", "Unix Time Converter"],
   ["time-zone-converter", "Time Zone Converter"],
   ["date-difference", "Date Difference & Age"],
@@ -412,6 +413,27 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Symbolic permissions" }),
   ).toHaveValue("rwsr-xr-x");
+
+  await page.goto("/en/tools/semver");
+  await page.getByLabel("Left version").fill("1.0.0+offline");
+  await page.getByLabel("Right version").fill("1.0.0+cached");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Comparison value" }),
+  ).toHaveValue("0");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Test version range",
+  );
+  await page.getByLabel("Version to test").fill("2.1.0-beta.2");
+  await page
+    .getByLabel("Version range")
+    .fill("^1.0.0 || >=2.1.0-beta.1 <2.2.0");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Satisfies range" }),
+  ).toHaveValue("Yes");
 
   await page.goto("/en/tools/unix-time-converter");
   await page.getByLabel("Time value").fill("1704067200.123");
