@@ -14,6 +14,7 @@ import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
+import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
 import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
@@ -119,6 +120,7 @@ export const toolRenderers = {
   "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
+  "date-difference": (locale) => <DateDifferenceWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

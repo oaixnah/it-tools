@@ -2322,7 +2322,7 @@ export const toolRegistry = [
     outputTypes: ["text"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["otp-workbench", "text-statistics", "json-formatter"],
+    relatedTools: ["time-zone-converter", "date-difference", "otp-workbench"],
     workspace: {
       ports: [
         {
@@ -2388,7 +2388,7 @@ export const toolRegistry = [
     outputTypes: ["text"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["unix-time-converter", "otp-workbench", "text-statistics"],
+    relatedTools: ["unix-time-converter", "date-difference", "otp-workbench"],
     workspace: {
       ports: [
         {
@@ -2405,6 +2405,73 @@ export const toolRegistry = [
           kind: "text",
           format: "time zone conversion report",
           label: { zh: "时区转换报告", en: "Time zone conversion report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "date-difference",
+    icon: "calendar-range",
+    category: "date-number-calculation",
+    name: {
+      zh: "日期差与年龄计算",
+      en: "Date Difference & Age",
+    },
+    description: {
+      zh: "在本地计算两个日历日期的方向、天数和年月日跨度，或按指定日期计算完整年龄。",
+      en: "Calculate direction, elapsed days, calendar spans, and complete age between strict calendar dates locally.",
+    },
+    formatLabel: { zh: "日历日期", en: "Calendar date" },
+    keywords: {
+      zh: [
+        "日期差",
+        "年龄",
+        "天数",
+        "年月日",
+        "日历跨度",
+        "生日",
+        "闰年",
+        "月末",
+      ],
+      en: [
+        "date difference",
+        "age calculator",
+        "days between dates",
+        "calendar span",
+        "birthday",
+        "leap year",
+        "month end",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "unix-time-converter",
+      "time-zone-converter",
+      "text-statistics",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "calendar date",
+          label: { zh: "日历日期", en: "Calendar date" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "date calculation report",
+          label: { zh: "日期计算报告", en: "Date calculation report" },
           primary: true,
         },
       ],
