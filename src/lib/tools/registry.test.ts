@@ -70,6 +70,7 @@ describe("toolRegistry icons", () => {
       "unit-converter": "ruler",
       "math-calculator": "calculator",
       "network-calculator": "network",
+      "unix-permissions": "file-lock",
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
       countdown: "timer-reset",
@@ -186,6 +187,31 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "network calculation report",
+      }),
+    ]);
+  });
+
+  it("registers Unix permission conversion with explicit workspace ports", () => {
+    const tool = getTool("unix-permissions")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["number-base-converter", "base-encoder"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "unix permission mode",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "unix permission report",
       }),
     ]);
   });
