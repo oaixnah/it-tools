@@ -46,6 +46,7 @@ import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
+import { UnitConverterWorkbench } from "./unit-converter/unit-converter-workbench";
 import { UnixTimeConverter } from "./unix-time-converter/unix-time-converter";
 import { UrlEncoder } from "./url-encoder/url-encoder";
 import { TextEscape } from "./text-escape/text-escape";
@@ -124,6 +125,7 @@ export const toolRenderers = {
   "number-base-converter": (locale) => (
     <NumberBaseConverterWorkbench locale={locale} />
   ),
+  "unit-converter": (locale) => <UnitConverterWorkbench locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,

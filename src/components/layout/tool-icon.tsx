@@ -34,6 +34,7 @@ import {
   NotebookPen,
   PackageSearch,
   Regex,
+  Ruler,
   ScanText,
   ScanSearch,
   Settings2,
@@ -99,6 +100,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "timer-reset": TimerReset,
   "calendar-range": CalendarRange,
   "calendar-check-2": CalendarCheck2,
+  ruler: Ruler,
 };
 
 export function ToolIcon({
