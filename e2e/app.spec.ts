@@ -113,6 +113,8 @@ test("redirects the root path using browser language", async ({
     "Secure Generator Workbench",
     "Time Zone Converter",
     "Date Difference & Age",
+    "Business Day Calculator",
+    "Countdown",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -170,6 +172,8 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-escape", "Text Escape & Unescape"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
+    ["business-day", "Business Day Calculator"],
+    ["countdown", "Countdown"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -1469,6 +1473,131 @@ test("counts and shifts business days locally with custom calendars and localiza
       `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
   );
   for (const value of inputs) {
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("tracks a countdown locally across zero with DST, copy, download, and localization", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(30_000);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = [
+    "2024-11-03T01:30:00",
+    "2024-03-10T02:30:00",
+    "2023-02-29T10:00:00",
+  ];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Search tools" }).click();
+  await page.getByRole("combobox").fill("countdown");
+  await page.getByRole("option", { name: /Countdown/u }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/countdown$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Countdown");
+  await expect(page.getByText(/A day is fixed at 24 hours/u)).toBeVisible();
+  await chooseTimeZone(page, "Target time zone", "UTC");
+
+  const target = new Date(Date.now() + 3_500).toISOString().slice(0, -1);
+  const targetInput = page.getByLabel("Target local date and time");
+  await targetInput.fill(target);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Until target", { exact: true })).toBeVisible();
+  const firstDifference = Number(
+    await page
+      .getByRole("textbox", { name: "Signed difference milliseconds" })
+      .inputValue(),
+  );
+  await expect
+    .poll(
+      async () =>
+        Number(
+          await page
+            .getByRole("textbox", {
+              name: "Signed difference milliseconds",
+            })
+            .inputValue(),
+        ),
+      { timeout: 4_000 },
+    )
+    .toBeLessThan(firstDifference);
+  await expect(page.getByText("Since target", { exact: true })).toBeVisible({
+    timeout: 8_000,
+  });
+
+  const absoluteDifference = await page
+    .getByRole("textbox", { name: "Absolute difference milliseconds" })
+    .inputValue();
+  await page
+    .getByRole("button", {
+      name: "Copy Absolute difference milliseconds",
+    })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(absoluteDifference);
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Status: resolved");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "countdown-report.txt",
+  );
+
+  await chooseTimeZone(page, "Target time zone", "America/New_York");
+  await targetInput.fill(inputs[0]);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(
+    page.getByText("Repeated target local time", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/2024-11-03T01:30:00.*-04:00/u)).toBeVisible();
+  await expect(page.getByText(/2024-11-03T01:30:00.*-05:00/u)).toBeVisible();
+  await page.getByRole("button", { name: "Use later candidate" }).click();
+  await expect(
+    page.getByText(
+      "The repeated time was explicitly resolved to the later instant.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Target offset date-time" }),
+  ).toHaveValue(/^2024-11-03T01:30:00.*-05:00$/u);
+
+  await targetInput.fill(inputs[1]);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(
+    page.getByText("Target local time does not exist", { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/countdown$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("倒计时");
+  await page.getByLabel("目标当地日期时间").fill(inputs[2]);
+  await page.getByRole("button", { name: "开始", exact: true }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "目标当地日期时间无效",
+  );
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const value of [...inputs, target]) {
     expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
   }
   expect(

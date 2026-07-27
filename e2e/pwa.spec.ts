@@ -53,6 +53,7 @@ const tools = [
   ["time-zone-converter", "Time Zone Converter"],
   ["date-difference", "Date Difference & Age"],
   ["business-day", "Business Day Calculator"],
+  ["countdown", "Countdown"],
 ] as const;
 
 const onDemandManifests = [
@@ -456,6 +457,21 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "工作日计算",
   );
+
+  await page.goto("/en/tools/countdown");
+  await page.getByRole("combobox", { name: "Target time zone" }).click();
+  await page.getByPlaceholder("Search IANA time zones…").fill("UTC");
+  await page.getByRole("option", { name: "UTC", exact: true }).click();
+  await page
+    .getByLabel("Target local date and time")
+    .fill("2099-01-01T00:00:00");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("Until target", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Target instant" }),
+  ).toHaveValue("2099-01-01T00:00:00.000Z");
+  await page.goto("/zh/tools/countdown");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("倒计时");
 
   await page.goto("/en/tools/otp-workbench");
   await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");
