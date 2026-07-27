@@ -118,3 +118,48 @@ test("keeps date difference and age calculations keyboard accessible", async ({
   );
   await expectNoSeriousViolations(page);
 });
+
+test("keeps business day calculations keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/business-day");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Calculation type" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Range count" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Date shift");
+
+  const start = page.getByLabel("Start date");
+  await start.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("2024-07-05");
+  const amount = page.getByLabel("Business days to shift");
+  await amount.focus();
+  await page.keyboard.type("2");
+  const sunday = page.getByLabel("Sunday");
+  await sunday.focus();
+  await page.keyboard.press("Space");
+  await expect(sunday).toHaveAttribute("data-state", "unchecked");
+  const holidays = page.getByLabel("Holidays");
+  await holidays.focus();
+  await page.keyboard.type("2024-07-08");
+  const calculate = page.getByRole("button", { name: "Calculate" });
+  await calculate.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
+    "2024-07-09",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Skipped weekend days" }),
+  ).toHaveValue("1");
+  await expect(
+    page.getByRole("textbox", { name: "Skipped holiday days" }),
+  ).toHaveValue("1");
+  await expectNoSeriousViolations(page);
+});

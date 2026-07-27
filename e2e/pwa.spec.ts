@@ -50,10 +50,11 @@ const tools = [
   ["unix-time-converter", "Unix Time Converter"],
   ["time-zone-converter", "Time Zone Converter"],
   ["date-difference", "Date Difference & Age"],
+  ["business-day", "Business Day Calculator"],
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 118;
+const expectedPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandManifests = [
   "/zh/manifest.webmanifest",
@@ -367,6 +368,25 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.goto("/zh/tools/date-difference");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "日期差与年龄计算",
+  );
+
+  await page.goto("/en/tools/business-day");
+  await page.getByLabel("Start date").fill("2024-07-01");
+  await page.getByLabel("End date").fill("2024-07-07");
+  await page.getByLabel("Holidays").fill("2024-07-04");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Business days" }),
+  ).toHaveValue("4");
+  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
+    "2",
+  );
+  await expect(page.getByRole("textbox", { name: "Holiday days" })).toHaveValue(
+    "1",
+  );
+  await page.goto("/zh/tools/business-day");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "工作日计算",
   );
 
   await page.goto("/en/tools/otp-workbench");
@@ -874,6 +894,26 @@ test("keeps the offline state and fallback visible on mobile", async ({
   await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
     "365",
   );
+
+  await page.goto("/en/tools/business-day");
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation type"),
+    "Date shift",
+  );
+  await page.getByLabel("Start date").fill("2024-07-05");
+  await page.getByLabel("Business days to shift").fill("2");
+  await page.getByLabel("Holidays").fill("2024-07-08");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
+    "2024-07-10",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Skipped weekend days" }),
+  ).toHaveValue("2");
+  await expect(
+    page.getByRole("textbox", { name: "Skipped holiday days" }),
+  ).toHaveValue("1");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

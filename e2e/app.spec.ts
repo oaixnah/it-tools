@@ -1317,6 +1317,167 @@ test("calculates date differences and ages locally with copy, download, and loca
   ).toBe(true);
 });
 
+test("counts and shifts business days locally with custom calendars and localization", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = [
+    "2024-07-01",
+    "2024-07-07",
+    "2024-07-03",
+    "2024-07-05",
+    "2024-07-08",
+    "2023-02-29",
+  ];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/business-day");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Business Day Calculator",
+  );
+  await expect(
+    page.getByText(/Range counts include both endpoints/u),
+  ).toBeVisible();
+
+  const start = page.getByLabel("Start date");
+  const end = page.getByLabel("End date");
+  await start.fill(inputs[0]);
+  await end.fill(inputs[1]);
+  await page.getByLabel("Sunday").click();
+  await page.getByLabel("Wednesday").click();
+  await page
+    .getByLabel("Holidays")
+    .fill(`${inputs[2]}\n${inputs[3]}\n${inputs[3]}`);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Forward", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Business days" }),
+  ).toHaveValue("4");
+  await expect(
+    page.getByRole("textbox", { name: "Calendar days (inclusive)" }),
+  ).toHaveValue("7");
+  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
+    "2",
+  );
+  await expect(page.getByRole("textbox", { name: "Holiday days" })).toHaveValue(
+    "1",
+  );
+
+  await page.getByRole("button", { name: "Copy Business days" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("4");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Boundary: inclusive");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "business-day-report.txt",
+  );
+
+  await start.fill(inputs[1]);
+  await end.fill(inputs[0]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Reverse", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Business days" }),
+  ).toHaveValue("4");
+
+  await start.fill(inputs[2]);
+  await end.fill(inputs[2]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("No movement", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Business days" }),
+  ).toHaveValue("0");
+  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
+    "1",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation type"),
+    "Date shift",
+  );
+  await page.getByLabel("Wednesday").click();
+  await page.getByLabel("Sunday").click();
+  const shiftStart = page.getByLabel("Start date");
+  const amount = page.getByLabel("Business days to shift");
+  await shiftStart.fill(inputs[3]);
+  await amount.fill("2");
+  await page.getByLabel("Holidays").fill(inputs[4]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
+    "2024-07-10",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Calendar days traversed" }),
+  ).toHaveValue("5");
+  await expect(
+    page.getByRole("textbox", { name: "Skipped weekend days" }),
+  ).toHaveValue("2");
+  await expect(
+    page.getByRole("textbox", { name: "Skipped holiday days" }),
+  ).toHaveValue("1");
+
+  await shiftStart.fill(inputs[4]);
+  await amount.fill("-1");
+  await page.getByLabel("Holidays").fill("");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Reverse", { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
+    inputs[3],
+  );
+
+  await amount.fill("0");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("No movement", { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
+    inputs[4],
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Calendar days traversed" }),
+  ).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/business-day$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "工作日计算",
+  );
+  await chooseSelectOption(page, page.getByLabel("计算类型"), "区间统计");
+  await page.getByLabel("开始日期").fill(inputs[0]);
+  await page.getByLabel("结束日期").fill(inputs[1]);
+  await page.getByLabel("节假日").fill(inputs[5]);
+  await page.getByRole("button", { name: "计算" }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "节假日无效。请每行输入一个 YYYY-MM-DD",
+  );
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const value of inputs) {
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
   page,
 }) => {
