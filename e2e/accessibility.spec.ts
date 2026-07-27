@@ -73,6 +73,31 @@ test("keeps number representation modes keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps unit conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/unit-converter");
+  await expectNoSeriousViolations(page);
+
+  const category = page.getByRole("combobox", { name: "Unit category" });
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Length" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(category).toContainText("Area");
+
+  const input = page.getByLabel("Input value");
+  await input.focus();
+  await page.keyboard.type("1");
+  const convert = page.getByRole("button", { name: "Convert", exact: true });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Converted value" }),
+  ).toHaveValue("10.7639104167");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

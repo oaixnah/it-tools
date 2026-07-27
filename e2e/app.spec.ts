@@ -112,6 +112,7 @@ test("redirects the root path using browser language", async ({
     "Text Escape & Unescape",
     "Secure Generator Workbench",
     "Number Base & Representation",
+    "Unit Converter",
     "Time Zone Converter",
     "Date Difference & Age",
     "Business Day Calculator",
@@ -172,6 +173,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["compression", "Compression Workbench"],
     ["text-escape", "Text Escape & Unescape"],
     ["number-base-converter", "Number Base & Representation"],
+    ["unit-converter", "Unit Converter"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -1173,6 +1175,165 @@ test("restores number converter drafts, presets, history, and text handoffs", as
     .click();
   await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
     /Mode: bitwise[\s\S]*Hexadecimal: 66/u,
+  );
+});
+
+test("converts units locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "12345.6789012";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/unit-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Unit Converter",
+  );
+  await expect(
+    page.getByText(/Results use up to 12 significant digits/u),
+  ).toBeVisible();
+
+  const input = page.getByLabel("Input value");
+  await input.fill(marker);
+  await page.getByRole("button", { name: "Convert", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Converted value" }),
+  ).toHaveValue("40504.1958701");
+
+  await page.getByRole("button", { name: "Copy converted value" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("40504.1958701");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Output: 40504.1958701 ft");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "unit-converter-report.txt",
+  );
+
+  const scenarios = [
+    ["Area", "1", "10.7639104167"],
+    ["Mass", "1", "2.20462262185"],
+    ["Temperature", "100", "212"],
+    ["Speed", "100", "62.1371192237"],
+    ["Pressure", "100", "14.503773773"],
+    ["Energy", "1", "3600"],
+    ["Data capacity", "1", "0.953674316406"],
+  ] as const;
+  for (const [category, value, expected] of scenarios) {
+    await chooseSelectOption(page, page.getByLabel("Unit category"), category);
+    await input.fill(value);
+    await page.getByRole("button", { name: "Convert", exact: true }).click();
+    await expect(
+      page.getByRole("textbox", { name: "Converted value" }),
+    ).toHaveValue(expected);
+  }
+
+  await input.fill("NaN");
+  await page.getByRole("button", { name: "Convert", exact: true }).click();
+  await expect(page.getByText("Enter a finite decimal value.")).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/unit-converter$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("单位换算");
+  await expect(page.getByLabel("单位类别")).toHaveText("长度");
+  await expect(page.getByLabel("源单位")).toContainText("米 (m)");
+  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(page.getByText(/SI 与 IEC 容量前缀严格区分/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores unit converter drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/unit-converter");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Input value").fill("100");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Input value")).toHaveValue("100");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Unit category"),
+    "Temperature",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("celsius to fahrenheit");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await expect(workspace.getByText("celsius to fahrenheit")).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(page, page.getByLabel("Unit category"), "Length");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Unit category")).toContainText("Temperature");
+  await expect(page.getByLabel("From unit")).toContainText("Celsius (°C)");
+  await expect(page.getByLabel("To unit")).toContainText("Fahrenheit (°F)");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Convert", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Converted value" }),
+  ).toHaveValue("212");
+
+  await page.getByLabel("Input value").fill("0");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Input value")).toHaveValue("100");
+  await expect(
+    page.getByRole("textbox", { name: "Converted value" }),
+  ).toHaveValue("212");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Category: temperature[\s\S]*Output: 212 °F/u,
   );
 });
 
