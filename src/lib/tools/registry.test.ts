@@ -71,6 +71,7 @@ describe("toolRegistry icons", () => {
       "math-calculator": "calculator",
       "network-calculator": "network",
       "unix-permissions": "file-lock",
+      semver: "git-compare-arrows",
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
       countdown: "timer-reset",
@@ -212,6 +213,31 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "unix permission report",
+      }),
+    ]);
+  });
+
+  it("registers SemVer evaluation with explicit workspace ports", () => {
+    const tool = getTool("semver")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["unix-permissions", "number-base-converter"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "semantic version",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "semantic version report",
       }),
     ]);
   });

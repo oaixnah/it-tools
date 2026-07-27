@@ -40,6 +40,7 @@ import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { SecureGenerator } from "./secure-generator/secure-generator";
 import { SelfSignedCertificateGenerator } from "./self-signed-certificate-generator/self-signed-certificate-generator";
+import { SemVerWorkbench } from "./semver/semver-workbench";
 import { SriIntegrityTool } from "./sri-integrity/sri-integrity";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
@@ -134,6 +135,7 @@ export const toolRenderers = {
     <NetworkCalculatorWorkbench locale={locale} />
   ),
   "unix-permissions": (locale) => <UnixPermissionsWorkbench locale={locale} />,
+  semver: (locale) => <SemVerWorkbench locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
