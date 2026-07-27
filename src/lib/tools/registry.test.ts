@@ -66,6 +66,7 @@ describe("toolRegistry icons", () => {
       "self-signed-certificate-generator": "shield-plus",
       "pem-der-converter": "file-lock",
       "sri-integrity": "shield-ellipsis",
+      "number-base-converter": "binary",
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
       countdown: "timer-reset",
@@ -84,6 +85,31 @@ describe("toolRegistry icons", () => {
       expect(getRelatedTools(tool)).toHaveLength(tool.relatedTools.length);
       expect(tool.relatedTools.every((slug) => getTool(slug))).toBe(true);
     }
+  });
+
+  it("registers number representation conversion with explicit workspace ports", () => {
+    const tool = getTool("number-base-converter")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["base-encoder", "binary-serialization"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "number text",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "number representation report",
+      }),
+    ]);
   });
 
   it("registers Unix time conversion in the date and number category", () => {

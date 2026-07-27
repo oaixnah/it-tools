@@ -28,6 +28,7 @@ import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
+import { NumberBaseConverterWorkbench } from "./number-base-converter/number-base-converter-workbench";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
@@ -120,6 +121,9 @@ export const toolRenderers = {
   ),
   "pem-der-converter": (locale) => <PemDerConverter locale={locale} />,
   "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
+  "number-base-converter": (locale) => (
+    <NumberBaseConverterWorkbench locale={locale} />
+  ),
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
