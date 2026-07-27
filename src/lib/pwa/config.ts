@@ -16,6 +16,7 @@ export const pwaOfflineUrl = "/offline";
 // use instead of inflating the default offline pack beyond its hard budget.
 export const pwaOnDemandAssets = [
   "/icons/apple-touch-icon.png",
+  "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
   "/workers/brotli_wasm_bg.wasm",
@@ -39,12 +40,13 @@ export const pwaOnDemandAssets = [
   "/workers/unicode.worker.js",
 ] as const;
 
-// Next fingerprints bundled fonts and emits Pages Router compatibility
-// manifests, so exclude them with build-relative globs while the runtime
+// Next fingerprints bundled fonts and emits build-time routing manifests, so
+// exclude the optional files with build-relative globs while the runtime
 // static-asset policy caches the resolved URLs on demand.
 export const pwaOnDemandBuildGlobs = [
   ".next/static/media/*.{woff,woff2}",
   ".next/static/*/_buildManifest.js",
+  ".next/static/*/_clientMiddlewareManifest.js",
   ".next/static/*/_ssgManifest.js",
 ] as const;
 

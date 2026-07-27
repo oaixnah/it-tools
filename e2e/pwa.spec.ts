@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -54,7 +55,7 @@ const tools = [
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 120;
+const expectedPrecacheEntries = 118;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandManifests = [
   "/zh/manifest.webmanifest",
@@ -62,6 +63,7 @@ const onDemandManifests = [
 ] as const;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
+  "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
   "/workers/brotli_wasm_bg.wasm",
@@ -151,6 +153,8 @@ test("publishes localized install metadata and a complete offline pack", async (
   expect(worker.headers()["content-security-policy"]).toContain(
     "script-src 'self'",
   );
+  const buildId = (await readFile(".next/BUILD_ID", "utf8")).trim();
+  const clientMiddlewareManifest = `/_next/static/${buildId}/_clientMiddlewareManifest.js`;
 
   for (const locale of ["zh", "en"] as const) {
     const response = await request.get(`/${locale}/manifest.webmanifest`);
@@ -237,7 +241,6 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls).toContain("/icons/icon-192.png");
   expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(4);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
@@ -251,7 +254,29 @@ test("publishes localized install metadata and a complete offline pack", async (
   );
   expect(
     cachedUrls.some((url) => url.endsWith("/_clientMiddlewareManifest.js")),
-  ).toBe(true);
+  ).toBe(false);
+
+  const onDemandStaticAssets = [
+    "/icons/icon-192.png",
+    clientMiddlewareManifest,
+  ];
+  await page.evaluate(async (assets) => {
+    const responses = await Promise.all(assets.map((asset) => fetch(asset)));
+    if (responses.some((response) => !response.ok)) {
+      throw new Error("Unable to cache on-demand static assets");
+    }
+  }, onDemandStaticAssets);
+  await expect
+    .poll(() =>
+      page.evaluate(async (assets) => {
+        const cache = await caches.open("it-tools-static");
+        const matches = await Promise.all(
+          assets.map(async (asset) => Boolean(await cache.match(asset))),
+        );
+        return matches.every(Boolean);
+      }, onDemandStaticAssets),
+    )
+    .toBe(true);
 
   await page.evaluate(async (manifests) => {
     const responses = await Promise.all(
@@ -287,6 +312,12 @@ test("publishes localized install metadata and a complete offline pack", async (
       );
       return responses.every((response) => response.ok);
     }, onDemandManifests),
+  ).toBe(true);
+  expect(
+    await page.evaluate(async (assets) => {
+      const responses = await Promise.all(assets.map((asset) => fetch(asset)));
+      return responses.every((response) => response.ok);
+    }, onDemandStaticAssets),
   ).toBe(true);
 });
 

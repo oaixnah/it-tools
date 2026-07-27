@@ -66,6 +66,7 @@ describe("PWA configuration", () => {
     expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
     expect(pwaOnDemandAssets).toEqual([
       "/icons/apple-touch-icon.png",
+      "/icons/icon-192.png",
       "/icons/icon-512.png",
       "/icons/icon-maskable-512.png",
       "/workers/brotli_wasm_bg.wasm",
@@ -95,6 +96,7 @@ describe("PWA configuration", () => {
     expect(pwaOnDemandBuildGlobs).toEqual([
       ".next/static/media/*.{woff,woff2}",
       ".next/static/*/_buildManifest.js",
+      ".next/static/*/_clientMiddlewareManifest.js",
       ".next/static/*/_ssgManifest.js",
     ]);
   });
