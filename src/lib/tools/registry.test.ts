@@ -72,6 +72,7 @@ describe("toolRegistry icons", () => {
       "network-calculator": "network",
       "unix-permissions": "file-lock",
       semver: "git-compare-arrows",
+      cron: "calendar-clock",
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
       countdown: "timer-reset",
@@ -238,6 +239,31 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "semantic version report",
+      }),
+    ]);
+  });
+
+  it("registers Cron previews with explicit workspace ports", () => {
+    const tool = getTool("cron")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["semver", "time-zone-converter"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "cron expression",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "cron preview report",
       }),
     ]);
   });

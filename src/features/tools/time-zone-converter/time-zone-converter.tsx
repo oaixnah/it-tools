@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
+import { TimeZonePicker } from "@/features/tools/time-zone-picker";
 import type { Locale } from "@/lib/i18n/config";
 import {
   convertTimeZone,
@@ -205,66 +206,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path?.startsWith("targetTimeZones"))
     return "一个或多个目标时区不受当前浏览器支持。";
   return "时区转换请求无效。";
-}
-
-function SingleTimeZonePicker({
-  label,
-  value,
-  options,
-  copy,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: readonly string[];
-  copy: ReturnType<typeof copyFor>;
-  onChange: (value: string) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          role="combobox"
-          aria-label={label}
-          aria-expanded={open}
-          className="max-w-64 justify-between font-mono text-xs"
-        >
-          <span className="truncate">{value}</span>
-          <ChevronsUpDown className="opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0">
-        <Command>
-          <CommandInput placeholder={copy.searchTimeZones} />
-          <CommandList>
-            <CommandEmpty>{copy.noTimeZone}</CommandEmpty>
-            {options.map((timeZone) => (
-              <CommandItem
-                key={timeZone}
-                value={timeZone}
-                onSelect={() => {
-                  onChange(timeZone);
-                  setOpen(false);
-                }}
-              >
-                <Check
-                  className={cn(
-                    "size-4",
-                    value === timeZone ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="font-mono text-xs">{timeZone}</span>
-              </CommandItem>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
 }
 
 function TargetTimeZonePicker({
@@ -632,11 +573,12 @@ export function TimeZoneConverter({ locale }: { locale: Locale }) {
       <div className="bg-muted/20 flex flex-wrap items-start gap-3 border-b p-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium">{copy.sourceTimeZone}</span>
-          <SingleTimeZonePicker
+          <TimeZonePicker
             label={copy.sourceTimeZone}
             value={sourceTimeZone}
             options={options}
-            copy={copy}
+            searchPlaceholder={copy.searchTimeZones}
+            emptyText={copy.noTimeZone}
             onChange={(value) => {
               setSourceTimeZone(value);
               clearResult();

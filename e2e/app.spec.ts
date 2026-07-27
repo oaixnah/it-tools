@@ -177,6 +177,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["math-calculator", "Math Calculator"],
     ["network-calculator", "Network Calculator"],
     ["unix-permissions", "Unix Permissions & chmod"],
+    ["cron", "Cron Expression & Preview"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -2068,6 +2069,167 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: range[\s\S]*Version: 3.2.1[\s\S]*Range: \^3.0.0[\s\S]*Satisfies: yes[\s\S]*Matched alternative: 1/u,
+  );
+});
+
+test("previews Cron locally with generation, copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/cron");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Cron Expression & Preview",
+  );
+  await chooseTimeZone(page, "IANA time zone", "UTC");
+  await page
+    .getByRole("textbox", { name: "Cron expression" })
+    .fill("*/15 * * * *");
+  await page.getByLabel("Reference instant").fill("2026-01-01T00:15:00Z");
+  await page.getByLabel("Preview count").fill("2");
+  await page.getByRole("button", { name: "Parse and preview" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("*/15 * * * *");
+  await expect(
+    page.getByText("2026-01-01T00:30:00.000Z").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("2026-01-01T00:45:00.000Z").first(),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Copy Execution 1", exact: true })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("2026-01-01T00:30:00.000Z");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Expression: */15 * * * *\nTime zone: UTC");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe("cron-report.txt");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Input mode"),
+    "Five-field builder",
+  );
+  await page.getByLabel("Minute").fill("0");
+  await page.getByLabel("Hour").fill("9");
+  await page.getByLabel("Day of week").fill("MON-FRI");
+  await page.getByRole("button", { name: "Generate and preview" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("0 9 * * MON-FRI");
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/cron$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Cron 表达式与预览",
+  );
+  await expect(page.getByRole("button", { name: "解析并预览" })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores Cron drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/cron");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page
+    .getByRole("textbox", { name: "Cron expression" })
+    .fill("0 12 * * MON");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Cron expression" }),
+  ).toHaveValue("0 12 * * MON");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Input mode"),
+    "Five-field builder",
+  );
+  await page.getByLabel("Preview count").fill("3");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("cron builder");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Input mode"),
+    "Full expression",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Input mode")).toContainText(
+    "Five-field builder",
+  );
+  await expect(page.getByLabel("Preview count")).toHaveValue("3");
+  await expect(page.getByLabel("Minute")).toHaveValue("*");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Minute").fill("15");
+  await page.getByLabel("Reference instant").fill("2026-01-01T00:00:00Z");
+  await page.getByRole("button", { name: "Generate and preview" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("15 * * * *");
+
+  await page.getByLabel("Minute").fill("30");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Minute")).toHaveValue("15");
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("15 * * * *");
+  await page.getByLabel("Reference instant").fill("2026-01-01T00:00:01Z");
+  await page.getByRole("button", { name: "Generate and preview" }).click();
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Expression: 15 \* \* \* \*[\s\S]*Time zone:[\s\S]*Execution 1 ISO 8601:/u,
   );
 });
 

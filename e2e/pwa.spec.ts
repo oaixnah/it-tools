@@ -51,6 +51,7 @@ const tools = [
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
   ["unix-permissions", "Unix Permissions & chmod"],
   ["semver", "SemVer Compare & Range"],
+  ["cron", "Cron Expression & Preview"],
   ["unix-time-converter", "Unix Time Converter"],
   ["time-zone-converter", "Time Zone Converter"],
   ["date-difference", "Date Difference & Age"],
@@ -434,6 +435,20 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
   ).toHaveValue("Yes");
+
+  await page.goto("/en/tools/cron");
+  await page
+    .getByRole("textbox", { name: "Cron expression" })
+    .fill("*/15 * * * *");
+  await page.getByLabel("Reference instant").fill("2026-01-01T00:15:00Z");
+  await page.getByLabel("Preview count").fill("2");
+  await page.getByRole("button", { name: "Parse and preview" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("*/15 * * * *");
+  await expect(
+    page.getByText("2026-01-01T00:30:00.000Z").first(),
+  ).toBeVisible();
 
   await page.goto("/en/tools/unix-time-converter");
   await page.getByLabel("Time value").fill("1704067200.123");

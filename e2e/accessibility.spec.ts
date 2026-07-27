@@ -224,6 +224,36 @@ test("keeps SemVer modes keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Cron generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/cron");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Input mode" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Full expression" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Five-field builder");
+
+  await page.getByLabel("Minute").focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("0");
+  await page.getByLabel("Hour").focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("9");
+  const run = page.getByRole("button", { name: "Generate and preview" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Normalized expression" }),
+  ).toHaveValue("0 9 * * *");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

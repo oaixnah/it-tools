@@ -76,6 +76,7 @@ export type ToolIconName =
   | "timer-reset"
   | "calendar-range"
   | "calendar-check-2"
+  | "calendar-clock"
   | "ruler"
   | "calculator"
   | "network";

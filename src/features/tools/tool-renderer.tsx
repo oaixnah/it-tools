@@ -14,6 +14,7 @@ import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
+import { CronWorkbench } from "./cron/cron-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
@@ -136,6 +137,7 @@ export const toolRenderers = {
   ),
   "unix-permissions": (locale) => <UnixPermissionsWorkbench locale={locale} />,
   semver: (locale) => <SemVerWorkbench locale={locale} />,
+  cron: (locale) => <CronWorkbench locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
