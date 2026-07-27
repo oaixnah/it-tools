@@ -34,6 +34,20 @@ if (build.status !== 0) {
   process.exit(build.status ?? 1);
 }
 
+const budget = spawnSync(
+  process.execPath,
+  [resolve(root, "scripts/report-pwa-budget.mjs")],
+  {
+    cwd: root,
+    env: process.env,
+    stdio: "inherit",
+  },
+);
+
+if (budget.status !== 0) {
+  process.exit(budget.status ?? 1);
+}
+
 const server = spawn(nextBinary, ["start", "-p", port], {
   cwd: root,
   env: process.env,

@@ -27,6 +27,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:e2e
       - run: pnpm test:e2e:pwa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-budget-full
+          path: .next/pwa-budget-report.json
+          if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

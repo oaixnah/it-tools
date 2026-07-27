@@ -19,12 +19,18 @@ pnpm test:coverage         # all Vitest projects with coverage thresholds
 pnpm test:e2e:chromium     # everyday Chromium browser check
 pnpm test:e2e              # full desktop, mobile, Firefox, and WebKit matrix
 pnpm test:e2e:pwa          # production PWA and offline checks
-pnpm build
+pnpm build                 # also writes .next/pwa-budget-report.json
 ```
 
 Local Playwright runs use at most two workers. CI retains its existing test
 coverage and automatic concurrency. Pass Vitest `--maxWorkers` or Playwright
 `--workers` after `--` when a one-off override is needed.
+
+Feature work is grouped into modules of 3–5 related tools. Individual tools use
+targeted verification; PWA, bundle, registry, shared-code, and full module
+acceptance are consolidated into a module-governance checkpoint. PWA target,
+warning, and hard limits live in `config/pwa-budget.json`; warnings are recorded
+for module closeout, while only hard-limit breaches block a build.
 
 ## Documentation
 

@@ -1,0 +1,120 @@
+import { readFile, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+/* oxlint-disable no-console -- this build reporter intentionally writes CI output */
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const configPath = join(root, "config/pwa-budget.json");
+const workerPath = join(root, ".next/server/app/serwist/sw.js.body");
+const reportPath = join(root, ".next/pwa-budget-report.json");
+
+function assess(value, thresholds) {
+  if (value > thresholds.hard) return "hard";
+  if (value > thresholds.warning) return "warning";
+  if (value > thresholds.target) return "headroom";
+  return "target";
+}
+
+function resolvePrecacheFile(url) {
+  if (url.startsWith("/_next/")) {
+    return join(root, ".next", url.slice("/_next/".length));
+  }
+
+  if (url.startsWith("/workers/")) {
+    return join(root, "public", url);
+  }
+
+  const route = url === "/" ? "index" : url.slice(1);
+  return join(root, ".next/server/app", `${route}.html`);
+}
+
+export async function createPwaBudgetReport() {
+  const [configText, worker] = await Promise.all([
+    readFile(configPath, "utf8"),
+    readFile(workerPath, "utf8"),
+  ]);
+  const config = JSON.parse(configText);
+  const urls = [...worker.matchAll(/url:"([^"]+)"/gu)].map((match) => match[1]);
+
+  if (urls.length === 0) {
+    throw new Error(`No precache entries found in ${workerPath}`);
+  }
+
+  const sizes = await Promise.all(
+    urls.map(async (url) => ({
+      url,
+      bytes: (await stat(resolvePrecacheFile(url))).size,
+    })),
+  );
+  const entries = urls.length;
+  const bytes = sizes.reduce((total, item) => total + item.bytes, 0);
+  const entryStatus = assess(entries, config.thresholds.entries);
+  const byteStatus = assess(bytes, config.thresholds.bytes);
+  const governanceRequired =
+    entryStatus === "warning" || byteStatus === "warning";
+  const hardLimitExceeded = entryStatus === "hard" || byteStatus === "hard";
+  const report = {
+    schemaVersion: config.schemaVersion,
+    baseline: config.baseline,
+    current: { entries, bytes },
+    delta: {
+      entries: entries - config.baseline.entries,
+      bytes: bytes - config.baseline.bytes,
+    },
+    thresholds: config.thresholds,
+    status: {
+      entries: entryStatus,
+      bytes: byteStatus,
+      governanceRequired,
+      hardLimitExceeded,
+    },
+    largest: sizes
+      .toSorted((left, right) => right.bytes - left.bytes)
+      .slice(0, 12),
+  };
+
+  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  return report;
+}
+
+function formatBytes(bytes) {
+  return `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
+}
+
+async function main() {
+  const report = await createPwaBudgetReport();
+  const entryDelta =
+    report.delta.entries >= 0
+      ? `+${report.delta.entries}`
+      : String(report.delta.entries);
+  const byteDelta =
+    report.delta.bytes >= 0
+      ? `+${formatBytes(report.delta.bytes)}`
+      : `-${formatBytes(Math.abs(report.delta.bytes))}`;
+
+  console.log(
+    `PWA budget: ${report.current.entries} entries (${entryDelta}), ` +
+      `${formatBytes(report.current.bytes)} (${byteDelta})`,
+  );
+  console.log(
+    `PWA status: entries=${report.status.entries}, bytes=${report.status.bytes}; ` +
+      `report=.next/pwa-budget-report.json`,
+  );
+
+  if (report.status.governanceRequired) {
+    console.warn(
+      "PWA governance warning: record a module-level governance task in the active handoff.",
+    );
+  }
+  if (report.status.hardLimitExceeded) {
+    throw new Error("PWA hard budget exceeded");
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

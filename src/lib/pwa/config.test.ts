@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import pwaBudget from "../../../config/pwa-budget.json";
 import { locales } from "@/lib/i18n/config";
 import {
   getToolHref,
@@ -16,6 +17,28 @@ import {
 } from "./config";
 
 describe("PWA configuration", () => {
+  it("keeps an ordered module-batch budget above the verified baseline", () => {
+    expect(pwaBudget.baseline).toEqual({
+      commit: "222bc0c",
+      offlineTools: 47,
+      entries: 118,
+      bytes: 12_760_761,
+    });
+
+    for (const thresholds of Object.values(pwaBudget.thresholds)) {
+      expect(thresholds.target).toBeGreaterThan(0);
+      expect(thresholds.warning).toBeGreaterThan(thresholds.target);
+      expect(thresholds.hard).toBeGreaterThan(thresholds.warning);
+    }
+
+    expect(pwaBudget.thresholds.entries.target).toBeGreaterThanOrEqual(
+      pwaBudget.baseline.entries + 2 * 5,
+    );
+    expect(pwaBudget.thresholds.bytes.target).toBeGreaterThan(
+      pwaBudget.baseline.bytes,
+    );
+  });
+
   it("precaches every localized offline-capable tool exactly once", () => {
     const entries = getPwaPrecacheEntries("test-revision");
     const urls = entries.map((entry) => entry.url);

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+import pwaBudget from "../config/pwa-budget.json";
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
 
@@ -54,9 +55,6 @@ const tools = [
   ["business-day", "Business Day Calculator"],
 ] as const;
 
-const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 118;
-const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandManifests = [
   "/zh/manifest.webmanifest",
   "/en/manifest.webmanifest",
@@ -87,6 +85,16 @@ const onDemandOfflineAssets = [
   "/workers/unicode.worker.js",
 ] as const;
 
+function getBudgetStatus(
+  value: number,
+  thresholds: { target: number; warning: number; hard: number },
+) {
+  if (value > thresholds.hard) return "hard";
+  if (value > thresholds.warning) return "warning";
+  if (value > thresholds.target) return "headroom";
+  return "target";
+}
+
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
 }
@@ -109,6 +117,7 @@ async function chooseSelectOption(
 }
 
 async function installOfflinePack(page: Page) {
+  const startedAt = Date.now();
   await page.goto("/en");
   await page.evaluate(async () => {
     if (!("serviceWorker" in navigator)) {
@@ -126,16 +135,19 @@ async function installOfflinePack(page: Page) {
     }
   });
   await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const names = await caches.keys();
-        const counts = await Promise.all(
-          names.map(async (name) => (await caches.open(name)).keys()),
-        );
-        return counts.reduce((total, entries) => total + entries.length, 0);
-      }),
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const names = await caches.keys();
+          const counts = await Promise.all(
+            names.map(async (name) => (await caches.open(name)).keys()),
+          );
+          return counts.reduce((total, entries) => total + entries.length, 0);
+        }),
+      { timeout: pwaBudget.thresholds.installMilliseconds.hard },
     )
     .toBeGreaterThan(50);
+  return Date.now() - startedAt;
 }
 
 test("publishes localized install metadata and a complete offline pack", async ({
@@ -186,7 +198,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     expect(response.headers()["content-type"]).toBe("image/png");
   }
 
-  await installOfflinePack(page);
+  const installMilliseconds = await installOfflinePack(page);
   const cacheBudget = await page.evaluate(async () => {
     const names = await caches.keys();
     const cachesWithRequests = await Promise.all(
@@ -221,17 +233,42 @@ test("publishes localized install metadata and a complete offline pack", async (
   });
   const cachedUrls = cacheBudget.urls;
 
+  const budgetReport = {
+    ...cacheBudget,
+    installMilliseconds,
+    baseline: pwaBudget.baseline,
+    delta: {
+      entries: cacheBudget.entries - pwaBudget.baseline.entries,
+      bytes: cacheBudget.bytes - pwaBudget.baseline.bytes,
+    },
+    thresholds: pwaBudget.thresholds,
+    status: {
+      entries: getBudgetStatus(
+        cacheBudget.entries,
+        pwaBudget.thresholds.entries,
+      ),
+      bytes: getBudgetStatus(cacheBudget.bytes, pwaBudget.thresholds.bytes),
+      installMilliseconds: getBudgetStatus(
+        installMilliseconds,
+        pwaBudget.thresholds.installMilliseconds,
+      ),
+    },
+  };
   await testInfo.attach("pwa-cache-budget.json", {
-    body: JSON.stringify(cacheBudget, null, 2),
+    body: JSON.stringify(budgetReport, null, 2),
     contentType: "application/json",
   });
 
-  expect(cacheBudget.entries).toBe(expectedPrecacheEntries);
-  expect(cacheBudget.entries).toBeLessThanOrEqual(maxPrecacheEntries);
+  expect(cacheBudget.entries).toBeLessThanOrEqual(
+    pwaBudget.thresholds.entries.hard,
+  );
   expect(
     cacheBudget.bytes,
     `Largest cached responses: ${JSON.stringify(cacheBudget.largest)}`,
-  ).toBeLessThanOrEqual(maxPrecacheBytes);
+  ).toBeLessThanOrEqual(pwaBudget.thresholds.bytes.hard);
+  expect(installMilliseconds).toBeLessThanOrEqual(
+    pwaBudget.thresholds.installMilliseconds.hard,
+  );
 
   for (const locale of ["zh", "en"] as const) {
     expect(cachedUrls).toContain(`/${locale}`);

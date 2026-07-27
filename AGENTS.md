@@ -30,15 +30,19 @@ At the start of a development task:
 3. Read the relevant implementation files and only the necessary sections of current progress or the product blueprint.
 4. Preserve and report any user changes that are not explained by the handoff; never overwrite them.
 
-One task may cover at most one stable checkpoint:
+Organize feature development into modules of 3–5 related tools. Each tool still
+advances through small stable checkpoints, while cross-cutting optimization and
+full acceptance happen once at the end of the module. One task may cover at most
+one stable checkpoint:
 
 - **Contract and core logic:** public types, pure transformations, worker protocol, and unit tests.
 - **UI and platform integration:** components, registry, localization, workspace integration, and component tests.
-- **Acceptance and closeout:** targeted end-to-end or PWA evidence plus progress and history maintenance.
+- **Tool acceptance:** targeted browser evidence for the changed tool and its direct platform contracts.
+- **Module governance and closeout:** production PWA evidence, bundle and registry review, shared-code cleanup, module-level browser coverage, and progress/history maintenance.
 
 A small defect may complete all necessary work in one task when it stays narrowly scoped. If work crosses into the next checkpoint, exposes an unrelated refactor, or discovers a separate defect, stop at a safe state and update `docs/active-development.md` instead of expanding the task.
 
-At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. Do not paste raw command output or cumulative history.
+At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the active module, tool/checkpoint, cumulative PWA budget and status, goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. A PWA warning must add a module-governance item to this handoff; it does not interrupt an otherwise passing tool checkpoint. Do not paste raw command output or cumulative history.
 
 After a stable checkpoint passes its required verification, automatically create one Conventional Commit that contains the checkpoint and its final handoff update. Stage only files that belong to the documented checkpoint, preserve unrelated user changes, and report the commit in the final response. Do not commit an incomplete, failing, or blocked checkpoint; leave its scoped changes uncommitted, describe them in the handoff, and keep subsequent work serial. If unrelated changes overlap a checkpoint file and cannot be separated safely, do not commit until the user resolves the boundary.
 
@@ -66,10 +70,18 @@ Use Vitest for tool logic and component behavior in `*.test.ts(x)` files. Use Pl
 Use layered verification:
 
 - During development, run only affected unit, component, or browser tests.
-- At a checkpoint, run lint, format checking, and affected tests. Add a production build for route, build, or public-contract changes, and targeted Chromium coverage for user-facing workflows.
+- At a tool checkpoint, run lint, format checking, and affected tests. Add a production build for route, build, or public-contract changes, and targeted Chromium coverage for user-facing workflows. Do not run full PWA or cross-browser governance solely because one tool completed unless its behavior changed those contracts or a hard budget failed.
+- At module governance and closeout, run the production build, full PWA offline suite, module browser workflows, critical mobile coverage, and relevant bundle/registry comparisons.
 - Pull-request CI remains responsible for full coverage, production build, and Chromium E2E.
 - Pushes to `main` or `codex/dev`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
 - Release candidates must still satisfy the full automated, privacy, accessibility, offline, and user-trial checklist.
+
+PWA budgets use `config/pwa-budget.json` as the single source of truth. `pnpm build`
+writes `.next/pwa-budget-report.json` with current values and deltas from the
+verified baseline. Target values reserve capacity for the current module, warning
+values create a module-governance task, and only a hard-limit breach fails the
+build. Do not reduce the existing cold-start offline tool set without an explicit
+product decision.
 
 ## Commit & Pull Request Guidelines
 

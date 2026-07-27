@@ -8,6 +8,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/build-workers.mjs",
     "build": "next build",
+    "postbuild": "node scripts/report-pwa-budget.mjs",
     "start": "next start",
     "lint": "oxlint .",
     "format": "prettier --write .",
