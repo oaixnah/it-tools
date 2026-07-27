@@ -41,6 +41,24 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/unix-time-converter");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("Time value");
+  await input.focus();
+  await page.keyboard.type("1704067200.123");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
+    "1704067200.123",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
+  ).toHaveValue("2024-01-01T00:00:00.123Z");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps time zone selection and DST results keyboard accessible", async ({
   page,
 }) => {
@@ -116,6 +134,22 @@ test("keeps date difference and age calculations keyboard accessible", async ({
   await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
     "365",
   );
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps countdown execution keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/countdown");
+  await expectNoSeriousViolations(page);
+
+  const target = page.getByLabel("Target local date and time");
+  await target.focus();
+  await page.keyboard.type("2099-01-01T00:00:00");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Until target", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Target instant" }),
+  ).not.toHaveValue("");
   await expectNoSeriousViolations(page);
 });
 
