@@ -44,6 +44,7 @@ import {
   Table2,
   TextCursorInput,
   TextQuote,
+  TimerReset,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -95,6 +96,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "shield-plus": ShieldPlus,
   "shield-ellipsis": ShieldEllipsis,
   "clock-3": Clock3,
+  "timer-reset": TimerReset,
   "calendar-range": CalendarRange,
   "calendar-check-2": CalendarCheck2,
 };

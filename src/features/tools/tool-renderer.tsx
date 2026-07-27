@@ -13,6 +13,7 @@ import { CertificateInspector } from "./certificate-inspector/certificate-inspec
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
+import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
@@ -121,6 +122,7 @@ export const toolRenderers = {
   "sri-integrity": (locale) => <SriIntegrityTool locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
+  countdown: (locale) => <CountdownWorkbench locale={locale} />,
   "date-difference": (locale) => <DateDifferenceWorkbench locale={locale} />,
   "business-day": (locale) => <BusinessDayWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;

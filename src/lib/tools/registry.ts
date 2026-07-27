@@ -2322,7 +2322,7 @@ export const toolRegistry = [
     outputTypes: ["text"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["time-zone-converter", "date-difference", "otp-workbench"],
+    relatedTools: ["time-zone-converter", "date-difference", "countdown"],
     workspace: {
       ports: [
         {
@@ -2388,7 +2388,7 @@ export const toolRegistry = [
     outputTypes: ["text"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["unix-time-converter", "date-difference", "otp-workbench"],
+    relatedTools: ["unix-time-converter", "date-difference", "countdown"],
     workspace: {
       ports: [
         {
@@ -2451,11 +2451,7 @@ export const toolRegistry = [
     outputTypes: ["text"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: [
-      "unix-time-converter",
-      "time-zone-converter",
-      "text-statistics",
-    ],
+    relatedTools: ["unix-time-converter", "time-zone-converter", "countdown"],
     workspace: {
       ports: [
         {
@@ -2472,6 +2468,74 @@ export const toolRegistry = [
           kind: "text",
           format: "date calculation report",
           label: { zh: "日期计算报告", en: "Date calculation report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "countdown",
+    icon: "timer-reset",
+    category: "date-number-calculation",
+    name: {
+      zh: "倒计时",
+      en: "Countdown",
+    },
+    description: {
+      zh: "使用显式 IANA 时区在本地实时计算距离目标时间或目标已过去的精确时长。",
+      en: "Track the precise time until or since a target local time in an explicit IANA time zone.",
+    },
+    formatLabel: { zh: "当地日期时间", en: "Local date-time" },
+    keywords: {
+      zh: [
+        "倒计时",
+        "计时器",
+        "目标时间",
+        "已过去",
+        "时区",
+        "IANA",
+        "DST",
+        "日期时间",
+      ],
+      en: [
+        "countdown",
+        "timer",
+        "target time",
+        "time since",
+        "time zone",
+        "IANA",
+        "DST",
+        "date time",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "time-zone-converter",
+      "unix-time-converter",
+      "date-difference",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "local date-time",
+          label: { zh: "目标当地时间", en: "Target local date-time" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "countdown report",
+          label: { zh: "倒计时报告", en: "Countdown report" },
           primary: true,
         },
       ],

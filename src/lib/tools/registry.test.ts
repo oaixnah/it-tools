@@ -68,6 +68,7 @@ describe("toolRegistry icons", () => {
       "sri-integrity": "shield-ellipsis",
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
+      countdown: "timer-reset",
       "date-difference": "calendar-range",
       "business-day": "calendar-check-2",
     });
@@ -162,6 +163,35 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "date calculation report",
+      }),
+    ]);
+  });
+
+  it("registers countdown with explicit workspace ports", () => {
+    const tool = getTool("countdown")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: expect.arrayContaining([
+        "unix-time-converter",
+        "time-zone-converter",
+        "date-difference",
+      ]),
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "local date-time",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "countdown report",
       }),
     ]);
   });

@@ -73,6 +73,7 @@ export type ToolIconName =
   | "shield-plus"
   | "shield-ellipsis"
   | "clock-3"
+  | "timer-reset"
   | "calendar-range"
   | "calendar-check-2";
 
