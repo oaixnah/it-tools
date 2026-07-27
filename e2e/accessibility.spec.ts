@@ -1,10 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-async function expectNoSeriousViolations(page: Page) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa"])
-    .analyze();
+async function expectNoSeriousViolations(page: Page, include?: string) {
+  const builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]);
+  if (include) builder.include(include);
+  const result = await builder.analyze();
   const blocking = result.violations.filter(
     (violation) =>
       violation.impact === "serious" || violation.impact === "critical",
@@ -81,5 +81,40 @@ test("keeps time zone selection and DST results keyboard accessible", async ({
   await convert.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Repeated local time")).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps date difference and age calculations keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/date-difference");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Calculation type" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Date difference" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Age");
+
+  const birthDate = page.getByLabel("Birth date");
+  await birthDate.focus();
+  await page.keyboard.type("2000-02-29");
+  const asOfDate = page.getByLabel("As-of date");
+  await asOfDate.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("2001-02-28");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
+    "1 years, 0 months, 0 days",
+  );
+  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
+    "365",
+  );
   await expectNoSeriousViolations(page);
 });

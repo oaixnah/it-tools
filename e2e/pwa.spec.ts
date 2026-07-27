@@ -49,10 +49,11 @@ const tools = [
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
   ["unix-time-converter", "Unix Time Converter"],
   ["time-zone-converter", "Time Zone Converter"],
+  ["date-difference", "Date Difference & Age"],
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 118;
+const expectedPrecacheEntries = 120;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandManifests = [
   "/zh/manifest.webmanifest",
@@ -343,6 +344,21 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
   ).toHaveValue("2024-01-01T00:30:00.007Z");
+
+  await page.goto("/en/tools/date-difference");
+  await page.getByLabel("Start date").fill("2023-01-31");
+  await page.getByLabel("End date").fill("2023-02-28");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Signed total days" }),
+  ).toHaveValue("28");
+  await expect(
+    page.getByRole("textbox", { name: "Calendar span" }),
+  ).toHaveValue("0 years, 1 months, 0 days");
+  await page.goto("/zh/tools/date-difference");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "日期差与年龄计算",
+  );
 
   await page.goto("/en/tools/otp-workbench");
   await page.getByLabel("Base32 shared secret").fill("JBSWY3DPEHPK3PXP");
@@ -837,6 +853,18 @@ test("keeps the offline state and fallback visible on mobile", async ({
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
   ).toHaveValue("2024-01-01T00:30:00.000Z");
+
+  await page.goto("/en/tools/date-difference");
+  await chooseSelectOption(page, page.getByLabel("Calculation type"), "Age");
+  await page.getByLabel("Birth date").fill("2000-02-29");
+  await page.getByLabel("As-of date").fill("2001-02-28");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
+    "1 years, 0 months, 0 days",
+  );
+  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
+    "365",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

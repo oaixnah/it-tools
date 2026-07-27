@@ -112,6 +112,7 @@ test("redirects the root path using browser language", async ({
     "Text Escape & Unescape",
     "Secure Generator Workbench",
     "Time Zone Converter",
+    "Date Difference & Age",
   ]) {
     await expect(
       page.getByRole("link", { name: `Open ${tool}` }),
@@ -168,6 +169,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["compression", "Compression Workbench"],
     ["text-escape", "Text Escape & Unescape"],
     ["time-zone-converter", "Time Zone Converter"],
+    ["date-difference", "Date Difference & Age"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -315,16 +317,17 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(45);
+  await expect(options).toHaveCount(46);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(icons).toHaveLength(45);
+  expect(icons).toHaveLength(46);
   expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
-  expect(new Set(icons).size).toBe(44);
+  expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(1);
+  expect(new Set(icons).size).toBe(45);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -1200,6 +1203,118 @@ test("converts IANA time zones locally with DST, copy, download, and localizatio
   await expect(page.getByLabel("来源时区")).toBeVisible();
   await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
   await expect(page.getByText(/不会被静默调整/u)).toBeVisible();
+});
+
+test("calculates date differences and ages locally with copy, download, and localization", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = [
+    "2023-01-31",
+    "2023-02-28",
+    "2000-02-29",
+    "2001-02-28",
+    "2023-02-29",
+  ];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/date-difference");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Date Difference & Age",
+  );
+  await expect(
+    page.getByText(/Calendar spans constrain month ends/u),
+  ).toBeVisible();
+
+  const start = page.getByLabel("Start date");
+  const end = page.getByLabel("End date");
+  await start.fill(inputs[0]);
+  await end.fill(inputs[1]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Forward")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Signed total days" }),
+  ).toHaveValue("28");
+  await expect(
+    page.getByRole("textbox", { name: "Absolute total days" }),
+  ).toHaveValue("28");
+  await expect(
+    page.getByRole("textbox", { name: "Calendar span" }),
+  ).toHaveValue("0 years, 1 months, 0 days");
+
+  await page.getByRole("button", { name: "Copy Absolute total days" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("28");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Calendar span: 0 years, 1 months, 0 days");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "date-difference-report.txt",
+  );
+
+  await start.fill(inputs[1]);
+  await end.fill(inputs[0]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("Reverse")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Signed total days" }),
+  ).toHaveValue("-28");
+  await expect(
+    page.getByRole("textbox", { name: "Absolute total days" }),
+  ).toHaveValue("28");
+
+  await chooseSelectOption(page, page.getByLabel("Calculation type"), "Age");
+  await page.getByLabel("Birth date").fill(inputs[2]);
+  await page.getByLabel("As-of date").fill(inputs[3]);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
+    "1 years, 0 months, 0 days",
+  );
+  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
+    "365",
+  );
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/date-difference$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "日期差与年龄计算",
+  );
+  await chooseSelectOption(page, page.getByLabel("计算类型"), "日期差");
+  await page.getByLabel("开始日期").fill(inputs[4]);
+  await page.getByLabel("结束日期").fill("2024-01-01");
+  await page.getByRole("button", { name: "计算" }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "开始日期无效。请使用 YYYY-MM-DD",
+  );
+  await expect(
+    page.getByText(/闰日生日在非闰年按 2 月 28 日计算/u),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const value of inputs) {
+    expect(`${requests.join("\n")} ${persisted}`).not.toContain(value);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("imports, verifies, and provisions local TOTP and HOTP configurations", async ({
