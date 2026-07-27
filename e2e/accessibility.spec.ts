@@ -98,6 +98,37 @@ test("keeps unit conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps math calculations keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/math-calculator");
+  await expectNoSeriousViolations(page);
+
+  const category = page.getByRole("combobox", {
+    name: "Calculation category",
+  });
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Percentage" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(category).toContainText("Ratio");
+
+  await page.getByLabel("Left ratio term").focus();
+  await page.keyboard.type("12");
+  await page.getByLabel("Right ratio term").focus();
+  await page.keyboard.type("18");
+  const calculate = page.getByRole("button", {
+    name: "Calculate",
+    exact: true,
+  });
+  await calculate.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Simplified ratio" }),
+  ).toHaveValue("2:3");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

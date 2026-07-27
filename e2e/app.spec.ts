@@ -174,6 +174,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-escape", "Text Escape & Unescape"],
     ["number-base-converter", "Number Base & Representation"],
     ["unit-converter", "Unit Converter"],
+    ["math-calculator", "Math Calculator"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -325,17 +326,17 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(46);
+  await expect(options).toHaveCount(51);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(icons).toHaveLength(46);
+  expect(icons).toHaveLength(51);
   expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
   expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(1);
-  expect(new Set(icons).size).toBe(45);
+  expect(new Set(icons).size).toBe(49);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -1334,6 +1335,196 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Category: temperature[\s\S]*Output: 212 °F/u,
+  );
+});
+
+test("calculates math locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "12345.6789012";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/math-calculator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Math Calculator",
+  );
+  await expect(page.getByText(/up to 12 significant digits/u)).toBeVisible();
+
+  await page.getByLabel("Percentage").fill("25");
+  await page.getByLabel("Value").fill(marker);
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+    "3086.4197253",
+  );
+
+  await page.getByRole("button", { name: "Copy result" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("3086.4197253");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Value: 12345.6789012\nResult: 3086.4197253");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "math-calculator-report.txt",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Ratio",
+  );
+  await page.getByLabel("Left ratio term").fill("12");
+  await page.getByLabel("Right ratio term").fill("18");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Simplified ratio" }),
+  ).toHaveValue("2:3");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Average",
+  );
+  await page
+    .getByLabel("Value list")
+    .fill("10000000000000000, 1\n-10000000000000000");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Count" })).toHaveValue("3");
+  await expect(page.getByRole("textbox", { name: "Sum" })).toHaveValue("1");
+  await expect(page.getByRole("textbox", { name: "Mean" })).toHaveValue(
+    "0.333333333333",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Combinatorics",
+  );
+  await page.getByRole("textbox", { name: "n", exact: true }).fill("100");
+  await page.getByRole("textbox", { name: "r", exact: true }).fill("3");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+    "161700",
+  );
+  await page.getByRole("textbox", { name: "r", exact: true }).fill("101");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByText("The selected count cannot exceed the total count."),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/math-calculator$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "数学计算器",
+  );
+  await expect(page.getByLabel("计算类别")).toContainText("百分比");
+  await expect(page.getByLabel("计算方式")).toContainText("求某数的百分比");
+  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(page.getByText(/排列组合使用精确整数/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores math calculator drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/math-calculator");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Percentage").fill("25");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Percentage")).toHaveValue("25");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Combinatorics",
+  );
+  await chooseSelectOption(page, page.getByLabel("Operation"), "Factorial");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("exact factorial");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await expect(workspace.getByText("exact factorial")).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Percentage",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Calculation category")).toContainText(
+    "Combinatorics",
+  );
+  await expect(page.getByLabel("Operation")).toContainText("Factorial");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("textbox", { name: "n", exact: true }).fill("10");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+    "3628800",
+  );
+
+  await page.getByRole("textbox", { name: "n", exact: true }).fill("5");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "n", exact: true }),
+  ).toHaveValue("10");
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+    "3628800",
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Mode: combinatorics[\s\S]*Operation: factorial[\s\S]*Result: 3628800/u,
   );
 });
 
