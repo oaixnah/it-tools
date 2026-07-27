@@ -188,9 +188,16 @@ describe("AesGcmWorkbench", () => {
       }),
       "context",
     );
-    await user.click(
-      screen.getByRole("checkbox", { name: "Provide IV manually" }),
+    const manualIvCheckbox = screen.getByRole("checkbox", {
+      name: "Provide IV manually",
+    });
+    expect(manualIvCheckbox).toHaveAttribute(
+      "aria-label",
+      "Provide IV manually",
     );
+    expect(screen.queryByLabelText("IV")).toBeNull();
+    await user.click(manualIvCheckbox);
+    expect(screen.getByLabelText("IV")).toBeVisible();
     await user.type(screen.getByLabelText("IV"), "AQEBAQEBAQEBAQEB");
     await user.click(screen.getByRole("button", { name: "Encrypt" }));
 

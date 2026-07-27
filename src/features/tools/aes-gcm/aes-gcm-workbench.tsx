@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -1126,8 +1127,9 @@ export function AesGcmWorkbench({
               ) : null}
               {operation === "encrypt" ? (
                 <>
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className={compactCheckboxLabelClasses}>
                     <Checkbox
+                      aria-label={copy.manualIv}
                       checked={manualIv}
                       onCheckedChange={(value) => {
                         setManualIv(value === true);
