@@ -593,7 +593,8 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
               onChange={(event) =>
                 updateSettings({ inputRadix: Number(event.target.value) })
               }
-              className="h-8 w-28"
+              controlSize="sm"
+              className="w-28"
             />
           </label>
         ) : (
@@ -653,7 +654,7 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
               onChange={(event) =>
                 updateSettings({ outputRadices: event.target.value })
               }
-              className="h-8"
+              controlSize="sm"
             />
           </label>
         ) : null}
@@ -779,6 +780,7 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
                   setShiftAmount(event.target.value);
                   clearResult();
                 }}
+                controlSize="sm"
               />
             </label>
           ) : null}

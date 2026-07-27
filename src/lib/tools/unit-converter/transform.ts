@@ -1,4 +1,14 @@
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import {
+  addRational,
+  createRational,
+  divideRational,
+  formatRational,
+  multiplyRational,
+  parseExactDecimal,
+  subtractRational,
+  type Rational,
+} from "@/lib/tools/exact-rational";
 import type {
   UnitCatalog,
   UnitCategory,
@@ -11,63 +21,12 @@ export const maximumUnitInputLength = 128;
 export const unitConversionSignificantDigits = 12;
 
 const maximumDecimalExponent = 1000;
-const decimalPattern =
-  /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/iu;
-
-interface Rational {
-  numerator: bigint;
-  denominator: bigint;
-}
 
 type UnitFactors = {
   readonly [Category in UnitCategory]: Readonly<
     Record<UnitIdByCategory[Category], Rational>
   >;
 };
-
-function ratio(numerator: bigint, denominator = 1n): Rational {
-  if (denominator === 0n)
-    throw new Error("A rational denominator cannot be zero.");
-  if (numerator === 0n) return { numerator: 0n, denominator: 1n };
-
-  const sign = denominator < 0n ? -1n : 1n;
-  let left = numerator < 0n ? -numerator : numerator;
-  let right = denominator < 0n ? -denominator : denominator;
-  while (right !== 0n) {
-    const remainder = left % right;
-    left = right;
-    right = remainder;
-  }
-  return {
-    numerator: (numerator / left) * sign,
-    denominator: (denominator < 0n ? -denominator : denominator) / left,
-  };
-}
-
-function multiply(left: Rational, right: Rational): Rational {
-  return ratio(
-    left.numerator * right.numerator,
-    left.denominator * right.denominator,
-  );
-}
-
-function divide(left: Rational, right: Rational): Rational {
-  return ratio(
-    left.numerator * right.denominator,
-    left.denominator * right.numerator,
-  );
-}
-
-function add(left: Rational, right: Rational): Rational {
-  return ratio(
-    left.numerator * right.denominator + right.numerator * left.denominator,
-    left.denominator * right.denominator,
-  );
-}
-
-function subtract(left: Rational, right: Rational): Rational {
-  return add(left, ratio(-right.numerator, right.denominator));
-}
 
 export const unitCatalog = {
   length: [
@@ -146,79 +105,79 @@ export const unitCatalog = {
 
 const unitFactors = {
   length: {
-    millimeter: ratio(1n, 1000n),
-    centimeter: ratio(1n, 100n),
-    meter: ratio(1n),
-    kilometer: ratio(1000n),
-    inch: ratio(127n, 5000n),
-    foot: ratio(381n, 1250n),
-    mile: ratio(201168n, 125n),
+    millimeter: createRational(1n, 1000n),
+    centimeter: createRational(1n, 100n),
+    meter: createRational(1n),
+    kilometer: createRational(1000n),
+    inch: createRational(127n, 5000n),
+    foot: createRational(381n, 1250n),
+    mile: createRational(201168n, 125n),
   },
   area: {
-    "square-centimeter": ratio(1n, 10_000n),
-    "square-meter": ratio(1n),
-    "square-kilometer": ratio(1_000_000n),
-    hectare: ratio(10_000n),
-    "square-foot": ratio(145_161n, 1_562_500n),
-    acre: ratio(316_160_658n, 78_125n),
-    "square-mile": ratio(40_468_564_224n, 15_625n),
+    "square-centimeter": createRational(1n, 10_000n),
+    "square-meter": createRational(1n),
+    "square-kilometer": createRational(1_000_000n),
+    hectare: createRational(10_000n),
+    "square-foot": createRational(145_161n, 1_562_500n),
+    acre: createRational(316_160_658n, 78_125n),
+    "square-mile": createRational(40_468_564_224n, 15_625n),
   },
   mass: {
-    milligram: ratio(1n, 1_000_000n),
-    gram: ratio(1n, 1000n),
-    kilogram: ratio(1n),
-    "metric-tonne": ratio(1000n),
-    ounce: ratio(45_359_237n, 1_600_000_000n),
-    pound: ratio(45_359_237n, 100_000_000n),
+    milligram: createRational(1n, 1_000_000n),
+    gram: createRational(1n, 1000n),
+    kilogram: createRational(1n),
+    "metric-tonne": createRational(1000n),
+    ounce: createRational(45_359_237n, 1_600_000_000n),
+    pound: createRational(45_359_237n, 100_000_000n),
   },
   temperature: {
-    celsius: ratio(1n),
-    fahrenheit: ratio(1n),
-    kelvin: ratio(1n),
-    rankine: ratio(1n),
+    celsius: createRational(1n),
+    fahrenheit: createRational(1n),
+    kelvin: createRational(1n),
+    rankine: createRational(1n),
   },
   speed: {
-    "meter-per-second": ratio(1n),
-    "kilometer-per-hour": ratio(5n, 18n),
-    "mile-per-hour": ratio(1397n, 3125n),
-    "foot-per-second": ratio(381n, 1250n),
-    knot: ratio(463n, 900n),
+    "meter-per-second": createRational(1n),
+    "kilometer-per-hour": createRational(5n, 18n),
+    "mile-per-hour": createRational(1397n, 3125n),
+    "foot-per-second": createRational(381n, 1250n),
+    knot: createRational(463n, 900n),
   },
   pressure: {
-    pascal: ratio(1n),
-    kilopascal: ratio(1000n),
-    megapascal: ratio(1_000_000n),
-    bar: ratio(100_000n),
-    "pound-per-square-inch": ratio(
+    pascal: createRational(1n),
+    kilopascal: createRational(1000n),
+    megapascal: createRational(1_000_000n),
+    bar: createRational(100_000n),
+    "pound-per-square-inch": createRational(
       1_112_055_403_815_125_000_000n,
       161_290_000_000_000_000n,
     ),
-    "standard-atmosphere": ratio(101_325n),
-    torr: ratio(20_265n, 152n),
+    "standard-atmosphere": createRational(101_325n),
+    torr: createRational(20_265n, 152n),
   },
   energy: {
-    joule: ratio(1n),
-    kilojoule: ratio(1000n),
-    "watt-hour": ratio(3600n),
-    "kilowatt-hour": ratio(3_600_000n),
-    calorie: ratio(523n, 125n),
-    kilocalorie: ratio(4184n),
+    joule: createRational(1n),
+    kilojoule: createRational(1000n),
+    "watt-hour": createRational(3600n),
+    "kilowatt-hour": createRational(3_600_000n),
+    calorie: createRational(523n, 125n),
+    kilocalorie: createRational(4184n),
   },
   "data-capacity": {
-    bit: ratio(1n),
-    byte: ratio(8n),
-    kilobit: ratio(1000n),
-    kilobyte: ratio(8000n),
-    megabit: ratio(1_000_000n),
-    megabyte: ratio(8_000_000n),
-    gigabit: ratio(1_000_000_000n),
-    gigabyte: ratio(8_000_000_000n),
-    kibibit: ratio(1024n),
-    kibibyte: ratio(8192n),
-    mebibit: ratio(1_048_576n),
-    mebibyte: ratio(8_388_608n),
-    gibibit: ratio(1_073_741_824n),
-    gibibyte: ratio(8_589_934_592n),
+    bit: createRational(1n),
+    byte: createRational(8n),
+    kilobit: createRational(1000n),
+    kilobyte: createRational(8000n),
+    megabit: createRational(1_000_000n),
+    megabyte: createRational(8_000_000n),
+    gigabit: createRational(1_000_000_000n),
+    gigabyte: createRational(8_000_000_000n),
+    kibibit: createRational(1024n),
+    kibibyte: createRational(8192n),
+    mebibit: createRational(1_048_576n),
+    mebibyte: createRational(8_388_608n),
+    gibibit: createRational(1_073_741_824n),
+    gibibyte: createRational(8_589_934_592n),
   },
 } as const satisfies UnitFactors;
 
@@ -244,16 +203,11 @@ function parseDecimal(value: unknown): ToolExecutionResult<Rational> {
     );
   }
 
-  const match = decimalPattern.exec(normalized);
-  if (!match) {
+  const parsed = parseExactDecimal(normalized, maximumDecimalExponent);
+  if (!parsed.ok && parsed.reason === "invalid") {
     return failure("INVALID_INPUT", "Enter a finite decimal value.", "value");
   }
-
-  const exponent = BigInt(match[5] ?? "0");
-  if (
-    exponent > BigInt(maximumDecimalExponent) ||
-    exponent < BigInt(-maximumDecimalExponent)
-  ) {
+  if (!parsed.ok) {
     return failure(
       "LIMIT_EXCEEDED",
       `The decimal exponent must be between -${maximumDecimalExponent} and ${maximumDecimalExponent}.`,
@@ -261,79 +215,7 @@ function parseDecimal(value: unknown): ToolExecutionResult<Rational> {
     );
   }
 
-  const integerDigits = match[2] ?? "0";
-  const fractionDigits = match[3] ?? match[4] ?? "";
-  const digits = `${integerDigits}${fractionDigits}`;
-  let numerator = BigInt(digits);
-  if (match[1] === "-") numerator = -numerator;
-
-  const scale = fractionDigits.length - Number(exponent);
-  return scale >= 0
-    ? { ok: true, value: ratio(numerator, 10n ** BigInt(scale)) }
-    : {
-        ok: true,
-        value: ratio(numerator * 10n ** BigInt(-scale)),
-      };
-}
-
-function adjustedDecimalExponent(value: Rational): number {
-  const numerator = value.numerator < 0n ? -value.numerator : value.numerator;
-  let exponent =
-    numerator.toString().length - value.denominator.toString().length;
-  const belowPower =
-    exponent >= 0
-      ? numerator < value.denominator * 10n ** BigInt(exponent)
-      : numerator * 10n ** BigInt(-exponent) < value.denominator;
-  if (belowPower) exponent -= 1;
-  return exponent;
-}
-
-function formatRational(value: Rational): string {
-  if (value.numerator === 0n) return "0";
-
-  const negative = value.numerator < 0n;
-  const numerator = negative ? -value.numerator : value.numerator;
-  let exponent = adjustedDecimalExponent(value);
-  const scale = unitConversionSignificantDigits - 1 - exponent;
-  const scaledNumerator =
-    scale >= 0 ? numerator * 10n ** BigInt(scale) : numerator;
-  const scaledDenominator =
-    scale >= 0 ? value.denominator : value.denominator * 10n ** BigInt(-scale);
-  let rounded = scaledNumerator / scaledDenominator;
-  const remainder = scaledNumerator % scaledDenominator;
-  if (remainder * 2n >= scaledDenominator) rounded += 1n;
-
-  const overflow = 10n ** BigInt(unitConversionSignificantDigits);
-  if (rounded >= overflow) {
-    rounded /= 10n;
-    exponent += 1;
-  }
-
-  const digits = rounded
-    .toString()
-    .padStart(unitConversionSignificantDigits, "0");
-  let formatted: string;
-  if (exponent < -6 || exponent >= 12) {
-    const fraction = digits.slice(1).replace(/0+$/u, "");
-    const coefficient = fraction ? `${digits[0]}.${fraction}` : digits[0]!;
-    formatted = `${coefficient}e${exponent >= 0 ? "+" : ""}${exponent}`;
-  } else {
-    const decimalPosition = exponent + 1;
-    if (decimalPosition >= unitConversionSignificantDigits) {
-      formatted = `${digits}${"0".repeat(
-        decimalPosition - unitConversionSignificantDigits,
-      )}`;
-    } else if (decimalPosition > 0) {
-      formatted = `${digits.slice(0, decimalPosition)}.${digits.slice(
-        decimalPosition,
-      )}`;
-    } else {
-      formatted = `0.${"0".repeat(-decimalPosition)}${digits}`;
-    }
-    formatted = formatted.replace(/(?:\.0+|(\.\d*?)0+)$/u, "$1");
-  }
-
-  return negative ? `-${formatted}` : formatted;
+  return { ok: true, value: parsed.value };
 }
 
 function isUnitCategory(value: unknown): value is UnitCategory {
@@ -358,11 +240,17 @@ function toCelsius(
     case "celsius":
       return value;
     case "fahrenheit":
-      return multiply(subtract(value, ratio(32n)), ratio(5n, 9n));
+      return multiplyRational(
+        subtractRational(value, createRational(32n)),
+        createRational(5n, 9n),
+      );
     case "kelvin":
-      return subtract(value, ratio(27_315n, 100n));
+      return subtractRational(value, createRational(27_315n, 100n));
     case "rankine":
-      return subtract(multiply(value, ratio(5n, 9n)), ratio(27_315n, 100n));
+      return subtractRational(
+        multiplyRational(value, createRational(5n, 9n)),
+        createRational(27_315n, 100n),
+      );
   }
 }
 
@@ -374,11 +262,17 @@ function fromCelsius(
     case "celsius":
       return value;
     case "fahrenheit":
-      return add(multiply(value, ratio(9n, 5n)), ratio(32n));
+      return addRational(
+        multiplyRational(value, createRational(9n, 5n)),
+        createRational(32n),
+      );
     case "kelvin":
-      return add(value, ratio(27_315n, 100n));
+      return addRational(value, createRational(27_315n, 100n));
     case "rankine":
-      return multiply(add(value, ratio(27_315n, 100n)), ratio(9n, 5n));
+      return multiplyRational(
+        addRational(value, createRational(27_315n, 100n)),
+        createRational(9n, 5n),
+      );
   }
 }
 
@@ -396,7 +290,10 @@ function convertWithinCategory<Category extends UnitCategory>(
   }
 
   const factors = unitFactors[category] as Readonly<Record<string, Rational>>;
-  return divide(multiply(value, factors[fromUnit]!), factors[toUnit]!);
+  return divideRational(
+    multiplyRational(value, factors[fromUnit]!),
+    factors[toUnit]!,
+  );
 }
 
 export function convertUnit(
@@ -441,7 +338,10 @@ export function convertUnit(
       category,
       inputValue: candidate.value!.trim(),
       fromUnit: candidate.fromUnit,
-      convertedValue: formatRational(converted),
+      convertedValue: formatRational(
+        converted,
+        unitConversionSignificantDigits,
+      ),
       toUnit: candidate.toUnit,
     } as UnitConversionResult,
   };
