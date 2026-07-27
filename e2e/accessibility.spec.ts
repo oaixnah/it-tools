@@ -129,6 +129,39 @@ test("keeps math calculations keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps network calculations keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/network-calculator");
+  await expectNoSeriousViolations(page);
+
+  const category = page.getByRole("combobox", {
+    name: "Calculation category",
+  });
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Required bandwidth" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(category).toContainText("Download time");
+
+  await page.getByLabel("Data size").focus();
+  await page.keyboard.type("1");
+  await page.getByRole("textbox", { name: "Bandwidth", exact: true }).focus();
+  await page.keyboard.type("100");
+  const calculate = page.getByRole("button", {
+    name: "Calculate",
+    exact: true,
+  });
+  await calculate.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Download duration (s)" }),
+  ).toHaveValue("85.89934592");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

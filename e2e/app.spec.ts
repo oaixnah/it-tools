@@ -175,6 +175,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["number-base-converter", "Number Base & Representation"],
     ["unit-converter", "Unit Converter"],
     ["math-calculator", "Math Calculator"],
+    ["network-calculator", "Network Calculator"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -326,17 +327,17 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(51);
+  await expect(options).toHaveCount(52);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(icons).toHaveLength(51);
+  expect(icons).toHaveLength(52);
   expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
   expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(1);
-  expect(new Set(icons).size).toBe(49);
+  expect(new Set(icons).size).toBe(50);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -1525,6 +1526,202 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: combinatorics[\s\S]*Operation: factorial[\s\S]*Result: 3628800/u,
+  );
+});
+
+test("calculates network values locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "12345.6789012";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/network-calculator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Network Calculator",
+  );
+  await expect(page.getByText(/exact SI\/IEC conversions/u)).toBeVisible();
+
+  await page.getByLabel("Data size").fill(marker);
+  await page.getByRole("textbox", { name: "Duration", exact: true }).fill("8");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Required bandwidth (Gbit/s)" }),
+  ).toHaveValue(marker);
+
+  await page.getByRole("button", { name: "Copy result" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(`Bandwidth: ${marker} Gbit/s`);
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain(
+      `Data size: ${marker} GB\nDuration: 8 s\nBandwidth: ${marker} Gbit/s`,
+    );
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "network-calculator-report.txt",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Download time",
+  );
+  await page.getByLabel("Data size").fill("1");
+  await page
+    .getByRole("textbox", { name: "Bandwidth", exact: true })
+    .fill("100");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Download duration (s)" }),
+  ).toHaveValue("85.89934592");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Storage capacity",
+  );
+  await page
+    .getByRole("textbox", { name: "Bandwidth", exact: true })
+    .fill("25");
+  await page.getByRole("textbox", { name: "Duration", exact: true }).fill("24");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Storage capacity (GB)" }),
+  ).toHaveValue("270");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "SLA availability",
+  );
+  await page.getByLabel("Availability percentage").fill("99.99");
+  await page.getByRole("textbox", { name: "Period", exact: true }).fill("30");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Required uptime (min)" }),
+  ).toHaveValue("43195.68");
+  await expect(
+    page.getByRole("textbox", { name: "Allowed downtime (min)" }),
+  ).toHaveValue("4.32");
+  await page.getByLabel("Availability percentage").fill("100.01");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByText("Enter a value within the supported range."),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/network-calculator$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "网络计算器",
+  );
+  await expect(page.getByLabel("计算类别")).toContainText("所需带宽");
+  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(page.getByText(/精确 SI\/IEC 换算/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores network calculator drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/network-calculator");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Data size").fill("1");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Data size")).toHaveValue("1");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "SLA availability",
+  );
+  await chooseSelectOption(page, page.getByLabel("Period unit"), "Week (week)");
+  await chooseSelectOption(page, page.getByLabel("Duration unit"), "Hour (h)");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("weekly SLA");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await expect(workspace.getByText("weekly SLA")).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Calculation category"),
+    "Required bandwidth",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Calculation category")).toContainText(
+    "SLA availability",
+  );
+  await expect(page.getByLabel("Period unit")).toContainText("Week (week)");
+  await expect(page.getByLabel("Duration unit")).toContainText("Hour (h)");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Availability percentage").fill("99.9");
+  await page.getByRole("textbox", { name: "Period", exact: true }).fill("1");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Allowed downtime (h)" }),
+  ).toHaveValue("0.168");
+
+  await page.getByLabel("Availability percentage").fill("99");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Availability percentage")).toHaveValue("99.9");
+  await expect(
+    page.getByRole("textbox", { name: "Allowed downtime (h)" }),
+  ).toHaveValue("0.168");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Mode: sla[\s\S]*Availability: 99.9%[\s\S]*Allowed downtime: 0.168 h/u,
   );
 });
 
