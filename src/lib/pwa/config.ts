@@ -94,7 +94,6 @@ export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
 
   for (const locale of locales) {
     urls.add(`/${locale}`);
-    urls.add(`/${locale}/manifest.webmanifest`);
 
     for (const tool of toolRegistry) {
       if (hasToolCapability(tool, "offline")) {

@@ -52,8 +52,12 @@ const tools = [
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 120;
+const expectedPrecacheEntries = 118;
 const maxPrecacheBytes = 14 * 1024 * 1024;
+const onDemandManifests = [
+  "/zh/manifest.webmanifest",
+  "/en/manifest.webmanifest",
+] as const;
 const onDemandOfflineAssets = [
   "/icons/apple-touch-icon.png",
   "/icons/icon-512.png",
@@ -131,6 +135,7 @@ async function installOfflinePack(page: Page) {
 }
 
 test("publishes localized install metadata and a complete offline pack", async ({
+  context,
   page,
   request,
 }, testInfo) => {
@@ -224,7 +229,7 @@ test("publishes localized install metadata and a complete offline pack", async (
 
   for (const locale of ["zh", "en"] as const) {
     expect(cachedUrls).toContain(`/${locale}`);
-    expect(cachedUrls).toContain(`/${locale}/manifest.webmanifest`);
+    expect(cachedUrls).not.toContain(`/${locale}/manifest.webmanifest`);
     for (const [slug] of tools) {
       expect(cachedUrls).toContain(`/${locale}/tools/${slug}`);
     }
@@ -236,6 +241,42 @@ test("publishes localized install metadata and a complete offline pack", async (
     expect(cachedUrls).not.toContain(asset);
   }
   expect(cachedUrls.some((url) => /\.(?:woff|woff2)$/u.test(url))).toBe(false);
+
+  await page.evaluate(async (manifests) => {
+    const responses = await Promise.all(
+      manifests.map((manifest) => fetch(manifest)),
+    );
+    if (responses.some((response) => !response.ok)) {
+      throw new Error("Unable to cache localized manifests");
+    }
+  }, onDemandManifests);
+  await expect
+    .poll(() =>
+      page.evaluate(async (manifests) => {
+        const names = await caches.keys();
+        const matches = await Promise.all(
+          manifests.map(async (manifest) => {
+            for (const name of names) {
+              const cache = await caches.open(name);
+              if (await cache.match(manifest)) return true;
+            }
+            return false;
+          }),
+        );
+        return matches.every(Boolean);
+      }, onDemandManifests),
+    )
+    .toBe(true);
+
+  await context.setOffline(true);
+  expect(
+    await page.evaluate(async (manifests) => {
+      const responses = await Promise.all(
+        manifests.map((manifest) => fetch(manifest)),
+      );
+      return responses.every((response) => response.ok);
+    }, onDemandManifests),
+  ).toBe(true);
 });
 
 test("renders every tool and preserves workspace navigation offline", async ({

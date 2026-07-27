@@ -25,7 +25,7 @@ describe("PWA configuration", () => {
 
     for (const locale of locales) {
       expect(urls).toContain(`/${locale}`);
-      expect(urls).toContain(`/${locale}/manifest.webmanifest`);
+      expect(urls).not.toContain(`/${locale}/manifest.webmanifest`);
 
       for (const tool of toolRegistry) {
         if (hasToolCapability(tool, "offline")) {
@@ -38,7 +38,7 @@ describe("PWA configuration", () => {
       hasToolCapability(tool, "offline"),
     ).length;
     expect(offlineToolCount).toBe(45);
-    expect(entries).toHaveLength(1 + locales.length * (2 + offlineToolCount));
+    expect(entries).toHaveLength(1 + locales.length * (1 + offlineToolCount));
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
     );
