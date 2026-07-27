@@ -32,6 +32,7 @@ import {
   ListFilter,
   Link2,
   Mail,
+  Network,
   NotebookPen,
   PackageSearch,
   Regex,
@@ -103,6 +104,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "calendar-check-2": CalendarCheck2,
   ruler: Ruler,
   calculator: Calculator,
+  network: Network,
 };
 
 export function ToolIcon({

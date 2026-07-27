@@ -77,7 +77,8 @@ export type ToolIconName =
   | "calendar-range"
   | "calendar-check-2"
   | "ruler"
-  | "calculator";
+  | "calculator"
+  | "network";
 
 export type LocalizedText = Record<Locale, string>;
 

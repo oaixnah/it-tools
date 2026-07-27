@@ -29,6 +29,7 @@ import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { MathCalculatorWorkbench } from "./math-calculator/math-calculator-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
+import { NetworkCalculatorWorkbench } from "./network-calculator/network-calculator-workbench";
 import { NumberBaseConverterWorkbench } from "./number-base-converter/number-base-converter-workbench";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
@@ -128,6 +129,9 @@ export const toolRenderers = {
   ),
   "unit-converter": (locale) => <UnitConverterWorkbench locale={locale} />,
   "math-calculator": (locale) => <MathCalculatorWorkbench locale={locale} />,
+  "network-calculator": (locale) => (
+    <NetworkCalculatorWorkbench locale={locale} />
+  ),
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
