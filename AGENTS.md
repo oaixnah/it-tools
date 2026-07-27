@@ -10,7 +10,7 @@ Default to Server Components. Add `"use client"` only for interactive or browser
 
 Use the planning documents by role instead of loading all project history into every task:
 
-- `docs/active-development.md` is the compact handoff for the current checkpoint and the first project document to read.
+- `docs/active-development.md` is the compact handoff for the current tool or interrupted task and the first project document to read.
 - `docs/development-progress.md` is the source of truth for current implementation status, quality evidence, active risks, and near-term direction. Read only the sections relevant to the task.
 - `docs/product-blueprint.md` is the source of truth for long-term scope and acceptance expectations. Read the relevant section only when the task changes product scope or needs an acceptance decision.
 - `docs/development-history.md` is an audit archive. Do not read it during normal task startup; consult it only to trace an earlier decision or implementation milestone.
@@ -30,21 +30,23 @@ At the start of a development task:
 3. Read the relevant implementation files and only the necessary sections of current progress or the product blueprint.
 4. Preserve and report any user changes that are not explained by the handoff; never overwrite them.
 
-Organize feature development into modules of 3–5 related tools. Each tool still
-advances through small stable checkpoints, while cross-cutting optimization and
-full acceptance happen once at the end of the module. One task may cover at most
-one stable checkpoint:
+Organize feature development into modules of 3–5 related tools. By default, one
+task delivers one tool vertically from contract and core logic through UI,
+platform integration, targeted acceptance, documentation, and a single commit.
+The phases below are an internal execution sequence, not task boundaries:
 
 - **Contract and core logic:** public types, pure transformations, worker protocol, and unit tests.
 - **UI and platform integration:** components, registry, localization, workspace integration, and component tests.
 - **Tool acceptance:** targeted browser evidence for the changed tool and its direct platform contracts.
 - **Module governance and closeout:** production PWA evidence, bundle and registry review, shared-code cleanup, module-level browser coverage, and progress/history maintenance.
 
-A small defect may complete all necessary work in one task when it stays narrowly scoped. If work crosses into the next checkpoint, exposes an unrelated refactor, or discovers a separate defect, stop at a safe state and update `docs/active-development.md` instead of expanding the task.
+A tool task should continue through the first three phases without waiting for user confirmation between mechanical steps. Module governance remains a separate task after 3–5 related tools because it crosses tool boundaries. A small defect may complete all necessary work in one task when it stays narrowly scoped. Stop at a safe state only for a genuine blocker, an unrelated refactor or defect, overlapping user changes that cannot be separated, or a product decision that would materially change scope. When forced to stop, update `docs/active-development.md` with the exact recovery point instead of silently expanding the task.
 
-At every checkpoint, keep `docs/active-development.md` at 80 lines or fewer. Record the active module, tool/checkpoint, cumulative PWA budget and status, goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. A PWA warning must add a module-governance item to this handoff; it does not interrupt an otherwise passing tool checkpoint. Do not paste raw command output or cumulative history.
+Keep `docs/active-development.md` at 80 lines or fewer. Update it once when a tool or module task completes, or when work is genuinely interrupted. Record the active module, tool/delivery unit, cumulative PWA budget and status, goal, success criteria, scope, locked decisions, completed work, affected working-tree areas, concise verification results, remaining work, risks, and an executable next-task objective. A PWA warning must add a module-governance item to this handoff; it does not interrupt an otherwise passing tool delivery. Do not paste raw command output or cumulative history.
 
-After a stable checkpoint passes its required verification, automatically create one Conventional Commit that contains the checkpoint and its final handoff update. Stage only files that belong to the documented checkpoint, preserve unrelated user changes, and report the commit in the final response. Do not commit an incomplete, failing, or blocked checkpoint; leave its scoped changes uncommitted, describe them in the handoff, and keep subsequent work serial. If unrelated changes overlap a checkpoint file and cannot be separated safely, do not commit until the user resolves the boundary.
+After a complete tool, platform capability, or module-governance task passes its required verification, automatically create one Conventional Commit containing the implementation, tests, acceptance evidence, and final handoff update. Do not create separate commits for a tool's internal phases. Stage only files that belong to the documented delivery, preserve unrelated user changes, and report the commit in the final response. Do not commit incomplete, failing, or blocked work; leave its scoped changes uncommitted, describe them in the handoff, and keep subsequent work serial. If unrelated changes overlap a delivery file and cannot be separated safely, do not commit until the user resolves the boundary.
+
+During a task, send concise progress updates only when a phase materially changes, a risk or blocker appears, or work runs long enough that the user would otherwise lack visibility. Do not narrate individual commands or ask the user to approve routine continuation within the agreed scope.
 
 ## Build, Test, and Development Commands
 
@@ -70,7 +72,7 @@ Use Vitest for tool logic and component behavior in `*.test.ts(x)` files. Use Pl
 Use layered verification:
 
 - During development, run only affected unit, component, or browser tests.
-- At a tool checkpoint, run lint, format checking, and affected tests. Add a production build for route, build, or public-contract changes, and targeted Chromium coverage for user-facing workflows. Do not run full PWA or cross-browser governance solely because one tool completed unless its behavior changed those contracts or a hard budget failed.
+- At a completed tool delivery, run lint, format checking, affected unit and component tests, and targeted Chromium coverage for user-facing workflows. Add one production build for route, build, public-contract, or offline-manifest changes, plus targeted mobile or production-offline coverage when the tool changes those contracts. Do not run full PWA or cross-browser governance solely because one tool completed unless its behavior changed those contracts or a hard budget failed.
 - At module governance and closeout, run the production build, full PWA offline suite, module browser workflows, critical mobile coverage, and relevant bundle/registry comparisons.
 - Pull-request CI remains responsible for full coverage, production build, and Chromium E2E.
 - Pushes to `main` or `codex/dev`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
@@ -85,7 +87,7 @@ product decision.
 
 ## Commit & Pull Request Guidelines
 
-Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Each stable checkpoint should produce one focused commit after verification; do not mix unrelated working-tree changes into it. Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
+Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Each complete tool, platform capability, or module-governance task should produce one focused commit after verification; do not split a tool by internal development phase or mix unrelated working-tree changes into it. Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
 
 ## Security & Privacy
 
