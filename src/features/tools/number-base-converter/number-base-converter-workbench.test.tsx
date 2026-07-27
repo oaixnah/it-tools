@@ -253,6 +253,11 @@ describe("NumberBaseConverterWorkbench", () => {
     await waitFor(() => expect(hooks.output).toContain("Hexadecimal: 66"));
     expect(hooks.historyAdapter?.hasContent()).toBe(true);
 
+    fireEvent.change(screen.getByLabelText("Left operand"), {
+      target: { value: "AA" },
+    });
+    expect(screen.getByLabelText("Hexadecimal")).toHaveValue("66");
+
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByLabelText("Left operand")).toHaveValue("");
     expect(screen.getByLabelText("Right operand")).toHaveValue("");

@@ -41,6 +41,38 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps number representation modes keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/number-base-converter");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Conversion mode" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Integer bases" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Two's complement");
+
+  const input = page.getByLabel("Input value");
+  await input.focus();
+  await page.keyboard.type("255");
+  const convert = page.getByRole("button", { name: "Convert" });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Unsigned decimal" }),
+  ).toHaveValue("255");
+  await expect(
+    page.getByRole("textbox", { name: "Signed decimal", exact: true }),
+  ).toHaveValue("255");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

@@ -111,6 +111,7 @@ test("redirects the root path using browser language", async ({
     "Binary Serialization Workbench",
     "Text Escape & Unescape",
     "Secure Generator Workbench",
+    "Number Base & Representation",
     "Time Zone Converter",
     "Date Difference & Age",
     "Business Day Calculator",
@@ -170,6 +171,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["binary-serialization", "Binary Serialization Workbench"],
     ["compression", "Compression Workbench"],
     ["text-escape", "Text Escape & Unescape"],
+    ["number-base-converter", "Number Base & Representation"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -947,6 +949,231 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   await expect(
     page.getByText(/所有密码学操作仅在当前浏览器 Worker 中完成/u),
   ).toBeVisible();
+});
+
+test("converts number representations locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const inputs = ["FF", "AA", "CC", "80", "NaN", "00000001", "XYZ"];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/number-base-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Number Base & Representation",
+  );
+  await expect(
+    page.getByText(/Integer bases are explicit and limited to 4096 bits/u),
+  ).toBeVisible();
+
+  await page.getByLabel("Input base").fill("16");
+  await page.getByLabel("Output bases").fill("2, 10, 36");
+  const input = page.getByLabel("Input value");
+  await input.fill(inputs[0]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Base 2" })).toHaveValue(
+    "11111111",
+  );
+  await expect(page.getByRole("textbox", { name: "Base 36" })).toHaveValue(
+    "73",
+  );
+  await page.getByRole("button", { name: "Copy Base 36" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("73");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Base 36: 73");
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "number-base-converter-report.txt",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Conversion mode"),
+    "Two's complement",
+  );
+  await chooseSelectOption(page, page.getByLabel("Bit width"), "8");
+  await page.getByLabel("Input value").fill(inputs[0]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Unsigned decimal" }),
+  ).toHaveValue("255");
+  await expect(
+    page.getByRole("textbox", { name: "Signed decimal", exact: true }),
+  ).toHaveValue("-1");
+
+  await chooseSelectOption(page, page.getByLabel("Conversion mode"), "Bitwise");
+  await page.getByLabel("Left operand").fill(inputs[1]);
+  await page.getByLabel("Right operand").fill(inputs[2]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
+    "88",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation"),
+    "Arithmetic right shift",
+  );
+  await page.getByLabel("Left operand").fill(inputs[3]);
+  await page.getByLabel("Shift amount").fill("1");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
+    "C0",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Signed decimal", exact: true }),
+  ).toHaveValue("-64");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Conversion mode"),
+    "IEEE-754",
+  );
+  await page.getByLabel("Represented value").fill(inputs[4]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Classification" }),
+  ).toHaveValue("nan");
+  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
+    "7FF8000000000000",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Direction"),
+    "Decode bit pattern",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Floating-point format"),
+    "binary32",
+  );
+  const bits = page.getByLabel("Hexadecimal bit pattern");
+  await bits.fill(inputs[5]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Classification" }),
+  ).toHaveValue("subnormal");
+  await bits.fill(inputs[6]);
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByText(/must contain exactly 8 hexadecimal digits/u),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(() =>
+    JSON.stringify({ ...localStorage }),
+  );
+  for (const value of [inputs[5], inputs[6]]) {
+    expect(persisted).not.toContain(value);
+  }
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/number-base-converter$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "数字进制与表示",
+  );
+  await expect(page.getByLabel("转换模式")).toHaveText("整数进制");
+  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(page.getByText(/固定位宽运算会按所选位宽截断/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores number converter drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/number-base-converter");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Input value").fill("42");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Input value")).toHaveValue("42");
+
+  await chooseSelectOption(page, page.getByLabel("Conversion mode"), "Bitwise");
+  await page.getByLabel("Input base").fill("16");
+  await chooseSelectOption(page, page.getByLabel("Bit width"), "8");
+  await chooseSelectOption(page, page.getByLabel("Operation"), "XOR");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("hex xor 8");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await expect(workspace.getByText("hex xor 8")).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Conversion mode"),
+    "Integer bases",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Conversion mode")).toContainText("Bitwise");
+  await expect(page.getByLabel("Bit width")).toContainText("8");
+  await expect(page.getByLabel("Operation")).toContainText("XOR");
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Left operand").fill("AA");
+  await page.getByLabel("Right operand").fill("CC");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
+    "66",
+  );
+
+  await page.getByLabel("Left operand").fill("FF");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Left operand")).toHaveValue("AA");
+  await expect(page.getByLabel("Right operand")).toHaveValue("CC");
+  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
+    "66",
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Base Encoder & Decoder" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/base-encoder$/u);
+  await page
+    .getByRole("dialog", { name: "Replace target input?" })
+    .getByRole("button", { name: "Replace" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+    /Mode: bitwise[\s\S]*Hexadecimal: 66/u,
+  );
 });
 
 test("converts Unix time locally with copy, download, localization, and explicit formats", async ({

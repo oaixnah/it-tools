@@ -746,8 +746,9 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
               placeholder={inputPlaceholder}
               className="font-mono"
               onChange={(event) => {
-                setInput(event.target.value);
-                clearResult();
+                const next = event.target.value;
+                setInput(next);
+                if (next !== input) clearResult();
               }}
             />
           </label>
