@@ -39,10 +39,13 @@ export const pwaOnDemandAssets = [
   "/workers/unicode.worker.js",
 ] as const;
 
-// Next fingerprints bundled fonts, so exclude them with build-relative globs
-// while the runtime static-asset policy caches the resolved URLs on demand.
+// Next fingerprints bundled fonts and emits Pages Router compatibility
+// manifests, so exclude them with build-relative globs while the runtime
+// static-asset policy caches the resolved URLs on demand.
 export const pwaOnDemandBuildGlobs = [
   ".next/static/media/*.{woff,woff2}",
+  ".next/static/*/_buildManifest.js",
+  ".next/static/*/_ssgManifest.js",
 ] as const;
 
 export const pwaIcons = [

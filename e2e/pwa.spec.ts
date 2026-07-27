@@ -53,7 +53,7 @@ const tools = [
 ] as const;
 
 const maxPrecacheEntries = 120;
-const expectedPrecacheEntries = 120;
+const expectedPrecacheEntries = 118;
 const maxPrecacheBytes = 14 * 1024 * 1024;
 const onDemandManifests = [
   "/zh/manifest.webmanifest",
@@ -242,6 +242,15 @@ test("publishes localized install metadata and a complete offline pack", async (
     expect(cachedUrls).not.toContain(asset);
   }
   expect(cachedUrls.some((url) => /\.(?:woff|woff2)$/u.test(url))).toBe(false);
+  expect(cachedUrls.some((url) => url.endsWith("/_buildManifest.js"))).toBe(
+    false,
+  );
+  expect(cachedUrls.some((url) => url.endsWith("/_ssgManifest.js"))).toBe(
+    false,
+  );
+  expect(
+    cachedUrls.some((url) => url.endsWith("/_clientMiddlewareManifest.js")),
+  ).toBe(true);
 
   await page.evaluate(async (manifests) => {
     const responses = await Promise.all(

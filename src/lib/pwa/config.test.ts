@@ -94,6 +94,8 @@ describe("PWA configuration", () => {
     );
     expect(pwaOnDemandBuildGlobs).toEqual([
       ".next/static/media/*.{woff,woff2}",
+      ".next/static/*/_buildManifest.js",
+      ".next/static/*/_ssgManifest.js",
     ]);
   });
 });
