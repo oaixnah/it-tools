@@ -27,6 +27,7 @@ import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
+import { MathCalculatorWorkbench } from "./math-calculator/math-calculator-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
 import { NumberBaseConverterWorkbench } from "./number-base-converter/number-base-converter-workbench";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
@@ -126,6 +127,7 @@ export const toolRenderers = {
     <NumberBaseConverterWorkbench locale={locale} />
   ),
   "unit-converter": (locale) => <UnitConverterWorkbench locale={locale} />,
+  "math-calculator": (locale) => <MathCalculatorWorkbench locale={locale} />,
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
