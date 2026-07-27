@@ -49,6 +49,7 @@ const tools = [
   ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
   ["pem-der-converter", "PEM / DER Inspector & Converter"],
   ["sri-integrity", "SRI Integrity Generator & Verifier"],
+  ["unix-permissions", "Unix Permissions & chmod"],
   ["unix-time-converter", "Unix Time Converter"],
   ["time-zone-converter", "Time Zone Converter"],
   ["date-difference", "Date Difference & Age"],
@@ -401,6 +402,16 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(page.getByLabel("Computed SRI metadata")).toHaveValue(
     /^sha384-[A-Za-z0-9+/]{64}$/u,
   );
+
+  await page.goto("/en/tools/unix-permissions");
+  await page.getByLabel("Permission mode").fill("4755");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue("4755");
+  await expect(
+    page.getByRole("textbox", { name: "Symbolic permissions" }),
+  ).toHaveValue("rwsr-xr-x");
 
   await page.goto("/en/tools/unix-time-converter");
   await page.getByLabel("Time value").fill("1704067200.123");

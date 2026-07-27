@@ -162,6 +162,37 @@ test("keeps network calculations keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Unix permission modes keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/unix-permissions");
+  await expectNoSeriousViolations(page);
+
+  const mode = page.getByRole("combobox", { name: "Operation mode" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Convert permission mode" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(mode).toContainText("Apply chmod expression");
+
+  await page.getByLabel("Base permission mode").focus();
+  await page.keyboard.type("0644");
+  await page.getByLabel("chmod expression").focus();
+  await page.keyboard.type("u+x");
+  const calculate = page.getByRole("button", { name: "Calculate" });
+  await calculate.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue("0744");
+  await expect(
+    page.getByRole("textbox", { name: "Symbolic permissions" }),
+  ).toHaveValue("rwxr--r--");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/unix-time-converter");
   await expectNoSeriousViolations(page);

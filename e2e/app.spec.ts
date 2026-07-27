@@ -176,6 +176,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["unit-converter", "Unit Converter"],
     ["math-calculator", "Math Calculator"],
     ["network-calculator", "Network Calculator"],
+    ["unix-permissions", "Unix Permissions & chmod"],
     ["time-zone-converter", "Time Zone Converter"],
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
@@ -1722,6 +1723,173 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: sla[\s\S]*Availability: 99.9%[\s\S]*Allowed downtime: 0.168 h/u,
+  );
+});
+
+test("converts Unix permissions locally with copy, download, localization, and mobile layout", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "4755";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/unix-permissions");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Unix Permissions & chmod",
+  );
+  await expect(
+    page.getByText(/Expressions require an explicit/u),
+  ).toBeVisible();
+
+  await page.getByLabel("Permission mode").fill(marker);
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue(marker);
+  await expect(
+    page.getByRole("textbox", { name: "Symbolic permissions" }),
+  ).toHaveValue("rwsr-xr-x");
+  await expect(
+    page.getByRole("textbox", { name: "chmod command" }),
+  ).toHaveValue(`chmod ${marker}`);
+
+  await page.getByRole("button", { name: "Copy Symbolic permissions" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("rwsr-xr-x");
+  await page.getByRole("button", { name: "Copy full report" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain(`Input: ${marker}\nOctal: ${marker}`);
+  const reportDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await reportDownload).suggestedFilename()).toBe(
+    "unix-permissions-report.txt",
+  );
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Apply chmod expression",
+  );
+  await page.getByLabel("Base permission mode").fill("0644");
+  await page.getByLabel("chmod expression").fill("u+x,g+w,o-r");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue("0760");
+  await expect(
+    page.getByRole("textbox", { name: "Symbolic permissions" }),
+  ).toHaveValue("rwxrw----");
+  await page.getByLabel("chmod expression").fill("g=u");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByText(/Use an explicit u, g, o, or a target/u),
+  ).toBeVisible();
+
+  expect(
+    requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
+  ).toEqual([]);
+  const persisted = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${persisted}`).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL(/\/zh\/tools\/unix-permissions$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Unix 权限与 chmod",
+  );
+  await expect(page.getByLabel("操作模式")).toContainText("转换权限模式");
+  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(page.getByText(/表达式必须显式指定/u)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+});
+
+test("restores Unix permission drafts, presets, history, and text handoffs", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  test.setTimeout(30_000);
+  await page.goto("/en/tools/unix-permissions");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: "Enable drafts" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Permission mode").fill("0755");
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel("Permission mode")).toHaveValue("0755");
+
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Apply chmod expression",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByPlaceholder("Preset name").fill("apply mode");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Operation mode"),
+    "Convert permission mode",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Operation mode")).toContainText(
+    "Apply chmod expression",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Base permission mode").fill("0644");
+  await page.getByLabel("chmod expression").fill("u+x");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue("0744");
+
+  await page.getByLabel("Base permission mode").fill("0600");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  await confirmation.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByLabel("Base permission mode")).toHaveValue("0644");
+  await expect(
+    page.getByRole("textbox", { name: "Four-digit octal" }),
+  ).toHaveValue("0744");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace
+    .getByRole("button", { name: "Number Base & Representation" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
+  await expect(page.getByLabel("Input value")).toHaveValue(
+    /Mode: apply[\s\S]*Base: 0644[\s\S]*Expression: u\+x[\s\S]*Octal: 0744/u,
   );
 });
 
