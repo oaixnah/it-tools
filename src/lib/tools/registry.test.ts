@@ -69,6 +69,7 @@ describe("toolRegistry icons", () => {
       "unix-time-converter": "clock-3",
       "time-zone-converter": "globe-2",
       "date-difference": "calendar-range",
+      "business-day": "calendar-check-2",
     });
   });
 
@@ -161,6 +162,34 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "date calculation report",
+      }),
+    ]);
+  });
+
+  it("registers business day calculation with explicit workspace ports", () => {
+    const tool = getTool("business-day")!;
+
+    expect(tool).toMatchObject({
+      category: "date-number-calculation",
+      sensitivity: "normal",
+      inputTypes: ["text"],
+      outputTypes: ["text"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: expect.arrayContaining([
+        "date-difference",
+        "unix-time-converter",
+      ]),
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "calendar date",
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "business day report",
       }),
     ]);
   });

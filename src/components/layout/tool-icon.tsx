@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Binary,
   Braces,
+  CalendarCheck2,
   CalendarRange,
   CaseSensitive,
   ChartColumn,
@@ -95,6 +96,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   "shield-ellipsis": ShieldEllipsis,
   "clock-3": Clock3,
   "calendar-range": CalendarRange,
+  "calendar-check-2": CalendarCheck2,
 };
 
 export function ToolIcon({

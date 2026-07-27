@@ -73,7 +73,8 @@ export type ToolIconName =
   | "shield-plus"
   | "shield-ellipsis"
   | "clock-3"
-  | "calendar-range";
+  | "calendar-range"
+  | "calendar-check-2";
 
 export type LocalizedText = Record<Locale, string>;
 

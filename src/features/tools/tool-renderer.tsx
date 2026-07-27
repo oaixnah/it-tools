@@ -8,6 +8,7 @@ import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
 import { BinarySerialization } from "./binary-serialization/binary-serialization";
+import { BusinessDayWorkbench } from "./business-day/business-day-workbench";
 import { CertificateInspector } from "./certificate-inspector/certificate-inspector";
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
@@ -121,6 +122,7 @@ export const toolRenderers = {
   "unix-time-converter": (locale) => <UnixTimeConverter locale={locale} />,
   "time-zone-converter": (locale) => <TimeZoneConverter locale={locale} />,
   "date-difference": (locale) => <DateDifferenceWorkbench locale={locale} />,
+  "business-day": (locale) => <BusinessDayWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

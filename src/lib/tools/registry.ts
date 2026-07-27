@@ -2477,6 +2477,72 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "business-day",
+    icon: "calendar-check-2",
+    category: "date-number-calculation",
+    name: {
+      zh: "工作日计算",
+      en: "Business Day Calculator",
+    },
+    description: {
+      zh: "使用自定义周末和节假日在本地统计闭区间工作日，或按有符号工作日数推算日期。",
+      en: "Count inclusive business days or shift dates by signed business days locally with custom weekends and holidays.",
+    },
+    formatLabel: { zh: "日历日期", en: "Calendar date" },
+    keywords: {
+      zh: [
+        "工作日",
+        "营业日",
+        "日期推算",
+        "日期统计",
+        "节假日",
+        "周末",
+        "办公日",
+      ],
+      en: [
+        "business day",
+        "working day",
+        "date shift",
+        "date count",
+        "holiday",
+        "weekend",
+        "office day",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "date-difference",
+      "unix-time-converter",
+      "time-zone-converter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "calendar date",
+          label: { zh: "开始日期", en: "Start date" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "business day report",
+          label: { zh: "工作日计算报告", en: "Business day report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];
