@@ -187,6 +187,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cors-analyzer", "CORS Analyzer"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
+    ["docker-compose-analyzer", "Docker Compose Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4630,6 +4631,79 @@ test("analyzes Dockerfiles locally with hidden arguments and redacted exports", 
   await expect(page).toHaveURL("/zh/tools/dockerfile-analyzer");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Dockerfile 分析器",
+  );
+});
+
+test("analyzes Docker Compose locally with hidden values and redacted exports", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/docker-compose-analyzer");
+  const compose = [
+    "services:",
+    "  web:",
+    "    image: nginx:latest",
+    "    ports:",
+    "      - 8080:80",
+    "    environment:",
+    "      API_TOKEN: browser-secret",
+  ].join("\n");
+  await page.getByLabel("Upload Compose file").setInputFiles({
+    name: "compose.yaml",
+    mimeType: "application/yaml",
+    buffer: Buffer.from(compose, "utf8"),
+  });
+  await expect(page.getByLabel("Docker Compose YAML input")).toHaveValue(
+    compose,
+  );
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]").first()).toBeVisible();
+  await expect(results.getByText("COMPOSE_LATEST_IMAGE")).toBeVisible();
+  await expect(
+    results.getByText("COMPOSE_SENSITIVE_ENVIRONMENT"),
+  ).toBeVisible();
+  await expect(results.getByText("COMPOSE_UNQUOTED_PORT")).toBeVisible();
+  await expect(results.getByText("browser-secret")).toHaveCount(0);
+  await expect(results.getByText("nginx:latest")).toHaveCount(0);
+  await expect(results.getByText("8080:80")).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("docker-compose-analysis.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("$.services.web.image=[REDACTED]");
+  expect(report).not.toContain("nginx:latest");
+  expect(report).not.toContain("browser-secret");
+  expect(report).not.toContain("8080:80");
+
+  await page
+    .getByRole("button", { name: "Reveal field value" })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(
+    results.getByText("nginx:latest", { exact: true }),
+  ).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/docker-compose-analyzer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Docker Compose 分析器",
   );
 });
 

@@ -480,6 +480,34 @@ test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Docker Compose analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/docker-compose-analyzer");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("Docker Compose YAML input");
+  await input.focus();
+  await page.keyboard.type("services:");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("  web:");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("    image: nginx:1.27");
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("[hidden]")).toHaveCount(1);
+  const reveal = page
+    .getByRole("button", { name: "Reveal field value" })
+    .first();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("nginx:1.27", { exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -653,6 +653,37 @@ test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
   await expect(results.getByText("alpine:latest")).toHaveCount(0);
 });
 
+test("runs the Docker Compose analyzer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/docker-compose-analyzer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "docker-compose-analyzer",
+  );
+  await page
+    .getByLabel("Docker Compose YAML input")
+    .fill(
+      "services:\n  web:\n    image: nginx:latest\n    environment:\n      API_TOKEN: offline-secret",
+    );
+  await page.getByRole("button", { name: "Analyze" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(2);
+  await expect(results.getByText("COMPOSE_LATEST_IMAGE")).toBeVisible();
+  await expect(
+    results.getByText("COMPOSE_SENSITIVE_ENVIRONMENT"),
+  ).toBeVisible();
+  await expect(results.getByText("offline-secret")).toHaveCount(0);
+  await expect(results.getByText("nginx:latest")).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

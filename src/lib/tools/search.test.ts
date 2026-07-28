@@ -72,6 +72,15 @@ describe("searchTools", () => {
     expect(searchTools("基础镜像", "zh")[0]?.slug).toBe("dockerfile-analyzer");
   });
 
+  it("finds the Docker Compose analyzer by localized orchestration concepts", () => {
+    expect(searchTools("compose.yaml", "en")[0]?.slug).toBe(
+      "docker-compose-analyzer",
+    );
+    expect(searchTools("容器编排", "zh")[0]?.slug).toBe(
+      "docker-compose-analyzer",
+    );
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

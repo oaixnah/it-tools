@@ -3354,6 +3354,76 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "docker-compose-analyzer",
+    icon: "package-search",
+    category: "database-devops",
+    name: {
+      zh: "Docker Compose 分析器",
+      en: "Docker Compose Analyzer",
+    },
+    description: {
+      zh: "在浏览器本地检查 Compose 服务、资源与高置信风险，并生成所有标量值均已脱敏的报告。",
+      en: "Inspect Compose services, resources, and high-confidence risks locally, then create a report with every scalar value redacted.",
+    },
+    formatLabel: { zh: "Docker Compose YAML", en: "Docker Compose YAML" },
+    keywords: {
+      zh: [
+        "Docker Compose",
+        "compose.yaml",
+        "容器编排",
+        "服务",
+        "网络",
+        "卷",
+        "安全检查",
+        "脱敏",
+      ],
+      en: [
+        "Docker Compose",
+        "compose.yaml",
+        "container orchestration",
+        "services",
+        "networks",
+        "volumes",
+        "security inspection",
+        "redaction",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["dockerfile-analyzer", "env-inspector", "yaml-formatter"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "docker compose yaml",
+          label: {
+            zh: "Docker Compose YAML 输入",
+            en: "Docker Compose YAML input",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "redacted docker compose report",
+          label: {
+            zh: "脱敏 Docker Compose 报告",
+            en: "Redacted Docker Compose report",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

@@ -83,6 +83,7 @@ describe("toolRegistry icons", () => {
       "cors-analyzer": "shield-check",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
+      "docker-compose-analyzer": "package-search",
     });
   });
 
@@ -200,6 +201,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "redacted dockerfile report",
+      }),
+    ]);
+  });
+
+  it("registers the Docker Compose analyzer with secret file and redacted workspace boundaries", () => {
+    const tool = getTool("docker-compose-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output", "history"],
+      relatedTools: ["dockerfile-analyzer", "env-inspector", "yaml-formatter"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "docker compose yaml",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted docker compose report",
       }),
     ]);
   });
@@ -547,6 +571,7 @@ describe("toolRegistry icons", () => {
                 "http-header-analyzer",
                 "env-inspector",
                 "dockerfile-analyzer",
+                "docker-compose-analyzer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
