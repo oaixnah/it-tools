@@ -1,11 +1,14 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
+  CanonicalIpCidrBlock,
+  CidrToIpRangeConversion,
   CidrSubnetCalculation,
   IpAddressRange,
   IpAddressCategory,
   IpAddressCategoryCode,
   IpAddressInspection,
+  IpRangeToCidrsConversion,
   ParsedIpAddress,
   ParsedIpCidr,
 } from "./types";
@@ -403,6 +406,166 @@ function addressFromValue(
   value: bigint,
 ): ParsedIpAddress {
   return { version, bits, value };
+}
+
+function floorLog2(value: bigint): number {
+  return value.toString(2).length - 1;
+}
+
+function trailingZeroBits(value: bigint, bits: 32 | 128): number {
+  if (value === 0n) return bits;
+  let count = 0;
+  let current = value;
+  while ((current & 1n) === 0n) {
+    count += 1;
+    current >>= 1n;
+  }
+  return count;
+}
+
+export function decomposeIpRangeToCidrs(
+  first: ParsedIpAddress,
+  last: ParsedIpAddress,
+): ToolExecutionResult<CanonicalIpCidrBlock[]> {
+  if (first.version !== last.version || first.bits !== last.bits) {
+    return invalid(
+      "The first and last addresses must use the same IP version.",
+      "range",
+    );
+  }
+  if (first.value > last.value) {
+    return invalid(
+      "The first address must not be greater than the last address.",
+      "range",
+    );
+  }
+
+  const blocks: CanonicalIpCidrBlock[] = [];
+  let current = first.value;
+  while (current <= last.value) {
+    const remaining = last.value - current + 1n;
+    const hostBits = Math.min(
+      trailingZeroBits(current, first.bits),
+      floorLog2(remaining),
+    );
+    blocks.push({
+      version: first.version,
+      bits: first.bits,
+      network: current,
+      prefixLength: first.bits - hostBits,
+    });
+    current += 1n << BigInt(hostBits);
+  }
+  return { ok: true, value: blocks };
+}
+
+function formatCidrBlock(block: CanonicalIpCidrBlock): string {
+  return `${formatIpAddress({
+    version: block.version,
+    bits: block.bits,
+    value: block.network,
+  })}/${block.prefixLength}`;
+}
+
+function buildRangeToCidrsReport(
+  conversion: Omit<IpRangeToCidrsConversion, "report">,
+): string {
+  return [
+    "IP Range Conversion",
+    "Mode: Range to CIDRs",
+    `Version: IPv${conversion.version}`,
+    `First address: ${conversion.first}`,
+    `Last address: ${conversion.last}`,
+    `Address count: ${conversion.addressCount}`,
+    `CIDR count: ${conversion.cidrCount}`,
+    "CIDRs:",
+    ...conversion.cidrs,
+  ].join("\n");
+}
+
+function buildCidrToRangeReport(
+  conversion: Omit<CidrToIpRangeConversion, "report">,
+): string {
+  return [
+    "IP Range Conversion",
+    "Mode: CIDR to range",
+    `Canonical CIDR: ${conversion.canonicalCidr}`,
+    `Version: IPv${conversion.version}`,
+    `First address: ${conversion.first}`,
+    `Last address: ${conversion.last}`,
+    `Address count: ${conversion.addressCount}`,
+  ].join("\n");
+}
+
+export function convertIpRangeToCidrs(
+  firstInput: string,
+  lastInput: string,
+): ToolExecutionResult<IpRangeToCidrsConversion> {
+  const first = parseIpAddress(firstInput);
+  if (!first.ok) {
+    return {
+      ok: false,
+      error: { ...first.error, path: "first" },
+    };
+  }
+  const last = parseIpAddress(lastInput);
+  if (!last.ok) {
+    return {
+      ok: false,
+      error: { ...last.error, path: "last" },
+    };
+  }
+  const blocks = decomposeIpRangeToCidrs(first.value, last.value);
+  if (!blocks.ok) return blocks;
+
+  const conversion: Omit<IpRangeToCidrsConversion, "report"> = {
+    mode: "range-to-cidrs",
+    version: first.value.version,
+    first: formatIpAddress(first.value),
+    last: formatIpAddress(last.value),
+    addressCount: (last.value.value - first.value.value + 1n).toString(),
+    cidrs: blocks.value.map(formatCidrBlock),
+    cidrCount: blocks.value.length,
+  };
+  return {
+    ok: true,
+    value: { ...conversion, report: buildRangeToCidrsReport(conversion) },
+  };
+}
+
+export function convertCidrToIpRange(
+  input: string,
+): ToolExecutionResult<CidrToIpRangeConversion> {
+  const parsed = parseIpCidr(input);
+  if (!parsed.ok) return parsed;
+  const range = calculateIpRange(
+    parsed.value.address,
+    parsed.value.prefixLength,
+  );
+  if (!range.ok) return range;
+
+  const firstAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.first,
+  );
+  const lastAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.last,
+  );
+  const conversion: Omit<CidrToIpRangeConversion, "report"> = {
+    mode: "cidr-to-range",
+    version: range.value.version,
+    canonicalCidr: `${formatIpAddress(firstAddress)}/${range.value.prefixLength}`,
+    first: formatIpAddress(firstAddress),
+    last: formatIpAddress(lastAddress),
+    addressCount: range.value.addressCount.toString(),
+  };
+  return {
+    ok: true,
+    value: { ...conversion, report: buildCidrToRangeReport(conversion) },
+  };
 }
 
 function buildCidrReport(

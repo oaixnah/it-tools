@@ -4,7 +4,10 @@ import {
   calculateCidrSubnet,
   calculateIpRange,
   classifyIpAddress,
+  convertCidrToIpRange,
+  convertIpRangeToCidrs,
   createPrefixMask,
+  decomposeIpRangeToCidrs,
   expandIpAddress,
   formatIpAddress,
   inspectIpAddress,
@@ -347,6 +350,203 @@ describe("CIDR subnet calculation", () => {
           "Usable host first: 192.0.2.1",
           "Usable host last: 192.0.2.254",
           "Usable host count: 254",
+        ].join("\n"),
+      },
+    });
+  });
+});
+
+describe("IP range conversion", () => {
+  it("converts single IPv4 and IPv6 addresses to one host CIDR", () => {
+    expect(convertIpRangeToCidrs("192.0.2.1", "192.0.2.1")).toMatchObject({
+      ok: true,
+      value: {
+        version: 4,
+        addressCount: "1",
+        cidrs: ["192.0.2.1/32"],
+        cidrCount: 1,
+      },
+    });
+    expect(convertIpRangeToCidrs("2001:db8::1", "2001:db8::1")).toMatchObject({
+      ok: true,
+      value: {
+        version: 6,
+        cidrs: ["2001:db8::1/128"],
+      },
+    });
+  });
+
+  it("converts full address spaces and aligned ranges to one block", () => {
+    expect(convertIpRangeToCidrs("0.0.0.0", "255.255.255.255")).toMatchObject({
+      ok: true,
+      value: {
+        addressCount: "4294967296",
+        cidrs: ["0.0.0.0/0"],
+      },
+    });
+    expect(
+      convertIpRangeToCidrs("::", "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        addressCount: "340282366920938463463374607431768211456",
+        cidrs: ["::/0"],
+      },
+    });
+    expect(convertIpRangeToCidrs("192.0.2.0", "192.0.2.255")).toMatchObject({
+      ok: true,
+      value: { cidrs: ["192.0.2.0/24"] },
+    });
+  });
+
+  it("produces the minimal ordered cover for non-aligned boundaries", () => {
+    const result = convertIpRangeToCidrs("192.0.2.5", "192.0.2.14");
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        mode: "range-to-cidrs",
+        version: 4,
+        first: "192.0.2.5",
+        last: "192.0.2.14",
+        addressCount: "10",
+        cidrs: [
+          "192.0.2.5/32",
+          "192.0.2.6/31",
+          "192.0.2.8/30",
+          "192.0.2.12/31",
+          "192.0.2.14/32",
+        ],
+        cidrCount: 5,
+        report: expect.stringContaining("CIDR count: 5"),
+      },
+    });
+  });
+
+  it("keeps every decomposed block within the exact IPv6 range", () => {
+    const first = parsed("2001:db8::3");
+    const last = parsed("2001:db8::12");
+    const result = decomposeIpRangeToCidrs(first, last);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error.message);
+
+    let cursor = first.value;
+    for (const block of result.value) {
+      const size = 1n << BigInt(block.bits - block.prefixLength);
+      expect(block.network).toBe(cursor);
+      expect(block.network % size).toBe(0n);
+      expect(block.network + size - 1n).toBeLessThanOrEqual(last.value);
+      cursor += size;
+    }
+    expect(cursor).toBe(last.value + 1n);
+  });
+
+  it("normalizes CIDR host bits and returns exact IPv4 and IPv6 ranges", () => {
+    expect(convertCidrToIpRange("192.0.2.129/24")).toEqual({
+      ok: true,
+      value: {
+        mode: "cidr-to-range",
+        version: 4,
+        canonicalCidr: "192.0.2.0/24",
+        first: "192.0.2.0",
+        last: "192.0.2.255",
+        addressCount: "256",
+        report: expect.stringContaining("Mode: CIDR to range"),
+      },
+    });
+    expect(convertCidrToIpRange("2001:0DB8::abcd/64")).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "2001:db8::/64",
+        first: "2001:db8::",
+        last: "2001:db8::ffff:ffff:ffff:ffff",
+      },
+    });
+    expect(convertCidrToIpRange("::1/0")).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "::/0",
+        first: "::",
+        last: "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+      },
+    });
+    expect(convertCidrToIpRange("2001:db8::1/128")).toMatchObject({
+      ok: true,
+      value: {
+        first: "2001:db8::1",
+        last: "2001:db8::1",
+        addressCount: "1",
+      },
+    });
+  });
+
+  it("rejects empty, mixed-version, reversed, and malformed inputs", () => {
+    expect(convertIpRangeToCidrs("", "192.0.2.1")).toMatchObject({
+      ok: false,
+      error: { code: "EMPTY_INPUT", path: "first" },
+    });
+    expect(convertIpRangeToCidrs("192.0.2.1", "")).toMatchObject({
+      ok: false,
+      error: { code: "EMPTY_INPUT", path: "last" },
+    });
+    expect(convertIpRangeToCidrs("192.0.2.1", "2001:db8::1")).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "range" },
+    });
+    expect(convertIpRangeToCidrs("192.0.2.2", "192.0.2.1")).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "range" },
+    });
+
+    for (const input of [
+      "",
+      "example.com/24",
+      "https://192.0.2.1/24",
+      "fe80::1%en0/64",
+      "192.0.2.1/024",
+      "2001:db8::1/129",
+    ]) {
+      expect(convertCidrToIpRange(input).ok).toBe(false);
+    }
+    expect(
+      convertIpRangeToCidrs(
+        "a".repeat(maximumIpAddressInputBytes + 1),
+        "192.0.2.1",
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "first" },
+    });
+  });
+
+  it("builds deterministic reports for both directions", () => {
+    expect(convertIpRangeToCidrs("192.0.2.5", "192.0.2.6")).toMatchObject({
+      ok: true,
+      value: {
+        report: [
+          "IP Range Conversion",
+          "Mode: Range to CIDRs",
+          "Version: IPv4",
+          "First address: 192.0.2.5",
+          "Last address: 192.0.2.6",
+          "Address count: 2",
+          "CIDR count: 2",
+          "CIDRs:",
+          "192.0.2.5/32",
+          "192.0.2.6/32",
+        ].join("\n"),
+      },
+    });
+    expect(convertCidrToIpRange("192.0.2.1/32")).toMatchObject({
+      ok: true,
+      value: {
+        report: [
+          "IP Range Conversion",
+          "Mode: CIDR to range",
+          "Canonical CIDR: 192.0.2.1/32",
+          "Version: IPv4",
+          "First address: 192.0.2.1",
+          "Last address: 192.0.2.1",
+          "Address count: 1",
         ].join("\n"),
       },
     });

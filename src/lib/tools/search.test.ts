@@ -106,6 +106,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the IP range converter by localized range concepts", () => {
+    expect(searchTools("minimal CIDR", "en")[0]?.slug).toBe(
+      "ip-range-converter",
+    );
+    expect(searchTools("起止地址", "zh")[0]?.slug).toBe("ip-range-converter");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

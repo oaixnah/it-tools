@@ -567,6 +567,26 @@ test("keeps CIDR subnet calculation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps IP range conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/ip-range-converter");
+  await expectNoSeriousViolations(page);
+
+  await page
+    .getByRole("textbox", { name: "First address" })
+    .fill("2001:db8::3");
+  const last = page.getByRole("textbox", { name: "Last address" });
+  await last.focus();
+  await page.keyboard.type("2001:db8::12");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("2001:db8::8/125")).toBeVisible();
+  const copy = page.getByRole("button", {
+    name: "Copy value: Minimal CIDR set",
+  });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

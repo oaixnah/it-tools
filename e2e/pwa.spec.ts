@@ -762,6 +762,26 @@ test("runs the CIDR subnet calculator from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the IP range converter from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/ip-range-converter");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "ip-range-converter",
+  );
+  await page.getByRole("textbox", { name: "First address" }).fill("192.0.2.5");
+  await page.getByRole("textbox", { name: "Last address" }).fill("192.0.2.14");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByText("192.0.2.8/30")).toBeVisible();
+  await expect(page.getByText("5", { exact: true })).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

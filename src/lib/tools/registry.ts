@@ -3273,7 +3273,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["cidr-subnet-calculator", "network-calculator"],
+    relatedTools: [
+      "cidr-subnet-calculator",
+      "ip-range-converter",
+      "network-calculator",
+    ],
     workspace: {
       ports: [
         {
@@ -3336,7 +3340,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["ip-address-inspector", "network-calculator"],
+    relatedTools: [
+      "ip-address-inspector",
+      "ip-range-converter",
+      "network-calculator",
+    ],
     workspace: {
       ports: [
         {
@@ -3353,6 +3361,69 @@ export const toolRegistry = [
           kind: "text",
           format: "cidr subnet report",
           label: { zh: "CIDR 子网报告", en: "CIDR subnet report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "ip-range-converter",
+    icon: "network",
+    category: "network-security",
+    name: { zh: "IP 地址范围转换器", en: "IP Range Converter" },
+    description: {
+      zh: "在浏览器本地将 IPv4 或 IPv6 起止地址转换为最小 CIDR 集，或将 CIDR 转换为精确地址范围。",
+      en: "Convert IPv4 or IPv6 endpoints to the minimal CIDR set, or a CIDR to its exact address range, locally.",
+    },
+    formatLabel: { zh: "IP 范围或 CIDR", en: "IP range or CIDR" },
+    keywords: {
+      zh: [
+        "IP 地址范围",
+        "CIDR",
+        "IPv4",
+        "IPv6",
+        "范围转换",
+        "最小网段",
+        "起止地址",
+      ],
+      en: [
+        "IP range",
+        "CIDR",
+        "IPv4",
+        "IPv6",
+        "range converter",
+        "minimal CIDR",
+        "first last address",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "cidr-subnet-calculator",
+      "ip-address-inspector",
+      "network-calculator",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "ip range or cidr",
+          label: { zh: "IP 范围或 CIDR", en: "IP range or CIDR" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "ip range conversion report",
+          label: { zh: "IP 范围转换报告", en: "IP range conversion report" },
           primary: true,
         },
       ],

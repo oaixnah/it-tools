@@ -87,6 +87,7 @@ describe("toolRegistry icons", () => {
       "kubernetes-manifest-analyzer": "package-search",
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
+      "ip-range-converter": "network",
     });
   });
 
@@ -171,7 +172,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["cidr-subnet-calculator", "network-calculator"],
+      relatedTools: [
+        "cidr-subnet-calculator",
+        "ip-range-converter",
+        "network-calculator",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -194,7 +199,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["ip-address-inspector", "network-calculator"],
+      relatedTools: [
+        "ip-address-inspector",
+        "ip-range-converter",
+        "network-calculator",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -204,6 +213,33 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cidr subnet report",
+      }),
+    ]);
+  });
+
+  it("registers the IP range converter with personal text boundaries", () => {
+    const tool = getTool("ip-range-converter")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "cidr-subnet-calculator",
+        "ip-address-inspector",
+        "network-calculator",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "ip range or cidr",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "ip range conversion report",
       }),
     ]);
   });
@@ -637,6 +673,7 @@ describe("toolRegistry icons", () => {
           "cors-analyzer",
           "ip-address-inspector",
           "cidr-subnet-calculator",
+          "ip-range-converter",
         ].includes(tool.slug)
           ? "personal"
           : [

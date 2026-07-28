@@ -68,3 +68,34 @@ export interface CidrSubnetCalculation {
   usableHostCount?: string;
   report: string;
 }
+
+export interface CanonicalIpCidrBlock {
+  version: IpVersion;
+  bits: 32 | 128;
+  network: bigint;
+  prefixLength: number;
+}
+
+export interface IpRangeToCidrsConversion {
+  mode: "range-to-cidrs";
+  version: IpVersion;
+  first: string;
+  last: string;
+  addressCount: string;
+  cidrs: string[];
+  cidrCount: number;
+  report: string;
+}
+
+export interface CidrToIpRangeConversion {
+  mode: "cidr-to-range";
+  version: IpVersion;
+  canonicalCidr: string;
+  first: string;
+  last: string;
+  addressCount: string;
+  report: string;
+}
+
+export type IpRangeConversion =
+  IpRangeToCidrsConversion | CidrToIpRangeConversion;

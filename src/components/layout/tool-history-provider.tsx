@@ -150,6 +150,8 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   hash: { zh: "计算摘要", en: "Calculate digest" },
   "address-inspect": { zh: "检查地址", en: "Inspect address" },
   "subnet-calculate": { zh: "计算子网", en: "Calculate subnet" },
+  "range-to-cidrs": { zh: "范围转 CIDR", en: "Convert range to CIDRs" },
+  "cidr-to-ip-range": { zh: "CIDR 转范围", en: "Convert CIDR to range" },
 };
 
 export function ToolHistoryProvider({

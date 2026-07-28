@@ -191,6 +191,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["kubernetes-manifest-analyzer", "Kubernetes Manifest Analyzer"],
     ["ip-address-inspector", "IP Address Inspector"],
     ["cidr-subnet-calculator", "CIDR & Subnet Calculator"],
+    ["ip-range-converter", "IP Range Converter"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4923,6 +4924,82 @@ test("calculates CIDR subnets locally with history and text workspace output", a
   await expect(page).toHaveURL("/zh/tools/cidr-subnet-calculator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "CIDR 与子网计算器",
+  );
+});
+
+test("converts IP ranges locally with both modes, history, and text output", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/ip-range-converter");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("textbox", { name: "First address" }).fill("192.0.2.5");
+  await page.getByRole("textbox", { name: "Last address" }).fill("192.0.2.14");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByText("192.0.2.5/32")).toBeVisible();
+  await expect(page.getByText("192.0.2.8/30")).toBeVisible();
+  await expect(page.getByText("192.0.2.14/32")).toBeVisible();
+  await expect(page.getByText("10", { exact: true })).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("ip-range-conversion.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("Mode: Range to CIDRs");
+  expect(report).toContain("CIDR count: 5");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "CIDR → address range" }).click();
+  const cidr = page.getByRole("textbox", { name: "CIDR network" });
+  await cidr.fill("2001:db8::abcd/64");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByText("2001:db8::/64")).toBeVisible();
+  await expect(page.getByText("2001:db8::ffff:ffff:ffff:ffff")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("Convert CIDR to range", { exact: true }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).first().click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(cidr).toHaveValue("2001:db8::abcd/64");
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/ip-range-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "IP 地址范围转换器",
   );
 });
 
