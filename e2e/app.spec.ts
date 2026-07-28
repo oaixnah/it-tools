@@ -186,6 +186,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cache-control-analyzer", "Cache-Control Analyzer"],
     ["cors-analyzer", "CORS Analyzer"],
     ["env-inspector", ".env Inspector"],
+    ["dockerfile-analyzer", "Dockerfile Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4564,6 +4565,71 @@ test("inspects dotenv files locally with hidden values and redacted exports", as
   await expect(page).toHaveURL("/zh/tools/env-inspector");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     ".env 检查器",
+  );
+});
+
+test("analyzes Dockerfiles locally with hidden arguments and redacted exports", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/dockerfile-analyzer");
+  await page.getByLabel("Upload Dockerfile").setInputFiles({
+    name: "Dockerfile",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      "FROM alpine:latest\nENV API_TOKEN=browser-secret\nUSER root",
+      "utf8",
+    ),
+  });
+  await expect(page.getByLabel("Dockerfile input")).toHaveValue(
+    "FROM alpine:latest\nENV API_TOKEN=browser-secret\nUSER root",
+  );
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(3);
+  await expect(results.getByText("DOCKERFILE_LATEST_BASE_IMAGE")).toBeVisible();
+  await expect(
+    results.getByText("DOCKERFILE_SECRET_IN_ARG_OR_ENV"),
+  ).toBeVisible();
+  await expect(results.getByText("DOCKERFILE_ROOT_USER")).toBeVisible();
+  await expect(results.getByText("browser-secret")).toHaveCount(0);
+  await expect(results.getByText("alpine:latest")).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("dockerfile-analysis.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("FROM=[REDACTED]");
+  expect(report).toContain("ENV=[REDACTED]");
+  expect(report).not.toContain("alpine:latest");
+  expect(report).not.toContain("browser-secret");
+
+  await page
+    .getByRole("button", { name: "Reveal instruction argument" })
+    .first()
+    .click();
+  await expect(
+    results.getByText("alpine:latest", { exact: true }),
+  ).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/dockerfile-analyzer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Dockerfile 分析器",
   );
 });
 

@@ -82,6 +82,7 @@ describe("toolRegistry icons", () => {
       "cache-control-analyzer": "timer-reset",
       "cors-analyzer": "shield-check",
       "env-inspector": "file-key",
+      "dockerfile-analyzer": "package-search",
     });
   });
 
@@ -176,6 +177,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "redacted dotenv report",
+      }),
+    ]);
+  });
+
+  it("registers the Dockerfile analyzer with secret file and redacted workspace boundaries", () => {
+    const tool = getTool("dockerfile-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output", "history"],
+      relatedTools: ["env-inspector", "code-formatter"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "dockerfile",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted dockerfile report",
       }),
     ]);
   });
@@ -522,6 +546,7 @@ describe("toolRegistry icons", () => {
                 "sri-integrity",
                 "http-header-analyzer",
                 "env-inspector",
+                "dockerfile-analyzer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

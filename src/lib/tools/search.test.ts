@@ -65,6 +65,13 @@ describe("searchTools", () => {
     expect(searchTools("环境变量", "zh")[0]?.slug).toBe("env-inspector");
   });
 
+  it("finds the Dockerfile analyzer by localized container concepts", () => {
+    expect(searchTools("multi-stage build", "en")[0]?.slug).toBe(
+      "dockerfile-analyzer",
+    );
+    expect(searchTools("基础镜像", "zh")[0]?.slug).toBe("dockerfile-analyzer");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

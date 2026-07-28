@@ -454,6 +454,32 @@ test("keeps dotenv inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/dockerfile-analyzer");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("Dockerfile input");
+  await input.focus();
+  await page.keyboard.type("FROM alpine:3.21");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("USER 1000");
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("[hidden]")).toHaveCount(2);
+  const reveal = page
+    .getByRole("button", { name: "Reveal instruction argument" })
+    .first();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("alpine:3.21", { exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import { toolRegistry } from "@/lib/tools/registry";
+import type { ToolDefinition } from "@/lib/tools/types";
 import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
 import {
   ToolHandoffProvider,
@@ -98,7 +99,9 @@ function ToolHarness({
   withPreset?: boolean;
 }) {
   const registered = toolRegistry.find((tool) => tool.slug === slug)!;
-  const tool = sensitivity ? { ...registered, sensitivity } : registered;
+  const tool: ToolDefinition = sensitivity
+    ? { ...registered, sensitivity }
+    : registered;
   return (
     <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
       <Harness

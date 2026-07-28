@@ -624,6 +624,35 @@ test("runs the .env Inspector from a cold offline tool shell", async ({
   await expect(results.getByText("offline-secret")).toHaveCount(0);
 });
 
+test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/dockerfile-analyzer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "dockerfile-analyzer",
+  );
+  await page
+    .getByLabel("Dockerfile input")
+    .fill("FROM alpine:latest\nENV API_TOKEN=offline-secret\nUSER 1000");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(3);
+  await expect(results.getByText("DOCKERFILE_LATEST_BASE_IMAGE")).toBeVisible();
+  await expect(
+    results.getByText("DOCKERFILE_SECRET_IN_ARG_OR_ENV"),
+  ).toBeVisible();
+  await expect(results.getByText("offline-secret")).toHaveCount(0);
+  await expect(results.getByText("alpine:latest")).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

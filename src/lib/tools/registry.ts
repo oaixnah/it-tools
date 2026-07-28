@@ -3290,6 +3290,70 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "dockerfile-analyzer",
+    icon: "package-search",
+    category: "database-devops",
+    name: { zh: "Dockerfile 分析器", en: "Dockerfile Analyzer" },
+    description: {
+      zh: "在浏览器本地检查 Dockerfile 结构与高置信风险，并生成不含原始参数的脱敏报告。",
+      en: "Inspect Dockerfile structure and high-confidence risks locally, then create a report with every original argument redacted.",
+    },
+    formatLabel: { zh: "Dockerfile", en: "Dockerfile" },
+    keywords: {
+      zh: [
+        "Dockerfile",
+        "Docker",
+        "容器",
+        "镜像",
+        "多阶段构建",
+        "基础镜像",
+        "安全检查",
+        "脱敏",
+      ],
+      en: [
+        "Dockerfile",
+        "Docker",
+        "container",
+        "image",
+        "multi-stage build",
+        "base image",
+        "security inspection",
+        "redaction",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["env-inspector", "code-formatter"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "dockerfile",
+          label: { zh: "Dockerfile 输入", en: "Dockerfile input" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "redacted dockerfile report",
+          label: {
+            zh: "脱敏 Dockerfile 报告",
+            en: "Redacted Dockerfile report",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];
