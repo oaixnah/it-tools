@@ -598,6 +598,12 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 
 完整生产 PWA 12 项通过、12 项按条件跳过，66 个工具双语冷启动离线、四工具断网执行、工作区、Worker 家族和移动离线状态全部通过。生产构建生成 143 个静态页面；Cache Storage 实测 28 条、6,505,166 字节（约 6.20 MiB），安装 652 ms，最大预缓存块 2,089,276 字节（约 1.99 MiB），条目、字节和安装均为目标档。未新增依赖、Worker、服务端处理或网络请求；发布与产品状态不提升。
 
+### 里程碑 BI：本地 robots.txt Workbench
+
+第 69 个本地工具在共享 SEO 诊断契约上新增 RFC 9309 核心 robots.txt 生成、逐行解析和确定性规范化。结构化生成支持多个分组、多个 User-agent、按序 Allow/Disallow 与绝对 HTTP(S) Sitemap；解析支持三类换行、大小写不敏感指令、行尾注释、连续代理、空规则、组外规则和非干扰附加记录。`Crawl-delay` 与 `Host` 保留为兼容扩展并提示，未知记录不丢弃；512 KiB UTF-8 上限、500 KiB 合法输入、稳定行级/组级诊断、全站阻止提示和文本报告均有回归覆盖。
+
+双语工作台完成动态分组、源码唯一真源、纯文本安全预览、复制下载、普通历史恢复和文本工作区。核心/注册/搜索 71 项、组件 5 项、Chromium 与 Pixel 7 主流程、69 工具全路由、键盘/axe 和生产冷启动离线各通过；lint、格式检查和生产构建通过。构建生成 149 个静态页面；Cache Storage 实测 28 条、6,680,944 字节，安装 621 ms，最大块 2,158,481 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求；robots.txt 明确不是访问控制，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -669,3 +675,4 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 | 2026-07-28 | 候选复评锁定 Meta、JSON-LD、robots.txt 与 sitemap.xml 四工具 SEO 元数据模块        |
 | 2026-07-28 | 完成六类 Schema.org JSON-LD 模板、严格解析、离线结构诊断及生产离线纵向验收         |
 | 2026-07-28 | 完成本地 Meta、Open Graph、Twitter Card、安全预览及桌面、移动端、无障碍与离线验收  |
+| 2026-07-28 | 完成本地 robots.txt 多组生成、RFC 核心解析、扩展诊断及桌面、移动端与离线验收       |

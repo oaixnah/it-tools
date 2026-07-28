@@ -172,3 +172,60 @@ export interface JsonLdAnalysis {
   preview: JsonLdPreviewItem[];
   report: string;
 }
+
+export type RobotsRuleDirective = "allow" | "disallow";
+export type RobotsRecordKind =
+  "user-agent" | RobotsRuleDirective | "sitemap" | "extension" | "unknown";
+
+export interface RobotsRule {
+  directive: RobotsRuleDirective;
+  value: string;
+  line?: number;
+}
+
+export interface RobotsGroup {
+  userAgents: string[];
+  rules: RobotsRule[];
+  extensions?: RobotsRecord[];
+  startLine?: number;
+}
+
+export interface RobotsRecord {
+  kind: RobotsRecordKind;
+  directive: string;
+  value: string;
+  line: number;
+  groupIndex?: number;
+}
+
+export interface RobotsTxtGenerationInput {
+  version: 1;
+  groups: Array<{
+    userAgents: string[];
+    rules: RobotsRule[];
+  }>;
+  sitemaps: string[];
+}
+
+export interface RobotsTxtGeneration {
+  source: string;
+  groups: RobotsGroup[];
+  sitemaps: string[];
+}
+
+export interface RobotsTxtAnalysis {
+  groups: RobotsGroup[];
+  sitemaps: string[];
+  records: RobotsRecord[];
+  formatted: string;
+  diagnostics: SeoDiagnostic[];
+  summary: SeoDiagnosticSummary;
+  counts: {
+    groups: number;
+    userAgents: number;
+    rules: number;
+    sitemaps: number;
+    extensions: number;
+  };
+  report: string;
+}

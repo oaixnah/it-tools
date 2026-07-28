@@ -134,6 +134,13 @@ describe("searchTools", () => {
     expect(searchTools("面包屑", "zh")[0]?.slug).toBe("json-ld-workbench");
   });
 
+  it("finds the robots.txt Workbench by localized crawler concepts", () => {
+    expect(searchTools("crawl rules", "en")[0]?.slug).toBe(
+      "robots-txt-workbench",
+    );
+    expect(searchTools("抓取规则", "zh")[0]?.slug).toBe("robots-txt-workbench");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

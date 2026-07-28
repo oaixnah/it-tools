@@ -195,6 +195,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cidr-matcher", "CIDR Matcher"],
     ["meta-tag-generator", "Meta Tag Generator"],
     ["json-ld-workbench", "JSON-LD Workbench"],
+    ["robots-txt-workbench", "robots.txt Workbench"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -5279,6 +5280,108 @@ test("generates and analyzes JSON-LD with safe preview, history, and workspace o
   await expect(page).toHaveURL("/zh/tools/json-ld-workbench");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "JSON-LD 工作台",
+  );
+});
+
+test("generates and analyzes robots.txt without fetching referenced hosts", async ({
+  page,
+}) => {
+  const remoteRobotsRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes("example.com/sitemap.xml") ||
+      request.url().includes("crawler.example.com")
+    ) {
+      remoteRobotsRequests.push(request.url());
+    }
+  });
+  await page.goto("/en/tools/robots-txt-workbench");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  const enableConfirmation = page.getByRole("button", {
+    name: "Enable",
+    exact: true,
+  });
+  if (await enableConfirmation.isVisible()) await enableConfirmation.click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  expect(remoteRobotsRequests).toEqual([]);
+
+  const source = page.getByRole("textbox", { name: "robots.txt source" });
+  const customSource = [
+    "User-agent: ExampleBot",
+    "Disallow: /private/",
+    "Allow: /private/public.html",
+    "Crawl-delay: 2",
+    "Host: crawler.example.com",
+    "Sitemap: https://example.com/sitemap.xml",
+  ].join("\n");
+  await source.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(customSource);
+  await page.getByRole("button", { name: "Analyze robots.txt" }).click();
+  await expect(page.getByText("NONSTANDARD_DIRECTIVE").first()).toBeVisible();
+  await expect(
+    page.getByText("Crawl-delay: 2", { exact: true }).first(),
+  ).toBeVisible();
+  expect(remoteRobotsRequests).toEqual([]);
+  await expect(page.locator('a[href*="example.com"]')).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download robots.txt" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("robots.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const downloaded = Buffer.concat(chunks).toString("utf8");
+  expect(downloaded).toContain("User-agent: ExampleBot");
+  expect(downloaded).toContain("Host: crawler.example.com");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await source.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Backspace");
+  await page.getByRole("button", { name: "Analyze robots.txt" }).click();
+  await expect(
+    page.getByText("Enter robots.txt source.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("Analyze", { exact: true }).first(),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).first().click();
+  const restoreConfirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  if (await restoreConfirmation.isVisible())
+    await restoreConfirmation.getByRole("button", { name: "Restore" }).click();
+  if (await history.isVisible())
+    await history.getByRole("button", { name: "Close" }).click();
+  await expect(source).toContainText("User-agent: ExampleBot");
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/robots-txt-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "robots.txt 工作台",
   );
 });
 

@@ -91,6 +91,7 @@ describe("toolRegistry icons", () => {
       "cidr-matcher": "network",
       "meta-tag-generator": "tags",
       "json-ld-workbench": "braces",
+      "robots-txt-workbench": "scan-search",
     });
   });
 
@@ -334,6 +335,30 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "formatted json-ld",
+      }),
+    ]);
+  });
+
+  it("registers the robots.txt Workbench with local text boundaries", () => {
+    const tool = getTool("robots-txt-workbench")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["json-ld-workbench", "meta-tag-generator", "url-encoder"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "robots.txt source",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "normalized robots.txt",
       }),
     ]);
   });

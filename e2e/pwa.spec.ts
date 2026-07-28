@@ -865,6 +865,29 @@ test("runs the JSON-LD Workbench from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the robots.txt Workbench from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/robots-txt-workbench");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "robots-txt-workbench",
+  );
+  await page
+    .getByRole("textbox", { name: "robots.txt source" })
+    .fill("User-agent: *\nDisallow: /offline-private/\n");
+  await page.getByRole("button", { name: "Analyze robots.txt" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  await expect(
+    page.getByText("Disallow: /offline-private/", { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

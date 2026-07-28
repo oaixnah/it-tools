@@ -654,6 +654,22 @@ test("keeps JSON-LD analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps robots.txt analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/robots-txt-workbench");
+  await expectNoSeriousViolations(page);
+
+  const source = page.getByRole("textbox", { name: "robots.txt source" });
+  await source.fill("User-agent: *\nDisallow: /private/\n");
+  const analyze = page.getByRole("button", { name: "Analyze robots.txt" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy robots.txt" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);
