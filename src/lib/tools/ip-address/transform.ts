@@ -1,4 +1,4 @@
-import type { ToolExecutionResult } from "@/lib/tools/types";
+import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
   CanonicalIpCidrBlock,
@@ -41,14 +41,26 @@ const categoryNames: Record<IpAddressCategoryCode, string> = {
   "unclassified-unicast": "Unclassified unicast",
 };
 
-function invalid(
+function failure(
+  code: ToolError["code"],
   message: string,
   path = "address",
 ): ToolExecutionResult<never> {
   return {
     ok: false,
-    error: { code: "INVALID_INPUT", message, path },
+    error: { code, message, path },
   };
+}
+
+function invalid(
+  message: string,
+  path = "address",
+): ToolExecutionResult<never> {
+  return failure("INVALID_INPUT", message, path);
+}
+
+function utf8ByteLength(input: string): number {
+  return new TextEncoder().encode(input).byteLength;
 }
 
 function parseIpv4Value(input: string): bigint | null {
@@ -113,26 +125,14 @@ export function parseIpAddress(
 ): ToolExecutionResult<ParsedIpAddress> {
   const source = input.trim();
   if (!source) {
-    return {
-      ok: false,
-      error: {
-        code: "EMPTY_INPUT",
-        message: "Enter an IPv4 or IPv6 address.",
-        path: "address",
-      },
-    };
+    return failure("EMPTY_INPUT", "Enter an IPv4 or IPv6 address.", "address");
   }
-  if (
-    new TextEncoder().encode(source).byteLength > maximumIpAddressInputBytes
-  ) {
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: `IP address input is limited to ${maximumIpAddressInputBytes} bytes.`,
-        path: "address",
-      },
-    };
+  if (utf8ByteLength(source) > maximumIpAddressInputBytes) {
+    return failure(
+      "LIMIT_EXCEEDED",
+      `IP address input is limited to ${maximumIpAddressInputBytes} bytes.`,
+      "address",
+    );
   }
   if (/\s|[/[%\]]/u.test(source)) {
     return invalid(
@@ -157,24 +157,18 @@ export function parseIpAddress(
 export function parseIpCidr(input: string): ToolExecutionResult<ParsedIpCidr> {
   const source = input.trim();
   if (!source) {
-    return {
-      ok: false,
-      error: {
-        code: "EMPTY_INPUT",
-        message: "Enter an IPv4 or IPv6 address with a prefix.",
-        path: "cidr",
-      },
-    };
+    return failure(
+      "EMPTY_INPUT",
+      "Enter an IPv4 or IPv6 address with a prefix.",
+      "cidr",
+    );
   }
-  if (new TextEncoder().encode(source).byteLength > maximumIpCidrInputBytes) {
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: `CIDR input is limited to ${maximumIpCidrInputBytes} bytes.`,
-        path: "cidr",
-      },
-    };
+  if (utf8ByteLength(source) > maximumIpCidrInputBytes) {
+    return failure(
+      "LIMIT_EXCEEDED",
+      `CIDR input is limited to ${maximumIpCidrInputBytes} bytes.`,
+      "cidr",
+    );
   }
   if (/\s/u.test(source)) {
     return invalid("Enter CIDR notation without internal whitespace.", "cidr");
@@ -600,18 +594,12 @@ export function matchIpAddressesToCidr(
   addressesInput: string,
   cidrInput: string,
 ): ToolExecutionResult<IpCidrMembershipResult> {
-  if (
-    new TextEncoder().encode(addressesInput).byteLength >
-    maximumIpBatchInputBytes
-  ) {
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: `Address list input is limited to ${maximumIpBatchInputBytes} bytes.`,
-        path: "addresses",
-      },
-    };
+  if (utf8ByteLength(addressesInput) > maximumIpBatchInputBytes) {
+    return failure(
+      "LIMIT_EXCEEDED",
+      `Address list input is limited to ${maximumIpBatchInputBytes} bytes.`,
+      "addresses",
+    );
   }
 
   const lines = addressesInput.split(/\r?\n/u);
@@ -619,24 +607,18 @@ export function matchIpAddressesToCidr(
     .map((input, index) => ({ input: input.trim(), line: index + 1 }))
     .filter((entry) => entry.input.length > 0);
   if (entries.length === 0) {
-    return {
-      ok: false,
-      error: {
-        code: "EMPTY_INPUT",
-        message: "Enter at least one IPv4 or IPv6 address.",
-        path: "addresses",
-      },
-    };
+    return failure(
+      "EMPTY_INPUT",
+      "Enter at least one IPv4 or IPv6 address.",
+      "addresses",
+    );
   }
   if (entries.length > maximumIpBatchItems) {
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: `Address list input is limited to ${maximumIpBatchItems} non-empty lines.`,
-        path: "addresses",
-      },
-    };
+    return failure(
+      "LIMIT_EXCEEDED",
+      `Address list input is limited to ${maximumIpBatchItems} non-empty lines.`,
+      "addresses",
+    );
   }
 
   const cidr = parseIpCidr(cidrInput);

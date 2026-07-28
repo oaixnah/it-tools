@@ -58,6 +58,15 @@ describe("IP address parsing and formatting", () => {
     expect(formatIpAddress(parsed("0:0:0:0:0:0:0:0"))).toBe("::");
   });
 
+  it("preserves the maximum IPv4 and IPv6 values without numeric truncation", () => {
+    expect(parsed("255.255.255.255").value).toBe((1n << 32n) - 1n);
+    const maximumIpv6 = parsed("ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff");
+    expect(maximumIpv6.value).toBe((1n << 128n) - 1n);
+    expect(formatIpAddress(maximumIpv6)).toBe(
+      "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+    );
+  });
+
   it.each([
     "",
     "example.com",
@@ -87,6 +96,14 @@ describe("IP address parsing and formatting", () => {
     ).toMatchObject({
       ok: false,
       error: { code: "LIMIT_EXCEEDED" },
+    });
+    expect(
+      parseIpAddress(
+        "界".repeat(Math.ceil(maximumIpAddressInputBytes / 3) + 1),
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "address" },
     });
   });
 });
@@ -521,6 +538,29 @@ describe("IP network comparison", () => {
     expect(result.ok && result.value.report).toContain(
       "Relationship: contains",
     );
+  });
+
+  it("never reports partial overlap for two canonical CIDR blocks", () => {
+    const cidrs = [
+      "192.0.2.0/24",
+      "192.0.2.0/25",
+      "192.0.2.128/25",
+      "192.0.3.0/24",
+      "2001:db8::/64",
+      "2001:db8::/65",
+      "2001:db8:0:1::/64",
+    ];
+
+    for (const left of cidrs) {
+      for (const right of cidrs) {
+        const result = compareIpNetworks(
+          { kind: "cidr", cidr: left },
+          { kind: "cidr", cidr: right },
+        );
+        if (!result.ok) continue;
+        expect(result.value.relationship).not.toBe("overlaps");
+      }
+    }
   });
 
   it("rejects cross-version, mixed, reversed, and malformed operands", () => {
