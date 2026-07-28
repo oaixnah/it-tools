@@ -127,6 +127,13 @@ describe("searchTools", () => {
     expect(searchTools("规范 URL", "zh")[0]?.slug).toBe("meta-tag-generator");
   });
 
+  it("finds the JSON-LD Workbench by localized structured-data concepts", () => {
+    expect(searchTools("structured data", "en")[0]?.slug).toBe(
+      "json-ld-workbench",
+    );
+    expect(searchTools("面包屑", "zh")[0]?.slug).toBe("json-ld-workbench");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

@@ -29,6 +29,7 @@ import { EnvInspector } from "./env-inspector/env-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
+import { JsonLdWorkbench } from "./json-ld-workbench/json-ld-workbench";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
 import { HttpHeaderAnalyzer } from "./http-header-analyzer/http-header-analyzer";
@@ -175,6 +176,7 @@ export const toolRenderers = {
   "ip-range-converter": (locale) => <IpRangeConverter locale={locale} />,
   "cidr-matcher": (locale) => <CidrMatcher locale={locale} />,
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
+  "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

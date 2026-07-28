@@ -838,6 +838,33 @@ test("runs the Meta Tag Generator from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the JSON-LD Workbench from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/json-ld-workbench");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "json-ld-workbench",
+  );
+  await page.getByRole("textbox", { name: "JSON-LD source" }).fill(
+    JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Offline structured data",
+    }),
+  );
+  await page.getByRole("button", { name: "Analyze JSON-LD" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  await expect(
+    page.getByText("Offline structured data", { exact: true }),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

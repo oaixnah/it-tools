@@ -90,6 +90,7 @@ describe("toolRegistry icons", () => {
       "ip-range-converter": "network",
       "cidr-matcher": "network",
       "meta-tag-generator": "tags",
+      "json-ld-workbench": "braces",
     });
   });
 
@@ -305,6 +306,34 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "meta tag html",
+      }),
+    ]);
+  });
+
+  it("registers the JSON-LD Workbench with local text boundaries", () => {
+    const tool = getTool("json-ld-workbench")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "meta-tag-generator",
+        "json-formatter",
+        "json-schema-mock",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "json-ld source",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "formatted json-ld",
       }),
     ]);
   });

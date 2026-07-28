@@ -194,6 +194,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["ip-range-converter", "IP Range Converter"],
     ["cidr-matcher", "CIDR Matcher"],
     ["meta-tag-generator", "Meta Tag Generator"],
+    ["json-ld-workbench", "JSON-LD Workbench"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -5169,6 +5170,115 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
   await expect(page).toHaveURL("/zh/tools/meta-tag-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Meta 标签生成器",
+  );
+});
+
+test("generates and analyzes JSON-LD with safe preview, history, and workspace output", async ({
+  page,
+}) => {
+  const remoteStructuredDataRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes("example.com/structured-data.png") ||
+      request.url().includes("schema.org")
+    ) {
+      remoteStructuredDataRequests.push(request.url());
+    }
+  });
+  await page.goto("/en/tools/json-ld-workbench");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  const jsonLdEnableConfirmation = page.getByRole("button", {
+    name: "Enable",
+    exact: true,
+  });
+  if (await jsonLdEnableConfirmation.isVisible())
+    await jsonLdEnableConfirmation.click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  await expect(
+    page.getByText("Local browser developer tools", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('img[src*="example.com"]')).toHaveCount(0);
+  expect(remoteStructuredDataRequests).toEqual([]);
+
+  const source = page.getByRole("textbox", { name: "JSON-LD source" });
+  const productSource = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "Local keyboard",
+    image: "https://example.com/structured-data.png",
+    offers: {
+      "@type": "Offer",
+      price: "99.00",
+      priceCurrency: "USD",
+    },
+  });
+  await source.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(productSource);
+  await expect(source).toContainText('"name":"Local keyboard"');
+  await page.getByRole("button", { name: "Analyze JSON-LD" }).click();
+  await expect(page.getByText("Local keyboard", { exact: true })).toBeVisible();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  expect(remoteStructuredDataRequests).toEqual([]);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JSON-LD" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("structured-data.jsonld");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const downloadedJson = JSON.parse(
+    Buffer.concat(chunks).toString("utf8"),
+  ) as Record<string, unknown>;
+  expect(downloadedJson).toMatchObject({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "Local keyboard",
+  });
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await source.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText('{"@type": }');
+  await page.getByRole("button", { name: "Analyze JSON-LD" }).click();
+  await expect(
+    page.getByText("Source must use strict JSON syntax", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText("Analyze", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(source).toContainText('"name":"Local keyboard"');
+  await expect(page.getByText("Local keyboard", { exact: true })).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/json-ld-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "JSON-LD 工作台",
   );
 });
 

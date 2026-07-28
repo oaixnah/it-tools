@@ -630,6 +630,30 @@ test("keeps meta tag generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps JSON-LD analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/json-ld-workbench");
+  await expectNoSeriousViolations(page);
+
+  const source = page.getByRole("textbox", { name: "JSON-LD source" });
+  await source.fill(
+    JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Accessible structured data",
+    }),
+  );
+  const analyze = page.getByRole("button", { name: "Analyze JSON-LD" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("Accessible structured data", { exact: true }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy JSON-LD" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

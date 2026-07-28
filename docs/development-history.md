@@ -667,4 +667,5 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 | 2026-07-28 | 完成批量 CIDR 地址归属及 CIDR/范围关系比较、移动端、无障碍与生产离线纵向验收       |
 | 2026-07-28 | 网络地址基础四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理      |
 | 2026-07-28 | 候选复评锁定 Meta、JSON-LD、robots.txt 与 sitemap.xml 四工具 SEO 元数据模块        |
+| 2026-07-28 | 完成六类 Schema.org JSON-LD 模板、严格解析、离线结构诊断及生产离线纵向验收         |
 | 2026-07-28 | 完成本地 Meta、Open Graph、Twitter Card、安全预览及桌面、移动端、无障碍与离线验收  |
