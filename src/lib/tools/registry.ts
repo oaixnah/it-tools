@@ -70,6 +70,9 @@ export const toolCategories = {
   "web-api": {
     name: { zh: "Web 与 API", en: "Web & API" },
   },
+  "database-devops": {
+    name: { zh: "数据库与 DevOps", en: "Database & DevOps" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -3223,6 +3226,65 @@ export const toolRegistry = [
           kind: "text",
           format: "cors analysis report",
           label: { zh: "CORS 分析报告", en: "CORS analysis report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "env-inspector",
+    icon: "file-key",
+    category: "database-devops",
+    name: { zh: ".env 检查器", en: ".env Inspector" },
+    description: {
+      zh: "在浏览器本地检查 dotenv 配置，并生成不包含任何原始值的脱敏报告。",
+      en: "Inspect dotenv configuration locally and create a redacted report that contains no original values.",
+    },
+    formatLabel: { zh: "dotenv", en: "dotenv" },
+    keywords: {
+      zh: [
+        ".env",
+        "dotenv",
+        "环境变量",
+        "配置检查",
+        "密钥",
+        "重复变量",
+        "脱敏",
+      ],
+      en: [
+        ".env",
+        "dotenv",
+        "environment variables",
+        "configuration inspection",
+        "secrets",
+        "duplicate variables",
+        "redaction",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["code-formatter", "http-header-analyzer"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "dotenv",
+          label: { zh: "dotenv 输入", en: "dotenv input" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "redacted dotenv report",
+          label: { zh: "脱敏 dotenv 报告", en: "Redacted dotenv report" },
           primary: true,
         },
       ],

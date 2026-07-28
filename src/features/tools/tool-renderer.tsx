@@ -21,6 +21,7 @@ import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
 import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
+import { EnvInspector } from "./env-inspector/env-inspector";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
@@ -122,6 +123,7 @@ export const toolRenderers = {
   "digital-signature": (locale) => (
     <DigitalSignatureWorkbench locale={locale} />
   ),
+  "env-inspector": (locale) => <EnvInspector locale={locale} />,
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,
   "csr-generator": (locale) => <CsrGenerator locale={locale} />,

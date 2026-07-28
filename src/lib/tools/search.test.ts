@@ -60,6 +60,11 @@ describe("searchTools", () => {
     expect(searchTools("CSR 生成器", "zh")[0]?.slug).toBe("csr-generator");
   });
 
+  it("finds the .env Inspector by localized DevOps concepts", () => {
+    expect(searchTools("dotenv", "en")[0]?.slug).toBe("env-inspector");
+    expect(searchTools("环境变量", "zh")[0]?.slug).toBe("env-inspector");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

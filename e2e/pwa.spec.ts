@@ -598,6 +598,32 @@ test("renders every tool and preserves workspace navigation offline", async ({
   ).toBeVisible();
 });
 
+test("runs the .env Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/env-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "env-inspector",
+  );
+  await page
+    .getByLabel("dotenv input")
+    .fill("PUBLIC_NAME=offline-value\nAPI_TOKEN=offline-secret");
+  await page.getByRole("button", { name: "Inspect" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(2);
+  await expect(results.getByText("DOTENV_SENSITIVE_VALUE")).toBeVisible();
+  await expect(results.getByText("offline-value")).toHaveCount(0);
+  await expect(results.getByText("offline-secret")).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

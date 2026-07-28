@@ -81,6 +81,7 @@ describe("toolRegistry icons", () => {
       "http-header-analyzer": "scan-search",
       "cache-control-analyzer": "timer-reset",
       "cors-analyzer": "shield-check",
+      "env-inspector": "file-key",
     });
   });
 
@@ -152,6 +153,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cors analysis report",
+      }),
+    ]);
+  });
+
+  it("registers the .env Inspector with secret file and redacted workspace boundaries", () => {
+    const tool = getTool("env-inspector")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output", "history"],
+      relatedTools: ["code-formatter", "http-header-analyzer"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "dotenv",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted dotenv report",
       }),
     ]);
   });
@@ -342,6 +366,10 @@ describe("toolRegistry icons", () => {
       zh: "Web 与 API",
       en: "Web & API",
     });
+    expect(toolCategories["database-devops"].name).toEqual({
+      zh: "数据库与 DevOps",
+      en: "Database & DevOps",
+    });
     expect(tool).toMatchObject({
       category: "date-number-calculation",
       sensitivity: "normal",
@@ -493,6 +521,7 @@ describe("toolRegistry icons", () => {
                 "pem-der-converter",
                 "sri-integrity",
                 "http-header-analyzer",
+                "env-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

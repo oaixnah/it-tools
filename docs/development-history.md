@@ -534,6 +534,12 @@ HTTP Header/Cookie、Cache-Control 和 CORS 完成三工具模块收尾。共享
 
 模块依次交付 `.env Inspector`、`Dockerfile Analyzer`、`Docker Compose Analyzer` 和 `Kubernetes Manifest Analyzer`，共享诊断严重度、稳定规则码、位置或路径、汇总和脱敏报告契约。四工具都按 `secret` 处理，接受粘贴或不超过 512 KiB 的 UTF-8 文件；首版不自动修复、不运行容器、不连接集群、不下载远程 Schema、不解析 Helm/Kustomize，也不扫描镜像漏洞。模块复用现有 YAML、文件控件和隐私能力，不新增依赖或 Worker；以当前 28 条、5,923,971 字节为基线，预计模块结束为 28–32 条、约 6.15–6.65 MiB，并以生产实测和既有三级预算为准。
 
+### 里程碑 AY：本地 `.env Inspector`
+
+新增 `database-devops` 分类与 `.env Inspector`，在浏览器本地解析注释、`export`、常规赋值和单双引号值，检查非法行或键、重复项、空值、未闭合引号及可解释的疑似敏感变量。共享配置诊断核心统一严重度、稳定规则码、位置、汇总和确定性报告；所有值默认隐藏，只可在当前视图逐项揭示，复制、下载、历史快照和工作区输出均仅包含 `[REDACTED]`，文件导入严格限制为 512 KiB UTF-8。
+
+核心/注册表/搜索/PWA 配置 4 文件 54 项、组件 4 项通过，完整 Unit 62 文件 883 项、lint 与格式检查通过；Chromium、Pixel 7、键盘/axe 和生产冷启动离线各 1 项通过。生产构建生成 129 个静态页面，PWA 保持 28 条、5,966,196 字节，最大块 1,861,959 字节，条目和字节均为目标档。工具未新增依赖、Worker、服务端处理或网络请求；产品证据继续保持未验证。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -591,3 +597,4 @@ HTTP Header/Cookie、Cache-Control 和 CORS 完成三工具模块收尾。共享
 | 2026-07-28 | HTTP 策略诊断三工具完成共享核心、移动端、无障碍、体积与完整生产 PWA 治理           |
 | 2026-07-28 | 双语离线工具壳替代 116 份工具 HTML 预缓存；PWA 降至 28 条、约 5.65 MiB             |
 | 2026-07-28 | 候选复评锁定 `.env`、Dockerfile、Compose 与 Kubernetes 四工具配置卫生模块          |
+| 2026-07-28 | 完成本地 `.env Inspector`、共享诊断、全值脱敏、移动端、无障碍与生产离线验收        |

@@ -185,6 +185,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
     ["cache-control-analyzer", "Cache-Control Analyzer"],
     ["cors-analyzer", "CORS Analyzer"],
+    ["env-inspector", ".env Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4504,6 +4505,66 @@ test("analyzes HTTP headers and keeps secret values out of reports", async ({
   await expect(
     page.locator("span").getByText("Bearer browser-secret", { exact: true }),
   ).toBeVisible();
+});
+
+test("inspects dotenv files locally with hidden values and redacted exports", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/env-inspector");
+  await page.getByLabel("Upload .env file").setInputFiles({
+    name: ".env",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      "PUBLIC_NAME=browser-visible\nAPI_TOKEN=browser-secret",
+      "utf8",
+    ),
+  });
+  await expect(page.getByLabel("dotenv input")).toHaveValue(
+    "PUBLIC_NAME=browser-visible\nAPI_TOKEN=browser-secret",
+  );
+  await page.getByRole("button", { name: "Inspect" }).click();
+
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(2);
+  await expect(results.getByText("DOTENV_SENSITIVE_VALUE")).toBeVisible();
+  await expect(results.getByText("possibly sensitive")).toBeVisible();
+  await expect(results.getByText("browser-visible")).toHaveCount(0);
+  await expect(results.getByText("browser-secret")).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("env-inspection.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("PUBLIC_NAME=[REDACTED]");
+  expect(report).toContain("API_TOKEN=[REDACTED]");
+  expect(report).not.toContain("browser-visible");
+  expect(report).not.toContain("browser-secret");
+
+  await page
+    .getByRole("button", { name: "Reveal variable value" })
+    .first()
+    .click();
+  await expect(results.getByText("browser-visible")).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/env-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    ".env 检查器",
+  );
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

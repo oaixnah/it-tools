@@ -428,6 +428,32 @@ test("keeps HTTP header analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps dotenv inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/env-inspector");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("dotenv input");
+  await input.focus();
+  await page.keyboard.type("PUBLIC_NAME=demo");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("API_TOKEN=secret");
+  const inspect = page.getByRole("button", { name: "Inspect" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("[hidden]")).toHaveCount(2);
+  const reveal = page
+    .getByRole("button", { name: "Reveal variable value" })
+    .first();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("demo", { exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);
