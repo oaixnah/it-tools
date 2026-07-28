@@ -18,6 +18,7 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import {
   inspectDockerfile,
   maximumDockerfileInputBytes,
@@ -307,21 +308,19 @@ export function DockerfileAnalyzer({ locale }: { locale: Locale }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > maximumDockerfileInputBytes) {
-      setError(copy.tooLarge);
+    const result = await readStrictUtf8ConfigFile(
+      file,
+      maximumDockerfileInputBytes,
+    );
+    if (!result.ok) {
+      setError(
+        result.error === "FILE_TOO_LARGE" ? copy.tooLarge : copy.invalidText,
+      );
       setInspection(null);
       setRevealed(new Set());
       return;
     }
-    try {
-      const bytes = await file.arrayBuffer();
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      updateSource(text);
-    } catch {
-      setError(copy.invalidText);
-      setInspection(null);
-      setRevealed(new Set());
-    }
+    updateSource(result.text);
   }
 
   function clear() {

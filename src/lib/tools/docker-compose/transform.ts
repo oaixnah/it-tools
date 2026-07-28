@@ -14,6 +14,7 @@ import {
   buildRedactedConfigReport,
   summarizeConfigDiagnostics,
 } from "@/lib/tools/config-diagnostics/report";
+import { maximumConfigInputBytes } from "@/lib/tools/config-diagnostics/file";
 import type { ConfigDiagnostic } from "@/lib/tools/config-diagnostics/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 
@@ -26,7 +27,7 @@ import type {
   RedactedDockerComposeInspection,
 } from "./types";
 
-export const maximumDockerComposeInputBytes = 512 * 1024;
+export const maximumDockerComposeInputBytes = maximumConfigInputBytes;
 
 const sensitiveNamePattern =
   /(?:^|[_.-])(?:SECRET|TOKEN|PASSWORD|PASSWD|PWD|PRIVATE_KEY|API_KEY|ACCESS_KEY|CLIENT_SECRET|AUTHORIZATION|CREDENTIALS?|COOKIE|SESSION|DATABASE_URL|DB_URL)(?:$|[_.-])/iu;

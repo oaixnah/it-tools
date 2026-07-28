@@ -356,9 +356,14 @@ test("renders every tool and preserves workspace navigation offline", async ({
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   }
 
+  const lastTool = toolRegistry.at(-1);
+  expect(lastTool).toBeDefined();
+  if (!lastTool) throw new Error("The tool registry cannot be empty");
   await page.getByRole("button", { name: "Change language" }).click();
-  await expect(page).toHaveURL("/zh/tools/cors-analyzer");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CORS 分析");
+  await expect(page).toHaveURL(`/zh/tools/${lastTool.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    lastTool.name.zh,
+  );
   await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
     "data-tool-locale",
     "zh",

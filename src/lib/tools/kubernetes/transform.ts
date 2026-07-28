@@ -15,6 +15,7 @@ import {
   buildRedactedConfigReport,
   summarizeConfigDiagnostics,
 } from "@/lib/tools/config-diagnostics/report";
+import { maximumConfigInputBytes } from "@/lib/tools/config-diagnostics/file";
 import type { ConfigDiagnostic } from "@/lib/tools/config-diagnostics/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 
@@ -27,7 +28,7 @@ import type {
   RedactedKubernetesInspection,
 } from "./types";
 
-export const maximumKubernetesInputBytes = 512 * 1024;
+export const maximumKubernetesInputBytes = maximumConfigInputBytes;
 
 const workloadKinds = new Set([
   "Pod",
