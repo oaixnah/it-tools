@@ -11,6 +11,7 @@ import { BinarySerialization } from "./binary-serialization/binary-serialization
 import { BusinessDayWorkbench } from "./business-day/business-day-workbench";
 import { CacheControlAnalyzer } from "./cache-control-analyzer/cache-control-analyzer";
 import { CertificateInspector } from "./certificate-inspector/certificate-inspector";
+import { CidrSubnetCalculator } from "./cidr-subnet-calculator/cidr-subnet-calculator";
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
@@ -165,6 +166,9 @@ export const toolRenderers = {
   ),
   "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
   "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
+  "cidr-subnet-calculator": (locale) => (
+    <CidrSubnetCalculator locale={locale} />
+  ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

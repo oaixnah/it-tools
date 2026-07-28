@@ -86,6 +86,7 @@ describe("toolRegistry icons", () => {
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
       "ip-address-inspector": "network",
+      "cidr-subnet-calculator": "network",
     });
   });
 
@@ -170,7 +171,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["network-calculator"],
+      relatedTools: ["cidr-subnet-calculator", "network-calculator"],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -180,6 +181,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "ip address report",
+      }),
+    ]);
+  });
+
+  it("registers the CIDR subnet calculator with personal text boundaries", () => {
+    const tool = getTool("cidr-subnet-calculator")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["ip-address-inspector", "network-calculator"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "cidr network",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "cidr subnet report",
       }),
     ]);
   });
@@ -612,6 +636,7 @@ describe("toolRegistry icons", () => {
           "certificate-inspector",
           "cors-analyzer",
           "ip-address-inspector",
+          "cidr-subnet-calculator",
         ].includes(tool.slug)
           ? "personal"
           : [

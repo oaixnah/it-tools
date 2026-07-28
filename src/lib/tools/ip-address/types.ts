@@ -24,6 +24,20 @@ export interface ParsedIpAddress {
   value: bigint;
 }
 
+export interface ParsedIpCidr {
+  address: ParsedIpAddress;
+  prefixLength: number;
+}
+
+export interface IpAddressRange {
+  version: IpVersion;
+  bits: 32 | 128;
+  prefixLength: number;
+  first: bigint;
+  last: bigint;
+  addressCount: bigint;
+}
+
 export interface IpAddressCategory {
   code: IpAddressCategoryCode;
   name: string;
@@ -37,5 +51,20 @@ export interface IpAddressInspection {
   integer: string;
   hexadecimal: string;
   reverseDns: string;
+  report: string;
+}
+
+export interface CidrSubnetCalculation {
+  version: IpVersion;
+  canonicalCidr: string;
+  prefixLength: number;
+  networkFirst: string;
+  networkLast: string;
+  addressCount: string;
+  subnetMask?: string;
+  wildcardMask?: string;
+  usableHostFirst?: string;
+  usableHostLast?: string;
+  usableHostCount?: string;
   report: string;
 }

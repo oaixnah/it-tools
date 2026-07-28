@@ -97,6 +97,15 @@ describe("searchTools", () => {
     expect(searchTools("IPv6", "zh")[0]?.slug).toBe("ip-address-inspector");
   });
 
+  it("finds the CIDR subnet calculator by localized subnet concepts", () => {
+    expect(searchTools("wildcard mask", "en")[0]?.slug).toBe(
+      "cidr-subnet-calculator",
+    );
+    expect(searchTools("子网掩码", "zh")[0]?.slug).toBe(
+      "cidr-subnet-calculator",
+    );
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

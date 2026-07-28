@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  calculateCidrSubnet,
+  calculateIpRange,
   classifyIpAddress,
+  createPrefixMask,
   expandIpAddress,
   formatIpAddress,
   inspectIpAddress,
   maximumIpAddressInputBytes,
+  maximumIpCidrInputBytes,
   parseIpAddress,
+  parseIpCidr,
 } from "./transform";
 
 function parsed(input: string) {
@@ -160,6 +165,190 @@ describe("IP address inspection", () => {
           "Reverse DNS: 1.2.0.192.in-addr.arpa",
         ].join("\n"),
       }),
+    });
+  });
+});
+
+describe("CIDR parsing and reusable range calculation", () => {
+  it("strictly parses IPv4 and IPv6 CIDR notation", () => {
+    expect(parseIpCidr(" 192.0.2.129/24 ")).toEqual({
+      ok: true,
+      value: { address: parsed("192.0.2.129"), prefixLength: 24 },
+    });
+    expect(parseIpCidr("2001:0DB8::1/64")).toEqual({
+      ok: true,
+      value: { address: parsed("2001:db8::1"), prefixLength: 64 },
+    });
+    expect(parseIpCidr("::ffff:192.0.2.128/120")).toMatchObject({
+      ok: true,
+      value: { prefixLength: 120 },
+    });
+  });
+
+  it.each([
+    "",
+    "192.0.2.1",
+    "192.0.2.1/",
+    "/24",
+    "192.0.2.1/24/1",
+    "192.0.2.1 /24",
+    "192.0.2.1/ 24",
+    "192.168.001.1/24",
+    "192.0.2.1/024",
+    "192.0.2.1/+24",
+    "192.0.2.1/33",
+    "2001:db8::1/129",
+    "fe80::1%en0/64",
+    "https://192.0.2.1/24",
+    "example.com/24",
+  ])("rejects malformed or cross-version CIDR input %s", (input) => {
+    expect(parseIpCidr(input).ok).toBe(false);
+  });
+
+  it("reports oversized CIDR input with a stable error code", () => {
+    expect(
+      parseIpCidr(`2001:db8::1/${"1".repeat(maximumIpCidrInputBytes)}`),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED" },
+    });
+  });
+
+  it("creates exact masks and ranges without 32-bit operators", () => {
+    expect(createPrefixMask(32, 0)).toEqual({ ok: true, value: 0n });
+    expect(createPrefixMask(32, 24)).toEqual({
+      ok: true,
+      value: 0xffffff00n,
+    });
+    expect(createPrefixMask(128, 128)).toEqual({
+      ok: true,
+      value: (1n << 128n) - 1n,
+    });
+    expect(createPrefixMask(32, 33).ok).toBe(false);
+
+    const range = calculateIpRange(parsed("2001:db8::abcd"), 64);
+    expect(range).toEqual({
+      ok: true,
+      value: {
+        version: 6,
+        bits: 128,
+        prefixLength: 64,
+        first: 0x20010db8000000000000000000000000n,
+        last: 0x20010db800000000ffffffffffffffffn,
+        addressCount: 1n << 64n,
+      },
+    });
+  });
+});
+
+describe("CIDR subnet calculation", () => {
+  it("calculates IPv4 masks, boundaries, and usable hosts", () => {
+    expect(calculateCidrSubnet("192.0.2.129/24")).toEqual({
+      ok: true,
+      value: {
+        version: 4,
+        canonicalCidr: "192.0.2.0/24",
+        prefixLength: 24,
+        subnetMask: "255.255.255.0",
+        wildcardMask: "0.0.0.255",
+        networkFirst: "192.0.2.0",
+        networkLast: "192.0.2.255",
+        addressCount: "256",
+        usableHostFirst: "192.0.2.1",
+        usableHostLast: "192.0.2.254",
+        usableHostCount: "254",
+        report: expect.stringContaining("Canonical CIDR: 192.0.2.0/24"),
+      },
+    });
+  });
+
+  it("supports IPv4 /0 and modern /31 and /32 host semantics", () => {
+    expect(calculateCidrSubnet("203.0.113.8/0")).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "0.0.0.0/0",
+        networkFirst: "0.0.0.0",
+        networkLast: "255.255.255.255",
+        addressCount: "4294967296",
+        usableHostFirst: "0.0.0.1",
+        usableHostLast: "255.255.255.254",
+        usableHostCount: "4294967294",
+      },
+    });
+    expect(calculateCidrSubnet("192.0.2.10/31")).toMatchObject({
+      ok: true,
+      value: {
+        networkFirst: "192.0.2.10",
+        networkLast: "192.0.2.11",
+        usableHostFirst: "192.0.2.10",
+        usableHostLast: "192.0.2.11",
+        usableHostCount: "2",
+      },
+    });
+    expect(calculateCidrSubnet("192.0.2.10/32")).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "192.0.2.10/32",
+        usableHostFirst: "192.0.2.10",
+        usableHostLast: "192.0.2.10",
+        usableHostCount: "1",
+      },
+    });
+  });
+
+  it("calculates IPv6 boundaries and omits IPv4-only semantics", () => {
+    const result = calculateCidrSubnet("2001:db8::abcd/64");
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        version: 6,
+        canonicalCidr: "2001:db8::/64",
+        prefixLength: 64,
+        networkFirst: "2001:db8::",
+        networkLast: "2001:db8::ffff:ffff:ffff:ffff",
+        addressCount: "18446744073709551616",
+        report: expect.not.stringContaining("Usable host"),
+      },
+    });
+    expect(calculateCidrSubnet("::/0")).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "::/0",
+        networkFirst: "::",
+        networkLast: "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+        addressCount: "340282366920938463463374607431768211456",
+      },
+    });
+    expect(calculateCidrSubnet("2001:db8::1/128")).toMatchObject({
+      ok: true,
+      value: {
+        networkFirst: "2001:db8::1",
+        networkLast: "2001:db8::1",
+        addressCount: "1",
+      },
+    });
+  });
+
+  it("builds a deterministic English report", () => {
+    const result = calculateCidrSubnet("192.0.2.129/24");
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        report: [
+          "CIDR & Subnet Calculation",
+          "Canonical CIDR: 192.0.2.0/24",
+          "Version: IPv4",
+          "Prefix length: /24",
+          "Subnet mask: 255.255.255.0",
+          "Wildcard mask: 0.0.0.255",
+          "Network first: 192.0.2.0",
+          "Network last: 192.0.2.255",
+          "Address count: 256",
+          "Usable host first: 192.0.2.1",
+          "Usable host last: 192.0.2.254",
+          "Usable host count: 254",
+        ].join("\n"),
+      },
     });
   });
 });

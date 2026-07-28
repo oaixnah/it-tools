@@ -1,13 +1,17 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
+  CidrSubnetCalculation,
+  IpAddressRange,
   IpAddressCategory,
   IpAddressCategoryCode,
   IpAddressInspection,
   ParsedIpAddress,
+  ParsedIpCidr,
 } from "./types";
 
 export const maximumIpAddressInputBytes = 256;
+export const maximumIpCidrInputBytes = 256;
 
 const categoryNames: Record<IpAddressCategoryCode, string> = {
   unspecified: "Unspecified",
@@ -28,10 +32,13 @@ const categoryNames: Record<IpAddressCategoryCode, string> = {
   "unclassified-unicast": "Unclassified unicast",
 };
 
-function invalid(message: string): ToolExecutionResult<never> {
+function invalid(
+  message: string,
+  path = "address",
+): ToolExecutionResult<never> {
   return {
     ok: false,
-    error: { code: "INVALID_INPUT", message, path: "address" },
+    error: { code: "INVALID_INPUT", message, path },
   };
 }
 
@@ -138,6 +145,53 @@ export function parseIpAddress(
   return { ok: true, value: { version: 6, bits: 128, value } };
 }
 
+export function parseIpCidr(input: string): ToolExecutionResult<ParsedIpCidr> {
+  const source = input.trim();
+  if (!source) {
+    return {
+      ok: false,
+      error: {
+        code: "EMPTY_INPUT",
+        message: "Enter an IPv4 or IPv6 address with a prefix.",
+        path: "cidr",
+      },
+    };
+  }
+  if (new TextEncoder().encode(source).byteLength > maximumIpCidrInputBytes) {
+    return {
+      ok: false,
+      error: {
+        code: "LIMIT_EXCEEDED",
+        message: `CIDR input is limited to ${maximumIpCidrInputBytes} bytes.`,
+        path: "cidr",
+      },
+    };
+  }
+  if (/\s/u.test(source)) {
+    return invalid("Enter CIDR notation without internal whitespace.", "cidr");
+  }
+
+  const parts = source.split("/");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return invalid("Enter one address and prefix in CIDR notation.", "cidr");
+  }
+
+  const address = parseIpAddress(parts[0]);
+  if (!address.ok) return address;
+  if (!/^(?:0|[1-9]\d{0,2})$/u.test(parts[1])) {
+    return invalid("Enter a canonical decimal prefix length.", "cidr");
+  }
+
+  const prefixLength = Number(parts[1]);
+  if (prefixLength > address.value.bits) {
+    return invalid(
+      `IPv${address.value.version} prefixes must be between 0 and ${address.value.bits}.`,
+      "cidr",
+    );
+  }
+  return { ok: true, value: { address: address.value, prefixLength } };
+}
+
 function ipv4Octets(value: bigint): number[] {
   return [24n, 16n, 8n, 0n].map((shift) => Number((value >> shift) & 0xffn));
 }
@@ -184,6 +238,48 @@ export function expandIpAddress(address: ParsedIpAddress): string {
   return ipv6Groups(address.value)
     .map((group) => group.toString(16).padStart(4, "0"))
     .join(":");
+}
+
+export function createPrefixMask(
+  bits: 32 | 128,
+  prefixLength: number,
+): ToolExecutionResult<bigint> {
+  if (
+    !Number.isInteger(prefixLength) ||
+    prefixLength < 0 ||
+    prefixLength > bits
+  ) {
+    return invalid(
+      `Prefix length must be between 0 and ${bits}.`,
+      "prefixLength",
+    );
+  }
+  const hostBits = BigInt(bits - prefixLength);
+  const allBits = (1n << BigInt(bits)) - 1n;
+  const hostMask = hostBits === 0n ? 0n : (1n << hostBits) - 1n;
+  return { ok: true, value: allBits ^ hostMask };
+}
+
+export function calculateIpRange(
+  address: ParsedIpAddress,
+  prefixLength: number,
+): ToolExecutionResult<IpAddressRange> {
+  const mask = createPrefixMask(address.bits, prefixLength);
+  if (!mask.ok) return mask;
+  const allBits = (1n << BigInt(address.bits)) - 1n;
+  const first = address.value & mask.value;
+  const last = first | (allBits ^ mask.value);
+  return {
+    ok: true,
+    value: {
+      version: address.version,
+      bits: address.bits,
+      prefixLength,
+      first,
+      last,
+      addressCount: last - first + 1n,
+    },
+  };
 }
 
 function inPrefix(
@@ -298,5 +394,116 @@ export function inspectIpAddress(
   return {
     ok: true,
     value: { ...inspection, report: buildReport(inspection) },
+  };
+}
+
+function addressFromValue(
+  version: ParsedIpAddress["version"],
+  bits: ParsedIpAddress["bits"],
+  value: bigint,
+): ParsedIpAddress {
+  return { version, bits, value };
+}
+
+function buildCidrReport(
+  calculation: Omit<CidrSubnetCalculation, "report">,
+): string {
+  const lines = [
+    "CIDR & Subnet Calculation",
+    `Canonical CIDR: ${calculation.canonicalCidr}`,
+    `Version: IPv${calculation.version}`,
+    `Prefix length: /${calculation.prefixLength}`,
+  ];
+  if (calculation.subnetMask) {
+    lines.push(`Subnet mask: ${calculation.subnetMask}`);
+  }
+  if (calculation.wildcardMask) {
+    lines.push(`Wildcard mask: ${calculation.wildcardMask}`);
+  }
+  lines.push(
+    `Network first: ${calculation.networkFirst}`,
+    `Network last: ${calculation.networkLast}`,
+    `Address count: ${calculation.addressCount}`,
+  );
+  if (calculation.usableHostFirst) {
+    lines.push(`Usable host first: ${calculation.usableHostFirst}`);
+  }
+  if (calculation.usableHostLast) {
+    lines.push(`Usable host last: ${calculation.usableHostLast}`);
+  }
+  if (calculation.usableHostCount) {
+    lines.push(`Usable host count: ${calculation.usableHostCount}`);
+  }
+  return lines.join("\n");
+}
+
+export function calculateCidrSubnet(
+  input: string,
+): ToolExecutionResult<CidrSubnetCalculation> {
+  const parsed = parseIpCidr(input);
+  if (!parsed.ok) return parsed;
+  const range = calculateIpRange(
+    parsed.value.address,
+    parsed.value.prefixLength,
+  );
+  if (!range.ok) return range;
+
+  const firstAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.first,
+  );
+  const lastAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.last,
+  );
+  const calculation: Omit<CidrSubnetCalculation, "report"> = {
+    version: range.value.version,
+    canonicalCidr: `${formatIpAddress(firstAddress)}/${range.value.prefixLength}`,
+    prefixLength: range.value.prefixLength,
+    networkFirst: formatIpAddress(firstAddress),
+    networkLast: formatIpAddress(lastAddress),
+    addressCount: range.value.addressCount.toString(),
+  };
+
+  if (range.value.version === 4) {
+    const mask = createPrefixMask(32, range.value.prefixLength);
+    if (!mask.ok) return mask;
+    const allBits = (1n << 32n) - 1n;
+    calculation.subnetMask = formatIpAddress({
+      version: 4,
+      bits: 32,
+      value: mask.value,
+    });
+    calculation.wildcardMask = formatIpAddress({
+      version: 4,
+      bits: 32,
+      value: allBits ^ mask.value,
+    });
+
+    const excludesNetworkAndBroadcast = range.value.prefixLength <= 30;
+    const usableFirst = excludesNetworkAndBroadcast
+      ? range.value.first + 1n
+      : range.value.first;
+    const usableLast = excludesNetworkAndBroadcast
+      ? range.value.last - 1n
+      : range.value.last;
+    calculation.usableHostFirst = formatIpAddress({
+      version: 4,
+      bits: 32,
+      value: usableFirst,
+    });
+    calculation.usableHostLast = formatIpAddress({
+      version: 4,
+      bits: 32,
+      value: usableLast,
+    });
+    calculation.usableHostCount = (usableLast - usableFirst + 1n).toString();
+  }
+
+  return {
+    ok: true,
+    value: { ...calculation, report: buildCidrReport(calculation) },
   };
 }

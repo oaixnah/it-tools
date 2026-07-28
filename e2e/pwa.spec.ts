@@ -739,6 +739,29 @@ test("runs the IP address inspector from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the CIDR subnet calculator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/cidr-subnet-calculator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "cidr-subnet-calculator",
+  );
+  await page
+    .getByRole("textbox", { name: "CIDR network" })
+    .fill("2001:db8::1/64");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(page.getByText("2001:db8::/64")).toBeVisible();
+  await expect(
+    page.getByText("18446744073709551616", { exact: true }),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

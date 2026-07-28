@@ -547,6 +547,26 @@ test("keeps IP address inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps CIDR subnet calculation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/cidr-subnet-calculator");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByRole("textbox", { name: "CIDR network" });
+  await input.focus();
+  await page.keyboard.type("2001:db8::1/64");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("2001:db8::/64")).toBeVisible();
+  await expect(
+    page.getByText("18446744073709551616", { exact: true }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", {
+    name: "Copy value: Canonical CIDR",
+  });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

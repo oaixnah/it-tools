@@ -149,6 +149,7 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   build: { zh: "构建", en: "Build" },
   hash: { zh: "计算摘要", en: "Calculate digest" },
   "address-inspect": { zh: "检查地址", en: "Inspect address" },
+  "subnet-calculate": { zh: "计算子网", en: "Calculate subnet" },
 };
 
 export function ToolHistoryProvider({
