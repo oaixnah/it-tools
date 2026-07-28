@@ -80,6 +80,7 @@ describe("toolRegistry icons", () => {
       "business-day": "calendar-check-2",
       "http-header-analyzer": "scan-search",
       "cache-control-analyzer": "timer-reset",
+      "cors-analyzer": "shield-check",
     });
   });
 
@@ -130,6 +131,27 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cache-control report",
+      }),
+    ]);
+  });
+
+  it("registers the CORS analyzer with personal local boundaries", () => {
+    const tool = getTool("cors-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "personal",
+      executionMode: "local",
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["http-header-analyzer", "cache-control-analyzer"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "cors response fields",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "cors analysis report",
       }),
     ]);
   });
@@ -454,7 +476,7 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        tool.slug === "certificate-inspector"
+        ["certificate-inspector", "cors-analyzer"].includes(tool.slug)
           ? "personal"
           : [
                 "jose-inspector",

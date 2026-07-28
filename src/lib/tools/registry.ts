@@ -3177,6 +3177,57 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "cors-analyzer",
+    icon: "shield-check",
+    category: "web-api",
+    name: { zh: "CORS 分析", en: "CORS Analyzer" },
+    description: {
+      zh: "在本地判断跨源请求是否需要预检，并验证预检和实际响应的可访问性。",
+      en: "Determine preflight requirements locally and validate preflight and actual cross-origin response access.",
+    },
+    formatLabel: { zh: "CORS 字段", en: "CORS fields" },
+    keywords: {
+      zh: ["CORS", "跨源", "预检", "Origin", "Fetch", "凭据", "响应头"],
+      en: [
+        "CORS",
+        "cross-origin",
+        "preflight",
+        "Origin",
+        "Fetch",
+        "credentials",
+        "response headers",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["http-header-analyzer", "cache-control-analyzer"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "cors response fields",
+          label: { zh: "响应 CORS 字段", en: "Response CORS fields" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "cors analysis report",
+          label: { zh: "CORS 分析报告", en: "CORS analysis report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

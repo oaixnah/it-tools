@@ -59,6 +59,7 @@ const tools = [
   ["countdown", "Countdown"],
   ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
   ["cache-control-analyzer", "Cache-Control Analyzer"],
+  ["cors-analyzer", "CORS Analyzer"],
 ] as const;
 
 const onDemandManifests = [
@@ -422,6 +423,13 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("60 seconds")).toBeVisible();
   await expect(page.getByText("120 seconds")).toBeVisible();
+
+  await page.goto("/en/tools/cors-analyzer");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(
+    page.getByText("The modeled CORS checks allow script access."),
+  ).toBeVisible();
 
   await page.goto("/en/tools/unix-permissions");
   await page.getByLabel("Permission mode").fill("4755");

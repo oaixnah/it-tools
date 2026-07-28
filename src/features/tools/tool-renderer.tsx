@@ -14,6 +14,7 @@ import { CertificateInspector } from "./certificate-inspector/certificate-inspec
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
+import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { CronWorkbench } from "./cron/cron-workbench";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
@@ -149,6 +150,7 @@ export const toolRenderers = {
   "cache-control-analyzer": (locale) => (
     <CacheControlAnalyzer locale={locale} />
   ),
+  "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

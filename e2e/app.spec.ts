@@ -184,6 +184,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["countdown", "Countdown"],
     ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
     ["cache-control-analyzer", "Cache-Control Analyzer"],
+    ["cors-analyzer", "CORS Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4523,4 +4524,24 @@ test("compares private and shared Cache-Control policy", async ({ page }) => {
   expect((await downloadEvent).suggestedFilename()).toBe(
     "cache-control-analysis.txt",
   );
+});
+
+test("evaluates credentialed CORS preflight and response access", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/cors-analyzer");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  await expect(
+    page.getByText("The modeled CORS checks allow script access."),
+  ).toBeVisible();
+  await expect(
+    page.locator("p").getByText("content-type, x-request-id", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("p").getByText(/x-trace-id/u)).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("cors-analysis.txt");
 });

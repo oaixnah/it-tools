@@ -442,3 +442,19 @@ test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await expect(page.getByText("no-store prevents storage")).toHaveCount(2);
   await expectNoSeriousViolations(page);
 });
+
+test("keeps CORS analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/cors-analyzer");
+  await expectNoSeriousViolations(page);
+
+  await page.getByRole("button", { name: "Load sample" }).focus();
+  await page.keyboard.press("Enter");
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("The modeled CORS checks allow script access."),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
