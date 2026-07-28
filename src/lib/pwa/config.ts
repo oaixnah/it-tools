@@ -1,16 +1,49 @@
-import type { MetadataRoute } from "next";
+import type { MetadataRoute, Route } from "next";
 import type { PrecacheEntry } from "serwist";
 
 import { locales, type Locale } from "@/lib/i18n/config";
 import {
-  getToolHref,
+  getTool,
   hasToolCapability,
-  toolRegistry,
+  isToolSlug,
+  type ToolSlug,
 } from "@/lib/tools/registry";
 
 export const pwaThemeColor = "#2563eb";
 export const pwaServiceWorkerUrl = "/serwist/sw.js";
 export const pwaOfflineUrl = "/offline";
+export const pwaOfflineToolsSegment = "offline-tools";
+
+export interface PwaOfflineToolPath {
+  locale: Locale;
+  slug: ToolSlug;
+}
+
+export function getPwaOfflineToolsUrl(locale: Locale): Route {
+  return `/${locale}/${pwaOfflineToolsSegment}` as Route;
+}
+
+export function resolvePwaOfflineToolPath(
+  pathname: string,
+): PwaOfflineToolPath | null {
+  const segments = pathname.split("/");
+  if (segments.length !== 4 || segments[0] !== "" || segments[2] !== "tools") {
+    return null;
+  }
+
+  const locale = segments[1];
+  const slug = segments[3];
+  if (!locales.includes(locale as Locale) || !slug || !isToolSlug(slug)) {
+    return null;
+  }
+
+  const tool = getTool(slug);
+  if (!tool || !hasToolCapability(tool, "offline")) {
+    return null;
+  }
+
+  return { locale: locale as Locale, slug };
+}
 
 // These large or optional static assets are cached after their first online
 // use instead of inflating the default offline pack beyond its hard budget.
@@ -99,12 +132,7 @@ export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
 
   for (const locale of locales) {
     urls.add(`/${locale}`);
-
-    for (const tool of toolRegistry) {
-      if (hasToolCapability(tool, "offline")) {
-        urls.add(getToolHref(locale, tool.slug));
-      }
-    }
+    urls.add(getPwaOfflineToolsUrl(locale));
   }
 
   return [...urls].map((url) => ({ url, revision }));

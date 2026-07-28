@@ -4,62 +4,15 @@ import { readFile } from "node:fs/promises";
 import pwaBudget from "../config/pwa-budget.json";
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
+import { toolRegistry } from "../src/lib/tools/registry";
 
-const tools = [
-  ["json-formatter", "JSON Formatter"],
-  ["data-diff", "Data Diff & Patch"],
-  ["yaml-formatter", "YAML Formatter"],
-  ["xml-formatter", "XML Formatter"],
-  ["toml-formatter", "TOML Formatter"],
-  ["ini-formatter", "INI Formatter"],
-  ["properties-formatter", "Properties Formatter"],
-  ["csv-viewer", "CSV Viewer & Converter"],
-  ["tsv-viewer", "TSV Viewer & Converter"],
-  ["json-schema-mock", "JSON Schema & Mock"],
-  ["query-transform-lab", "Query & Transform Lab"],
-  ["data-structure-generator", "Data Structure Generator"],
-  ["text-case-converter", "Text Case Converter"],
-  ["line-processor", "Line Processor"],
-  ["text-statistics", "Text Statistics"],
-  ["regex-tester", "Regex Tester"],
-  ["text-diff", "Text Diff"],
-  ["merge-conflict-resolver", "Merge Conflict Resolver"],
-  ["code-formatter", "Code Formatter"],
-  ["markdown-workbench", "Markdown Workbench"],
-  ["text-generator", "Text Generator"],
-  ["unicode-inspector", "Unicode Inspector"],
-  ["base-encoder", "Base Encoder & Decoder"],
-  ["mail-encoding", "Mail Encoder & Decoder"],
-  ["url-encoder", "URL Encoder & Query Parser"],
-  ["punycode-converter", "Punycode Converter"],
-  ["jose-inspector", "JWT / JWS / JWE Inspector"],
-  ["binary-serialization", "Binary Serialization Workbench"],
-  ["compression", "Compression Workbench"],
-  ["text-escape", "Text Escape & Unescape"],
-  ["secure-generator", "Secure Generator Workbench"],
-  ["hash-hmac", "Hash & HMAC Workbench"],
-  ["aes-gcm", "AES-GCM Encryption Workbench"],
-  ["otp-workbench", "OTP Workbench"],
-  ["password-strength", "Password Strength Analyzer"],
-  ["key-pair-workbench", "Key Pair Workbench"],
-  ["digital-signature", "Digital Signature Workbench"],
-  ["certificate-inspector", "X.509 Certificate Inspector"],
-  ["csr-inspector", "PKCS#10 CSR Inspector"],
-  ["csr-generator", "PKCS#10 CSR Generator"],
-  ["self-signed-certificate-generator", "Self-Signed Certificate Generator"],
-  ["pem-der-converter", "PEM / DER Inspector & Converter"],
-  ["sri-integrity", "SRI Integrity Generator & Verifier"],
-  ["unix-permissions", "Unix Permissions & chmod"],
-  ["semver", "SemVer Compare & Range"],
-  ["cron", "Cron Expression & Preview"],
-  ["unix-time-converter", "Unix Time Converter"],
-  ["time-zone-converter", "Time Zone Converter"],
-  ["date-difference", "Date Difference & Age"],
-  ["business-day", "Business Day Calculator"],
-  ["countdown", "Countdown"],
-  ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
-  ["cache-control-analyzer", "Cache-Control Analyzer"],
-  ["cors-analyzer", "CORS Analyzer"],
+const tools = toolRegistry.map((tool) => [tool.slug, tool.name.en] as const);
+const offlineDocumentPaths = [
+  "/offline",
+  "/zh",
+  "/zh/offline-tools",
+  "/en",
+  "/en/offline-tools",
 ] as const;
 
 const onDemandManifests = [
@@ -144,16 +97,21 @@ async function installOfflinePack(page: Page) {
   await expect
     .poll(
       () =>
-        page.evaluate(async () => {
+        page.evaluate(async (expectedPaths) => {
           const names = await caches.keys();
-          const counts = await Promise.all(
-            names.map(async (name) => (await caches.open(name)).keys()),
+          const requests = (
+            await Promise.all(
+              names.map(async (name) => (await caches.open(name)).keys()),
+            )
+          ).flat();
+          const cachedPaths = new Set(
+            requests.map((request) => new URL(request.url).pathname),
           );
-          return counts.reduce((total, entries) => total + entries.length, 0);
-        }),
+          return expectedPaths.every((pathname) => cachedPaths.has(pathname));
+        }, offlineDocumentPaths),
       { timeout: pwaBudget.thresholds.installMilliseconds.hard },
     )
-    .toBeGreaterThan(50);
+    .toBe(true);
   return Date.now() - startedAt;
 }
 
@@ -266,22 +224,21 @@ test("publishes localized install metadata and a complete offline pack", async (
     contentType: "application/json",
   });
 
-  expect(cacheBudget.entries).toBeLessThanOrEqual(
-    pwaBudget.thresholds.entries.hard,
-  );
+  expect(cacheBudget.entries).toBeLessThanOrEqual(30);
   expect(
     cacheBudget.bytes,
     `Largest cached responses: ${JSON.stringify(cacheBudget.largest)}`,
-  ).toBeLessThanOrEqual(pwaBudget.thresholds.bytes.hard);
+  ).toBeLessThanOrEqual(pwaBudget.thresholds.bytes.target);
   expect(installMilliseconds).toBeLessThanOrEqual(
-    pwaBudget.thresholds.installMilliseconds.hard,
+    pwaBudget.thresholds.installMilliseconds.target,
   );
 
   for (const locale of ["zh", "en"] as const) {
     expect(cachedUrls).toContain(`/${locale}`);
+    expect(cachedUrls).toContain(`/${locale}/offline-tools`);
     expect(cachedUrls).not.toContain(`/${locale}/manifest.webmanifest`);
     for (const [slug] of tools) {
-      expect(cachedUrls).toContain(`/${locale}/tools/${slug}`);
+      expect(cachedUrls).not.toContain(`/${locale}/tools/${slug}`);
     }
   }
   expect(cachedUrls).toContain("/offline");
@@ -370,6 +327,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   context,
 }, testInfo) => {
   test.skip(testInfo.project.name === "pwa-mobile");
+  test.setTimeout(90_000);
 
   await installOfflinePack(page);
   await page
@@ -378,10 +336,39 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.goto("/en/tools/json-formatter");
   await context.setOffline(true);
   await expect(page.getByRole("status")).toHaveText("Offline");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "JSON Formatter",
+  );
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveCount(0);
+
+  await page.goto("/en/tools/yaml-formatter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "YAML Formatter",
+  );
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "yaml-formatter",
+  );
 
   for (const [slug, name] of tools) {
     await page.goto(`/en/tools/${slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  }
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/cors-analyzer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CORS 分析");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-locale",
+    "zh",
+  );
+
+  for (const tool of toolRegistry) {
+    await page.goto(`/zh/tools/${tool.slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      tool.name.zh,
+    );
   }
 
   await page.goto("/en/tools/secure-generator");

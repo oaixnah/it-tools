@@ -15,7 +15,11 @@ import {
   isCacheableAppRequest,
   isStaticAppAsset,
 } from "@/lib/pwa/cache-policy";
-import { pwaOfflineUrl } from "@/lib/pwa/config";
+import {
+  getPwaOfflineToolsUrl,
+  pwaOfflineUrl,
+  resolvePwaOfflineToolPath,
+} from "@/lib/pwa/config";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -111,6 +115,28 @@ const serwist = new Serwist({
   runtimeCaching,
   fallbacks: {
     entries: [
+      {
+        url: getPwaOfflineToolsUrl("zh"),
+        matcher({ request }) {
+          const resolved = resolvePwaOfflineToolPath(
+            new URL(request.url).pathname,
+          );
+          return (
+            request.destination === "document" && resolved?.locale === "zh"
+          );
+        },
+      },
+      {
+        url: getPwaOfflineToolsUrl("en"),
+        matcher({ request }) {
+          const resolved = resolvePwaOfflineToolPath(
+            new URL(request.url).pathname,
+          );
+          return (
+            request.destination === "document" && resolved?.locale === "en"
+          );
+        },
+      },
       {
         url: pwaOfflineUrl,
         matcher({ request }) {

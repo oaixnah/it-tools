@@ -9,11 +9,13 @@ import {
 } from "@/lib/tools/registry";
 import {
   getPwaManifest,
+  getPwaOfflineToolsUrl,
   getPwaPrecacheEntries,
   pwaIcons,
   pwaOfflineUrl,
   pwaOnDemandAssets,
   pwaOnDemandBuildGlobs,
+  resolvePwaOfflineToolPath,
 } from "./config";
 
 describe("PWA configuration", () => {
@@ -39,7 +41,7 @@ describe("PWA configuration", () => {
     );
   });
 
-  it("precaches every localized offline-capable tool exactly once", () => {
+  it("precaches one offline tool shell per locale instead of every tool page", () => {
     const entries = getPwaPrecacheEntries("test-revision");
     const urls = entries.map((entry) => entry.url);
 
@@ -48,11 +50,17 @@ describe("PWA configuration", () => {
 
     for (const locale of locales) {
       expect(urls).toContain(`/${locale}`);
+      expect(urls).toContain(getPwaOfflineToolsUrl(locale));
       expect(urls).not.toContain(`/${locale}/manifest.webmanifest`);
 
       for (const tool of toolRegistry) {
         if (hasToolCapability(tool, "offline")) {
-          expect(urls).toContain(getToolHref(locale, tool.slug));
+          const href = getToolHref(locale, tool.slug);
+          expect(urls).not.toContain(href);
+          expect(resolvePwaOfflineToolPath(href)).toEqual({
+            locale,
+            slug: tool.slug,
+          });
         }
       }
     }
@@ -61,10 +69,34 @@ describe("PWA configuration", () => {
       hasToolCapability(tool, "offline"),
     ).length;
     expect(offlineToolCount).toBe(58);
-    expect(entries).toHaveLength(1 + locales.length * (1 + offlineToolCount));
+    expect(entries).toHaveLength(1 + locales.length * 2);
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
     );
+  });
+
+  it("matches only exact localized registered offline tool paths", () => {
+    expect(resolvePwaOfflineToolPath("/en/tools/json-formatter")).toEqual({
+      locale: "en",
+      slug: "json-formatter",
+    });
+    expect(resolvePwaOfflineToolPath("/zh/tools/cors-analyzer")).toEqual({
+      locale: "zh",
+      slug: "cors-analyzer",
+    });
+
+    for (const pathname of [
+      "/tools/json-formatter",
+      "/fr/tools/json-formatter",
+      "/en/tool/json-formatter",
+      "/en/tools/not-registered",
+      "/en/tools/json-formatter/",
+      "/en/tools/json-formatter/nested",
+      "/en/offline-tools",
+      "/api/tools/json-formatter",
+    ]) {
+      expect(resolvePwaOfflineToolPath(pathname)).toBeNull();
+    }
   });
 
   it.each(locales)("creates an installable manifest for %s", (locale) => {
