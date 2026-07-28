@@ -76,6 +76,9 @@ export const toolCategories = {
   "database-devops": {
     name: { zh: "数据库与 DevOps", en: "Database & DevOps" },
   },
+  "webmaster-seo": {
+    name: { zh: "站长与 SEO", en: "Webmaster & SEO" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -3768,6 +3771,65 @@ export const toolRegistry = [
             zh: "脱敏 Kubernetes 报告",
             en: "Redacted Kubernetes report",
           },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "meta-tag-generator",
+    icon: "tags",
+    category: "webmaster-seo",
+    name: { zh: "Meta 标签生成器", en: "Meta Tag Generator" },
+    description: {
+      zh: "在浏览器本地生成正确转义的 Meta、Open Graph 与 Twitter Card 标签，并提供不加载远程图片的安全预览。",
+      en: "Generate escaped Meta, Open Graph, and Twitter Card tags locally with a safe preview that never loads remote images.",
+    },
+    formatLabel: { zh: "Meta 标签 HTML", en: "Meta tag HTML" },
+    keywords: {
+      zh: [
+        "Meta 标签",
+        "Open Graph",
+        "Twitter Card",
+        "规范 URL",
+        "SEO",
+        "社交分享",
+        "标题描述",
+      ],
+      en: [
+        "meta tags",
+        "Open Graph",
+        "Twitter Card",
+        "canonical URL",
+        "SEO",
+        "social preview",
+        "title description",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["http-header-analyzer", "url-encoder", "markdown-workbench"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "page title",
+          label: { zh: "页面标题", en: "Page title" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "meta tag html",
+          label: { zh: "Meta 标签 HTML", en: "Meta tag HTML" },
           primary: true,
         },
       ],

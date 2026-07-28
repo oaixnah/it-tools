@@ -609,6 +609,27 @@ test("keeps CIDR matching keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps meta tag generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/meta-tag-generator");
+  await expectNoSeriousViolations(page);
+
+  const title = page.getByRole("textbox", { name: "Page title" });
+  await title.focus();
+  await page.keyboard.type("Accessible local metadata");
+  const generate = page.getByRole("button", { name: "Generate tags" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("<title>Accessible local metadata</title>", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy HTML" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

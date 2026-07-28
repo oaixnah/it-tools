@@ -193,6 +193,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cidr-subnet-calculator", "CIDR & Subnet Calculator"],
     ["ip-range-converter", "IP Range Converter"],
     ["cidr-matcher", "CIDR Matcher"],
+    ["meta-tag-generator", "Meta Tag Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -5080,6 +5081,94 @@ test("matches CIDR membership and compares overlapping networks locally", async 
   await expect(page).toHaveURL("/zh/tools/cidr-matcher");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "CIDR 匹配器",
+  );
+});
+
+test("generates escaped meta tags with safe preview, history, and workspace output", async ({
+  page,
+}) => {
+  const remoteImageRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("example.com/social-card.png"))
+      remoteImageRequests.push(request.url());
+  });
+  await page.goto("/en/tools/meta-tag-generator");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page
+    .getByRole("textbox", { name: "Page title" })
+    .fill(`Local & "safe" metadata`);
+  await page
+    .getByRole("textbox", { name: "Page description (optional)" })
+    .fill("Generate metadata without remote requests.");
+  await page
+    .getByRole("textbox", { name: "Canonical URL (optional)" })
+    .fill("https://example.com/docs");
+  await page
+    .getByRole("textbox", { name: "Share image URL (optional)" })
+    .fill("https://example.com/social-card.png");
+  await page.getByRole("button", { name: "Generate tags" }).click();
+
+  await expect(
+    page.getByText("<title>Local &amp; &quot;safe&quot; metadata</title>", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Safe remote-image placeholder")).toBeVisible();
+  await expect(page.locator('img[src*="example.com"]')).toHaveCount(0);
+  expect(remoteImageRequests).toEqual([]);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download HTML" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("meta-tags.html");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const html = Buffer.concat(chunks).toString("utf8");
+  expect(html).toContain(
+    "<title>Local &amp; &quot;safe&quot; metadata</title>",
+  );
+  expect(html).toContain(
+    '<meta property="og:image" content="https://example.com/social-card.png">',
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("textbox", { name: "Page title" }).fill("Changed");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText("Generate", { exact: true })).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Page title" })).toHaveValue(
+    `Local & "safe" metadata`,
+  );
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/meta-tag-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Meta 标签生成器",
   );
 });
 

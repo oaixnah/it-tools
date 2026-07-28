@@ -807,6 +807,37 @@ test("runs the CIDR matcher from a cold offline tool shell", async ({
   await expect(page.getByText("No match", { exact: true })).toBeVisible();
 });
 
+test("runs the Meta Tag Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/meta-tag-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "meta-tag-generator",
+  );
+  await page
+    .getByRole("textbox", { name: "Page title" })
+    .fill("Offline metadata");
+  await page
+    .getByRole("textbox", { name: "Canonical URL (optional)" })
+    .fill("https://example.com/offline");
+  await page.getByRole("button", { name: "Generate tags" }).click();
+  await expect(
+    page.getByText("<title>Offline metadata</title>", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      '<link rel="canonical" href="https://example.com/offline">',
+      { exact: false },
+    ),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

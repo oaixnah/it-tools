@@ -39,6 +39,7 @@ import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
+import { MetaTagGenerator } from "./meta-tag-generator/meta-tag-generator";
 import { MathCalculatorWorkbench } from "./math-calculator/math-calculator-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
 import { NetworkCalculatorWorkbench } from "./network-calculator/network-calculator-workbench";
@@ -173,6 +174,7 @@ export const toolRenderers = {
   ),
   "ip-range-converter": (locale) => <IpRangeConverter locale={locale} />,
   "cidr-matcher": (locale) => <CidrMatcher locale={locale} />,
+  "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

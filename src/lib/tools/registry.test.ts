@@ -89,6 +89,7 @@ describe("toolRegistry icons", () => {
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
       "cidr-matcher": "network",
+      "meta-tag-generator": "tags",
     });
   });
 
@@ -272,6 +273,38 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cidr matcher report",
+      }),
+    ]);
+  });
+
+  it("registers the Meta Tag Generator in the webmaster category", () => {
+    const tool = getTool("meta-tag-generator")!;
+
+    expect(toolCategories["webmaster-seo"].name).toEqual({
+      zh: "站长与 SEO",
+      en: "Webmaster & SEO",
+    });
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "http-header-analyzer",
+        "url-encoder",
+        "markdown-workbench",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "page title",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "meta tag html",
       }),
     ]);
   });

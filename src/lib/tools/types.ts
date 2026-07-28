@@ -9,7 +9,8 @@ export type ToolCategory =
   | "date-number-calculation"
   | "web-api"
   | "network-security"
-  | "database-devops";
+  | "database-devops"
+  | "webmaster-seo";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -82,7 +83,8 @@ export type ToolIconName =
   | "calendar-clock"
   | "ruler"
   | "calculator"
-  | "network";
+  | "network"
+  | "tags";
 
 export type LocalizedText = Record<Locale, string>;
 

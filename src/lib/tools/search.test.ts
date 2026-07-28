@@ -120,6 +120,13 @@ describe("searchTools", () => {
     expect(searchTools("范围重叠", "zh")[0]?.slug).toBe("cidr-matcher");
   });
 
+  it("finds the Meta Tag Generator by localized SEO concepts", () => {
+    expect(searchTools("social preview", "en")[0]?.slug).toBe(
+      "meta-tag-generator",
+    );
+    expect(searchTools("规范 URL", "zh")[0]?.slug).toBe("meta-tag-generator");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

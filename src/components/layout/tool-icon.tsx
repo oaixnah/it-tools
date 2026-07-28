@@ -46,6 +46,7 @@ import {
   ShieldPlus,
   Signature,
   Table2,
+  Tags,
   TextCursorInput,
   TextQuote,
   TimerReset,
@@ -107,6 +108,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   ruler: Ruler,
   calculator: Calculator,
   network: Network,
+  tags: Tags,
 };
 
 export function ToolIcon({
