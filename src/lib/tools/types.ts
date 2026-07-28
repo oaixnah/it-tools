@@ -8,6 +8,7 @@ export type ToolCategory =
   | "generators-cryptography"
   | "date-number-calculation"
   | "web-api"
+  | "network-security"
   | "database-devops";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";

@@ -85,6 +85,7 @@ describe("toolRegistry icons", () => {
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
+      "ip-address-inspector": "network",
     });
   });
 
@@ -156,6 +157,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cors analysis report",
+      }),
+    ]);
+  });
+
+  it("registers the IP address inspector with personal local boundaries", () => {
+    const tool = getTool("ip-address-inspector")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["network-calculator"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "ip address",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "ip address report",
       }),
     ]);
   });
@@ -442,6 +466,10 @@ describe("toolRegistry icons", () => {
       zh: "Web 与 API",
       en: "Web & API",
     });
+    expect(toolCategories["network-security"].name).toEqual({
+      zh: "网络、域名与安全",
+      en: "Network, domains & security",
+    });
     expect(toolCategories["database-devops"].name).toEqual({
       zh: "数据库与 DevOps",
       en: "Database & DevOps",
@@ -580,7 +608,11 @@ describe("toolRegistry icons", () => {
   it("exposes complete platform metadata and capabilities", () => {
     for (const tool of toolRegistry) {
       expect(tool.sensitivity).toBe(
-        ["certificate-inspector", "cors-analyzer"].includes(tool.slug)
+        [
+          "certificate-inspector",
+          "cors-analyzer",
+          "ip-address-inspector",
+        ].includes(tool.slug)
           ? "personal"
           : [
                 "jose-inspector",

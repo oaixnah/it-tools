@@ -718,6 +718,27 @@ test("runs the Kubernetes analyzer from a cold offline tool shell", async ({
   await expect(results.getByText("nginx:latest")).toHaveCount(0);
 });
 
+test("runs the IP address inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/ip-address-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "ip-address-inspector",
+  );
+  await page.getByRole("textbox", { name: "IP address" }).fill("2001:db8::1");
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByText("Documentation", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("0x20010db8000000000000000000000001"),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

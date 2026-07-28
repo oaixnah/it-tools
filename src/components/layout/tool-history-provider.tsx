@@ -148,6 +148,7 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   decompress: { zh: "解压", en: "Decompress" },
   build: { zh: "构建", en: "Build" },
   hash: { zh: "计算摘要", en: "Calculate digest" },
+  "address-inspect": { zh: "检查地址", en: "Inspect address" },
 };
 
 export function ToolHistoryProvider({

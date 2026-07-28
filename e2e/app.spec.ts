@@ -189,6 +189,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
     ["kubernetes-manifest-analyzer", "Kubernetes Manifest Analyzer"],
+    ["ip-address-inspector", "IP Address Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4778,6 +4779,78 @@ test("analyzes Kubernetes manifests locally with hidden values and redacted expo
   await expect(page).toHaveURL("/zh/tools/kubernetes-manifest-analyzer");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Kubernetes 清单分析器",
+  );
+});
+
+test("inspects IP addresses locally with history and text workspace output", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/ip-address-inspector");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const input = page.getByRole("textbox", { name: "IP address" });
+  await input.fill("::ffff:192.0.2.128");
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByText("::ffff:c000:280")).toBeVisible();
+  await expect(page.getByText("IPv4-mapped IPv6")).toBeVisible();
+  await expect(
+    page.getByText("0x00000000000000000000ffffc0000280"),
+  ).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("ip-address-inspection.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("Canonical: ::ffff:c000:280");
+  expect(report).toContain("Category: IPv4-mapped IPv6");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await input.fill("192.0.2.1");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("Inspect address", { exact: true }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(input).toHaveValue("::ffff:192.0.2.128");
+  await expect(page.getByText("::ffff:c000:280")).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/ip-address-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "IP 地址检查器",
   );
 });
 

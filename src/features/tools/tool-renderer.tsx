@@ -30,6 +30,7 @@ import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
 import { HttpHeaderAnalyzer } from "./http-header-analyzer/http-header-analyzer";
+import { IpAddressInspector } from "./ip-address-inspector/ip-address-inspector";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
@@ -163,6 +164,7 @@ export const toolRenderers = {
     <CacheControlAnalyzer locale={locale} />
   ),
   "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
+  "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

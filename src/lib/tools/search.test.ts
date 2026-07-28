@@ -90,6 +90,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the IP address inspector by localized address concepts", () => {
+    expect(searchTools("reverse DNS", "en")[0]?.slug).toBe(
+      "ip-address-inspector",
+    );
+    expect(searchTools("IPv6", "zh")[0]?.slug).toBe("ip-address-inspector");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

@@ -530,6 +530,23 @@ test("keeps Kubernetes manifest analysis keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps IP address inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/ip-address-inspector");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByRole("textbox", { name: "IP address" });
+  await input.focus();
+  await page.keyboard.type("2001:db8::1");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Documentation", { exact: true })).toBeVisible();
+  const copy = page.getByRole("button", {
+    name: "Copy value: Canonical form",
+  });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);
