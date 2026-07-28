@@ -410,3 +410,20 @@ test("keeps business day calculations keyboard accessible", async ({
   ).toHaveValue("1");
   await expectNoSeriousViolations(page);
 });
+
+test("keeps HTTP header analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/http-header-analyzer");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("HTTP field section");
+  await input.focus();
+  await page.keyboard.type("Cache-Control: no-store");
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("No structural or cookie warnings found."),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});

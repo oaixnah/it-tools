@@ -78,6 +78,7 @@ describe("toolRegistry icons", () => {
       countdown: "timer-reset",
       "date-difference": "calendar-range",
       "business-day": "calendar-check-2",
+      "http-header-analyzer": "scan-search",
     });
   });
 
@@ -91,6 +92,24 @@ describe("toolRegistry icons", () => {
       expect(getRelatedTools(tool)).toHaveLength(tool.relatedTools.length);
       expect(tool.relatedTools.every((slug) => getTool(slug))).toBe(true);
     }
+  });
+
+  it("registers the HTTP header analyzer with secret text boundaries", () => {
+    const tool = getTool("http-header-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "secret",
+      executionMode: "local",
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["url-encoder", "sri-integrity"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ direction: "input", format: "http fields" }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted http report",
+      }),
+    ]);
   });
 
   it("registers number representation conversion with explicit workspace ports", () => {
@@ -275,6 +294,10 @@ describe("toolRegistry icons", () => {
       zh: "日期、数字与计算",
       en: "Date, numbers & calculations",
     });
+    expect(toolCategories["web-api"].name).toEqual({
+      zh: "Web 与 API",
+      en: "Web & API",
+    });
     expect(tool).toMatchObject({
       category: "date-number-calculation",
       sensitivity: "normal",
@@ -425,6 +448,7 @@ describe("toolRegistry icons", () => {
                 "self-signed-certificate-generator",
                 "pem-der-converter",
                 "sri-integrity",
+                "http-header-analyzer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

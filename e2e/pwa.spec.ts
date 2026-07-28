@@ -57,6 +57,7 @@ const tools = [
   ["date-difference", "Date Difference & Age"],
   ["business-day", "Business Day Calculator"],
   ["countdown", "Countdown"],
+  ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
 ] as const;
 
 const onDemandManifests = [
@@ -404,6 +405,14 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(page.getByLabel("Computed SRI metadata")).toHaveValue(
     /^sha384-[A-Za-z0-9+/]{64}$/u,
   );
+
+  await page.goto("/en/tools/http-header-analyzer");
+  await page
+    .getByLabel("HTTP field section")
+    .fill("Set-Cookie: offline=value; Path=/; SameSite=None");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("SAMESITE_NONE_WITHOUT_SECURE")).toBeVisible();
+  await expect(page.getByText("[hidden]")).toBeVisible();
 
   await page.goto("/en/tools/unix-permissions");
   await page.getByLabel("Permission mode").fill("4755");

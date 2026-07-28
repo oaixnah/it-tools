@@ -182,6 +182,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["date-difference", "Date Difference & Age"],
     ["business-day", "Business Day Calculator"],
     ["countdown", "Countdown"],
+    ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4460,4 +4461,45 @@ test("collapses, persists, and keyboard-navigates the desktop sidebar", async ({
   await jsonLink.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+});
+
+test("analyzes HTTP headers and keeps secret values out of reports", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/http-header-analyzer");
+  await page
+    .getByLabel("HTTP field section")
+    .fill(
+      [
+        "HTTP/1.1 200 OK",
+        "Authorization: Bearer browser-secret",
+        "Set-Cookie: session=browser-secret; Path=/; SameSite=None",
+      ].join("\n"),
+    );
+  await page
+    .getByLabel("Request URL (optional)")
+    .fill("https://app.example.test/");
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  await expect(page.getByText("[hidden]")).toHaveCount(2);
+  await expect(page.getByText("SAMESITE_NONE_WITHOUT_SECURE")).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("http-header-analysis.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).not.toContain(
+    "browser-secret",
+  );
+
+  await page
+    .getByRole("button", { name: "Reveal sensitive value" })
+    .first()
+    .click();
+  await expect(
+    page.locator("span").getByText("Bearer browser-secret", { exact: true }),
+  ).toBeVisible();
 });

@@ -6,7 +6,8 @@ export type ToolCategory =
   | "text-code"
   | "encoding-decoding"
   | "generators-cryptography"
-  | "date-number-calculation";
+  | "date-number-calculation"
+  | "web-api";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";

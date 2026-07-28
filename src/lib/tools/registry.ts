@@ -67,6 +67,9 @@ export const toolCategories = {
   "date-number-calculation": {
     name: { zh: "日期、数字与计算", en: "Date, numbers & calculations" },
   },
+  "web-api": {
+    name: { zh: "Web 与 API", en: "Web & API" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -3042,6 +3045,68 @@ export const toolRegistry = [
           kind: "text",
           format: "business day report",
           label: { zh: "工作日计算报告", en: "Business day report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "http-header-analyzer",
+    icon: "scan-search",
+    category: "web-api",
+    name: {
+      zh: "HTTP Header 与 Cookie 分析",
+      en: "HTTP Header & Cookie Analyzer",
+    },
+    description: {
+      zh: "在本地解析 HTTP 字段、Cookie 与 Set-Cookie，并生成始终脱敏的诊断报告。",
+      en: "Parse HTTP fields, Cookie, and Set-Cookie locally with an always-redacted diagnostic report.",
+    },
+    formatLabel: { zh: "HTTP 字段", en: "HTTP fields" },
+    keywords: {
+      zh: [
+        "HTTP",
+        "Header",
+        "请求头",
+        "响应头",
+        "Cookie",
+        "Set-Cookie",
+        "脱敏",
+      ],
+      en: [
+        "HTTP",
+        "header",
+        "request fields",
+        "response fields",
+        "Cookie",
+        "Set-Cookie",
+        "redaction",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["url-encoder", "sri-integrity"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "http fields",
+          label: { zh: "HTTP 字段段", en: "HTTP field section" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "redacted http report",
+          label: { zh: "脱敏 HTTP 报告", en: "Redacted HTTP report" },
           primary: true,
         },
       ],

@@ -23,6 +23,7 @@ import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
+import { HttpHeaderAnalyzer } from "./http-header-analyzer/http-header-analyzer";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
@@ -143,6 +144,7 @@ export const toolRenderers = {
   countdown: (locale) => <CountdownWorkbench locale={locale} />,
   "date-difference": (locale) => <DateDifferenceWorkbench locale={locale} />,
   "business-day": (locale) => <BusinessDayWorkbench locale={locale} />,
+  "http-header-analyzer": (locale) => <HttpHeaderAnalyzer locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(
