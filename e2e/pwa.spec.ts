@@ -58,6 +58,7 @@ const tools = [
   ["business-day", "Business Day Calculator"],
   ["countdown", "Countdown"],
   ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
+  ["cache-control-analyzer", "Cache-Control Analyzer"],
 ] as const;
 
 const onDemandManifests = [
@@ -413,6 +414,14 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("SAMESITE_NONE_WITHOUT_SECURE")).toBeVisible();
   await expect(page.getByText("[hidden]")).toBeVisible();
+
+  await page.goto("/en/tools/cache-control-analyzer");
+  await page
+    .getByLabel("HTTP fields containing Cache-Control")
+    .fill("Cache-Control: public, max-age=60, s-maxage=120");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("60 seconds")).toBeVisible();
+  await expect(page.getByText("120 seconds")).toBeVisible();
 
   await page.goto("/en/tools/unix-permissions");
   await page.getByLabel("Permission mode").fill("4755");

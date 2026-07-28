@@ -427,3 +427,18 @@ test("keeps HTTP header analysis keyboard accessible", async ({ page }) => {
   ).toBeVisible();
   await expectNoSeriousViolations(page);
 });
+
+test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/cache-control-analyzer");
+  await expectNoSeriousViolations(page);
+
+  const input = page.getByLabel("HTTP fields containing Cache-Control");
+  await input.focus();
+  await page.keyboard.type("Cache-Control: no-store");
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("no-store prevents storage")).toHaveCount(2);
+  await expectNoSeriousViolations(page);
+});

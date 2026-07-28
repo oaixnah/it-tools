@@ -79,6 +79,7 @@ describe("toolRegistry icons", () => {
       "date-difference": "calendar-range",
       "business-day": "calendar-check-2",
       "http-header-analyzer": "scan-search",
+      "cache-control-analyzer": "timer-reset",
     });
   });
 
@@ -108,6 +109,27 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "redacted http report",
+      }),
+    ]);
+  });
+
+  it("registers the Cache-Control analyzer with explicit report ports", () => {
+    const tool = getTool("cache-control-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "normal",
+      executionMode: "local",
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["http-header-analyzer", "network-calculator"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "cache-control fields",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "cache-control report",
       }),
     ]);
   });

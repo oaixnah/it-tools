@@ -3112,6 +3112,71 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "cache-control-analyzer",
+    icon: "timer-reset",
+    category: "web-api",
+    name: {
+      zh: "Cache-Control 分析",
+      en: "Cache-Control Analyzer",
+    },
+    description: {
+      zh: "在本地解释请求与响应缓存指令，并比较私有和共享缓存的显式策略。",
+      en: "Interpret request and response cache directives locally and compare explicit private and shared cache policy.",
+    },
+    formatLabel: { zh: "Cache-Control", en: "Cache-Control" },
+    keywords: {
+      zh: [
+        "HTTP",
+        "缓存",
+        "Cache-Control",
+        "max-age",
+        "s-maxage",
+        "Expires",
+        "CDN",
+      ],
+      en: [
+        "HTTP",
+        "cache",
+        "Cache-Control",
+        "max-age",
+        "s-maxage",
+        "Expires",
+        "CDN",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["http-header-analyzer", "network-calculator"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "cache-control fields",
+          label: {
+            zh: "Cache-Control HTTP 字段",
+            en: "Cache-Control HTTP fields",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "cache-control report",
+          label: { zh: "缓存策略报告", en: "Cache policy report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

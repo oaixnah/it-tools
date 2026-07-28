@@ -183,6 +183,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["business-day", "Business Day Calculator"],
     ["countdown", "Countdown"],
     ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
+    ["cache-control-analyzer", "Cache-Control Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4502,4 +4503,24 @@ test("analyzes HTTP headers and keeps secret values out of reports", async ({
   await expect(
     page.locator("span").getByText("Bearer browser-secret", { exact: true }),
   ).toBeVisible();
+});
+
+test("compares private and shared Cache-Control policy", async ({ page }) => {
+  await page.goto("/en/tools/cache-control-analyzer");
+  await page
+    .getByLabel("HTTP fields containing Cache-Control")
+    .fill("Cache-Control: private, max-age=60, s-maxage=120");
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  await expect(page.getByText("60 seconds")).toBeVisible();
+  await expect(page.getByText("120 seconds")).toBeVisible();
+  await expect(
+    page.getByText("private prevents shared-cache storage"),
+  ).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe(
+    "cache-control-analysis.txt",
+  );
 });
