@@ -684,6 +684,35 @@ test("runs the Docker Compose analyzer from a cold offline tool shell", async ({
   await expect(results.getByText("nginx:latest")).toHaveCount(0);
 });
 
+test("runs the Kubernetes analyzer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/kubernetes-manifest-analyzer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "kubernetes-manifest-analyzer",
+  );
+  await page
+    .getByLabel("Kubernetes YAML input")
+    .fill(
+      "apiVersion: v1\nkind: Pod\nmetadata: { name: web }\nspec:\n  containers:\n    - name: web\n      image: nginx:latest\n      env:\n        - name: API_TOKEN\n          value: offline-secret",
+    );
+  await page.getByRole("button", { name: "Analyze" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]").first()).toBeVisible();
+  await expect(results.getByText("K8S_LATEST_IMAGE")).toBeVisible();
+  await expect(results.getByText("K8S_SENSITIVE_ENV_VALUE")).toBeVisible();
+  await expect(results.getByText("offline-secret")).toHaveCount(0);
+  await expect(results.getByText("nginx:latest")).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

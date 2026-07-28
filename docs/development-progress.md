@@ -9,15 +9,15 @@
 | 最近更新 | 2026-07-28                   |
 | 发布阶段 | 尚未公开发布                 |
 | 当前主线 | DevOps 配置卫生模块          |
-| 最近完成 | Docker Compose Analyzer      |
-| 下一交付 | Kubernetes Manifest Analyzer |
+| 最近完成 | Kubernetes Manifest Analyzer |
+| 下一交付 | DevOps 配置卫生模块治理      |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
 | 维度 | 当前判定                                  |
 | ---- | ----------------------------------------- |
-| 实现 | DevOps 模块三工具完成；当前注册 61 个工具 |
-| 验证 | Docker Compose Analyzer 定向工程验收通过  |
+| 实现 | DevOps 模块四工具完成；当前注册 62 个工具 |
+| 验证 | Kubernetes Manifest Analyzer 定向验收通过 |
 | 发布 | 候选；尚未形成 Go/No-Go 结论              |
 | 产品 | 未验证；目前只有假设与内部证据            |
 
@@ -37,10 +37,10 @@
 | 生成器与密码学   | 部分实现；蓝图部分覆盖         | 安全生成、Hash/HMAC/Checksum/SRI、OTP、AES-GCM、密钥、签名、X.509、CSR、PEM/DER | 假设与内部验证 |
 | 日期、数字与计算 | 部分实现；蓝图部分覆盖         | 时间日期、数字表示、单位换算、数学与网络计算                                    | 假设与内部验证 |
 | Web 与 API       | 部分实现；蓝图部分覆盖         | HTTP/Cookie、Cache-Control 与 CORS 本地策略诊断                                 | 假设与内部验证 |
-| 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile 与 Compose 解析、结构/风险诊断及全值脱敏报告                 | 假设与内部验证 |
+| 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile、Compose 与 Kubernetes 解析、结构/风险诊断及全值脱敏报告     | 假设与内部验证 |
 | 其余六个分类     | 未开始                         | 零散基础能力不视为分类完成                                                      | 无             |
 
-当前注册 61 个本地工具，全部已有生产构建证据；既有 58 个工具保留完整冷启动离线矩阵，新增三工具分别已有定向冷启动离线证据。`.env Inspector`、Dockerfile 与 Docker Compose Analyzer 复用共享配置诊断契约，报告稳定规则码、严重度和位置；全部值或参数默认隐藏且不进入报告、历史快照或工作区输出。工具保持本地同步且不发送网络请求，其他既有能力不变。
+当前注册 62 个本地工具，全部已有生产构建证据；既有 58 个工具保留完整冷启动离线矩阵，新增四工具分别已有定向冷启动离线证据。`.env Inspector`、Dockerfile、Docker Compose 与 Kubernetes Manifest Analyzer 复用共享配置诊断契约，报告稳定规则码、严重度和位置；全部值或参数默认隐藏且不进入报告、历史快照或工作区输出。工具保持本地同步且不发送网络请求，其他既有能力不变。
 
 ### 关键行为与隐私边界
 
@@ -99,7 +99,7 @@
 | `pnpm test:unit`                  | 64 个逻辑测试文件、909 项通过                                                          |
 | `pnpm test:component`             | Compose 定向 4 项通过；额外完整运行 331 项通过、1 项既有 Cron 控件契约失败             |
 | `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                               |
-| 自动可访问性                      | Docker Compose Analyzer 键盘/axe 定向 1 项通过；0 个 serious/critical 问题             |
+| 自动可访问性                      | Kubernetes Analyzer 键盘/axe 定向 1 项通过；0 个 serious/critical 问题                 |
 | `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                 |
 | `pnpm test:e2e:pwa`               | 4 项通过、4 项按条件跳过；58 个工具双语冷启动离线及 Worker 家族通过                    |
 | 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                      |
@@ -118,9 +118,10 @@
 | `.env Inspector` 定向验收         | 核心/平台注册 54 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                |
 | Dockerfile Analyzer 定向验收      | 核心/平台注册 62 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                |
 | Docker Compose Analyzer 定向验收  | 核心/平台注册 62 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过 |
+| Kubernetes Analyzer 定向验收      | 核心/平台注册 64 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过 |
 | HTTP 策略诊断模块治理             | Unit 6 文件 59 项、组件 3 文件 6 项；Chromium 6、Pixel 7 3 项通过                      |
-| `pnpm build`                      | 通过；133 个静态页面、28 个 Serwist 条目                                               |
-| PWA 预缓存                        | 28 条、6,287,123 字节；最大块 2,010,209 字节，条目、字节均为目标档                     |
+| `pnpm build`                      | 通过；135 个静态页面、28 个 Serwist 条目                                               |
+| PWA 预缓存                        | 28 条、6,352,606 字节；最大块 2,036,704 字节，条目、字节均为目标档                     |
 
 ## 活跃风险
 
@@ -128,9 +129,9 @@
 | ---------------------------- | ---------------------------------------- | --------------------------------------------- |
 | 远端 CI 与分支保护证据缺失   | 仓库内基础设施已实现，当前环境无管理证据 | 管理员回填三次完整运行和两条分支保护证据      |
 | 本地测试资源竞争             | 已按 Node/jsdom 分层并限制并发           | 日常定向验证；完整矩阵交给 CI 与发布节点      |
-| 完整组件基线有既有失败       | Cron 数字输入缺少 `controlSize="sm"`     | 作为独立缺陷修复，不混入 Compose 工具交付     |
+| 完整组件基线有既有失败       | Cron 数字输入缺少 `controlSize="sm"`     | 作为独立缺陷修复，不混入本模块工具交付        |
 | 自动可访问性验收不足         | 自动冒烟已覆盖关键界面，人工清单待跑     | 完成 Chromium 键盘和 Safari + VoiceOver 验证  |
-| PWA 预缓存膨胀               | 28 条、6.00 MiB，条目和字节均为目标档    | 每个模块继续核对新增 Chunk、字节和离线覆盖    |
+| PWA 预缓存膨胀               | 28 条、6.06 MiB，条目和字节均为目标档    | 模块治理核对 Chunk、最大块和完整离线覆盖      |
 | 注册表和大型工作台过大       | 持续存在，扩大任务读取面                 | 将热点拆分作为独立技术检查点，不与新功能混做  |
 | 跨浏览器仅覆盖关键流程       | 持续存在                                 | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展 |
 | 产品价值缺少真实用户证据     | 协议已建立，招募和场次未开始             | 完成 5–8 名目标开发者试用                     |
@@ -142,9 +143,9 @@
 
 PWA 已从逐工具双语 HTML 预缓存迁移到两个语言工具壳；在线 SSR、SEO、URL 和运行时缓存保持不变，未预热工具断网时按路径恢复完整工作区。生产实测从 140 条、16,174,995 字节降至 28 条、5,923,971 字节，58 个工具的 116 条双语路由和 Worker 家族继续通过冷启动离线验收。
 
-DevOps 配置卫生模块前三工具 `.env Inspector`、Dockerfile 与 Docker Compose Analyzer 已纵向交付。Compose Analyzer 使用现有 YAML AST 检查单文档服务、网络、卷、Secret、Config、引用、安全边界和镜像固定；双语工作台、严格 UTF-8 文件导入、默认全值隐藏和脱敏报告已接入分类、注册表、工作区、会话历史和生产离线工具壳。实现不解析外部上下文，不新增依赖、Worker、服务端处理或输入外发。
+DevOps 配置卫生模块四工具 `.env Inspector`、Dockerfile、Docker Compose 与 Kubernetes Manifest Analyzer 已纵向交付。Kubernetes Analyzer 使用现有 YAML AST 检查多文档工作负载、Service、ConfigMap、Secret、结构、镜像与有限安全边界；双语工作台、严格 UTF-8 文件导入、默认全值隐藏和脱敏报告已接入分类、注册表、工作区、会话历史和生产离线工具壳。实现不解析外部上下文，不新增依赖、Worker、服务端处理或输入外发。
 
-下一任务纵向交付 Kubernetes Manifest Analyzer，继续复用共享诊断与全值脱敏报告契约，保持 512 KiB、严格 UTF-8、`secret` 会话和纯本地静态检查边界。当前 PWA 为 28 条、6,287,123 字节，继续服从既有三级预算；既有 Cron 组件契约失败作为独立缺陷处理。
+下一任务执行 DevOps 配置卫生模块治理，复核四工具共享诊断与脱敏契约、注册表、模块浏览器工作流及完整冷启动离线覆盖。当前 PWA 为 28 条、6,352,606 字节，继续服从既有三级预算；既有 Cron 组件契约失败保持独立。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

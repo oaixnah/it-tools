@@ -552,6 +552,12 @@ HTTP Header/Cookie、Cache-Control 和 CORS 完成三工具模块收尾。共享
 
 全部标量值默认隐藏且只可在当前视图逐项揭示；报告、历史快照、工作区输出与下载文件不含镜像、端口、路径、环境变量或 Secret 原值。核心/注册表/搜索/PWA 配置 62 项、组件 4 项和完整 Unit 64 文件 909 项通过；Chromium 主流程及键盘/axe 2 项、Pixel 7 与生产冷启动离线各 1 项通过。生产构建生成 133 个静态页面，PWA 保持 28 条、6,287,123 字节，最大块 2,010,209 字节，条目和字节均为目标档。额外完整组件运行发现既有 Cron 数字输入控件契约失败，未混入本工具提交。
 
+### 里程碑 BB：本地 Kubernetes Manifest Analyzer
+
+新增纯 TypeScript Kubernetes 静态分析器，使用现有 YAML AST 解析多文档与受限别名，覆盖 Pod、Deployment、StatefulSet、DaemonSet、ReplicaSet、Job、CronJob、Service、ConfigMap 和 Secret。以稳定规则码报告通用结构、重复身份、Pod 模板与容器、镜像固定、特权或主机访问、危险 capability、直接敏感环境变量、Service 暴露及配置数据边界；未知 Kind 与扩展字段保持兼容，不连接集群、不解析 Helm/Kustomize、不下载 Schema。
+
+全部标量值默认隐藏且只可在当前视图逐项揭示；脱敏历史额外移除资源身份和容器 Kind，报告、工作区输出与下载文件不含原始标量值。核心/注册/搜索/PWA 配置 64 项、组件 4 项通过；Chromium 主流程及键盘/axe 2 项、Pixel 7 与生产冷启动离线各 1 项通过。生产构建生成 135 个静态页面，PWA 保持 28 条、6,352,606 字节，最大块 2,036,704 字节，条目和字节均为目标档。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -612,3 +618,4 @@ HTTP Header/Cookie、Cache-Control 和 CORS 完成三工具模块收尾。共享
 | 2026-07-28 | 完成本地 `.env Inspector`、共享诊断、全值脱敏、移动端、无障碍与生产离线验收        |
 | 2026-07-28 | 完成本地 Dockerfile 结构与风险诊断、全参数脱敏、移动端、无障碍与生产离线验收       |
 | 2026-07-28 | 完成本地 Docker Compose 结构与风险诊断、全值脱敏、移动端、无障碍与生产离线验收     |
+| 2026-07-28 | 完成本地 Kubernetes 多文档结构与风险诊断、全值脱敏、移动端、无障碍与离线验收       |

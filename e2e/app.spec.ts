@@ -188,6 +188,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
+    ["kubernetes-manifest-analyzer", "Kubernetes Manifest Analyzer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -4704,6 +4705,79 @@ test("analyzes Docker Compose locally with hidden values and redacted exports", 
   await expect(page).toHaveURL("/zh/tools/docker-compose-analyzer");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Docker Compose 分析器",
+  );
+});
+
+test("analyzes Kubernetes manifests locally with hidden values and redacted exports", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/kubernetes-manifest-analyzer");
+  const manifest = [
+    "apiVersion: v1",
+    "kind: Pod",
+    "metadata:",
+    "  name: web",
+    "spec:",
+    "  containers:",
+    "    - name: web",
+    "      image: nginx:latest",
+    "      securityContext:",
+    "        privileged: true",
+    "      env:",
+    "        - name: API_TOKEN",
+    "          value: browser-secret",
+  ].join("\n");
+  await page.getByLabel("Upload Kubernetes file").setInputFiles({
+    name: "manifest.yaml",
+    mimeType: "application/yaml",
+    buffer: Buffer.from(manifest, "utf8"),
+  });
+  await expect(page.getByLabel("Kubernetes YAML input")).toHaveValue(manifest);
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Analysis results" }),
+  });
+  await expect(results.getByText("[hidden]").first()).toBeVisible();
+  await expect(results.getByText("K8S_LATEST_IMAGE")).toBeVisible();
+  await expect(results.getByText("K8S_PRIVILEGED_CONTAINER")).toBeVisible();
+  await expect(results.getByText("K8S_SENSITIVE_ENV_VALUE")).toBeVisible();
+  await expect(results.getByText("browser-secret")).toHaveCount(0);
+  await expect(results.getByText("nginx:latest")).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("kubernetes-manifest-analysis.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("$[1].spec.containers.0.image=[REDACTED]");
+  expect(report).not.toContain("nginx:latest");
+  expect(report).not.toContain("browser-secret");
+
+  await results
+    .locator("li")
+    .filter({ hasText: "$[1].spec.containers.0.image" })
+    .getByRole("button", { name: "Reveal field value" })
+    .click();
+  await expect(
+    results.getByText("nginx:latest", { exact: true }),
+  ).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/kubernetes-manifest-analyzer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Kubernetes 清单分析器",
   );
 });
 

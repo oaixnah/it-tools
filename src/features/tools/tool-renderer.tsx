@@ -24,6 +24,7 @@ import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature
 import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-analyzer";
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EnvInspector } from "./env-inspector/env-inspector";
+import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
@@ -130,6 +131,9 @@ export const toolRenderers = {
   ),
   "dockerfile-analyzer": (locale) => <DockerfileAnalyzer locale={locale} />,
   "env-inspector": (locale) => <EnvInspector locale={locale} />,
+  "kubernetes-manifest-analyzer": (locale) => (
+    <KubernetesManifestAnalyzer locale={locale} />
+  ),
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,
   "csr-generator": (locale) => <CsrGenerator locale={locale} />,

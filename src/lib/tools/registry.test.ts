@@ -84,6 +84,7 @@ describe("toolRegistry icons", () => {
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
+      "kubernetes-manifest-analyzer": "package-search",
     });
   });
 
@@ -224,6 +225,33 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "redacted docker compose report",
+      }),
+    ]);
+  });
+
+  it("registers the Kubernetes analyzer with secret file and redacted workspace boundaries", () => {
+    const tool = getTool("kubernetes-manifest-analyzer")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output", "history"],
+      relatedTools: [
+        "docker-compose-analyzer",
+        "dockerfile-analyzer",
+        "yaml-formatter",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "kubernetes yaml",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted kubernetes report",
       }),
     ]);
   });
@@ -572,6 +600,7 @@ describe("toolRegistry icons", () => {
                 "env-inspector",
                 "dockerfile-analyzer",
                 "docker-compose-analyzer",
+                "kubernetes-manifest-analyzer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

@@ -3424,6 +3424,84 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "kubernetes-manifest-analyzer",
+    icon: "package-search",
+    category: "database-devops",
+    name: {
+      zh: "Kubernetes 清单分析器",
+      en: "Kubernetes Manifest Analyzer",
+    },
+    description: {
+      zh: "在浏览器本地检查多文档 Kubernetes 资源、工作负载与高置信风险，并生成所有标量值均已脱敏的报告。",
+      en: "Inspect multi-document Kubernetes resources, workloads, and high-confidence risks locally, then create a report with every scalar value redacted.",
+    },
+    formatLabel: { zh: "Kubernetes YAML", en: "Kubernetes YAML" },
+    keywords: {
+      zh: [
+        "Kubernetes",
+        "K8s",
+        "YAML",
+        "容器编排",
+        "工作负载",
+        "Service",
+        "ConfigMap",
+        "Secret",
+        "安全检查",
+        "脱敏",
+      ],
+      en: [
+        "Kubernetes",
+        "K8s",
+        "YAML manifest",
+        "container orchestration",
+        "workloads",
+        "Service",
+        "ConfigMap",
+        "Secret",
+        "security inspection",
+        "redaction",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "docker-compose-analyzer",
+      "dockerfile-analyzer",
+      "yaml-formatter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "kubernetes yaml",
+          label: {
+            zh: "Kubernetes YAML 输入",
+            en: "Kubernetes YAML input",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "redacted kubernetes report",
+          label: {
+            zh: "脱敏 Kubernetes 报告",
+            en: "Redacted Kubernetes report",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

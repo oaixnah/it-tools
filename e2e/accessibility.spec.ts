@@ -508,6 +508,28 @@ test("keeps Docker Compose analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Kubernetes manifest analysis keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/kubernetes-manifest-analyzer");
+  const input = page.getByLabel("Kubernetes YAML input");
+  await input.fill(
+    "apiVersion: v1\nkind: Pod\nmetadata: { name: web }\nspec:\n  containers:\n    - name: web\n      image: nginx:latest",
+  );
+  const analyze = page.getByRole("button", { name: "Analyze" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("K8S_LATEST_IMAGE")).toBeVisible();
+
+  const reveal = page
+    .getByRole("button", { name: "Reveal field value" })
+    .last();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("nginx:latest", { exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -81,6 +81,15 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the Kubernetes analyzer by localized workload concepts", () => {
+    expect(searchTools("K8s", "en")[0]?.slug).toBe(
+      "kubernetes-manifest-analyzer",
+    );
+    expect(searchTools("工作负载", "zh")[0]?.slug).toBe(
+      "kubernetes-manifest-analyzer",
+    );
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });
