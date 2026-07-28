@@ -3276,6 +3276,7 @@ export const toolRegistry = [
     relatedTools: [
       "cidr-subnet-calculator",
       "ip-range-converter",
+      "cidr-matcher",
       "network-calculator",
     ],
     workspace: {
@@ -3343,6 +3344,7 @@ export const toolRegistry = [
     relatedTools: [
       "ip-address-inspector",
       "ip-range-converter",
+      "cidr-matcher",
       "network-calculator",
     ],
     workspace: {
@@ -3406,6 +3408,7 @@ export const toolRegistry = [
     relatedTools: [
       "cidr-subnet-calculator",
       "ip-address-inspector",
+      "cidr-matcher",
       "network-calculator",
     ],
     workspace: {
@@ -3424,6 +3427,76 @@ export const toolRegistry = [
           kind: "text",
           format: "ip range conversion report",
           label: { zh: "IP 范围转换报告", en: "IP range conversion report" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "cidr-matcher",
+    icon: "network",
+    category: "network-security",
+    name: { zh: "CIDR 匹配器", en: "CIDR Matcher" },
+    description: {
+      zh: "在浏览器本地批量判断 IPv4 或 IPv6 地址是否属于 CIDR，并比较 CIDR 或地址范围的包含与重叠关系。",
+      en: "Match IPv4 or IPv6 addresses against a CIDR in batches and compare containment or overlap between CIDRs or address ranges locally.",
+    },
+    formatLabel: {
+      zh: "IP 地址、CIDR 或范围",
+      en: "IP addresses, CIDRs, or ranges",
+    },
+    keywords: {
+      zh: [
+        "CIDR 匹配",
+        "地址归属",
+        "IPv4",
+        "IPv6",
+        "网段包含",
+        "范围重叠",
+        "批量地址",
+      ],
+      en: [
+        "CIDR matcher",
+        "address membership",
+        "IPv4",
+        "IPv6",
+        "network containment",
+        "range overlap",
+        "batch addresses",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "cidr-subnet-calculator",
+      "ip-range-converter",
+      "ip-address-inspector",
+      "network-calculator",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "ip addresses cidr or range",
+          label: {
+            zh: "IP 地址、CIDR 或范围",
+            en: "IP addresses, CIDRs, or ranges",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "cidr matcher report",
+          label: { zh: "CIDR 匹配报告", en: "CIDR matcher report" },
           primary: true,
         },
       ],

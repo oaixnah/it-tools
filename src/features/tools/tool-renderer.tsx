@@ -12,6 +12,7 @@ import { BusinessDayWorkbench } from "./business-day/business-day-workbench";
 import { CacheControlAnalyzer } from "./cache-control-analyzer/cache-control-analyzer";
 import { CertificateInspector } from "./certificate-inspector/certificate-inspector";
 import { CidrSubnetCalculator } from "./cidr-subnet-calculator/cidr-subnet-calculator";
+import { CidrMatcher } from "./cidr-matcher/cidr-matcher";
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
@@ -171,6 +172,7 @@ export const toolRenderers = {
     <CidrSubnetCalculator locale={locale} />
   ),
   "ip-range-converter": (locale) => <IpRangeConverter locale={locale} />,
+  "cidr-matcher": (locale) => <CidrMatcher locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

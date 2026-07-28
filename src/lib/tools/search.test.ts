@@ -113,6 +113,13 @@ describe("searchTools", () => {
     expect(searchTools("起止地址", "zh")[0]?.slug).toBe("ip-range-converter");
   });
 
+  it("finds the CIDR matcher by localized membership concepts", () => {
+    expect(searchTools("address membership", "en")[0]?.slug).toBe(
+      "cidr-matcher",
+    );
+    expect(searchTools("范围重叠", "zh")[0]?.slug).toBe("cidr-matcher");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

@@ -4,17 +4,23 @@ import type {
   CanonicalIpCidrBlock,
   CidrToIpRangeConversion,
   CidrSubnetCalculation,
+  IpCidrMembershipResult,
   IpAddressRange,
   IpAddressCategory,
   IpAddressCategoryCode,
   IpAddressInspection,
   IpRangeToCidrsConversion,
+  IpNetworkComparisonResult,
+  IpNetworkOperandInput,
+  NormalizedIpNetworkOperand,
   ParsedIpAddress,
   ParsedIpCidr,
 } from "./types";
 
 export const maximumIpAddressInputBytes = 256;
 export const maximumIpCidrInputBytes = 256;
+export const maximumIpBatchInputBytes = 256 * 1024;
+export const maximumIpBatchItems = 1_000;
 
 const categoryNames: Record<IpAddressCategoryCode, string> = {
   unspecified: "Unspecified",
@@ -565,6 +571,279 @@ export function convertCidrToIpRange(
   return {
     ok: true,
     value: { ...conversion, report: buildCidrToRangeReport(conversion) },
+  };
+}
+
+function buildMembershipReport(
+  result: Omit<IpCidrMembershipResult, "report">,
+): string {
+  return [
+    "CIDR Address Membership",
+    `Target CIDR: ${result.canonicalCidr}`,
+    `Version: IPv${result.version}`,
+    `Network first: ${result.networkFirst}`,
+    `Network last: ${result.networkLast}`,
+    `Total addresses: ${result.totalCount}`,
+    `Matches: ${result.matchCount}`,
+    `Non-matches: ${result.nonMatchCount}`,
+    "Addresses:",
+    ...result.items.map(
+      (item) =>
+        `Line ${item.line}: ${item.canonicalAddress} (IPv${item.version}) — ${
+          item.matches ? "MATCH" : "NO MATCH"
+        }`,
+    ),
+  ].join("\n");
+}
+
+export function matchIpAddressesToCidr(
+  addressesInput: string,
+  cidrInput: string,
+): ToolExecutionResult<IpCidrMembershipResult> {
+  if (
+    new TextEncoder().encode(addressesInput).byteLength >
+    maximumIpBatchInputBytes
+  ) {
+    return {
+      ok: false,
+      error: {
+        code: "LIMIT_EXCEEDED",
+        message: `Address list input is limited to ${maximumIpBatchInputBytes} bytes.`,
+        path: "addresses",
+      },
+    };
+  }
+
+  const lines = addressesInput.split(/\r?\n/u);
+  const entries = lines
+    .map((input, index) => ({ input: input.trim(), line: index + 1 }))
+    .filter((entry) => entry.input.length > 0);
+  if (entries.length === 0) {
+    return {
+      ok: false,
+      error: {
+        code: "EMPTY_INPUT",
+        message: "Enter at least one IPv4 or IPv6 address.",
+        path: "addresses",
+      },
+    };
+  }
+  if (entries.length > maximumIpBatchItems) {
+    return {
+      ok: false,
+      error: {
+        code: "LIMIT_EXCEEDED",
+        message: `Address list input is limited to ${maximumIpBatchItems} non-empty lines.`,
+        path: "addresses",
+      },
+    };
+  }
+
+  const cidr = parseIpCidr(cidrInput);
+  if (!cidr.ok) return cidr;
+  const range = calculateIpRange(cidr.value.address, cidr.value.prefixLength);
+  if (!range.ok) return range;
+  const firstAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.first,
+  );
+  const lastAddress = addressFromValue(
+    range.value.version,
+    range.value.bits,
+    range.value.last,
+  );
+
+  const items = [];
+  for (const entry of entries) {
+    const parsed = parseIpAddress(entry.input);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: {
+          ...parsed.error,
+          message: `Line ${entry.line}: ${parsed.error.message}`,
+          path: `addresses.${entry.line}`,
+        },
+      };
+    }
+    items.push({
+      line: entry.line,
+      input: entry.input,
+      canonicalAddress: formatIpAddress(parsed.value),
+      version: parsed.value.version,
+      matches:
+        parsed.value.version === range.value.version &&
+        parsed.value.value >= range.value.first &&
+        parsed.value.value <= range.value.last,
+    });
+  }
+
+  const matchCount = items.filter((item) => item.matches).length;
+  const result: Omit<IpCidrMembershipResult, "report"> = {
+    mode: "address-membership",
+    canonicalCidr: `${formatIpAddress(firstAddress)}/${range.value.prefixLength}`,
+    version: range.value.version,
+    networkFirst: formatIpAddress(firstAddress),
+    networkLast: formatIpAddress(lastAddress),
+    totalCount: items.length,
+    matchCount,
+    nonMatchCount: items.length - matchCount,
+    items,
+  };
+  return {
+    ok: true,
+    value: { ...result, report: buildMembershipReport(result) },
+  };
+}
+
+interface ComparableIpNetwork {
+  normalized: NormalizedIpNetworkOperand;
+  first: bigint;
+  last: bigint;
+}
+
+function normalizeIpNetworkOperand(
+  input: IpNetworkOperandInput,
+  path: "left" | "right",
+): ToolExecutionResult<ComparableIpNetwork> {
+  if (input.kind === "cidr") {
+    const parsed = parseIpCidr(input.cidr);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: { ...parsed.error, path },
+      };
+    }
+    const range = calculateIpRange(
+      parsed.value.address,
+      parsed.value.prefixLength,
+    );
+    if (!range.ok) return range;
+    const first = addressFromValue(
+      range.value.version,
+      range.value.bits,
+      range.value.first,
+    );
+    const last = addressFromValue(
+      range.value.version,
+      range.value.bits,
+      range.value.last,
+    );
+    const label = `${formatIpAddress(first)}/${range.value.prefixLength}`;
+    return {
+      ok: true,
+      value: {
+        first: range.value.first,
+        last: range.value.last,
+        normalized: {
+          kind: "cidr",
+          version: range.value.version,
+          label,
+          first: formatIpAddress(first),
+          last: formatIpAddress(last),
+          addressCount: range.value.addressCount.toString(),
+        },
+      },
+    };
+  }
+
+  const first = parseIpAddress(input.first);
+  if (!first.ok) {
+    return {
+      ok: false,
+      error: { ...first.error, path: `${path}.first` },
+    };
+  }
+  const last = parseIpAddress(input.last);
+  if (!last.ok) {
+    return {
+      ok: false,
+      error: { ...last.error, path: `${path}.last` },
+    };
+  }
+  if (first.value.version !== last.value.version) {
+    return invalid("Range endpoints must use the same IP version.", path);
+  }
+  if (first.value.value > last.value.value) {
+    return invalid(
+      "The first address must not be greater than the last address.",
+      path,
+    );
+  }
+  const normalizedFirst = formatIpAddress(first.value);
+  const normalizedLast = formatIpAddress(last.value);
+  return {
+    ok: true,
+    value: {
+      first: first.value.value,
+      last: last.value.value,
+      normalized: {
+        kind: "range",
+        version: first.value.version,
+        label: `${normalizedFirst} – ${normalizedLast}`,
+        first: normalizedFirst,
+        last: normalizedLast,
+        addressCount: (last.value.value - first.value.value + 1n).toString(),
+      },
+    },
+  };
+}
+
+function buildNetworkComparisonReport(
+  result: Omit<IpNetworkComparisonResult, "report">,
+): string {
+  return [
+    "IP Network Comparison",
+    `Version: IPv${result.version}`,
+    `Relationship: ${result.relationship}`,
+    `Left: ${result.left.label}`,
+    `Left first: ${result.left.first}`,
+    `Left last: ${result.left.last}`,
+    `Left address count: ${result.left.addressCount}`,
+    `Right: ${result.right.label}`,
+    `Right first: ${result.right.first}`,
+    `Right last: ${result.right.last}`,
+    `Right address count: ${result.right.addressCount}`,
+  ].join("\n");
+}
+
+export function compareIpNetworks(
+  leftInput: IpNetworkOperandInput,
+  rightInput: IpNetworkOperandInput,
+): ToolExecutionResult<IpNetworkComparisonResult> {
+  const left = normalizeIpNetworkOperand(leftInput, "left");
+  if (!left.ok) return left;
+  const right = normalizeIpNetworkOperand(rightInput, "right");
+  if (!right.ok) return right;
+  if (left.value.normalized.version !== right.value.normalized.version) {
+    return invalid("Networks must use the same IP version.", "comparison");
+  }
+
+  const relationship =
+    left.value.first === right.value.first &&
+    left.value.last === right.value.last
+      ? "equal"
+      : left.value.first <= right.value.first &&
+          left.value.last >= right.value.last
+        ? "contains"
+        : right.value.first <= left.value.first &&
+            right.value.last >= left.value.last
+          ? "contained-by"
+          : left.value.first <= right.value.last &&
+              right.value.first <= left.value.last
+            ? "overlaps"
+            : "disjoint";
+  const result: Omit<IpNetworkComparisonResult, "report"> = {
+    mode: "network-comparison",
+    version: left.value.normalized.version,
+    relationship,
+    left: left.value.normalized,
+    right: right.value.normalized,
+  };
+  return {
+    ok: true,
+    value: { ...result, report: buildNetworkComparisonReport(result) },
   };
 }
 

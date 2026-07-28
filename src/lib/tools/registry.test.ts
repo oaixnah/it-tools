@@ -88,6 +88,7 @@ describe("toolRegistry icons", () => {
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
+      "cidr-matcher": "network",
     });
   });
 
@@ -175,6 +176,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "cidr-subnet-calculator",
         "ip-range-converter",
+        "cidr-matcher",
         "network-calculator",
       ],
     });
@@ -202,6 +204,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "ip-address-inspector",
         "ip-range-converter",
+        "cidr-matcher",
         "network-calculator",
       ],
     });
@@ -229,6 +232,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "cidr-subnet-calculator",
         "ip-address-inspector",
+        "cidr-matcher",
         "network-calculator",
       ],
     });
@@ -240,6 +244,34 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "ip range conversion report",
+      }),
+    ]);
+  });
+
+  it("registers the CIDR matcher with personal text boundaries", () => {
+    const tool = getTool("cidr-matcher")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "cidr-subnet-calculator",
+        "ip-range-converter",
+        "ip-address-inspector",
+        "network-calculator",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "ip addresses cidr or range",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "cidr matcher report",
       }),
     ]);
   });
@@ -674,6 +706,7 @@ describe("toolRegistry icons", () => {
           "ip-address-inspector",
           "cidr-subnet-calculator",
           "ip-range-converter",
+          "cidr-matcher",
         ].includes(tool.slug)
           ? "personal"
           : [

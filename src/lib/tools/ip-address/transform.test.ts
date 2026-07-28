@@ -4,6 +4,7 @@ import {
   calculateCidrSubnet,
   calculateIpRange,
   classifyIpAddress,
+  compareIpNetworks,
   convertCidrToIpRange,
   convertIpRangeToCidrs,
   createPrefixMask,
@@ -12,7 +13,10 @@ import {
   formatIpAddress,
   inspectIpAddress,
   maximumIpAddressInputBytes,
+  maximumIpBatchInputBytes,
+  maximumIpBatchItems,
   maximumIpCidrInputBytes,
+  matchIpAddressesToCidr,
   parseIpAddress,
   parseIpCidr,
 } from "./transform";
@@ -352,6 +356,209 @@ describe("CIDR subnet calculation", () => {
           "Usable host count: 254",
         ].join("\n"),
       },
+    });
+  });
+});
+
+describe("CIDR address membership", () => {
+  it("matches IPv4 boundaries, preserves duplicates, and ignores blank lines", () => {
+    const result = matchIpAddressesToCidr(
+      "192.0.2.0\n\n192.0.2.255\n192.0.2.255\n192.0.3.0",
+      "192.0.2.129/24",
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "192.0.2.0/24",
+        totalCount: 4,
+        matchCount: 3,
+        nonMatchCount: 1,
+        items: [
+          { line: 1, canonicalAddress: "192.0.2.0", matches: true },
+          { line: 3, canonicalAddress: "192.0.2.255", matches: true },
+          { line: 4, canonicalAddress: "192.0.2.255", matches: true },
+          { line: 5, canonicalAddress: "192.0.3.0", matches: false },
+        ],
+      },
+    });
+    expect(result.ok && result.value.report).toContain(
+      "Line 5: 192.0.3.0 (IPv4) — NO MATCH",
+    );
+  });
+
+  it("matches IPv6 and treats another address family as a non-match", () => {
+    expect(
+      matchIpAddressesToCidr(
+        "2001:0DB8::1\n2001:db8:0:1::\n192.0.2.1",
+        "2001:db8::abcd/64",
+      ),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        canonicalCidr: "2001:db8::/64",
+        matchCount: 1,
+        nonMatchCount: 2,
+        items: [
+          { canonicalAddress: "2001:db8::1", matches: true },
+          { canonicalAddress: "2001:db8:0:1::", matches: false },
+          { version: 4, matches: false },
+        ],
+      },
+    });
+  });
+
+  it("reports the physical line for malformed input", () => {
+    expect(
+      matchIpAddressesToCidr("192.0.2.1\n\nexample.com", "192.0.2.0/24"),
+    ).toMatchObject({
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        path: "addresses.3",
+        message: expect.stringContaining("Line 3"),
+      },
+    });
+  });
+
+  it("enforces empty, item-count, and byte limits", () => {
+    expect(matchIpAddressesToCidr("\n ", "192.0.2.0/24")).toMatchObject({
+      ok: false,
+      error: { code: "EMPTY_INPUT", path: "addresses" },
+    });
+    expect(
+      matchIpAddressesToCidr(
+        Array.from({ length: maximumIpBatchItems + 1 }, () => "192.0.2.1").join(
+          "\n",
+        ),
+        "192.0.2.0/24",
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "addresses" },
+    });
+    expect(
+      matchIpAddressesToCidr(
+        "a".repeat(maximumIpBatchInputBytes + 1),
+        "192.0.2.0/24",
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "addresses" },
+    });
+  });
+});
+
+describe("IP network comparison", () => {
+  it.each([
+    [
+      { kind: "cidr" as const, cidr: "192.0.2.129/24" },
+      { kind: "cidr" as const, cidr: "192.0.2.0/24" },
+      "equal",
+    ],
+    [
+      { kind: "cidr" as const, cidr: "0.0.0.0/0" },
+      { kind: "cidr" as const, cidr: "192.0.2.1/32" },
+      "contains",
+    ],
+    [
+      { kind: "cidr" as const, cidr: "2001:db8::1/128" },
+      { kind: "cidr" as const, cidr: "2001:db8::/64" },
+      "contained-by",
+    ],
+    [
+      {
+        kind: "range" as const,
+        first: "192.0.2.10",
+        last: "192.0.2.30",
+      },
+      {
+        kind: "range" as const,
+        first: "192.0.2.20",
+        last: "192.0.2.40",
+      },
+      "overlaps",
+    ],
+    [
+      { kind: "cidr" as const, cidr: "192.0.2.0/25" },
+      {
+        kind: "range" as const,
+        first: "192.0.2.128",
+        last: "192.0.2.255",
+      },
+      "disjoint",
+    ],
+  ])("returns the %s relationship", (left, right, relationship) => {
+    expect(compareIpNetworks(left, right)).toMatchObject({
+      ok: true,
+      value: { relationship },
+    });
+  });
+
+  it("normalizes CIDRs and ranges in its report", () => {
+    const result = compareIpNetworks(
+      { kind: "cidr", cidr: "2001:db8::abcd/64" },
+      {
+        kind: "range",
+        first: "2001:0DB8::10",
+        last: "2001:db8::20",
+      },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        version: 6,
+        relationship: "contains",
+        left: {
+          label: "2001:db8::/64",
+          addressCount: "18446744073709551616",
+        },
+        right: {
+          label: "2001:db8::10 – 2001:db8::20",
+          addressCount: "17",
+        },
+      },
+    });
+    expect(result.ok && result.value.report).toContain(
+      "Relationship: contains",
+    );
+  });
+
+  it("rejects cross-version, mixed, reversed, and malformed operands", () => {
+    expect(
+      compareIpNetworks(
+        { kind: "cidr", cidr: "192.0.2.0/24" },
+        { kind: "cidr", cidr: "2001:db8::/64" },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "comparison" },
+    });
+    expect(
+      compareIpNetworks(
+        { kind: "range", first: "192.0.2.1", last: "2001:db8::1" },
+        { kind: "cidr", cidr: "192.0.2.0/24" },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "left" },
+    });
+    expect(
+      compareIpNetworks(
+        { kind: "range", first: "192.0.2.2", last: "192.0.2.1" },
+        { kind: "cidr", cidr: "192.0.2.0/24" },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT", path: "left" },
+    });
+    expect(
+      compareIpNetworks(
+        { kind: "cidr", cidr: "example.com/24" },
+        { kind: "cidr", cidr: "192.0.2.0/24" },
+      ),
+    ).toMatchObject({
+      ok: false,
+      error: { path: "left" },
     });
   });
 });

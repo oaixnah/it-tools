@@ -152,6 +152,8 @@ const actionCopy: Record<string, { zh: string; en: string }> = {
   "subnet-calculate": { zh: "计算子网", en: "Calculate subnet" },
   "range-to-cidrs": { zh: "范围转 CIDR", en: "Convert range to CIDRs" },
   "cidr-to-ip-range": { zh: "CIDR 转范围", en: "Convert CIDR to range" },
+  "cidr-membership": { zh: "匹配地址归属", en: "Match address membership" },
+  "network-compare": { zh: "比较网络", en: "Compare networks" },
 };
 
 export function ToolHistoryProvider({

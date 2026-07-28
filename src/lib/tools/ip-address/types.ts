@@ -99,3 +99,49 @@ export interface CidrToIpRangeConversion {
 
 export type IpRangeConversion =
   IpRangeToCidrsConversion | CidrToIpRangeConversion;
+
+export interface IpCidrMembershipItem {
+  line: number;
+  input: string;
+  canonicalAddress: string;
+  version: IpVersion;
+  matches: boolean;
+}
+
+export interface IpCidrMembershipResult {
+  mode: "address-membership";
+  canonicalCidr: string;
+  version: IpVersion;
+  networkFirst: string;
+  networkLast: string;
+  totalCount: number;
+  matchCount: number;
+  nonMatchCount: number;
+  items: IpCidrMembershipItem[];
+  report: string;
+}
+
+export type IpNetworkOperandInput =
+  | { kind: "cidr"; cidr: string }
+  | { kind: "range"; first: string; last: string };
+
+export interface NormalizedIpNetworkOperand {
+  kind: "cidr" | "range";
+  version: IpVersion;
+  label: string;
+  first: string;
+  last: string;
+  addressCount: string;
+}
+
+export type IpNetworkRelationship =
+  "equal" | "contains" | "contained-by" | "overlaps" | "disjoint";
+
+export interface IpNetworkComparisonResult {
+  mode: "network-comparison";
+  version: IpVersion;
+  relationship: IpNetworkRelationship;
+  left: NormalizedIpNetworkOperand;
+  right: NormalizedIpNetworkOperand;
+  report: string;
+}

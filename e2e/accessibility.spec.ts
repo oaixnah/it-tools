@@ -587,6 +587,28 @@ test("keeps IP range conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps CIDR matching keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/cidr-matcher");
+  await expectNoSeriousViolations(page);
+
+  await page
+    .getByRole("textbox", { name: "Target CIDR" })
+    .fill("2001:db8::1/64");
+  await page
+    .getByRole("textbox", { name: "IP addresses (one per line)" })
+    .fill("2001:db8::\n2001:db8::ffff\n2001:db8:0:1::");
+  const run = page.getByRole("button", { name: "Run" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("2001:db8::/64")).toBeVisible();
+  const copy = page.getByRole("button", {
+    name: "Copy value: Canonical target CIDR",
+  });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

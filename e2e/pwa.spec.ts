@@ -782,6 +782,31 @@ test("runs the IP range converter from a cold offline tool shell", async ({
   await expect(page.getByText("5", { exact: true })).toBeVisible();
 });
 
+test("runs the CIDR matcher from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/cidr-matcher");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "cidr-matcher",
+  );
+  await page
+    .getByRole("textbox", { name: "Target CIDR" })
+    .fill("192.0.2.129/24");
+  await page
+    .getByRole("textbox", { name: "IP addresses (one per line)" })
+    .fill("192.0.2.0\n192.0.3.1");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("192.0.2.0/24")).toBeVisible();
+  await expect(page.getByText("Match", { exact: true })).toBeVisible();
+  await expect(page.getByText("No match", { exact: true })).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

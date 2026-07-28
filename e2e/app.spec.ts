@@ -192,6 +192,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["ip-address-inspector", "IP Address Inspector"],
     ["cidr-subnet-calculator", "CIDR & Subnet Calculator"],
     ["ip-range-converter", "IP Range Converter"],
+    ["cidr-matcher", "CIDR Matcher"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -5000,6 +5001,85 @@ test("converts IP ranges locally with both modes, history, and text output", asy
   await expect(page).toHaveURL("/zh/tools/ip-range-converter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "IP 地址范围转换器",
+  );
+});
+
+test("matches CIDR membership and compares overlapping networks locally", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/cidr-matcher");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page
+    .getByRole("textbox", { name: "Target CIDR" })
+    .fill("192.0.2.129/24");
+  await page
+    .getByRole("textbox", { name: "IP addresses (one per line)" })
+    .fill("192.0.2.0\n192.0.2.255\n192.0.3.1\n2001:db8::1");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("192.0.2.0/24")).toBeVisible();
+  await expect(page.getByText("Match", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("No match", { exact: true })).toHaveCount(2);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download full report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("cidr-matcher-report.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  expect(report).toContain("Target CIDR: 192.0.2.0/24");
+  expect(report).toContain("Matches: 2");
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Network relationship" }).click();
+  await page.getByRole("button", { name: "IPv4 sample" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("Partially overlaps")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("Compare networks", { exact: true }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).last().click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Target CIDR" })).toHaveValue(
+    "192.0.2.129/24",
+  );
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/cidr-matcher");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CIDR 匹配器",
   );
 });
 
