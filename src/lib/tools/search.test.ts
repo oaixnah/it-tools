@@ -155,6 +155,13 @@ describe("searchTools", () => {
     expect(searchTools("二维码", "zh")[0]?.slug).toBe("qr-code-generator");
   });
 
+  it("finds the Wi-Fi QR Generator by localized network concepts", () => {
+    expect(searchTools("Wi-Fi QR", "en")[0]?.slug).toBe("wifi-qr-generator");
+    expect(searchTools("无线网络二维码", "zh")[0]?.slug).toBe(
+      "wifi-qr-generator",
+    );
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

@@ -78,6 +78,7 @@ import { TextEscape } from "./text-escape/text-escape";
 import { TimeZoneConverter } from "./time-zone-converter/time-zone-converter";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
+import { WifiQrGenerator } from "./wifi-qr-generator/wifi-qr-generator";
 
 type ToolRenderer = (locale: Locale, dictionary: Dictionary) => ReactNode;
 
@@ -195,6 +196,7 @@ export const toolRenderers = {
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,
   "sitemap-workbench": (locale) => <SitemapWorkbench locale={locale} />,
   "qr-code-generator": (locale) => <QrCodeGenerator locale={locale} />,
+  "wifi-qr-generator": (locale) => <WifiQrGenerator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

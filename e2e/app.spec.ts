@@ -198,6 +198,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["robots-txt-workbench", "robots.txt Workbench"],
     ["sitemap-workbench", "Sitemap Workbench"],
     ["qr-code-generator", "QR Code Generator"],
+    ["wifi-qr-generator", "Wi-Fi QR Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6112,6 +6113,97 @@ test("generates a secret QR code locally with SVG and PNG exports", async ({
   await expect(page).toHaveURL("/zh/tools/qr-code-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "二维码生成器",
+  );
+});
+
+test("generates a secret Wi-Fi QR code without persisting credentials", async ({
+  page,
+}, testInfo) => {
+  const marker = "WIFI_SECRET_4a91";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(marker)) remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/wifi-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Wi-Fi QR Generator",
+  );
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  await page.getByLabel("Network name (SSID)").fill(`Cafe;${marker}`);
+  await page.getByLabel("Wi-Fi password").fill(`p"ass:${marker}`);
+  await page.getByRole("checkbox", { name: "Hidden network" }).check();
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Error correction level" }),
+    "H",
+  );
+  await page.getByRole("button", { name: "Generate Wi-Fi QR code" }).click();
+
+  await expect(
+    page.getByAltText("Generated Wi-Fi QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText(/payload UTF-8 bytes/u)).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    const svg = await svgEvent;
+    expect(svg.suggestedFilename()).toBe("wifi-qr-code.svg");
+    const svgStream = await svg.createReadStream();
+    const svgChunks: Buffer[] = [];
+    for await (const chunk of svgStream) svgChunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(svgChunks).toString("utf8")).toContain("<svg");
+
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    const png = await pngEvent;
+    expect(png.suggestedFilename()).toBe("wifi-qr-code.png");
+    const pngStream = await png.createReadStream();
+    const pngChunks: Buffer[] = [];
+    for await (const chunk of pngStream) pngChunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(pngChunks).subarray(1, 4).toString("ascii")).toBe(
+      "PNG",
+    );
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (secret) =>
+          Object.values({ ...localStorage }).some((value) =>
+            String(value).includes(secret),
+          ),
+        marker,
+      ),
+    )
+    .toBe(false);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/wifi-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Wi‑Fi 二维码生成器",
   );
 });
 

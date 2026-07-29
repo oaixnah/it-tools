@@ -62,7 +62,42 @@ describe("structured QR content module contracts", () => {
     expect(tool).toBeDefined();
     if (!tool) throw new Error("Missing registered QR Code Generator");
     expect(getRelatedTools(tool).map((related) => related.slug)).toEqual([
+      "wifi-qr-generator",
       "otp-workbench",
     ]);
+  });
+
+  it("keeps the Wi-Fi generator local, secret, non-persistent, and workspace compatible", () => {
+    const tool = getTool("wifi-qr-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "secret",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["qr-code-generator"],
+      workspace: { persistence: "disabled" },
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing registered Wi-Fi QR Generator");
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "wifi ssid",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "wifi configuration payload",
+        primary: true,
+      }),
+    ]);
+    expect(searchTools("Wi-Fi QR", "en")[0]?.slug).toBe("wifi-qr-generator");
+    expect(searchTools("无线网络二维码", "zh")[0]?.slug).toBe(
+      "wifi-qr-generator",
+    );
   });
 });

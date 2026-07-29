@@ -4,22 +4,22 @@
 
 ## 项目快照
 
-| 项目     | 当前值                      |
-| -------- | --------------------------- |
-| 最近更新 | 2026-07-29                  |
-| 发布阶段 | 尚未公开发布                |
-| 当前主线 | 结构化二维码内容模块        |
-| 最近完成 | QR Code Generator           |
-| 下一交付 | 纵向交付 Wi-Fi QR Generator |
+| 项目     | 当前值                        |
+| -------- | ----------------------------- |
+| 最近更新 | 2026-07-29                    |
+| 发布阶段 | 尚未公开发布                  |
+| 当前主线 | 结构化二维码内容模块          |
+| 最近完成 | Wi-Fi QR Generator            |
+| 下一交付 | 纵向交付 Contact QR Generator |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
-| 维度 | 当前判定                                   |
-| ---- | ------------------------------------------ |
-| 实现 | 二维码内容首工具完成；注册 75 个工具       |
-| 验证 | QR Code Generator 定向工程基线通过（本地） |
-| 发布 | 候选；尚未形成 Go/No-Go 结论               |
-| 产品 | 未验证；目前只有假设与内部证据             |
+| 维度 | 当前判定                                    |
+| ---- | ------------------------------------------- |
+| 实现 | 二维码内容前两工具完成；注册 76 个工具      |
+| 验证 | Wi-Fi QR Generator 定向工程基线通过（本地） |
+| 发布 | 候选；尚未形成 Go/No-Go 结论                |
+| 产品 | 未验证；目前只有假设与内部证据              |
 
 没有目标用户证据时，产品状态不得提升为“试用验证”或“真实使用验证”。
 
@@ -40,10 +40,10 @@
 | 网络、域名与安全 | 部分实现；蓝图部分覆盖         | IPv4/IPv6 严格解析、规范表示、静态类别、CIDR、掩码、范围与主机数量              | 假设与内部验证 |
 | 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile、Compose 与 Kubernetes 解析、结构/风险诊断及全值脱敏报告     | 假设与内部验证 |
 | 站长与 SEO       | 当前模块完成；蓝图部分覆盖     | Meta/社交标签、JSON-LD、robots.txt 与 Sitemap 生成、解析、静态诊断及本地预览    | 假设与内部验证 |
-| 二维码与条码     | 部分实现；蓝图部分覆盖         | 本地文本二维码生成、纠错、颜色、SVG/PNG 导出                                    | 假设与内部验证 |
+| 二维码与条码     | 部分实现；蓝图部分覆盖         | 本地文本与 Wi-Fi 二维码、纠错、颜色、SVG/PNG 导出                               | 假设与内部验证 |
 | 其余三个分类     | 未开始                         | 零散基础能力不视为分类完成                                                      | 无             |
 
-当前注册 75 个本地工具，全部已有生产冷启动离线证据。QR Code Generator 接受非空 UTF-8 文本，支持 L/M/Q/H 纠错、0–16 模块边距、前景/背景色和 SVG/PNG 导出；输入按 `secret` 处理，禁用草稿、预设和执行历史，只允许当前内存中的文本工作区传递，不访问内容中的 URL。
+当前注册 76 个本地工具，全部已有生产冷启动离线证据。QR Code Generator 接受非空 UTF-8 文本；Wi-Fi QR Generator 支持开放、WPA/WPA2 Personal、WEP、隐藏 SSID 和保留字符转义。两者复用 L/M/Q/H 纠错、0–16 模块边距、颜色及 SVG/PNG 导出，均按 `secret` 处理，禁用草稿、预设和执行历史，只允许当前内存中的文本工作区传递。
 
 ### 关键行为与隐私边界
 
@@ -96,49 +96,50 @@
 
 以下证据包含 2026-07-29 完成的 URL 与请求基础模块治理；未受影响的完整质量证据保持不变。
 
-| 检查                              | 当前结果                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm lint` / `pnpm format:check` | 通过                                                                                   |
-| `pnpm test:unit`                  | 78 个逻辑测试文件、1,166 项通过                                                        |
-| `pnpm test:component`             | 请求模块定向 4 文件 17 项通过；完整套件 386 项通过、1 项既有 Cron 契约失败             |
-| `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                               |
-| 自动可访问性                      | 请求四工具键盘/axe 定向 4 项通过；0 个 serious/critical 问题                           |
-| `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                 |
-| `pnpm test:e2e:pwa`               | 20 项通过、20 项按条件跳过；74 个工具双语冷启动离线、工作区和 Worker 家族通过          |
-| 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                      |
-| 计算基础模块治理                  | Unit 6 文件 156 项、组件 4 文件 24 项；Chromium 8、Pixel 7 4 项通过                    |
-| 开发者表达式与权限模块治理        | Unit 5 文件 169 项、组件 4 文件 21 项；Chromium 10、Pixel 7 3 项通过                   |
-| 数字表示工具定向验收              | 核心 32 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                 |
-| 单位换算工具定向验收              | 核心 31 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                 |
-| 数学计算器定向验收                | 核心 33 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                 |
-| 网络计算器定向验收                | 核心 25 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                 |
-| Unix 权限定向验收                 | 核心 26 项、组件 5 项；Chromium 4 项、Pixel 7 1 项、PWA 1 项通过                       |
-| SemVer 定向验收                   | 核心 66 项、组件 6 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                       |
-| Cron 定向验收                     | 核心 27 项、组件 5 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                       |
-| HTTP Header/Cookie 定向验收       | 核心/平台注册 46 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                    |
-| Cache-Control 定向验收            | 核心/平台注册 49 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                    |
-| CORS 定向验收                     | 核心/平台注册 51 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                    |
-| `.env Inspector` 定向验收         | 核心/平台注册 54 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                |
-| Dockerfile Analyzer 定向验收      | 核心/平台注册 62 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                |
-| Docker Compose Analyzer 定向验收  | 核心/平台注册 62 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过 |
-| Kubernetes Analyzer 定向验收      | 核心/平台注册 64 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过 |
-| IP Address Inspector 定向验收     | 完整 Unit 974 项、组件 4 项；Chromium/Pixel 7 主流程、axe、PWA 各 1 项通过             |
-| CIDR & Subnet Calculator 定向验收 | 核心/注册/PWA 124 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过          |
-| IP Range Converter 定向验收       | 核心/注册/PWA 133 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过          |
-| CIDR Matcher 定向验收             | 核心/注册/搜索/PWA 146 项、组件 4 项；Chromium/Pixel 7、axe、全路由、PWA 通过          |
-| Meta Tag Generator 定向验收       | 核心/注册/搜索 64 项、组件 4 项；Chromium/Pixel 7、axe、生产离线各通过                 |
-| JSON-LD Workbench 定向验收        | 核心/注册/搜索 78 项、SEO 组件 9 项；Chromium/Pixel 7、axe、生产离线各通过             |
-| robots.txt Workbench 定向验收     | 核心/注册/搜索 71 项、组件 5 项；Chromium/Pixel 7、axe、全路由、生产离线各通过         |
-| Sitemap Workbench 定向验收        | 核心/注册/搜索 71 项、组件 4 项；Chromium/Pixel 7、axe、70 工具全路由、生产离线通过    |
-| URL Inspector 定向验收            | 核心/注册 59 项、组件 4 项；Chromium/Pixel 7、axe、隐私、下载、历史、生产离线通过      |
-| HTTP 策略诊断模块治理             | Unit 6 文件 59 项、组件 3 文件 6 项；Chromium 6、Pixel 7 3 项通过                      |
-| DevOps 配置卫生模块治理           | Unit 8 文件 93 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                     |
-| 网络地址基础模块治理              | Unit 定向 4 文件 151 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过               |
-| SEO 元数据模块治理                | Unit 定向 7 文件 108 项、组件 4 文件 18 项；Chromium 8、Pixel 7 4 项通过               |
-| URL 与请求基础模块治理            | Unit 定向 6 文件 147 项、组件 4 文件 17 项；Chromium/Pixel 7 8 项通过                  |
-| QR Code Generator 定向验收        | Unit 4 文件 91 项、组件 3 文件 16 项；Chromium、Pixel 7、axe、路由与生产离线通过       |
-| `pnpm build`                      | 通过；161 个静态页面、28 个 Serwist 条目                                               |
-| PWA 预缓存                        | 28 条、7,077,942 字节；最大块 2,322,940 字节，安装门槛通过，全部目标档                 |
+| 检查                              | 当前结果                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm lint` / `pnpm format:check` | 通过                                                                                     |
+| `pnpm test:unit`                  | 78 个逻辑测试文件、1,166 项通过                                                          |
+| `pnpm test:component`             | 请求模块定向 4 文件 17 项通过；完整套件 386 项通过、1 项既有 Cron 契约失败               |
+| `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                                 |
+| 自动可访问性                      | 请求四工具键盘/axe 定向 4 项通过；0 个 serious/critical 问题                             |
+| `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                   |
+| `pnpm test:e2e:pwa`               | 20 项通过、20 项按条件跳过；74 个工具双语冷启动离线、工作区和 Worker 家族通过            |
+| 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                        |
+| 计算基础模块治理                  | Unit 6 文件 156 项、组件 4 文件 24 项；Chromium 8、Pixel 7 4 项通过                      |
+| 开发者表达式与权限模块治理        | Unit 5 文件 169 项、组件 4 文件 21 项；Chromium 10、Pixel 7 3 项通过                     |
+| 数字表示工具定向验收              | 核心 32 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                   |
+| 单位换算工具定向验收              | 核心 31 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                   |
+| 数学计算器定向验收                | 核心 33 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                   |
+| 网络计算器定向验收                | 核心 25 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                   |
+| Unix 权限定向验收                 | 核心 26 项、组件 5 项；Chromium 4 项、Pixel 7 1 项、PWA 1 项通过                         |
+| SemVer 定向验收                   | 核心 66 项、组件 6 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                         |
+| Cron 定向验收                     | 核心 27 项、组件 5 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                         |
+| HTTP Header/Cookie 定向验收       | 核心/平台注册 46 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
+| Cache-Control 定向验收            | 核心/平台注册 49 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
+| CORS 定向验收                     | 核心/平台注册 51 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
+| `.env Inspector` 定向验收         | 核心/平台注册 54 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                  |
+| Dockerfile Analyzer 定向验收      | 核心/平台注册 62 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                  |
+| Docker Compose Analyzer 定向验收  | 核心/平台注册 62 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过   |
+| Kubernetes Analyzer 定向验收      | 核心/平台注册 64 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过   |
+| IP Address Inspector 定向验收     | 完整 Unit 974 项、组件 4 项；Chromium/Pixel 7 主流程、axe、PWA 各 1 项通过               |
+| CIDR & Subnet Calculator 定向验收 | 核心/注册/PWA 124 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过            |
+| IP Range Converter 定向验收       | 核心/注册/PWA 133 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过            |
+| CIDR Matcher 定向验收             | 核心/注册/搜索/PWA 146 项、组件 4 项；Chromium/Pixel 7、axe、全路由、PWA 通过            |
+| Meta Tag Generator 定向验收       | 核心/注册/搜索 64 项、组件 4 项；Chromium/Pixel 7、axe、生产离线各通过                   |
+| JSON-LD Workbench 定向验收        | 核心/注册/搜索 78 项、SEO 组件 9 项；Chromium/Pixel 7、axe、生产离线各通过               |
+| robots.txt Workbench 定向验收     | 核心/注册/搜索 71 项、组件 5 项；Chromium/Pixel 7、axe、全路由、生产离线各通过           |
+| Sitemap Workbench 定向验收        | 核心/注册/搜索 71 项、组件 4 项；Chromium/Pixel 7、axe、70 工具全路由、生产离线通过      |
+| URL Inspector 定向验收            | 核心/注册 59 项、组件 4 项；Chromium/Pixel 7、axe、隐私、下载、历史、生产离线通过        |
+| HTTP 策略诊断模块治理             | Unit 6 文件 59 项、组件 3 文件 6 项；Chromium 6、Pixel 7 3 项通过                        |
+| DevOps 配置卫生模块治理           | Unit 8 文件 93 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                       |
+| 网络地址基础模块治理              | Unit 定向 4 文件 151 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                 |
+| SEO 元数据模块治理                | Unit 定向 7 文件 108 项、组件 4 文件 18 项；Chromium 8、Pixel 7 4 项通过                 |
+| URL 与请求基础模块治理            | Unit 定向 6 文件 147 项、组件 4 文件 17 项；Chromium/Pixel 7 8 项通过                    |
+| QR Code Generator 定向验收        | Unit 4 文件 91 项、组件 3 文件 16 项；Chromium、Pixel 7、axe、路由与生产离线通过         |
+| Wi-Fi QR Generator 定向验收       | Unit 5 文件 109 项、组件 3 文件 10 项；Chromium、Pixel 7、axe、76 工具路由及生产离线通过 |
+| `pnpm build`                      | 通过；163 个静态页面、28 个 Serwist 条目                                                 |
+| PWA 预缓存                        | 28 条、7,114,638 字节；最大块 2,334,976 字节，安装门槛通过，全部目标档                   |
 
 ## 活跃风险
 
@@ -148,7 +149,7 @@
 | 本地测试资源竞争             | 已按 Node/jsdom 分层并限制并发            | 日常定向验证；完整矩阵交给 CI 与发布节点      |
 | 完整组件基线有既有失败       | Cron 数字输入缺少 `controlSize="sm"`      | 作为独立缺陷修复，不混入本模块工具交付        |
 | 自动可访问性验收不足         | 自动冒烟已覆盖关键界面，人工清单待跑      | 完成 Chromium 键盘和 Safari + VoiceOver 验证  |
-| PWA 预缓存膨胀               | 28 条、6.75 MiB，条目、字节和安装均目标档 | 下一工具核对实际 Chunk、最大块和离线覆盖      |
+| PWA 预缓存膨胀               | 28 条、6.79 MiB，条目、字节和安装均目标档 | 下一工具核对实际 Chunk、最大块和离线覆盖      |
 | 注册表和大型工作台过大       | 持续存在，扩大任务读取面                  | 将热点拆分作为独立技术检查点，不与新功能混做  |
 | 跨浏览器仅覆盖关键流程       | 持续存在                                  | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展 |
 | 产品价值缺少真实用户证据     | 协议已建立，招募和场次未开始              | 完成 5–8 名目标开发者试用                     |
@@ -183,6 +184,8 @@ URL 与请求基础四工具已完成当前范围和模块治理。内部统一�
 候选复评确认二维码内容工具以 3.45 分和“假设”证据等级成为当前唯一成熟的未完成候选。模块新增 `qr-barcode` 分类，依次交付 QR Code Generator、Wi-Fi QR Generator、Contact QR Generator 和 Calendar Event QR Generator，共享纯 TypeScript 的字段错误、UTF-8 字节、容量失败、内容序列化和 SVG/PNG 渲染契约。通用文本与 Wi-Fi 按 `secret` 且不持久化，联系人和日历按 `personal` 且仅在用户允许时保留会话历史；扫描、图片解码、其他条码、批量打印、Logo 叠图和外部 URL 获取继续后置。
 
 QR Code Generator 已纵向交付：版本 1 输入锁定非空 UTF-8 文本、L/M/Q/H 纠错、0–16 模块边距和不同的六位十六进制前景/背景色；容量探测稳定映射版本 40 溢出，SVG 与 scale 8 PNG 由现有 `qrcode` 本地渲染。双语工作台、双格式下载、`secret` 无持久化工作区、Chromium、Pixel 7、键盘/axe、75 工具双语冷启动离线和生产离线执行均通过。生产构建 161 个静态页面；PWA 实测 28 条、7,077,942 字节，最大块 2,322,940 字节，保持目标档。下一任务纵向交付 Wi-Fi QR Generator。
+
+Wi-Fi QR Generator 已纵向交付：版本 1 模型确定性序列化开放、WPA/WPA2 Personal 与 WEP 网络，SSID 保留原值并限制为 1–32 UTF-8 字节，反斜杠、分号、逗号、双引号和冒号按 Wi-Fi 载荷约定转义；受保护网络要求密码，开放网络禁止密码。双语工作台、隐藏网络、二维码外观、双格式下载、`secret` 无持久化载荷工作区、Chromium、Pixel 7、键盘/axe、76 工具双语冷启动离线和生产离线执行均通过。生产构建 163 个静态页面；PWA 实测 28 条、7,114,638 字节，最大块 2,334,976 字节，保持目标档。下一任务纵向交付 Contact QR Generator。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

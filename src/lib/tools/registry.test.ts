@@ -98,6 +98,7 @@ describe("toolRegistry icons", () => {
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
       "qr-code-generator": "qr-code",
+      "wifi-qr-generator": "qr-code",
     });
   });
 
@@ -294,7 +295,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["otp-workbench"],
+      relatedTools: ["wifi-qr-generator", "otp-workbench"],
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(
@@ -314,6 +315,36 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "qr code svg",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Wi-Fi QR generator with secret non-persistent boundaries", () => {
+    const tool = getTool("wifi-qr-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["qr-code-generator"],
+      privacy: { retention: "none" },
+      workspace: { persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "wifi ssid",
+        primary: true,
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "wifi configuration payload",
         primary: true,
       }),
     ]);
@@ -1004,6 +1035,7 @@ describe("toolRegistry icons", () => {
                 "curl-request-converter",
                 "request-code-generator",
                 "qr-code-generator",
+                "wifi-qr-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1021,6 +1053,7 @@ describe("toolRegistry icons", () => {
         ![
           "otp-workbench",
           "qr-code-generator",
+          "wifi-qr-generator",
           "password-strength",
           "key-pair-workbench",
           "digital-signature",

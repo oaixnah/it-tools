@@ -794,6 +794,26 @@ test("keeps QR code generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Wi-Fi QR generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/wifi-qr-generator");
+  await expectNoSeriousViolations(page);
+
+  const ssid = page.getByLabel("Network name (SSID)");
+  await ssid.focus();
+  await page.keyboard.type("Keyboard Wi-Fi");
+  const password = page.getByLabel("Wi-Fi password");
+  await password.focus();
+  await page.keyboard.type("keyboard-secret");
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  await expect(
+    page.getByAltText("Generated Wi-Fi QR code preview"),
+  ).toBeVisible();
+  const download = page.getByRole("button", { name: "Download SVG" });
+  await download.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);
