@@ -419,21 +419,23 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
                 ["organization", copy.organization, "organization"],
               ] as const
             ).map(([key, label, autoComplete]) => (
-              <label
+              <div
                 key={key}
-                className={`flex flex-col gap-2 ${key === "organization" ? "sm:col-span-2" : ""}`}
+                className={key === "organization" ? "sm:col-span-2" : ""}
               >
-                <span className="text-xs font-semibold">{label}</span>
-                <Input
-                  aria-label={label}
-                  value={state[key]}
-                  autoComplete={autoComplete}
-                  onChange={(event) =>
-                    update({ ...state, [key]: event.target.value })
-                  }
-                  onKeyDown={onShortcut}
-                />
-              </label>
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold">{label}</span>
+                  <Input
+                    aria-label={label}
+                    value={state[key]}
+                    autoComplete={autoComplete}
+                    onChange={(event) =>
+                      update({ ...state, [key]: event.target.value })
+                    }
+                    onKeyDown={onShortcut}
+                  />
+                </label>
+              </div>
             ))}
           </fieldset>
 
@@ -448,22 +450,21 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
                 ["url", copy.url, "url"],
               ] as const
             ).map(([key, label, type]) => (
-              <label
-                key={key}
-                className={`flex flex-col gap-2 ${key === "url" ? "sm:col-span-2" : ""}`}
-              >
-                <span className="text-xs font-semibold">{label}</span>
-                <Input
-                  aria-label={label}
-                  type={type}
-                  value={state[key]}
-                  autoComplete={key === "url" ? "url" : type}
-                  onChange={(event) =>
-                    update({ ...state, [key]: event.target.value })
-                  }
-                  onKeyDown={onShortcut}
-                />
-              </label>
+              <div key={key} className={key === "url" ? "sm:col-span-2" : ""}>
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold">{label}</span>
+                  <Input
+                    aria-label={label}
+                    type={type}
+                    value={state[key]}
+                    autoComplete={key === "url" ? "url" : type}
+                    onChange={(event) =>
+                      update({ ...state, [key]: event.target.value })
+                    }
+                    onKeyDown={onShortcut}
+                  />
+                </label>
+              </div>
             ))}
           </fieldset>
 
@@ -480,19 +481,23 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
                 ["country", copy.country, "country-name"],
               ] as const
             ).map(([key, label, autoComplete]) => (
-              <label
+              <div
                 key={key}
-                className={`flex flex-col gap-2 ${key === "street" || key === "country" ? "sm:col-span-2" : ""}`}
+                className={
+                  key === "street" || key === "country" ? "sm:col-span-2" : ""
+                }
               >
-                <span className="text-xs font-semibold">{label}</span>
-                <Input
-                  aria-label={label}
-                  value={state.address[key]}
-                  autoComplete={autoComplete}
-                  onChange={(event) => updateAddress(key, event.target.value)}
-                  onKeyDown={onShortcut}
-                />
-              </label>
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold">{label}</span>
+                  <Input
+                    aria-label={label}
+                    value={state.address[key]}
+                    autoComplete={autoComplete}
+                    onChange={(event) => updateAddress(key, event.target.value)}
+                    onKeyDown={onShortcut}
+                  />
+                </label>
+              </div>
             ))}
           </fieldset>
 
@@ -527,6 +532,7 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.margin}
                 type="number"
+                controlSize="sm"
                 min={minimumQrCodeMargin}
                 max={maximumQrCodeMargin}
                 step={1}
@@ -541,8 +547,9 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.foreground}
                 type="color"
+                controlSize="sm"
                 value={state.foreground}
-                className="h-10 cursor-pointer p-1"
+                className="cursor-pointer p-1"
                 onChange={(event) =>
                   update({ ...state, foreground: event.target.value })
                 }
@@ -553,8 +560,9 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.background}
                 type="color"
+                controlSize="sm"
                 value={state.background}
-                className="h-10 cursor-pointer p-1"
+                className="cursor-pointer p-1"
                 onChange={(event) =>
                   update({ ...state, background: event.target.value })
                 }

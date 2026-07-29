@@ -4,7 +4,7 @@ import {
   parseCalendarDate,
   type CalendarDate,
 } from "@/lib/tools/calendar-date";
-import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
   canonicalizeTimeZone,
   hasValidDateTimeParts,
@@ -19,10 +19,15 @@ import type {
   CalendarEventQrGenerationResult,
   TimedCalendarEvent,
 } from "./calendar-event-types";
+import {
+  foldStructuredContentLine,
+  normalizeStructuredText,
+  qrFailure,
+  remapQrPayloadCapacityFailure,
+} from "./shared";
 import { generateQrCode } from "./transform";
 import type { QrCodeRenderer } from "./types";
 
-const maximumContentLineBytes = 75;
 const localDateTimePattern =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/u;
 const minimumTimedEventYear = 1970;
@@ -42,18 +47,6 @@ interface ValidatedTiming {
   exclusiveEndDate?: CalendarDate;
 }
 
-function failure<Output = never>(
-  code: ToolError["code"],
-  message: string,
-  path: string,
-): ToolExecutionResult<Output> {
-  return { ok: false, error: { code, message, path } };
-}
-
-function normalizeText(value: string) {
-  return value.trim().replace(/\r\n?|\n/gu, "\n");
-}
-
 function hasForbiddenControl(value: string) {
   return [...value].some((character) => {
     const codePoint = character.codePointAt(0)!;
@@ -68,34 +61,15 @@ function hasForbiddenControl(value: string) {
 }
 
 export function escapeIcalendarText(value: string) {
-  return normalizeText(value)
+  return normalizeStructuredText(value)
     .replace(/\\/gu, "\\\\")
     .replace(/\n/gu, "\\n")
     .replace(/;/gu, "\\;")
     .replace(/,/gu, "\\,");
 }
 
-function utf8ByteLength(value: string) {
-  return new TextEncoder().encode(value).byteLength;
-}
-
 export function foldIcalendarLine(line: string) {
-  if (utf8ByteLength(line) <= maximumContentLineBytes) return line;
-
-  const chunks: string[] = [];
-  let chunk = "";
-  let limit = maximumContentLineBytes;
-  for (const character of line) {
-    if (chunk && utf8ByteLength(chunk + character) > limit) {
-      chunks.push(chunk);
-      chunk = character;
-      limit = maximumContentLineBytes - 1;
-    } else {
-      chunk += character;
-    }
-  }
-  if (chunk) chunks.push(chunk);
-  return chunks.join("\r\n ");
+  return foldStructuredContentLine(line);
 }
 
 function parseLocalDateTime(
@@ -108,7 +82,7 @@ function parseLocalDateTime(
 }> {
   const match = localDateTimePattern.exec(value);
   if (!match) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Enter a local date-time using YYYY-MM-DDTHH:mm[:ss].",
       path,
@@ -128,7 +102,7 @@ function parseLocalDateTime(
     parts.year > maximumTimedEventYear ||
     !hasValidDateTimeParts(parts)
   ) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       `Enter a valid local date-time from ${minimumTimedEventYear} through ${maximumTimedEventYear}.`,
       path,
@@ -154,7 +128,7 @@ function resolveTimedValue(
   path: string,
 ): ToolExecutionResult<ResolvedTimedValue> {
   if (typeof value !== "string" || value.trim() === "") {
-    return failure("EMPTY_INPUT", "Enter a local date-time.", path);
+    return qrFailure("EMPTY_INPUT", "Enter a local date-time.", path);
   }
   const parsed = parseLocalDateTime(value.trim(), path);
   if (!parsed.ok) return parsed;
@@ -164,14 +138,14 @@ function resolveTimedValue(
       timeZone,
     );
     if (candidates.length === 0) {
-      return failure(
+      return qrFailure(
         "INVALID_INPUT",
         "The local date-time does not exist in the selected time zone.",
         path,
       );
     }
     if (candidates.length > 1) {
-      return failure(
+      return qrFailure(
         "INVALID_INPUT",
         "The local date-time is repeated in the selected time zone.",
         path,
@@ -186,7 +160,7 @@ function resolveTimedValue(
       },
     };
   } catch {
-    return failure(
+    return qrFailure(
       "INTERNAL_ERROR",
       "The runtime could not resolve the selected time zone.",
       path,
@@ -198,14 +172,14 @@ function validateTimedTiming(
   value: Partial<TimedCalendarEvent>,
 ): ToolExecutionResult<ValidatedTiming> {
   if (typeof value.timeZone !== "string") {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "The time zone must be text.",
       "timing.timeZone",
     );
   }
   if (value.timeZone.length > timeZoneIdentifierCharacterLimit) {
-    return failure(
+    return qrFailure(
       "LIMIT_EXCEEDED",
       `Time zone identifiers are limited to ${timeZoneIdentifierCharacterLimit} characters.`,
       "timing.timeZone",
@@ -213,7 +187,7 @@ function validateTimedTiming(
   }
   const timeZone = canonicalizeTimeZone(value.timeZone.trim());
   if (!timeZone) {
-    return failure(
+    return qrFailure(
       "UNSUPPORTED_VALUE",
       "Choose a supported IANA time zone.",
       "timing.timeZone",
@@ -232,7 +206,7 @@ function validateTimedTiming(
   );
   if (!end.ok) return end;
   if (end.value.epochMilliseconds <= start.value.epochMilliseconds) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "The end date-time must be later than the start date-time.",
       "timing.endLocalDateTime",
@@ -261,7 +235,7 @@ function validateAllDayTiming(
   const end = parseCalendarDate(value.endDate, "timing.endDate");
   if (!end.ok) return end;
   if (compareCalendarDates(end.value, start.value) < 0) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "The inclusive end date must not be earlier than the start date.",
       "timing.endDate",
@@ -269,7 +243,7 @@ function validateAllDayTiming(
   }
   const exclusiveEndDate = addCalendarDays(end.value, 1);
   if (!exclusiveEndDate) {
-    return failure(
+    return qrFailure(
       "LIMIT_EXCEEDED",
       "The inclusive end date cannot be converted to an exclusive iCalendar end date.",
       "timing.endDate",
@@ -291,7 +265,7 @@ function validateAllDayTiming(
 
 function validateTiming(value: unknown): ToolExecutionResult<ValidatedTiming> {
   if (!value || typeof value !== "object") {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Choose timed or all-day event timing.",
       "timing",
@@ -304,7 +278,7 @@ function validateTiming(value: unknown): ToolExecutionResult<ValidatedTiming> {
   if (timing.kind === "all-day") {
     return validateAllDayTiming(value as Partial<AllDayCalendarEvent>);
   }
-  return failure(
+  return qrFailure(
     "UNSUPPORTED_VALUE",
     "Choose timed or all-day event timing.",
     "timing.kind",
@@ -318,10 +292,14 @@ function validateInput(
   timing: ValidatedTiming;
 }> {
   if (!input || typeof input !== "object") {
-    return failure("INVALID_INPUT", "The calendar event is invalid.", "input");
+    return qrFailure(
+      "INVALID_INPUT",
+      "The calendar event is invalid.",
+      "input",
+    );
   }
   if (input.version !== 1) {
-    return failure(
+    return qrFailure(
       "UNSUPPORTED_VALUE",
       "Only calendar event QR input version 1 is supported.",
       "version",
@@ -334,10 +312,10 @@ function validateInput(
     ["url", input.url],
   ] as const) {
     if (typeof value !== "string") {
-      return failure("INVALID_INPUT", "Event fields must be text.", path);
+      return qrFailure("INVALID_INPUT", "Event fields must be text.", path);
     }
     if (hasForbiddenControl(value)) {
-      return failure(
+      return qrFailure(
         "INVALID_INPUT",
         "Event text must not contain control characters.",
         path,
@@ -345,7 +323,7 @@ function validateInput(
     }
   }
   if (input.title.trim() === "") {
-    return failure("EMPTY_INPUT", "Enter an event title.", "title");
+    return qrFailure("EMPTY_INPUT", "Enter an event title.", "title");
   }
   if (input.url.trim()) {
     try {
@@ -354,7 +332,11 @@ function validateInput(
         throw new Error("Unsupported protocol");
       }
     } catch {
-      return failure("INVALID_INPUT", "Enter an absolute HTTP(S) URL.", "url");
+      return qrFailure(
+        "INVALID_INPUT",
+        "Enter an absolute HTTP(S) URL.",
+        "url",
+      );
     }
   }
   const timing = validateTiming(input.timing);
@@ -364,9 +346,9 @@ function validateInput(
     value: {
       input: {
         ...input,
-        title: normalizeText(input.title),
-        location: normalizeText(input.location),
-        description: normalizeText(input.description),
+        title: normalizeStructuredText(input.title),
+        location: normalizeStructuredText(input.location),
+        description: normalizeStructuredText(input.description),
         url: input.url.trim(),
         timing: timing.value.timing,
       },
@@ -451,21 +433,14 @@ export async function generateCalendarEventQrCode(
     },
     renderer,
   );
-  if (!generated.ok) {
-    if (
-      generated.error.code === "LIMIT_EXCEEDED" &&
-      generated.error.path === "text"
-    ) {
-      return { ok: false, error: { ...generated.error, path: "payload" } };
-    }
-    return generated;
-  }
+  const payloadResult = remapQrPayloadCapacityFailure(generated);
+  if (!payloadResult.ok) return payloadResult;
   return {
     ok: true,
     value: {
       input: normalizedInput,
       payload,
-      qrCode: generated.value,
+      qrCode: payloadResult.value,
     },
   };
 }

@@ -1,5 +1,11 @@
-import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import type { ToolExecutionResult } from "@/lib/tools/types";
 
+import {
+  foldStructuredContentLine,
+  normalizeStructuredText,
+  qrFailure,
+  remapQrPayloadCapacityFailure,
+} from "./shared";
 import { generateQrCode } from "./transform";
 import type {
   ContactAddress,
@@ -9,16 +15,6 @@ import type {
 import type { QrCodeRenderer } from "./types";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-const maximumVcardPhysicalLineBytes = 75;
-
-function failure(
-  code: ToolError["code"],
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 function isContactAddress(value: unknown): value is ContactAddress {
   if (!value || typeof value !== "object") return false;
   const address = value as Partial<ContactAddress>;
@@ -31,10 +27,6 @@ function isContactAddress(value: unknown): value is ContactAddress {
   );
 }
 
-function normalizeText(value: string) {
-  return value.trim().replace(/\r\n?|\n/gu, "\n");
-}
-
 function hasControlCharacter(value: string) {
   return [...value].some((character) => {
     const codePoint = character.codePointAt(0)!;
@@ -43,34 +35,15 @@ function hasControlCharacter(value: string) {
 }
 
 export function escapeVcardText(value: string) {
-  return normalizeText(value)
+  return normalizeStructuredText(value)
     .replace(/\\/gu, "\\\\")
     .replace(/\n/gu, "\\n")
     .replace(/;/gu, "\\;")
     .replace(/,/gu, "\\,");
 }
 
-function utf8ByteLength(value: string) {
-  return new TextEncoder().encode(value).byteLength;
-}
-
 export function foldVcardLine(line: string) {
-  if (utf8ByteLength(line) <= maximumVcardPhysicalLineBytes) return line;
-
-  const chunks: string[] = [];
-  let chunk = "";
-  let limit = maximumVcardPhysicalLineBytes;
-  for (const character of line) {
-    if (chunk && utf8ByteLength(chunk + character) > limit) {
-      chunks.push(chunk);
-      chunk = character;
-      limit = maximumVcardPhysicalLineBytes - 1;
-    } else {
-      chunk += character;
-    }
-  }
-  if (chunk) chunks.push(chunk);
-  return chunks.join("\r\n ");
+  return foldStructuredContentLine(line);
 }
 
 function hasAddress(address: ContactAddress) {
@@ -89,10 +62,10 @@ export function serializeContactVcard(input: ContactQrGenerationInput) {
     lines.push(`ORG:${escapeVcardText(input.organization)}`);
   }
   if (input.phone.trim()) {
-    lines.push(`TEL:${normalizeText(input.phone)}`);
+    lines.push(`TEL:${normalizeStructuredText(input.phone)}`);
   }
   if (input.email.trim()) {
-    lines.push(`EMAIL;TYPE=INTERNET:${normalizeText(input.email)}`);
+    lines.push(`EMAIL;TYPE=INTERNET:${normalizeStructuredText(input.email)}`);
   }
   if (hasAddress(input.address)) {
     lines.push(
@@ -100,7 +73,7 @@ export function serializeContactVcard(input: ContactQrGenerationInput) {
     );
   }
   if (input.url.trim()) {
-    lines.push(`URL:${normalizeText(input.url)}`);
+    lines.push(`URL:${normalizeStructuredText(input.url)}`);
   }
   lines.push("END:VCARD");
   return `${lines.map(foldVcardLine).join("\r\n")}\r\n`;
@@ -110,7 +83,7 @@ function validateContactInput(
   input: ContactQrGenerationInput,
 ): ToolExecutionResult<ContactQrGenerationInput> {
   if (input.version !== 1) {
-    return failure(
+    return qrFailure(
       "UNSUPPORTED_VALUE",
       "Only contact QR input version 1 is supported.",
       "version",
@@ -127,28 +100,36 @@ function validateContactInput(
   ];
   for (const [path, value] of textFields) {
     if (typeof value !== "string") {
-      return failure("INVALID_INPUT", "Contact fields must be text.", path);
+      return qrFailure("INVALID_INPUT", "Contact fields must be text.", path);
     }
   }
   if (!isContactAddress(input.address)) {
-    return failure("INVALID_INPUT", "Address fields must be text.", "address");
+    return qrFailure(
+      "INVALID_INPUT",
+      "Address fields must be text.",
+      "address",
+    );
   }
   if (input.displayName.trim() === "") {
-    return failure("EMPTY_INPUT", "Enter a display name.", "displayName");
+    return qrFailure("EMPTY_INPUT", "Enter a display name.", "displayName");
   }
   if (input.phone.trim() && hasControlCharacter(input.phone)) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Phone number must not contain control characters.",
       "phone",
     );
   }
   if (input.email.trim() && !emailPattern.test(input.email.trim())) {
-    return failure("INVALID_INPUT", "Enter a valid email address.", "email");
+    return qrFailure("INVALID_INPUT", "Enter a valid email address.", "email");
   }
   if (input.url.trim()) {
     if (hasControlCharacter(input.url)) {
-      return failure("INVALID_INPUT", "Enter an absolute HTTP(S) URL.", "url");
+      return qrFailure(
+        "INVALID_INPUT",
+        "Enter an absolute HTTP(S) URL.",
+        "url",
+      );
     }
     try {
       const parsed = new URL(input.url.trim());
@@ -156,7 +137,11 @@ function validateContactInput(
         throw new Error("Unsupported protocol");
       }
     } catch {
-      return failure("INVALID_INPUT", "Enter an absolute HTTP(S) URL.", "url");
+      return qrFailure(
+        "INVALID_INPUT",
+        "Enter an absolute HTTP(S) URL.",
+        "url",
+      );
     }
   }
   return { ok: true, value: input };
@@ -181,20 +166,10 @@ export async function generateContactQrCode(
     },
     renderer,
   );
-  if (!generated.ok) {
-    if (
-      generated.error.code === "LIMIT_EXCEEDED" &&
-      generated.error.path === "text"
-    ) {
-      return {
-        ok: false,
-        error: { ...generated.error, path: "payload" },
-      };
-    }
-    return generated;
-  }
+  const payloadResult = remapQrPayloadCapacityFailure(generated);
+  if (!payloadResult.ok) return payloadResult;
   return {
     ok: true,
-    value: { input, payload, qrCode: generated.value },
+    value: { input, payload, qrCode: payloadResult.value },
   };
 }

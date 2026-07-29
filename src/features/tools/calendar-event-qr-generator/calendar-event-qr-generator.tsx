@@ -669,6 +669,7 @@ export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.margin}
                 type="number"
+                controlSize="sm"
                 min={minimumQrCodeMargin}
                 max={maximumQrCodeMargin}
                 step={1}
@@ -683,8 +684,9 @@ export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.foreground}
                 type="color"
+                controlSize="sm"
                 value={state.foreground}
-                className="h-10 cursor-pointer p-1"
+                className="cursor-pointer p-1"
                 onChange={(event) =>
                   update({ ...state, foreground: event.target.value })
                 }
@@ -695,8 +697,9 @@ export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
               <Input
                 aria-label={copy.background}
                 type="color"
+                controlSize="sm"
                 value={state.background}
-                className="h-10 cursor-pointer p-1"
+                className="cursor-pointer p-1"
                 onChange={(event) =>
                   update({ ...state, background: event.target.value })
                 }

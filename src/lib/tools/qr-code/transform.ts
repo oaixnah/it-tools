@@ -1,7 +1,8 @@
 import QRCode from "qrcode";
 
-import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import type { ToolExecutionResult } from "@/lib/tools/types";
 
+import { qrFailure, utf8ByteLength } from "./shared";
 import type {
   QrCodeGenerationInput,
   QrCodeGenerationResult,
@@ -24,14 +25,6 @@ export const qrCodePngScale = 8;
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
 const colorPattern = /^#[0-9A-Fa-f]{6}$/u;
 
-function failure(
-  code: ToolError["code"],
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 function isErrorCorrectionLevel(
   value: unknown,
 ): value is QrErrorCorrectionLevel {
@@ -42,17 +35,17 @@ function validateInput(
   input: QrCodeGenerationInput,
 ): ToolExecutionResult<QrCodeGenerationInput> {
   if (input.version !== 1) {
-    return failure(
+    return qrFailure(
       "UNSUPPORTED_VALUE",
       "Only QR code input version 1 is supported.",
       "version",
     );
   }
   if (typeof input.text !== "string" || input.text.trim() === "") {
-    return failure("EMPTY_INPUT", "Enter text to encode.", "text");
+    return qrFailure("EMPTY_INPUT", "Enter text to encode.", "text");
   }
   if (!isErrorCorrectionLevel(input.errorCorrectionLevel)) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Choose error correction level L, M, Q, or H.",
       "errorCorrectionLevel",
@@ -63,7 +56,7 @@ function validateInput(
     input.margin < minimumQrCodeMargin ||
     input.margin > maximumQrCodeMargin
   ) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
       "margin",
@@ -73,7 +66,7 @@ function validateInput(
     typeof input.foreground !== "string" ||
     !colorPattern.test(input.foreground)
   ) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Foreground must be a six-digit hexadecimal color.",
       "foreground",
@@ -83,14 +76,14 @@ function validateInput(
     typeof input.background !== "string" ||
     !colorPattern.test(input.background)
   ) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Background must be a six-digit hexadecimal color.",
       "background",
     );
   }
   if (input.foreground.toLowerCase() === input.background.toLowerCase()) {
-    return failure(
+    return qrFailure(
       "INVALID_INPUT",
       "Foreground and background colors must be different.",
       "background",
@@ -123,7 +116,7 @@ export async function generateQrCode(
   try {
     inspection = renderer.inspect(input.text, input.errorCorrectionLevel);
   } catch {
-    return failure(
+    return qrFailure(
       "LIMIT_EXCEEDED",
       "The text exceeds QR code version 40 capacity for this error correction level.",
       "text",
@@ -151,13 +144,13 @@ export async function generateQrCode(
         input,
         svg,
         pngDataUrl,
-        byteLength: new TextEncoder().encode(input.text).byteLength,
+        byteLength: utf8ByteLength(input.text),
         qrVersion: inspection.version,
         moduleCount: inspection.moduleCount,
       },
     };
   } catch {
-    return failure(
+    return qrFailure(
       "INTERNAL_ERROR",
       "The QR code renderer could not create the requested output.",
       "output",
