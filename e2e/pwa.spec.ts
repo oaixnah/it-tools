@@ -942,6 +942,40 @@ test("runs the URL Inspector from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the HTTP Request Builder from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/http-request-builder");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "http-request-builder",
+  );
+  await page
+    .getByLabel("Absolute HTTP(S) URL")
+    .fill("https://example.com/offline?source=url");
+  await page.getByLabel("Structured query parameters Name 1").fill("source");
+  await page.getByLabel("Structured query parameters Value 1").fill("builder");
+  await page.getByLabel("Ordered headers Name 1").fill("X-Offline");
+  await page.getByLabel("Ordered headers Value 1").fill("yes");
+  await page.getByRole("button", { name: "Build request" }).click();
+  await expect(
+    page.getByText("GET /offline?source=url&source=builder HTTP/1.1", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

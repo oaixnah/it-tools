@@ -12,6 +12,16 @@ export interface HttpRequestModel {
   body?: string;
 }
 
+export interface HttpRequestBuildResult {
+  model: HttpRequestModel;
+  finalUrl: string;
+  requestTarget: string;
+  requestLine: string;
+  effectiveHeaders: OrderedRequestValue[];
+  headerSection: string;
+  requestText: string;
+}
+
 export interface HttpUrlInspection {
   input: string;
   serialized: string;

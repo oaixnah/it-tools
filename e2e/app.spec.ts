@@ -5624,6 +5624,141 @@ test("inspects and compares secret URLs locally with session history and workspa
   );
 });
 
+test("builds a secret HTTP request locally with session history and workspace output", async ({
+  page,
+}) => {
+  const marker = "REQUEST_SECRET_42d8";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("private.example"))
+      remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/http-request-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "HTTP Request Builder",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Current session only")).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Confirm history access" })
+    .getByRole("button", { name: "Enable", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "HTTP method" }),
+    "POST",
+  );
+  const url = page.getByLabel("Absolute HTTP(S) URL");
+  await url.fill("https://private.example:8443/v1/items?source=url#ignored");
+  await page.getByLabel("Structured query parameters Name 1").fill("source");
+  await page.getByLabel("Structured query parameters Value 1").fill(marker);
+  await page.getByLabel("Ordered headers Name 1").fill("Authorization");
+  await page.getByLabel("Ordered headers Value 1").fill(`Bearer ${marker}`);
+  await page.getByLabel("Raw body (optional)").fill(`{"id":"${marker}"}`);
+  await page.getByRole("button", { name: "Build request" }).click();
+
+  await expect(
+    page.getByText(`POST /v1/items?source=url&source=${marker} HTTP/1.1`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("pre")
+      .filter({ hasText: "Host: private.example:8443" })
+      .first(),
+  ).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+  await expect(page.locator('a[href*="private.example"]')).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download .http file" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("http-request.http");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toContain(
+    `Authorization: Bearer ${marker}`,
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await url.fill("https://example.com/changed");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(url).toHaveValue(
+    "https://private.example:8443/v1/items?source=url#ignored",
+  );
+
+  const persisted = await page.evaluate(async () => {
+    const values = [JSON.stringify({ ...localStorage })];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (!names.length) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => resolve("");
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(persisted).not.toContain(marker);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/http-request-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "HTTP 请求构建器",
+  );
+});
+
 test("compares private and shared Cache-Control policy", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await page

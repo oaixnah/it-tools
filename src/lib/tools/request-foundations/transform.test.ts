@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildHttpRequest,
   inspectAndCompareUrls,
   inspectHttpUrl,
+  maximumHttpRequestBytes,
   maximumRequestUrlBytes,
 } from "./transform";
 
@@ -206,5 +208,213 @@ describe("request foundation URL inspection", () => {
         ].join("\n"),
       );
     }
+  });
+});
+
+describe("HTTP request builder", () => {
+  it("builds deterministic HTTP/1.1 text and appends structured query values", () => {
+    const input = {
+      version: 1 as const,
+      method: "POST",
+      url: "https://example.com:8443/api?source=url&empty=#fragment",
+      query: [
+        { name: "source", value: "form" },
+        { name: "blank", value: "" },
+        { name: "unicode", value: "✓ space" },
+      ],
+      headers: [
+        { name: "X-Trace", value: "one" },
+        { name: "X-Trace", value: "two" },
+      ],
+      body: "hello\n世界",
+    };
+
+    const first = buildHttpRequest(input);
+    const second = buildHttpRequest(input);
+    expect(first).toEqual(second);
+    expect(first).toEqual({
+      ok: true,
+      value: {
+        model: {
+          ...input,
+          url: "https://example.com:8443/api?source=url&empty=#fragment",
+        },
+        finalUrl:
+          "https://example.com:8443/api?source=url&empty=&source=form&blank=&unicode=%E2%9C%93+space",
+        requestTarget:
+          "/api?source=url&empty=&source=form&blank=&unicode=%E2%9C%93+space",
+        requestLine:
+          "POST /api?source=url&empty=&source=form&blank=&unicode=%E2%9C%93+space HTTP/1.1",
+        effectiveHeaders: [
+          { name: "Host", value: "example.com:8443" },
+          { name: "X-Trace", value: "one" },
+          { name: "X-Trace", value: "two" },
+        ],
+        headerSection: "Host: example.com:8443\r\nX-Trace: one\r\nX-Trace: two",
+        requestText:
+          "POST /api?source=url&empty=&source=form&blank=&unicode=%E2%9C%93+space HTTP/1.1\r\nHost: example.com:8443\r\nX-Trace: one\r\nX-Trace: two\r\n\r\nhello\n世界",
+      },
+    });
+  });
+
+  it("supports custom case-sensitive methods and preserves an explicit Host", () => {
+    const result = buildHttpRequest({
+      version: 1,
+      method: "  PROPFIND  ",
+      url: "http://[2001:db8::1]:8080/resource",
+      query: [],
+      headers: [
+        { name: "host", value: "virtual.example" },
+        { name: "X-Empty", value: "" },
+      ],
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        model: { method: "PROPFIND" },
+        finalUrl: "http://[2001:db8::1]:8080/resource",
+        effectiveHeaders: [
+          { name: "host", value: "virtual.example" },
+          { name: "X-Empty", value: "" },
+        ],
+        requestText:
+          "PROPFIND /resource HTTP/1.1\r\nhost: virtual.example\r\nX-Empty: \r\n\r\n",
+      },
+    });
+  });
+
+  it.each([
+    [
+      {
+        version: 1,
+        method: "",
+        url: "https://example.com",
+        query: [],
+        headers: [],
+      },
+      "EMPTY_INPUT",
+      "method",
+    ],
+    [
+      {
+        version: 1,
+        method: "BAD METHOD",
+        url: "https://example.com",
+        query: [],
+        headers: [],
+      },
+      "INVALID_INPUT",
+      "method",
+    ],
+    [
+      {
+        version: 1,
+        method: "GET",
+        url: "https://user@example.com",
+        query: [],
+        headers: [],
+      },
+      "UNSUPPORTED_VALUE",
+      "url",
+    ],
+    [
+      {
+        version: 1,
+        method: "GET",
+        url: "https://example.com",
+        query: [],
+        headers: [{ name: "Bad Header", value: "x" }],
+      },
+      "INVALID_INPUT",
+      "headers.0.name",
+    ],
+    [
+      {
+        version: 1,
+        method: "GET",
+        url: "https://example.com",
+        query: [],
+        headers: [{ name: "X-Test", value: "one\r\ntwo" }],
+      },
+      "INVALID_INPUT",
+      "headers.0.value",
+    ],
+  ])("rejects invalid request input", (input, code, path) => {
+    expect(buildHttpRequest(input as never)).toMatchObject({
+      ok: false,
+      error: { code, path },
+    });
+  });
+
+  it("keeps empty bodies absent and allows bodies on GET", () => {
+    const empty = buildHttpRequest({
+      version: 1,
+      method: "GET",
+      url: "https://example.com",
+      query: [],
+      headers: [],
+      body: "",
+    });
+    expect(empty).toMatchObject({
+      ok: true,
+      value: {
+        model: {
+          version: 1,
+          method: "GET",
+          url: "https://example.com/",
+          query: [],
+          headers: [],
+        },
+        requestText: "GET / HTTP/1.1\r\nHost: example.com\r\n\r\n",
+      },
+    });
+  });
+
+  it("enforces the URL and complete request UTF-8 byte limits", () => {
+    const oversizedUrl = buildHttpRequest({
+      version: 1,
+      method: "GET",
+      url: `https://example.com/${"a".repeat(maximumRequestUrlBytes)}`,
+      query: [],
+      headers: [],
+    });
+    expect(oversizedUrl).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "url" },
+    });
+
+    const baseRequest = buildHttpRequest({
+      version: 1,
+      method: "POST",
+      url: "https://example.com",
+      query: [],
+      headers: [],
+    });
+    if (!baseRequest.ok) throw new Error("Expected the base request to build.");
+    const remaining =
+      maximumHttpRequestBytes -
+      new TextEncoder().encode(baseRequest.value.requestText).byteLength;
+    expect(
+      buildHttpRequest({
+        version: 1,
+        method: "POST",
+        url: "https://example.com",
+        query: [],
+        headers: [],
+        body: "a".repeat(remaining),
+      }).ok,
+    ).toBe(true);
+    const oversizedRequest = buildHttpRequest({
+      version: 1,
+      method: "POST",
+      url: "https://example.com",
+      query: [],
+      headers: [],
+      body: `${"a".repeat(remaining)}界`,
+    });
+    expect(oversizedRequest).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "body" },
+    });
   });
 });

@@ -33,6 +33,7 @@ import { JsonLdWorkbench } from "./json-ld-workbench/json-ld-workbench";
 import { JsonSchemaMockTool } from "./json-schema-mock/json-schema-mock-tool";
 import { HashHmacWorkbench } from "./hash-hmac/hash-hmac";
 import { HttpHeaderAnalyzer } from "./http-header-analyzer/http-header-analyzer";
+import { HttpRequestBuilder } from "./http-request-builder/http-request-builder";
 import { IpAddressInspector } from "./ip-address-inspector/ip-address-inspector";
 import { IpRangeConverter } from "./ip-range-converter/ip-range-converter";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
@@ -173,6 +174,7 @@ export const toolRenderers = {
   ),
   "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
   "url-inspector": (locale) => <UrlInspector locale={locale} />,
+  "http-request-builder": (locale) => <HttpRequestBuilder locale={locale} />,
   "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
   "cidr-subnet-calculator": (locale) => (
     <CidrSubnetCalculator locale={locale} />

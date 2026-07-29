@@ -708,6 +708,31 @@ test("keeps URL inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps HTTP request building keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/http-request-builder");
+  await expectNoSeriousViolations(page);
+
+  await page
+    .getByLabel("Absolute HTTP(S) URL")
+    .fill("https://example.com/accessible?source=url");
+  await page.getByLabel("Structured query parameters Name 1").fill("source");
+  await page.getByLabel("Structured query parameters Value 1").fill("builder");
+  await page.getByLabel("Ordered headers Name 1").fill("X-Test");
+  await page.getByLabel("Ordered headers Value 1").fill("accessible");
+  const build = page.getByRole("button", { name: "Build request" });
+  await build.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("GET /accessible?source=url&source=builder HTTP/1.1", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy complete request" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

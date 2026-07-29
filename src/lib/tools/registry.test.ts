@@ -82,6 +82,7 @@ describe("toolRegistry icons", () => {
       "cache-control-analyzer": "timer-reset",
       "cors-analyzer": "shield-check",
       "url-inspector": "link",
+      "http-request-builder": "code",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -192,6 +193,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "url inspection report",
+      }),
+    ]);
+  });
+
+  it("registers the HTTP request builder with secret local boundaries", () => {
+    const tool = getTool("http-request-builder")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["url-inspector", "url-encoder", "http-header-analyzer"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "structured http request",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "http request text",
       }),
     ]);
   });
@@ -877,6 +901,7 @@ describe("toolRegistry icons", () => {
                 "docker-compose-analyzer",
                 "kubernetes-manifest-analyzer",
                 "url-inspector",
+                "http-request-builder",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

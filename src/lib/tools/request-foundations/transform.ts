@@ -1,6 +1,8 @@
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
+  HttpRequestBuildResult,
+  HttpRequestModel,
   HttpUrlComparison,
   HttpUrlInspection,
   OrderedRequestValue,
@@ -8,6 +10,16 @@ import type {
 } from "./types";
 
 export const maximumRequestUrlBytes = 16 * 1024;
+export const maximumHttpRequestBytes = 256 * 1024;
+
+const httpTokenPattern = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u;
+
+function containsInvalidFieldValueCharacter(value: string) {
+  return [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return (code < 32 && code !== 9) || code === 127;
+  });
+}
 
 function failure(
   code: ToolError["code"],
@@ -195,6 +207,164 @@ export function inspectAndCompareUrls(input: {
         comparison.value,
         matches,
       ),
+    },
+  };
+}
+
+function requestFailure(
+  code: ToolError["code"],
+  message: string,
+  path: string,
+): ToolExecutionResult<never> {
+  return { ok: false, error: { code, message, path } };
+}
+
+function orderedValues(
+  input: unknown,
+  path: "query" | "headers",
+): ToolExecutionResult<OrderedRequestValue[]> {
+  if (!Array.isArray(input)) {
+    return requestFailure(
+      "INVALID_INPUT",
+      `${path === "query" ? "Query parameters" : "Headers"} must be an ordered list.`,
+      path,
+    );
+  }
+  const values: OrderedRequestValue[] = [];
+  for (const [index, item] of input.entries()) {
+    if (!item || typeof item !== "object") {
+      return requestFailure(
+        "INVALID_INPUT",
+        "Each entry requires a string name and value.",
+        `${path}.${index}`,
+      );
+    }
+    const value = item as Partial<OrderedRequestValue>;
+    if (typeof value.name !== "string" || typeof value.value !== "string") {
+      return requestFailure(
+        "INVALID_INPUT",
+        "Each entry requires a string name and value.",
+        `${path}.${index}`,
+      );
+    }
+    values.push({ name: value.name, value: value.value });
+  }
+  return { ok: true, value: values };
+}
+
+function encodeQueryValue(item: OrderedRequestValue) {
+  const value = new URLSearchParams();
+  value.append(item.name, item.value);
+  return value.toString();
+}
+
+export function buildHttpRequest(
+  input: HttpRequestModel,
+): ToolExecutionResult<HttpRequestBuildResult> {
+  if (!input || typeof input !== "object" || input.version !== 1) {
+    return requestFailure(
+      "UNSUPPORTED_VALUE",
+      "Request model version 1 is required.",
+      "version",
+    );
+  }
+  if (typeof input.method !== "string" || input.method.trim() === "") {
+    return requestFailure("EMPTY_INPUT", "Enter an HTTP method.", "method");
+  }
+  const method = input.method.trim();
+  if (!httpTokenPattern.test(method)) {
+    return requestFailure(
+      "INVALID_INPUT",
+      "HTTP method must use token characters only.",
+      "method",
+    );
+  }
+
+  const inspected = inspectHttpUrl(input.url, "primaryUrl");
+  if (!inspected.ok) {
+    return {
+      ok: false,
+      error: { ...inspected.error, path: "url" },
+    };
+  }
+  const query = orderedValues(input.query, "query");
+  if (!query.ok) return query;
+  const headers = orderedValues(input.headers, "headers");
+  if (!headers.ok) return headers;
+  for (const [index, header] of headers.value.entries()) {
+    if (!httpTokenPattern.test(header.name)) {
+      return requestFailure(
+        header.name === "" ? "EMPTY_INPUT" : "INVALID_INPUT",
+        "Header name must be a non-empty HTTP token.",
+        `headers.${index}.name`,
+      );
+    }
+    if (containsInvalidFieldValueCharacter(header.value)) {
+      return requestFailure(
+        "INVALID_INPUT",
+        "Header value cannot contain line breaks or control characters other than tab.",
+        `headers.${index}.value`,
+      );
+    }
+  }
+  if (input.body !== undefined && typeof input.body !== "string") {
+    return requestFailure(
+      "INVALID_INPUT",
+      "Request body must be text.",
+      "body",
+    );
+  }
+
+  const finalUrl = new URL(inspected.value.serialized);
+  finalUrl.hash = "";
+  const existingQuery = finalUrl.search.startsWith("?")
+    ? finalUrl.search.slice(1)
+    : finalUrl.search;
+  const structuredQuery = query.value.map(encodeQueryValue);
+  const combinedQuery = [existingQuery, ...structuredQuery]
+    .filter((value) => value !== "")
+    .join("&");
+  finalUrl.search = combinedQuery ? `?${combinedQuery}` : "";
+
+  const effectiveHeaders = headers.value.some(
+    (header) => header.name.toLowerCase() === "host",
+  )
+    ? headers.value
+    : [{ name: "Host", value: finalUrl.host }, ...headers.value];
+  const requestTarget = `${finalUrl.pathname}${finalUrl.search}`;
+  const requestLine = `${method} ${requestTarget} HTTP/1.1`;
+  const headerSection = effectiveHeaders
+    .map((header) => `${header.name}: ${header.value}`)
+    .join("\r\n");
+  const body = input.body || "";
+  const requestText = `${requestLine}\r\n${headerSection}\r\n\r\n${body}`;
+  if (
+    new TextEncoder().encode(requestText).byteLength > maximumHttpRequestBytes
+  ) {
+    return requestFailure(
+      "LIMIT_EXCEEDED",
+      `Generated request is limited to ${maximumHttpRequestBytes} bytes.`,
+      "body",
+    );
+  }
+
+  return {
+    ok: true,
+    value: {
+      model: {
+        version: 1,
+        method,
+        url: inspected.value.serialized,
+        query: query.value,
+        headers: headers.value,
+        ...(body ? { body } : {}),
+      },
+      finalUrl: finalUrl.href,
+      requestTarget,
+      requestLine,
+      effectiveHeaders,
+      headerSection,
+      requestText,
     },
   };
 }
