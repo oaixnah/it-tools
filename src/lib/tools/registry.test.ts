@@ -84,6 +84,7 @@ describe("toolRegistry icons", () => {
       "url-inspector": "link",
       "http-request-builder": "code",
       "curl-request-converter": "code",
+      "request-code-generator": "code",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -244,6 +245,33 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "normalized curl request",
+      }),
+    ]);
+  });
+
+  it("registers the request code generator with secret local boundaries", () => {
+    const tool = getTool("request-code-generator")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "http-request-builder",
+        "curl-request-converter",
+        "url-inspector",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "structured http request",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "request code",
       }),
     ]);
   });
@@ -931,6 +959,7 @@ describe("toolRegistry icons", () => {
                 "url-inspector",
                 "http-request-builder",
                 "curl-request-converter",
+                "request-code-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

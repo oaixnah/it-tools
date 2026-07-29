@@ -54,6 +54,7 @@ import { PropertiesFormatter } from "./properties-formatter/properties-formatter
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
+import { RequestCodeGenerator } from "./request-code-generator/request-code-generator";
 import { RobotsTxtWorkbench } from "./robots-txt-workbench/robots-txt-workbench";
 import { SitemapWorkbench } from "./sitemap-workbench/sitemap-workbench";
 import { SecureGenerator } from "./secure-generator/secure-generator";
@@ -178,6 +179,9 @@ export const toolRenderers = {
   "http-request-builder": (locale) => <HttpRequestBuilder locale={locale} />,
   "curl-request-converter": (locale) => (
     <CurlRequestConverter locale={locale} />
+  ),
+  "request-code-generator": (locale) => (
+    <RequestCodeGenerator locale={locale} />
   ),
   "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
   "cidr-subnet-calculator": (locale) => (

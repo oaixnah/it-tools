@@ -754,6 +754,31 @@ test("keeps cURL request conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps request code generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/request-code-generator");
+  await expectNoSeriousViolations(page);
+
+  await page
+    .getByLabel("Absolute HTTP(S) URL")
+    .fill("https://example.com/accessible?source=url");
+  await page.getByLabel("Structured query parameters Name 1").fill("source");
+  await page
+    .getByLabel("Structured query parameters Value 1")
+    .fill("generator");
+  await page.getByLabel("Ordered headers Name 1").fill("X-Test");
+  await page.getByLabel("Ordered headers Value 1").fill("accessible");
+  const generate = page.getByRole("button", { name: "Generate code" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("heading", { name: "Request code", exact: true }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy code" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -1,0 +1,106 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`request code generation > generates deterministic axios code from the normalized request 1`] = `
+"import axios, { AxiosHeaders } from "axios";
+
+const headers = new AxiosHeaders();
+headers.set("Content-Type", "text/plain");
+headers.set("X-Trace", "one");
+
+const response = await axios.request({
+  method: "POST",
+  url: "https://example.com/items?from=url&from=model&empty=",
+  headers,
+  data: "line 1\\n\\"quoted\\" \\\\ 世界 😀",
+});
+
+console.log(response.status);
+"
+`;
+
+exports[`request code generation > generates deterministic fetch code from the normalized request 1`] = `
+"const headers = new Headers();
+headers.append("Content-Type", "text/plain");
+headers.append("X-Trace", "one");
+
+const response = await fetch("https://example.com/items?from=url&from=model&empty=", {
+  method: "POST",
+  headers,
+  body: "line 1\\n\\"quoted\\" \\\\ 世界 😀",
+});
+
+console.log(response.status);
+"
+`;
+
+exports[`request code generation > generates deterministic go code from the normalized request 1`] = `
+"package main
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+func main() {
+	request, err := http.NewRequest("POST", "https://example.com/items?from=url&from=model&empty=", strings.NewReader("line 1\\n\\"quoted\\" \\\\ 世界 😀"))
+	if err != nil {
+		panic(err)
+	}
+	request.Header.Add("Content-Type", "text/plain")
+	request.Header.Add("X-Trace", "one")
+
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		panic(err)
+	}
+	defer response.Body.Close()
+
+	fmt.Println(response.Status)
+}
+"
+`;
+
+exports[`request code generation > generates deterministic java code from the normalized request 1`] = `
+"import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+
+public final class RequestExample {
+    public static void main(String[] args) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+            .uri(URI.create("https://example.com/items?from=url&from=model&empty="));
+        builder.header("Content-Type", "text/plain");
+        builder.header("X-Trace", "one");
+        HttpRequest request = builder.method("POST", HttpRequest.BodyPublishers.ofString("line 1\\n\\"quoted\\" \\\\ 世界 😀", StandardCharsets.UTF_8)).build();
+
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+            request,
+            HttpResponse.BodyHandlers.ofString()
+        );
+        System.out.println(response.statusCode());
+    }
+}
+"
+`;
+
+exports[`request code generation > generates deterministic python code from the normalized request 1`] = `
+"import requests
+
+headers = {
+    "Content-Type": "text/plain",
+    "X-Trace": "one",
+}
+
+response = requests.request(
+    method="POST",
+    url="https://example.com/items?from=url&from=model&empty=",
+    headers=headers,
+    data="line 1\\n\\"quoted\\" \\\\ 世界 \\U0001f600",
+)
+
+print(response.status_code)
+"
+`;

@@ -9,15 +9,15 @@
 | 最近更新 | 2026-07-29                      |
 | 发布阶段 | 尚未公开发布                    |
 | 当前主线 | URL 与请求基础模块              |
-| 最近完成 | cURL Request Converter 纵向交付 |
-| 下一交付 | Request Code Generator 纵向交付 |
+| 最近完成 | Request Code Generator 纵向交付 |
+| 下一交付 | URL 与请求基础模块治理          |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
 | 维度 | 当前判定                                    |
 | ---- | ------------------------------------------- |
-| 实现 | cURL Request Converter 完成；注册 73 个工具 |
-| 验证 | cURL Request Converter 工程基线通过（本地） |
+| 实现 | URL 与请求基础四工具已交付；注册 74 个工具  |
+| 验证 | Request Code Generator 工程基线通过（本地） |
 | 发布 | 候选；尚未形成 Go/No-Go 结论                |
 | 产品 | 未验证；目前只有假设与内部证据              |
 
@@ -36,13 +36,13 @@
 | 编码与解码       | 当前阶段覆盖完成；蓝图部分覆盖 | Base、邮件、URL、Punycode、JOSE/JWS、转义、序列化、压缩                         | 假设与内部验证 |
 | 生成器与密码学   | 部分实现；蓝图部分覆盖         | 安全生成、Hash/HMAC/Checksum/SRI、OTP、AES-GCM、密钥、签名、X.509、CSR、PEM/DER | 假设与内部验证 |
 | 日期、数字与计算 | 部分实现；蓝图部分覆盖         | 时间日期、数字表示、单位换算、数学与网络计算                                    | 假设与内部验证 |
-| Web 与 API       | 部分实现；蓝图部分覆盖         | HTTP/Cookie、缓存/CORS 诊断、URL 解析比较、请求文本构建与安全 cURL 转换         | 假设与内部验证 |
+| Web 与 API       | 部分实现；蓝图部分覆盖         | HTTP/Cookie、缓存/CORS、URL/请求检查及 Fetch/Axios/Python/Go/Java 代码生成      | 假设与内部验证 |
 | 网络、域名与安全 | 部分实现；蓝图部分覆盖         | IPv4/IPv6 严格解析、规范表示、静态类别、CIDR、掩码、范围与主机数量              | 假设与内部验证 |
 | 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile、Compose 与 Kubernetes 解析、结构/风险诊断及全值脱敏报告     | 假设与内部验证 |
 | 站长与 SEO       | 当前模块完成；蓝图部分覆盖     | Meta/社交标签、JSON-LD、robots.txt 与 Sitemap 生成、解析、静态诊断及本地预览    | 假设与内部验证 |
 | 其余四个分类     | 未开始                         | 零散基础能力不视为分类完成                                                      | 无             |
 
-当前注册 73 个本地工具，全部已有生产冷启动离线证据。URL 与请求基础已覆盖 WHATWG URL 检查、确定性 HTTP/1.1 构建和受限 cURL 双向转换；统一复用 16 KiB URL、256 KiB 请求、`secret` 会话历史与文本工作区边界，不创建网络请求、执行 shell 或读取文件。
+当前注册 74 个本地工具，全部已有生产冷启动离线证据。URL 与请求基础已覆盖 WHATWG URL 检查、确定性 HTTP/1.1 构建、受限 cURL 双向转换，以及 Fetch、Axios、Python、Go 和 Java 确定性代码生成；统一复用 16 KiB URL、256 KiB 请求、`secret` 会话历史与文本工作区边界，不创建网络请求、执行 shell、执行生成代码或读取文件。
 
 ### 关键行为与隐私边界
 
@@ -172,6 +172,8 @@ URL Inspector 已纵向交付：共享请求基础契约覆盖版本化方法、
 HTTP Request Builder 已纵向交付：共享请求模型新增运行时校验和确定性 HTTP/1.1 序列化，URL 原查询在前、结构化参数随后追加，重复项与空值保留；缺失时从最终 URL 补 `Host`，显式 Header 顺序和值保持不变。方法/Header token、字段值控制字符、16 KiB URL 与 256 KiB 完整请求边界均已锁定。双语结构化工作台、`.http` 下载、`secret` 会话历史和文本工作区，以及 Chromium、Pixel 7、键盘/axe、持久化排除和生产冷启动离线均通过；PWA 实测 28 条、6,962,612 字节，最大块 2,283,236 字节，保持目标档。下一任务纵向交付 cURL Request Converter。
 
 cURL Request Converter 已纵向交付：非执行型 tokenizer 只接受位置 URL、`-X/--request`、重复 `-H/--header` 和受限 `-d/--data/--data-raw`，安全处理引号、转义、空值和重复正文，并拒绝文件引用、未知选项、shell 展开、操作符与 glob。共享模型可生成稳定多行 cURL；双语工作台、`.sh` 下载、`secret` 会话历史和文本工作区，以及 Chromium、Pixel 7、键盘/axe、持久化排除和生产冷启动离线均通过。生产构建 157 个静态页面；PWA 实测 28 条、6,997,295 字节，最大块 2,295,276 字节，保持目标档。下一任务纵向交付 Request Code Generator。
+
+Request Code Generator 已纵向交付：共享请求模型可生成确定性的 Fetch、Axios、Python requests、Go net/http 和 Java HttpClient 代码，并保持最终 URL、方法、Header 输入顺序和无正文/空正文区别；目标运行时无法无损表达的重复或受限 Header、Fetch 方法与正文组合均以稳定字段诊断阻止，不静默合并或删除。双语结构化工作台、目标切换、代码复制下载、`secret` 会话历史和文本工作区，以及 Chromium、Pixel 7、键盘/axe、持久化排除和生产冷启动离线均通过。生产构建 159 个静态页面；PWA 实测 28 条、7,044,573 字节，最大块 2,313,594 字节，保持目标档。下一任务执行 URL 与请求基础模块治理。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

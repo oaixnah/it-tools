@@ -8,6 +8,8 @@ import type {
   HttpUrlComparison,
   HttpUrlInspection,
   OrderedRequestValue,
+  RequestCodeGenerationResult,
+  RequestCodeTarget,
   UrlInspectionResult,
 } from "./types";
 
@@ -611,6 +613,392 @@ export function generateCurlRequest(
   return {
     ok: true,
     value: { request: request.value, curlText: lines.join("\n") },
+  };
+}
+
+const fetchForbiddenHeaders = new Set([
+  "accept-charset",
+  "accept-encoding",
+  "access-control-request-headers",
+  "access-control-request-method",
+  "connection",
+  "content-length",
+  "cookie",
+  "cookie2",
+  "date",
+  "dnt",
+  "expect",
+  "host",
+  "keep-alive",
+  "origin",
+  "permissions-policy",
+  "referer",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+  "via",
+]);
+const goControlledHeaders = new Set([
+  "content-length",
+  "trailer",
+  "transfer-encoding",
+]);
+const javaRestrictedHeaders = new Set([
+  "connection",
+  "content-length",
+  "expect",
+  "host",
+  "upgrade",
+]);
+
+function requestCodeFailure(message: string, path: string) {
+  return requestFailure("UNSUPPORTED_VALUE", message, path);
+}
+
+function duplicateHeaderIndex(headers: OrderedRequestValue[]) {
+  const names = new Set<string>();
+  for (const [index, header] of headers.entries()) {
+    const name = header.name.toLowerCase();
+    if (names.has(name)) return index;
+    names.add(name);
+  }
+  return -1;
+}
+
+function javascriptString(value: string) {
+  return JSON.stringify(value)
+    .replaceAll("\u2028", String.raw`\u2028`)
+    .replaceAll("\u2029", String.raw`\u2029`);
+}
+
+function pythonString(value: string) {
+  let output = '"';
+  for (const character of value) {
+    const point = character.codePointAt(0)!;
+    if (character === '"') output += String.raw`\"`;
+    else if (character === "\\") output += String.raw`\\`;
+    else if (character === "\b") output += String.raw`\b`;
+    else if (character === "\f") output += String.raw`\f`;
+    else if (character === "\n") output += String.raw`\n`;
+    else if (character === "\r") output += String.raw`\r`;
+    else if (character === "\t") output += String.raw`\t`;
+    else if (point < 32 || point === 127)
+      output += `\\x${point.toString(16).padStart(2, "0")}`;
+    else if (point > 0xffff)
+      output += `\\U${point.toString(16).padStart(8, "0")}`;
+    else output += character;
+  }
+  return `${output}"`;
+}
+
+function javaString(value: string) {
+  const segments: string[] = [];
+  let current = '"';
+  const flush = () => {
+    current += '"';
+    segments.push(current);
+    current = '"';
+  };
+  for (const character of value) {
+    const point = character.codePointAt(0)!;
+    if (point === 0x2028 || point === 0x2029) {
+      flush();
+      segments.push(
+        `Character.toString(0x${point.toString(16).toUpperCase()})`,
+      );
+    } else if (character === '"') current += String.raw`\"`;
+    else if (character === "\\") current += String.raw`\\`;
+    else if (character === "\b") current += String.raw`\b`;
+    else if (character === "\f") current += String.raw`\f`;
+    else if (character === "\n") current += String.raw`\n`;
+    else if (character === "\r") current += String.raw`\r`;
+    else if (character === "\t") current += String.raw`\t`;
+    else if (point < 32 || point === 127)
+      current += `\\u${point.toString(16).padStart(4, "0")}`;
+    else current += character;
+  }
+  flush();
+  return segments.join(" + ");
+}
+
+function validateRequestCodeTarget(
+  request: HttpRequestBuildResult,
+  target: RequestCodeTarget,
+): ToolExecutionResult<true> {
+  const headers = request.model.headers;
+  if (target === "fetch" || target === "axios" || target === "python") {
+    const duplicate = duplicateHeaderIndex(headers);
+    if (duplicate >= 0) {
+      return requestCodeFailure(
+        `${target} cannot preserve repeated header names without normalization.`,
+        `headers.${duplicate}.name`,
+      );
+    }
+  }
+  if (target === "fetch") {
+    const method = request.model.method.toUpperCase();
+    if (
+      request.model.body !== undefined &&
+      (method === "GET" || method === "HEAD")
+    ) {
+      return requestCodeFailure(
+        "Fetch does not allow a body with GET or HEAD.",
+        "body",
+      );
+    }
+    if (method === "CONNECT" || method === "TRACE" || method === "TRACK") {
+      return requestCodeFailure(
+        `Fetch forbids the ${method} method.`,
+        "method",
+      );
+    }
+    const restricted = headers.findIndex((header) => {
+      const name = header.name.toLowerCase();
+      return (
+        fetchForbiddenHeaders.has(name) ||
+        name.startsWith("proxy-") ||
+        name.startsWith("sec-")
+      );
+    });
+    if (restricted >= 0) {
+      return requestCodeFailure(
+        "Fetch does not allow scripts to set this request header.",
+        `headers.${restricted}.name`,
+      );
+    }
+  }
+  if (target === "go") {
+    const hostIndexes = headers
+      .map((header, index) =>
+        header.name.toLowerCase() === "host" ? index : -1,
+      )
+      .filter((index) => index >= 0);
+    if (hostIndexes.length > 1) {
+      return requestCodeFailure(
+        "Go requests can carry only one Host value.",
+        `headers.${hostIndexes[1]}.name`,
+      );
+    }
+    const controlled = headers.findIndex((header) =>
+      goControlledHeaders.has(header.name.toLowerCase()),
+    );
+    if (controlled >= 0) {
+      return requestCodeFailure(
+        "Go net/http controls this transport header.",
+        `headers.${controlled}.name`,
+      );
+    }
+  }
+  if (target === "java") {
+    const restricted = headers.findIndex((header) =>
+      javaRestrictedHeaders.has(header.name.toLowerCase()),
+    );
+    if (restricted >= 0) {
+      return requestCodeFailure(
+        "Java HttpClient restricts this request header.",
+        `headers.${restricted}.name`,
+      );
+    }
+  }
+  return { ok: true, value: true };
+}
+
+function renderFetch(request: HttpRequestBuildResult) {
+  const headers = request.model.headers
+    .map(
+      (header) =>
+        `headers.append(${javascriptString(header.name)}, ${javascriptString(header.value)});`,
+    )
+    .join("\n");
+  return [
+    "const headers = new Headers();",
+    headers,
+    "",
+    `const response = await fetch(${javascriptString(request.finalUrl)}, {`,
+    `  method: ${javascriptString(request.model.method)},`,
+    "  headers,",
+    ...(request.model.body === undefined
+      ? []
+      : [`  body: ${javascriptString(request.model.body)},`]),
+    "});",
+    "",
+    "console.log(response.status);",
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
+}
+
+function renderAxios(request: HttpRequestBuildResult) {
+  const headers = request.model.headers
+    .map(
+      (header) =>
+        `headers.set(${javascriptString(header.name)}, ${javascriptString(header.value)});`,
+    )
+    .join("\n");
+  return [
+    'import axios, { AxiosHeaders } from "axios";',
+    "",
+    "const headers = new AxiosHeaders();",
+    headers,
+    "",
+    "const response = await axios.request({",
+    `  method: ${javascriptString(request.model.method)},`,
+    `  url: ${javascriptString(request.finalUrl)},`,
+    "  headers,",
+    ...(request.model.body === undefined
+      ? []
+      : [`  data: ${javascriptString(request.model.body)},`]),
+    "});",
+    "",
+    "console.log(response.status);",
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
+}
+
+function renderPython(request: HttpRequestBuildResult) {
+  const headers =
+    request.model.headers.length === 0
+      ? "{}"
+      : `{\n${request.model.headers
+          .map(
+            (header) =>
+              `    ${pythonString(header.name)}: ${pythonString(header.value)},`,
+          )
+          .join("\n")}\n}`;
+  return [
+    "import requests",
+    "",
+    `headers = ${headers}`,
+    "",
+    "response = requests.request(",
+    `    method=${pythonString(request.model.method)},`,
+    `    url=${pythonString(request.finalUrl)},`,
+    "    headers=headers,",
+    ...(request.model.body === undefined
+      ? []
+      : [`    data=${pythonString(request.model.body)},`]),
+    ")",
+    "",
+    "print(response.status_code)",
+  ].join("\n");
+}
+
+function renderGo(request: HttpRequestBuildResult) {
+  const hasBody = request.model.body !== undefined;
+  const imports = ['"fmt"', '"net/http"', ...(hasBody ? ['"strings"'] : [])];
+  const headers = request.model.headers.map((header) =>
+    header.name.toLowerCase() === "host"
+      ? `\trequest.Host = ${javascriptString(header.value)}`
+      : `\trequest.Header.Add(${javascriptString(header.name)}, ${javascriptString(header.value)})`,
+  );
+  return [
+    "package main",
+    "",
+    "import (",
+    ...imports.map((item) => `\t${item}`),
+    ")",
+    "",
+    "func main() {",
+    `\trequest, err := http.NewRequest(${javascriptString(request.model.method)}, ${javascriptString(request.finalUrl)}, ${
+      hasBody
+        ? `strings.NewReader(${javascriptString(request.model.body ?? "")})`
+        : "nil"
+    })`,
+    "\tif err != nil {",
+    "\t\tpanic(err)",
+    "\t}",
+    ...headers,
+    "",
+    "\tresponse, err := http.DefaultClient.Do(request)",
+    "\tif err != nil {",
+    "\t\tpanic(err)",
+    "\t}",
+    "\tdefer response.Body.Close()",
+    "",
+    "\tfmt.Println(response.Status)",
+    "}",
+  ].join("\n");
+}
+
+function renderJava(request: HttpRequestBuildResult) {
+  const hasBody = request.model.body !== undefined;
+  const headers = request.model.headers.map(
+    (header) =>
+      `        builder.header(${javaString(header.name)}, ${javaString(header.value)});`,
+  );
+  return [
+    "import java.net.URI;",
+    "import java.net.http.HttpClient;",
+    "import java.net.http.HttpRequest;",
+    "import java.net.http.HttpResponse;",
+    ...(hasBody ? ["import java.nio.charset.StandardCharsets;"] : []),
+    "",
+    "public final class RequestExample {",
+    "    public static void main(String[] args) throws Exception {",
+    "        HttpRequest.Builder builder = HttpRequest.newBuilder()",
+    `            .uri(URI.create(${javaString(request.finalUrl)}));`,
+    ...headers,
+    `        HttpRequest request = builder.method(${javaString(request.model.method)}, ${
+      hasBody
+        ? `HttpRequest.BodyPublishers.ofString(${javaString(
+            request.model.body ?? "",
+          )}, StandardCharsets.UTF_8)`
+        : "HttpRequest.BodyPublishers.noBody()"
+    }).build();`,
+    "",
+    "        HttpResponse<String> response = HttpClient.newHttpClient().send(",
+    "            request,",
+    "            HttpResponse.BodyHandlers.ofString()",
+    "        );",
+    "        System.out.println(response.statusCode());",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+const requestCodeFiles: Record<RequestCodeTarget, string> = {
+  fetch: "fetch-request.js",
+  axios: "axios-request.js",
+  python: "request.py",
+  go: "request.go",
+  java: "RequestExample.java",
+};
+
+export function generateRequestCode(
+  model: HttpRequestModel,
+  target: RequestCodeTarget,
+): ToolExecutionResult<RequestCodeGenerationResult> {
+  if (!requestCodeFiles[target]) {
+    return requestCodeFailure(
+      "Choose Fetch, Axios, Python, Go, or Java.",
+      "target",
+    );
+  }
+  const request = buildHttpRequest(model);
+  if (!request.ok) return request;
+  const compatible = validateRequestCodeTarget(request.value, target);
+  if (!compatible.ok) return compatible;
+  const code =
+    target === "fetch"
+      ? renderFetch(request.value)
+      : target === "axios"
+        ? renderAxios(request.value)
+        : target === "python"
+          ? renderPython(request.value)
+          : target === "go"
+            ? renderGo(request.value)
+            : renderJava(request.value);
+  return {
+    ok: true,
+    value: {
+      request: request.value,
+      target,
+      code: `${code}\n`,
+      fileName: requestCodeFiles[target],
+      mimeType: "text/plain",
+    },
   };
 }
 

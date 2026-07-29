@@ -630,6 +630,12 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 
 双语工作台完成常见/自定义方法、动态参数与 Header、正文、结构结果、复制、`.http` 下载、`secret` 会话历史和文本工作区。核心/注册 69 项、组件 4 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查与生产构建通过。构建生成 155 个静态页面；Cache Storage 实测 28 条、6,962,612 字节，最大块 2,283,236 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
 
+### 里程碑 BN：本地 Request Code Generator
+
+第 74 个本地工具复用版本化共享请求模型与最终 URL，确定性生成 Fetch、Axios v1、Python requests、Go net/http 和 Java 11 HttpClient 请求代码。各目标使用专用字符串转义并保持方法、Header 输入顺序及无正文/空正文区别；Fetch/Axios/Python 的重复 Header、Fetch 的受限方法/正文/Header，以及 Go/Java 的运行时控制 Header 均以稳定字段诊断阻止，不静默覆盖、合并或省略语义。应用只输出文本，不执行代码、安装生成代码依赖或访问目标地址。
+
+双语结构化工作台完成五目标切换、动态查询与 Header、显式正文开关、代码预览、复制下载、`secret` 会话历史和受控文本工作区。相关核心/注册 123 项、模块组件 17 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查和生产构建通过。构建生成 159 个静态页面；Cache Storage 实测 28 条、7,044,573 字节，最大块 2,313,594 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -708,3 +714,4 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 | 2026-07-29 | 完成 URL 规范化、结构报告、三类比较及桌面、移动端、无障碍和生产离线纵向验收        |
 | 2026-07-29 | 完成结构化 HTTP/1.1 请求文本构建、机密会话、移动端、无障碍与生产离线纵向验收       |
 | 2026-07-29 | 完成受限 cURL 安全解析、确定性生成、机密会话、移动端、无障碍与生产离线纵向验收     |
+| 2026-07-29 | 完成 Fetch、Axios、Python、Go、Java 请求代码生成及机密离线纵向验收                 |

@@ -31,6 +31,16 @@ export interface CurlRequestConversionResult extends CurlRequestGenerationResult
   model: HttpRequestModel;
 }
 
+export type RequestCodeTarget = "fetch" | "axios" | "python" | "go" | "java";
+
+export interface RequestCodeGenerationResult {
+  request: HttpRequestBuildResult;
+  target: RequestCodeTarget;
+  code: string;
+  fileName: string;
+  mimeType: "text/plain";
+}
+
 export interface HttpUrlInspection {
   input: string;
   serialized: string;
