@@ -779,6 +779,21 @@ test("keeps request code generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps QR code generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/qr-code-generator");
+  await expectNoSeriousViolations(page);
+
+  const source = page.getByLabel("UTF-8 text");
+  await source.focus();
+  await page.keyboard.type("Keyboard accessible QR");
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  await expect(page.getByAltText("Generated QR code preview")).toBeVisible();
+  const download = page.getByRole("button", { name: "Download SVG" });
+  await download.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

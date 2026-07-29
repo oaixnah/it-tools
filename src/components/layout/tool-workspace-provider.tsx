@@ -145,6 +145,9 @@ function workspaceCopy(locale: Locale) {
     description: zh
       ? "按工具保存草稿与安全预设，并将文本结果发送到兼容工具。"
       : "Save per-tool drafts and safe presets, then send text results to compatible tools.",
+    transferDescription: zh
+      ? "仅在当前内存中将文本结果发送到兼容工具。"
+      : "Send in-memory text results to compatible tools.",
     draft: zh ? "自动草稿" : "Automatic draft",
     draftOff: zh
       ? "默认关闭，不保存输入"
@@ -205,6 +208,9 @@ export function ToolWorkspaceProvider({
   if (!handoffContext)
     throw new Error("ToolWorkspaceProvider requires ToolHandoffProvider");
   const copy = workspaceCopy(locale);
+  const persistenceEnabled =
+    !("persistence" in tool.workspace) ||
+    tool.workspace.persistence !== "disabled";
   const fieldsRef = React.useRef(new Map<string, RegisteredTextField>());
   const presetAdapterRef = React.useRef<ToolPresetAdapter | null>(null);
   const storeRef = React.useRef<WorkspaceDataStore | null>(null);
@@ -526,102 +532,108 @@ export function ToolWorkspaceProvider({
             <BriefcaseBusiness className="size-4" />
             {copy.title}
           </DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+          <DialogDescription>
+            {persistenceEnabled ? copy.description : copy.transferDescription}
+          </DialogDescription>
 
-          <section className="mt-5 rounded-md border p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-medium">{copy.draft}</h3>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {draftEnabled ? copy.draftOn : copy.draftOff} ·{" "}
-                  {persistent ? copy.local : copy.session}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant={draftEnabled ? "outline" : "default"}
-                disabled={!ready || !primaryInput}
-                onClick={() => {
-                  if (draftEnabled) void setDraftEnabled(false);
-                  else if (tool.sensitivity === "normal")
-                    void setDraftEnabled(true);
-                  else setConfirmEnable(true);
-                }}
-              >
-                {draftEnabled ? copy.disableDraft : copy.enableDraft}
-              </Button>
-            </div>
-            {draft ? (
-              <Button
-                className="mt-3"
-                size="sm"
-                variant="ghost"
-                onClick={() => void deleteDraft()}
-              >
-                <Trash2 />
-                {copy.deleteDraft}
-              </Button>
-            ) : null}
-          </section>
-
-          <section className="mt-3 rounded-md border p-3">
-            <h3 className="text-sm font-medium">{copy.preset}</h3>
-            {presetAdapterRef.current ? (
-              <>
-                <div className="mt-3 flex gap-2">
-                  <Input
-                    value={presetName}
-                    maxLength={60}
-                    placeholder={copy.presetName}
-                    onChange={(event) => setPresetName(event.target.value)}
-                  />
+          {persistenceEnabled ? (
+            <>
+              <section className="mt-5 rounded-md border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-medium">{copy.draft}</h3>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {draftEnabled ? copy.draftOn : copy.draftOff} ·{" "}
+                      {persistent ? copy.local : copy.session}
+                    </p>
+                  </div>
                   <Button
                     size="sm"
-                    disabled={!presetName.trim()}
-                    onClick={() => void savePreset()}
+                    variant={draftEnabled ? "outline" : "default"}
+                    disabled={!ready || !primaryInput}
+                    onClick={() => {
+                      if (draftEnabled) void setDraftEnabled(false);
+                      else if (tool.sensitivity === "normal")
+                        void setDraftEnabled(true);
+                      else setConfirmEnable(true);
+                    }}
                   >
-                    <Save />
-                    {copy.savePreset}
+                    {draftEnabled ? copy.disableDraft : copy.enableDraft}
                   </Button>
                 </div>
-                <ul className="mt-3 space-y-2">
-                  {presets.map((preset) => (
-                    <li
-                      key={preset.id}
-                      className="bg-muted/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
-                    >
-                      <span className="truncate">{preset.name}</span>
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            if (!adapter.applyPreset(preset))
-                              toast.error(copy.incompatible);
-                          }}
+                {draft ? (
+                  <Button
+                    className="mt-3"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void deleteDraft()}
+                  >
+                    <Trash2 />
+                    {copy.deleteDraft}
+                  </Button>
+                ) : null}
+              </section>
+
+              <section className="mt-3 rounded-md border p-3">
+                <h3 className="text-sm font-medium">{copy.preset}</h3>
+                {presetAdapterRef.current ? (
+                  <>
+                    <div className="mt-3 flex gap-2">
+                      <Input
+                        value={presetName}
+                        maxLength={60}
+                        placeholder={copy.presetName}
+                        onChange={(event) => setPresetName(event.target.value)}
+                      />
+                      <Button
+                        size="sm"
+                        disabled={!presetName.trim()}
+                        onClick={() => void savePreset()}
+                      >
+                        <Save />
+                        {copy.savePreset}
+                      </Button>
+                    </div>
+                    <ul className="mt-3 space-y-2">
+                      {presets.map((preset) => (
+                        <li
+                          key={preset.id}
+                          className="bg-muted/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
                         >
-                          {copy.applyPreset}
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-7"
-                          aria-label={copy.removePreset}
-                          onClick={() => void removePreset(preset.id)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p className="text-muted-foreground mt-2 text-xs">
-                {copy.noPreset}
-              </p>
-            )}
-          </section>
+                          <span className="truncate">{preset.name}</span>
+                          <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                if (!adapter.applyPreset(preset))
+                                  toast.error(copy.incompatible);
+                              }}
+                            >
+                              {copy.applyPreset}
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-7"
+                              aria-label={copy.removePreset}
+                              onClick={() => void removePreset(preset.id)}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-xs">
+                    {copy.noPreset}
+                  </p>
+                )}
+              </section>
+            </>
+          ) : null}
 
           <section className="mt-3 rounded-md border p-3">
             <h3 className="text-sm font-medium">{copy.send}</h3>
@@ -649,7 +661,10 @@ export function ToolWorkspaceProvider({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmEnable} onOpenChange={setConfirmEnable}>
+      <Dialog
+        open={persistenceEnabled && confirmEnable}
+        onOpenChange={setConfirmEnable}
+      >
         <DialogContent className="p-5">
           <DialogTitle>{copy.confirmTitle}</DialogTitle>
           <DialogDescription className="mt-2">

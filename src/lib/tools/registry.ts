@@ -47,7 +47,7 @@ function defineTool<const T extends ToolDefinitionInput>(tool: T) {
       title: tool.seo?.title ?? tool.name,
       description: tool.seo?.description ?? tool.description,
     },
-    workspace: { ports },
+    workspace: { ...tool.workspace, ports },
   } as T & { seo: ToolSeo; workspace: { ports: typeof ports } };
 }
 
@@ -78,6 +78,9 @@ export const toolCategories = {
   },
   "webmaster-seo": {
     name: { zh: "站长与 SEO", en: "Webmaster & SEO" },
+  },
+  "qr-barcode": {
+    name: { zh: "二维码与条码", en: "QR codes & barcodes" },
   },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
@@ -4304,6 +4307,58 @@ export const toolRegistry = [
       ],
     },
   }),
+  defineTool({
+    slug: "qr-code-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: { zh: "二维码生成器", en: "QR Code Generator" },
+    description: {
+      zh: "在浏览器本地将文本生成可定制纠错、边距和颜色的二维码，并导出 SVG 或 PNG。",
+      en: "Generate QR codes locally from text with configurable error correction, margin, and colors, then export SVG or PNG.",
+    },
+    formatLabel: { zh: "二维码", en: "QR code" },
+    keywords: {
+      zh: ["二维码", "QR Code", "生成器", "文本", "SVG", "PNG", "纠错", "离线"],
+      en: [
+        "QR code",
+        "QR generator",
+        "text",
+        "SVG",
+        "PNG",
+        "error correction",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output"],
+    requiredPlan: "free",
+    relatedTools: ["otp-workbench"],
+    workspace: {
+      persistence: "disabled",
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "qr code payload",
+          label: { zh: "二维码文本内容", en: "QR code text payload" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "qr code svg",
+          label: { zh: "二维码 SVG 源码", en: "QR code SVG source" },
+          primary: true,
+        },
+      ],
+    },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];
@@ -4381,16 +4436,19 @@ export function getToolPrivacyCopy(tool: RegisteredTool, locale: Locale) {
           : zh
             ? "账户内"
             : "In your account",
-    workspace: [
-      "key-pair-workbench",
-      "csr-generator",
-      "self-signed-certificate-generator",
-    ].includes(tool.slug)
-      ? zh
-        ? "此工具不提供草稿、预设或执行历史；安全输出只保留在当前页面内存中，不会上传至服务器。"
-        : "Drafts, presets, and execution history are unavailable for this tool. Sensitive output stays only in the current page memory and is never uploaded."
-      : zh
-        ? "执行历史默认关闭。只有在你为此工具明确开启后，浏览器才会在本地保存可恢复快照；不会上传至服务器。"
-        : "Execution history is off by default. Restorable snapshots are saved locally only after you explicitly enable it for this tool; nothing is uploaded.",
+    workspace:
+      ("persistence" in tool.workspace &&
+        tool.workspace.persistence === "disabled") ||
+      [
+        "key-pair-workbench",
+        "csr-generator",
+        "self-signed-certificate-generator",
+      ].includes(tool.slug)
+        ? zh
+          ? "此工具不提供草稿、预设或执行历史；安全输出只保留在当前页面内存中，不会上传至服务器。"
+          : "Drafts, presets, and execution history are unavailable for this tool. Sensitive output stays only in the current page memory and is never uploaded."
+        : zh
+          ? "执行历史默认关闭。只有在你为此工具明确开启后，浏览器才会在本地保存可恢复快照；不会上传至服务器。"
+          : "Execution history is off by default. Restorable snapshots are saved locally only after you explicitly enable it for this tool; nothing is uploaded.",
   };
 }

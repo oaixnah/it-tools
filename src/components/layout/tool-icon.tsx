@@ -36,6 +36,7 @@ import {
   Network,
   NotebookPen,
   PackageSearch,
+  QrCode,
   Regex,
   Ruler,
   ScanText,
@@ -109,6 +110,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   calculator: Calculator,
   network: Network,
   tags: Tags,
+  "qr-code": QrCode,
 };
 
 export function ToolIcon({

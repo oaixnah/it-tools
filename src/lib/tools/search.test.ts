@@ -148,6 +148,13 @@ describe("searchTools", () => {
     expect(searchTools("站点地图", "zh")[0]?.slug).toBe("sitemap-workbench");
   });
 
+  it("finds the QR Code Generator by localized QR concepts", () => {
+    expect(searchTools("QR generator", "en")[0]?.slug).toBe(
+      "qr-code-generator",
+    );
+    expect(searchTools("二维码", "zh")[0]?.slug).toBe("qr-code-generator");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

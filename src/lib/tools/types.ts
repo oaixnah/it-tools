@@ -10,7 +10,8 @@ export type ToolCategory =
   | "web-api"
   | "network-security"
   | "database-devops"
-  | "webmaster-seo";
+  | "webmaster-seo"
+  | "qr-barcode";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -29,6 +30,7 @@ export interface ToolWorkspacePort {
 
 export interface ToolWorkspaceDefinition {
   ports: readonly ToolWorkspacePort[];
+  persistence?: "enabled" | "disabled";
 }
 export type ToolCapability =
   "offline" | "file-input" | "file-output" | "progress" | "cancel" | "history";
@@ -84,7 +86,8 @@ export type ToolIconName =
   | "ruler"
   | "calculator"
   | "network"
-  | "tags";
+  | "tags"
+  | "qr-code";
 
 export type LocalizedText = Record<Locale, string>;
 

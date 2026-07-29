@@ -42,6 +42,7 @@ interface RecordExecutionInput<Input, Output> {
 }
 
 interface ToolHistoryContextValue {
+  available: boolean;
   enabled: boolean;
   records: ToolHistoryRecord[];
   persistent: boolean;
@@ -59,6 +60,7 @@ const ToolHistoryContext = React.createContext<ToolHistoryContextValue | null>(
 );
 
 const detachedHistoryContext: ToolHistoryContextValue = {
+  available: false,
   enabled: false,
   records: [],
   persistent: false,
@@ -166,11 +168,14 @@ export function ToolHistoryProvider({
   children: React.ReactNode;
 }) {
   const policy = getHistoryPolicy(tool.sensitivity);
+  const available = tool.capabilities.some(
+    (capability) => capability === "history",
+  );
   const copy = historyCopy(locale);
   const storeRef = React.useRef<HistoryStore | null>(null);
   const restoreRef = React.useRef<RestoreAdapter | null>(null);
   const channelRef = React.useRef<BroadcastChannel | null>(null);
-  const [ready, setReady] = React.useState(false);
+  const [ready, setReady] = React.useState(!available);
   const [persistent, setPersistent] = React.useState(false);
   const [enabled, setEnabled] = React.useState(false);
   const [records, setRecords] = React.useState<ToolHistoryRecord[]>([]);
@@ -187,6 +192,7 @@ export function ToolHistoryProvider({
   }, [tool.slug]);
 
   React.useEffect(() => {
+    if (!available) return;
     let active = true;
     void (async () => {
       const store =
@@ -225,7 +231,7 @@ export function ToolHistoryProvider({
       storeRef.current?.close();
       storeRef.current = null;
     };
-  }, [policy.persistence, refresh, tool.slug]);
+  }, [available, policy.persistence, refresh, tool.slug]);
 
   const broadcast = React.useCallback(() => {
     channelRef.current?.postMessage({ toolSlug: tool.slug });
@@ -322,6 +328,7 @@ export function ToolHistoryProvider({
 
   const context = React.useMemo<ToolHistoryContextValue>(
     () => ({
+      available,
       enabled,
       records,
       persistent,
@@ -333,6 +340,7 @@ export function ToolHistoryProvider({
     }),
     [
       copy.open,
+      available,
       enabled,
       persistent,
       ready,
@@ -542,7 +550,7 @@ export function ToolHistoryProvider({
 
 export function ToolHistoryButton() {
   const history = React.useContext(ToolHistoryContext);
-  if (!history) return null;
+  if (!history?.available) return null;
   return <ToolHistoryButtonInner />;
 }
 

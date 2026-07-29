@@ -53,6 +53,7 @@ import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
+import { QrCodeGenerator } from "./qr-code-generator/qr-code-generator";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { RequestCodeGenerator } from "./request-code-generator/request-code-generator";
 import { RobotsTxtWorkbench } from "./robots-txt-workbench/robots-txt-workbench";
@@ -193,6 +194,7 @@ export const toolRenderers = {
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,
   "sitemap-workbench": (locale) => <SitemapWorkbench locale={locale} />,
+  "qr-code-generator": (locale) => <QrCodeGenerator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

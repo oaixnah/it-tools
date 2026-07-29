@@ -1040,6 +1040,30 @@ test("runs the Request Code Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the QR Code Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/qr-code-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "qr-code-generator",
+  );
+  await page.getByLabel("UTF-8 text").fill("offline QR payload");
+  await page.getByRole("button", { name: "Generate QR code" }).click();
+  await expect(page.getByAltText("Generated QR code preview")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

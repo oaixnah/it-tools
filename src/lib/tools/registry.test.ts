@@ -97,6 +97,7 @@ describe("toolRegistry icons", () => {
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
+      "qr-code-generator": "qr-code",
     });
   });
 
@@ -276,6 +277,44 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "request code",
+      }),
+    ]);
+  });
+
+  it("registers the QR code generator with secret session-only boundaries", () => {
+    expect(toolCategories["qr-barcode"].name).toEqual({
+      zh: "二维码与条码",
+      en: "QR codes & barcodes",
+    });
+    const tool = getTool("qr-code-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["otp-workbench"],
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(
+      "persistence" in tool.workspace ? tool.workspace.persistence : "enabled",
+    ).toBe("disabled");
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "qr code payload",
+        primary: true,
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "qr code svg",
+        primary: true,
       }),
     ]);
   });
@@ -964,6 +1003,7 @@ describe("toolRegistry icons", () => {
                 "http-request-builder",
                 "curl-request-converter",
                 "request-code-generator",
+                "qr-code-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -980,6 +1020,7 @@ describe("toolRegistry icons", () => {
       expect(hasToolCapability(tool, "history")).toBe(
         ![
           "otp-workbench",
+          "qr-code-generator",
           "password-strength",
           "key-pair-workbench",
           "digital-signature",

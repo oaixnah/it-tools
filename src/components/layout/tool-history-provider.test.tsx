@@ -52,6 +52,21 @@ function Harness() {
 }
 
 describe("ToolHistoryProvider", () => {
+  it("hides execution history when the tool does not declare the capability", () => {
+    const tool = toolRegistry.find(
+      (candidate) => candidate.slug === "qr-code-generator",
+    )!;
+    render(
+      <ToolHistoryProvider tool={tool} locale="en">
+        <Harness />
+      </ToolHistoryProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Open execution history" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("opts in, records, restores, deletes, and keeps failures out by default", async () => {
     const user = userEvent.setup();
     render(
