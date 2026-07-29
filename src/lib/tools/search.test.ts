@@ -155,6 +155,15 @@ describe("searchTools", () => {
     expect(searchTools("请求构建", "zh")[0]?.slug).toBe("http-request-builder");
   });
 
+  it("finds the cURL Request Converter by localized request concepts", () => {
+    expect(searchTools("curl request converter", "en")[0]?.slug).toBe(
+      "curl-request-converter",
+    );
+    expect(searchTools("cURL 请求转换", "zh")[0]?.slug).toBe(
+      "curl-request-converter",
+    );
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

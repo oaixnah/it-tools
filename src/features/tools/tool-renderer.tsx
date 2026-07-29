@@ -19,6 +19,7 @@ import { CompressionWorkbench } from "./compression/compression-workbench";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { CronWorkbench } from "./cron/cron-workbench";
+import { CurlRequestConverter } from "./curl-request-converter/curl-request-converter";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
@@ -175,6 +176,9 @@ export const toolRenderers = {
   "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
   "url-inspector": (locale) => <UrlInspector locale={locale} />,
   "http-request-builder": (locale) => <HttpRequestBuilder locale={locale} />,
+  "curl-request-converter": (locale) => (
+    <CurlRequestConverter locale={locale} />
+  ),
   "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
   "cidr-subnet-calculator": (locale) => (
     <CidrSubnetCalculator locale={locale} />

@@ -733,6 +733,27 @@ test("keeps HTTP request building keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps cURL request conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/curl-request-converter");
+  await expectNoSeriousViolations(page);
+
+  await page.getByLabel("cURL command").fill(`curl \\
+  -X POST \\
+  -H 'X-Test: accessible' \\
+  --data-raw 'value=' \\
+  'https://example.com/accessible?preview='`);
+  const convert = page.getByRole("button", { name: "Convert cURL" });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText("https://example.com/accessible?preview=", { exact: true }),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy normalized cURL" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -22,6 +22,15 @@ export interface HttpRequestBuildResult {
   requestText: string;
 }
 
+export interface CurlRequestGenerationResult {
+  request: HttpRequestBuildResult;
+  curlText: string;
+}
+
+export interface CurlRequestConversionResult extends CurlRequestGenerationResult {
+  model: HttpRequestModel;
+}
+
 export interface HttpUrlInspection {
   input: string;
   serialized: string;

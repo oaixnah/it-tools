@@ -83,6 +83,7 @@ describe("toolRegistry icons", () => {
       "cors-analyzer": "shield-check",
       "url-inspector": "link",
       "http-request-builder": "code",
+      "curl-request-converter": "code",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -216,6 +217,33 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "http request text",
+      }),
+    ]);
+  });
+
+  it("registers the cURL request converter with secret local boundaries", () => {
+    const tool = getTool("curl-request-converter")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "http-request-builder",
+        "url-inspector",
+        "http-header-analyzer",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "curl request command",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "normalized curl request",
       }),
     ]);
   });
@@ -902,6 +930,7 @@ describe("toolRegistry icons", () => {
                 "kubernetes-manifest-analyzer",
                 "url-inspector",
                 "http-request-builder",
+                "curl-request-converter",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

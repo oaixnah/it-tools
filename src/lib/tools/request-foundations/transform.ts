@@ -1,6 +1,8 @@
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
+  CurlRequestConversionResult,
+  CurlRequestGenerationResult,
   HttpRequestBuildResult,
   HttpRequestModel,
   HttpUrlComparison,
@@ -336,7 +338,8 @@ export function buildHttpRequest(
   const headerSection = effectiveHeaders
     .map((header) => `${header.name}: ${header.value}`)
     .join("\r\n");
-  const body = input.body || "";
+  const hasBody = input.body !== undefined;
+  const body = input.body ?? "";
   const requestText = `${requestLine}\r\n${headerSection}\r\n\r\n${body}`;
   if (
     new TextEncoder().encode(requestText).byteLength > maximumHttpRequestBytes
@@ -357,7 +360,7 @@ export function buildHttpRequest(
         url: inspected.value.serialized,
         query: query.value,
         headers: headers.value,
-        ...(body ? { body } : {}),
+        ...(hasBody ? { body } : {}),
       },
       finalUrl: finalUrl.href,
       requestTarget,
@@ -365,6 +368,414 @@ export function buildHttpRequest(
       effectiveHeaders,
       headerSection,
       requestText,
+    },
+  };
+}
+
+interface CurlToken {
+  value: string;
+  location: { line: number; column: number };
+}
+
+function curlFailure(
+  code: ToolError["code"],
+  message: string,
+  path: string,
+  location?: { line: number; column: number },
+): ToolExecutionResult<never> {
+  return {
+    ok: false,
+    error: { code, message, path, ...(location ? { location } : {}) },
+  };
+}
+
+function tokenizeCurl(source: string): ToolExecutionResult<CurlToken[]> {
+  const tokens: CurlToken[] = [];
+  let index = 0;
+  let line = 1;
+  let column = 1;
+
+  const advance = () => {
+    const character = source[index++];
+    if (character === "\n") {
+      line += 1;
+      column = 1;
+    } else {
+      column += 1;
+    }
+    return character;
+  };
+
+  while (index < source.length) {
+    while (index < source.length && /\s/u.test(source[index]!)) advance();
+    if (index >= source.length) break;
+
+    const location = { line, column };
+    let value = "";
+    let started = false;
+
+    while (index < source.length && !/\s/u.test(source[index]!)) {
+      const character = source[index]!;
+
+      if (character === "'") {
+        started = true;
+        advance();
+        let closed = false;
+        while (index < source.length) {
+          if (source[index] === "'") {
+            advance();
+            closed = true;
+            break;
+          }
+          value += advance();
+        }
+        if (!closed) {
+          return curlFailure(
+            "INVALID_INPUT",
+            "Unterminated single-quoted string.",
+            "source",
+            location,
+          );
+        }
+        continue;
+      }
+
+      if (character === '"') {
+        started = true;
+        advance();
+        let closed = false;
+        while (index < source.length) {
+          const quoted = source[index]!;
+          if (quoted === '"') {
+            advance();
+            closed = true;
+            break;
+          }
+          if (quoted === "$" || quoted === "`") {
+            return curlFailure(
+              "UNSUPPORTED_VALUE",
+              "Shell expansion is not supported.",
+              "source",
+              { line, column },
+            );
+          }
+          if (quoted === "\\") {
+            const escapeLocation = { line, column };
+            advance();
+            if (index >= source.length) {
+              return curlFailure(
+                "INVALID_INPUT",
+                "Incomplete escape sequence.",
+                "source",
+                escapeLocation,
+              );
+            }
+            const escaped = source[index]!;
+            if (escaped === "\n") {
+              advance();
+              continue;
+            }
+            if (escaped !== "\\" && escaped !== '"') {
+              return curlFailure(
+                "UNSUPPORTED_VALUE",
+                "Only quote, backslash, and line-continuation escapes are supported inside double quotes.",
+                "source",
+                escapeLocation,
+              );
+            }
+            value += advance();
+            continue;
+          }
+          value += advance();
+        }
+        if (!closed) {
+          return curlFailure(
+            "INVALID_INPUT",
+            "Unterminated double-quoted string.",
+            "source",
+            location,
+          );
+        }
+        continue;
+      }
+
+      if (character === "\\") {
+        const escapeLocation = { line, column };
+        advance();
+        if (index >= source.length) {
+          return curlFailure(
+            "INVALID_INPUT",
+            "Incomplete escape sequence.",
+            "source",
+            escapeLocation,
+          );
+        }
+        if (source[index] === "\n") {
+          advance();
+          continue;
+        }
+        started = true;
+        value += advance();
+        continue;
+      }
+
+      if (
+        character === "$" ||
+        character === "`" ||
+        "|;&<>()*?[]{}~".includes(character)
+      ) {
+        return curlFailure(
+          "UNSUPPORTED_VALUE",
+          "Shell operators, expansion, and glob syntax are not supported.",
+          "source",
+          { line, column },
+        );
+      }
+      if (character === "#" && value === "") {
+        return curlFailure(
+          "UNSUPPORTED_VALUE",
+          "Shell comments are not supported.",
+          "source",
+          { line, column },
+        );
+      }
+      started = true;
+      value += advance();
+    }
+
+    if (started) tokens.push({ value, location });
+  }
+
+  return { ok: true, value: tokens };
+}
+
+function optionValue(
+  tokens: CurlToken[],
+  index: number,
+  option: string,
+): ToolExecutionResult<{ value: string; nextIndex: number }> {
+  const next = tokens[index + 1];
+  if (!next) {
+    return curlFailure(
+      "EMPTY_INPUT",
+      `${option} requires a value.`,
+      "source",
+      tokens[index]!.location,
+    );
+  }
+  return { ok: true, value: { value: next.value, nextIndex: index + 1 } };
+}
+
+function parseHeader(
+  value: string,
+  index: number,
+): ToolExecutionResult<OrderedRequestValue> {
+  const separator = value.indexOf(":");
+  if (separator < 0) {
+    return curlFailure(
+      "INVALID_INPUT",
+      "Each header must contain a colon.",
+      `headers.${index}`,
+    );
+  }
+  return {
+    ok: true,
+    value: {
+      name: value.slice(0, separator),
+      value: value.slice(separator + 1).replace(/^[ \t]+/u, ""),
+    },
+  };
+}
+
+function shellQuote(value: string) {
+  return `'${value.replaceAll("'", String.raw`'\''`)}'`;
+}
+
+export function generateCurlRequest(
+  input: HttpRequestModel,
+): ToolExecutionResult<CurlRequestGenerationResult> {
+  const request = buildHttpRequest(input);
+  if (!request.ok) return request;
+
+  const lines = [
+    "curl \\",
+    `  -X ${shellQuote(request.value.model.method)} \\`,
+    ...request.value.model.headers.map(
+      (header) => `  -H ${shellQuote(`${header.name}: ${header.value}`)} \\`,
+    ),
+    ...(request.value.model.body !== undefined
+      ? [`  --data-raw ${shellQuote(request.value.model.body)} \\`]
+      : []),
+    `  ${shellQuote(request.value.finalUrl)}`,
+  ];
+  return {
+    ok: true,
+    value: { request: request.value, curlText: lines.join("\n") },
+  };
+}
+
+export function parseCurlRequest(
+  input: unknown,
+): ToolExecutionResult<CurlRequestConversionResult> {
+  if (typeof input !== "string" || input.trim() === "") {
+    return curlFailure("EMPTY_INPUT", "Enter a cURL command.", "source");
+  }
+  if (new TextEncoder().encode(input).byteLength > maximumHttpRequestBytes) {
+    return curlFailure(
+      "LIMIT_EXCEEDED",
+      `cURL input is limited to ${maximumHttpRequestBytes} bytes.`,
+      "source",
+    );
+  }
+
+  const tokenized = tokenizeCurl(input);
+  if (!tokenized.ok) return tokenized;
+  const tokens = tokenized.value;
+  if (tokens[0]?.value !== "curl") {
+    return curlFailure(
+      "INVALID_INPUT",
+      "The command must start with curl.",
+      "source",
+      tokens[0]?.location,
+    );
+  }
+
+  let method: string | undefined;
+  let url: string | undefined;
+  const headers: OrderedRequestValue[] = [];
+  const bodyParts: string[] = [];
+
+  for (let index = 1; index < tokens.length; index += 1) {
+    const token = tokens[index]!;
+    const argument = token.value;
+
+    if (
+      argument === "-X" ||
+      argument === "--request" ||
+      argument.startsWith("--request=") ||
+      (argument.startsWith("-X") && argument.length > 2)
+    ) {
+      if (method !== undefined) {
+        return curlFailure(
+          "UNSUPPORTED_VALUE",
+          "Only one request method option is allowed.",
+          "method",
+          token.location,
+        );
+      }
+      if (argument === "-X" || argument === "--request") {
+        const result = optionValue(tokens, index, argument);
+        if (!result.ok) return result;
+        method = result.value.value;
+        index = result.value.nextIndex;
+      } else {
+        method = argument.startsWith("--request=")
+          ? argument.slice("--request=".length)
+          : argument.slice(2);
+      }
+      continue;
+    }
+
+    if (
+      argument === "-H" ||
+      argument === "--header" ||
+      argument.startsWith("--header=") ||
+      (argument.startsWith("-H") && argument.length > 2)
+    ) {
+      let value: string;
+      if (argument === "-H" || argument === "--header") {
+        const result = optionValue(tokens, index, argument);
+        if (!result.ok) return result;
+        value = result.value.value;
+        index = result.value.nextIndex;
+      } else {
+        value = argument.startsWith("--header=")
+          ? argument.slice("--header=".length)
+          : argument.slice(2);
+      }
+      const header = parseHeader(value, headers.length);
+      if (!header.ok) return header;
+      headers.push(header.value);
+      continue;
+    }
+
+    const dataOption =
+      argument === "-d" ||
+      argument === "--data" ||
+      argument === "--data-raw" ||
+      argument.startsWith("--data=") ||
+      argument.startsWith("--data-raw=") ||
+      (argument.startsWith("-d") && argument.length > 2);
+    if (dataOption) {
+      let value: string;
+      const raw =
+        argument === "--data-raw" || argument.startsWith("--data-raw=");
+      if (
+        argument === "-d" ||
+        argument === "--data" ||
+        argument === "--data-raw"
+      ) {
+        const result = optionValue(tokens, index, argument);
+        if (!result.ok) return result;
+        value = result.value.value;
+        index = result.value.nextIndex;
+      } else if (argument.startsWith("--data-raw=")) {
+        value = argument.slice("--data-raw=".length);
+      } else if (argument.startsWith("--data=")) {
+        value = argument.slice("--data=".length);
+      } else {
+        value = argument.slice(2);
+      }
+      if (!raw && value.startsWith("@")) {
+        return curlFailure(
+          "UNSUPPORTED_VALUE",
+          "File-backed data is not supported. Use --data-raw for literal text.",
+          `body.${bodyParts.length}`,
+          token.location,
+        );
+      }
+      bodyParts.push(value);
+      continue;
+    }
+
+    if (argument.startsWith("-")) {
+      return curlFailure(
+        "UNSUPPORTED_VALUE",
+        `Unsupported cURL option: ${argument}`,
+        "source",
+        token.location,
+      );
+    }
+    if (url !== undefined) {
+      return curlFailure(
+        "UNSUPPORTED_VALUE",
+        "Only one positional URL is supported.",
+        "url",
+        token.location,
+      );
+    }
+    url = argument;
+  }
+
+  if (!url) {
+    return curlFailure("EMPTY_INPUT", "Enter one positional URL.", "url");
+  }
+  const model: HttpRequestModel = {
+    version: 1,
+    method: method ?? (bodyParts.length ? "POST" : "GET"),
+    url,
+    query: [],
+    headers,
+    ...(bodyParts.length ? { body: bodyParts.join("&") } : {}),
+  };
+  const generated = generateCurlRequest(model);
+  if (!generated.ok) return generated;
+  return {
+    ok: true,
+    value: {
+      model: generated.value.request.model,
+      request: generated.value.request,
+      curlText: generated.value.curlText,
     },
   };
 }

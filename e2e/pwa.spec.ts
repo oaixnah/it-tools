@@ -976,6 +976,36 @@ test("runs the HTTP Request Builder from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the cURL Request Converter from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/curl-request-converter");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "curl-request-converter",
+  );
+  await page.getByLabel("cURL command").fill(`curl \\
+  -H 'X-Offline: yes' \\
+  --data-raw 'source=offline' \\
+  'https://example.com/offline?preview='`);
+  await page.getByRole("button", { name: "Convert cURL" }).click();
+  await expect(
+    page.getByText("https://example.com/offline?preview=", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("source=offline", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

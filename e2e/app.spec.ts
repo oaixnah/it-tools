@@ -5759,6 +5759,133 @@ test("builds a secret HTTP request locally with session history and workspace ou
   );
 });
 
+test("converts a secret cURL request locally with history and workspace output", async ({
+  page,
+}) => {
+  const marker = "CURL_SECRET_73be";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("private.example"))
+      remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/curl-request-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "cURL Request Converter",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(history.getByText("Current session only")).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Confirm history access" })
+    .getByRole("button", { name: "Enable", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+
+  const source = page.getByLabel("cURL command");
+  await source.fill(`curl \\
+  -X PATCH \\
+  -H 'Authorization: Bearer ${marker}' \\
+  -H 'X-Empty:' \\
+  --data 'first=' \\
+  --data-raw '${marker}' \\
+  'https://private.example:8443/v1/items?preview='`);
+  await page.getByRole("button", { name: "Convert cURL" }).click();
+
+  await expect(page.getByText("PATCH", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("https://private.example:8443/v1/items?preview=", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(`first=&${marker}`, { exact: true }),
+  ).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+  await expect(page.locator('a[href*="private.example"]')).toHaveCount(0);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download .sh file" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("curl-request.sh");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toContain(
+    `Authorization: Bearer ${marker}`,
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await source.fill("curl 'https://example.com/changed'");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(source).toHaveValue(new RegExp(marker, "u"));
+
+  const persisted = await page.evaluate(async () => {
+    const values = [JSON.stringify({ ...localStorage })];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (!names.length) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => resolve("");
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(persisted).not.toContain(marker);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/curl-request-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "cURL 请求转换器",
+  );
+});
+
 test("compares private and shared Cache-Control policy", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await page

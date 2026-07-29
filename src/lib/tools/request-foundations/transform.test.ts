@@ -346,7 +346,7 @@ describe("HTTP request builder", () => {
     });
   });
 
-  it("keeps empty bodies absent and allows bodies on GET", () => {
+  it("preserves explicitly empty bodies and allows bodies on GET", () => {
     const empty = buildHttpRequest({
       version: 1,
       method: "GET",
@@ -364,6 +364,7 @@ describe("HTTP request builder", () => {
           url: "https://example.com/",
           query: [],
           headers: [],
+          body: "",
         },
         requestText: "GET / HTTP/1.1\r\nHost: example.com\r\n\r\n",
       },
