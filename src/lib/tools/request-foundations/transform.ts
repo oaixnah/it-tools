@@ -28,9 +28,13 @@ function containsInvalidFieldValueCharacter(value: string) {
 function failure(
   code: ToolError["code"],
   message: string,
-  path: "primaryUrl" | "comparisonUrl",
+  path: string,
 ): ToolExecutionResult<never> {
   return { ok: false, error: { code, message, path } };
+}
+
+function utf8ByteLength(value: string) {
+  return new TextEncoder().encode(value).byteLength;
 }
 
 function queryValues(url: URL): OrderedRequestValue[] {
@@ -67,7 +71,7 @@ export function inspectHttpUrl(
     return failure("EMPTY_INPUT", "Enter an absolute HTTP or HTTPS URL.", path);
   }
   const source = input.trim();
-  if (new TextEncoder().encode(source).byteLength > maximumRequestUrlBytes) {
+  if (utf8ByteLength(source) > maximumRequestUrlBytes) {
     return failure(
       "LIMIT_EXCEEDED",
       `URL input is limited to ${maximumRequestUrlBytes} bytes.`,
@@ -215,20 +219,12 @@ export function inspectAndCompareUrls(input: {
   };
 }
 
-function requestFailure(
-  code: ToolError["code"],
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 function orderedValues(
   input: unknown,
   path: "query" | "headers",
 ): ToolExecutionResult<OrderedRequestValue[]> {
   if (!Array.isArray(input)) {
-    return requestFailure(
+    return failure(
       "INVALID_INPUT",
       `${path === "query" ? "Query parameters" : "Headers"} must be an ordered list.`,
       path,
@@ -237,7 +233,7 @@ function orderedValues(
   const values: OrderedRequestValue[] = [];
   for (const [index, item] of input.entries()) {
     if (!item || typeof item !== "object") {
-      return requestFailure(
+      return failure(
         "INVALID_INPUT",
         "Each entry requires a string name and value.",
         `${path}.${index}`,
@@ -245,7 +241,7 @@ function orderedValues(
     }
     const value = item as Partial<OrderedRequestValue>;
     if (typeof value.name !== "string" || typeof value.value !== "string") {
-      return requestFailure(
+      return failure(
         "INVALID_INPUT",
         "Each entry requires a string name and value.",
         `${path}.${index}`,
@@ -266,18 +262,18 @@ export function buildHttpRequest(
   input: HttpRequestModel,
 ): ToolExecutionResult<HttpRequestBuildResult> {
   if (!input || typeof input !== "object" || input.version !== 1) {
-    return requestFailure(
+    return failure(
       "UNSUPPORTED_VALUE",
       "Request model version 1 is required.",
       "version",
     );
   }
   if (typeof input.method !== "string" || input.method.trim() === "") {
-    return requestFailure("EMPTY_INPUT", "Enter an HTTP method.", "method");
+    return failure("EMPTY_INPUT", "Enter an HTTP method.", "method");
   }
   const method = input.method.trim();
   if (!httpTokenPattern.test(method)) {
-    return requestFailure(
+    return failure(
       "INVALID_INPUT",
       "HTTP method must use token characters only.",
       "method",
@@ -297,14 +293,14 @@ export function buildHttpRequest(
   if (!headers.ok) return headers;
   for (const [index, header] of headers.value.entries()) {
     if (!httpTokenPattern.test(header.name)) {
-      return requestFailure(
+      return failure(
         header.name === "" ? "EMPTY_INPUT" : "INVALID_INPUT",
         "Header name must be a non-empty HTTP token.",
         `headers.${index}.name`,
       );
     }
     if (containsInvalidFieldValueCharacter(header.value)) {
-      return requestFailure(
+      return failure(
         "INVALID_INPUT",
         "Header value cannot contain line breaks or control characters other than tab.",
         `headers.${index}.value`,
@@ -312,11 +308,7 @@ export function buildHttpRequest(
     }
   }
   if (input.body !== undefined && typeof input.body !== "string") {
-    return requestFailure(
-      "INVALID_INPUT",
-      "Request body must be text.",
-      "body",
-    );
+    return failure("INVALID_INPUT", "Request body must be text.", "body");
   }
 
   const finalUrl = new URL(inspected.value.serialized);
@@ -343,10 +335,8 @@ export function buildHttpRequest(
   const hasBody = input.body !== undefined;
   const body = input.body ?? "";
   const requestText = `${requestLine}\r\n${headerSection}\r\n\r\n${body}`;
-  if (
-    new TextEncoder().encode(requestText).byteLength > maximumHttpRequestBytes
-  ) {
-    return requestFailure(
+  if (utf8ByteLength(requestText) > maximumHttpRequestBytes) {
+    return failure(
       "LIMIT_EXCEEDED",
       `Generated request is limited to ${maximumHttpRequestBytes} bytes.`,
       "body",
@@ -653,7 +643,7 @@ const javaRestrictedHeaders = new Set([
 ]);
 
 function requestCodeFailure(message: string, path: string) {
-  return requestFailure("UNSUPPORTED_VALUE", message, path);
+  return failure("UNSUPPORTED_VALUE", message, path);
 }
 
 function duplicateHeaderIndex(headers: OrderedRequestValue[]) {
@@ -1008,7 +998,7 @@ export function parseCurlRequest(
   if (typeof input !== "string" || input.trim() === "") {
     return curlFailure("EMPTY_INPUT", "Enter a cURL command.", "source");
   }
-  if (new TextEncoder().encode(input).byteLength > maximumHttpRequestBytes) {
+  if (utf8ByteLength(input) > maximumHttpRequestBytes) {
     return curlFailure(
       "LIMIT_EXCEEDED",
       `cURL input is limited to ${maximumHttpRequestBytes} bytes.`,

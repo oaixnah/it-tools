@@ -3276,7 +3276,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["url-encoder", "punycode-converter", "http-header-analyzer"],
+    relatedTools: [
+      "http-request-builder",
+      "curl-request-converter",
+      "request-code-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -3335,7 +3339,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["url-inspector", "url-encoder", "http-header-analyzer"],
+    relatedTools: [
+      "url-inspector",
+      "curl-request-converter",
+      "request-code-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -3389,7 +3397,7 @@ export const toolRegistry = [
     relatedTools: [
       "http-request-builder",
       "url-inspector",
-      "http-header-analyzer",
+      "request-code-generator",
     ],
     workspace: {
       ports: [

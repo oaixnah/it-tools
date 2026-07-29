@@ -630,11 +630,25 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 
 双语工作台完成常见/自定义方法、动态参数与 Header、正文、结构结果、复制、`.http` 下载、`secret` 会话历史和文本工作区。核心/注册 69 项、组件 4 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查与生产构建通过。构建生成 155 个静态页面；Cache Storage 实测 28 条、6,962,612 字节，最大块 2,283,236 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
 
-### 里程碑 BN：本地 Request Code Generator
+### 里程碑 BN：本地 cURL Request Converter
+
+第 73 个本地工具以非执行 tokenizer 安全解析位置 URL、`-X/--request`、重复 `-H/--header` 和受限 `-d/--data/--data-raw`，支持引号、转义、空值与重复正文；文件引用、未知选项、shell 展开、操作符和 glob 均以稳定错误拒绝。共享模型可确定生成单引号安全的多行 cURL，不执行 shell、不读取文件或访问目标地址。
+
+双语工作台完成源码、结构化请求、规范 cURL、复制、`.sh` 下载、`secret` 会话历史和文本工作区。核心/注册 112 项、相关组件 8 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查和生产构建通过。构建生成 157 个静态页面；Cache Storage 实测 28 条、6,997,295 字节，最大块 2,295,276 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
+
+### 里程碑 BO：本地 Request Code Generator
 
 第 74 个本地工具复用版本化共享请求模型与最终 URL，确定性生成 Fetch、Axios v1、Python requests、Go net/http 和 Java 11 HttpClient 请求代码。各目标使用专用字符串转义并保持方法、Header 输入顺序及无正文/空正文区别；Fetch/Axios/Python 的重复 Header、Fetch 的受限方法/正文/Header，以及 Go/Java 的运行时控制 Header 均以稳定字段诊断阻止，不静默覆盖、合并或省略语义。应用只输出文本，不执行代码、安装生成代码依赖或访问目标地址。
 
 双语结构化工作台完成五目标切换、动态查询与 Header、显式正文开关、代码预览、复制下载、`secret` 会话历史和受控文本工作区。相关核心/注册 123 项、模块组件 17 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查和生产构建通过。构建生成 159 个静态页面；Cache Storage 实测 28 条、7,044,573 字节，最大块 2,313,594 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
+
+### 里程碑 BP：URL 与请求基础模块治理
+
+URL Inspector、HTTP Request Builder、cURL Request Converter 与 Request Code Generator 完成模块收尾。请求基础核心统一错误构造和 UTF-8 字节计数，版本 1 请求模型、16 KiB URL、256 KiB 请求、错误路径、报告与确定性输出保持不变；四工具调整为模块内互相关联，并新增 `web-api`、`local`、`secret`、无服务端保留、离线/文件/历史、双语搜索和文本工作区端口的模块契约。
+
+完整 Unit 78 文件 1,166 项、模块定向 6 文件 147 项、组件定向 4 文件 17 项、lint 和格式检查通过；完整组件 386 项通过，仅复现既有 Cron 数字输入控件契约失败。Chromium/Pixel 7 四工具主流程 8 项、键盘/axe 4 项通过，机密输入未持久化或发送到目标地址。
+
+完整生产 PWA 20 项通过、20 项按条件跳过，74 个工具双语冷启动离线、四工具断网执行、工作区、Worker 家族和移动离线状态全部通过。生产构建生成 159 个静态页面；Cache Storage 实测 28 条、7,044,391 字节（约 6.72 MiB），安装 683 ms，最大预缓存块 2,313,488 字节（约 2.21 MiB），条目、字节和安装均为目标档。未新增依赖、Worker、服务端处理或网络请求；认证、Cookie Jar、文件上传、multipart、代理、重定向和远程执行继续后置，发布与产品状态不提升。
 
 ## 更新记录
 
@@ -715,3 +729,4 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 | 2026-07-29 | 完成结构化 HTTP/1.1 请求文本构建、机密会话、移动端、无障碍与生产离线纵向验收       |
 | 2026-07-29 | 完成受限 cURL 安全解析、确定性生成、机密会话、移动端、无障碍与生产离线纵向验收     |
 | 2026-07-29 | 完成 Fetch、Axios、Python、Go、Java 请求代码生成及机密离线纵向验收                 |
+| 2026-07-29 | URL 与请求基础四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理    |

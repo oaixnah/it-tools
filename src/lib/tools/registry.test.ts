@@ -182,9 +182,9 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
-        "url-encoder",
-        "punycode-converter",
-        "http-header-analyzer",
+        "http-request-builder",
+        "curl-request-converter",
+        "request-code-generator",
       ],
     });
     expect(tool.workspace.ports).toEqual([
@@ -208,7 +208,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["url-inspector", "url-encoder", "http-header-analyzer"],
+      relatedTools: [
+        "url-inspector",
+        "curl-request-converter",
+        "request-code-generator",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -234,7 +238,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "http-request-builder",
         "url-inspector",
-        "http-header-analyzer",
+        "request-code-generator",
       ],
     });
     expect(tool.workspace.ports).toEqual([
