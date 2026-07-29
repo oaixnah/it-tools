@@ -730,3 +730,4 @@ URL Inspector、HTTP Request Builder、cURL Request Converter 与 Request Code G
 | 2026-07-29 | 完成受限 cURL 安全解析、确定性生成、机密会话、移动端、无障碍与生产离线纵向验收     |
 | 2026-07-29 | 完成 Fetch、Axios、Python、Go、Java 请求代码生成及机密离线纵向验收                 |
 | 2026-07-29 | URL 与请求基础四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理    |
+| 2026-07-29 | 候选复评锁定通用、Wi-Fi、联系人与日历事件四工具结构化二维码内容模块               |
