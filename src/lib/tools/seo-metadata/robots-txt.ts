@@ -7,8 +7,13 @@ import type {
   RobotsTxtGeneration,
   RobotsTxtGenerationInput,
   SeoDiagnostic,
-  SeoDiagnosticSummary,
 } from "./types";
+import {
+  addDiagnostic,
+  isHttpUrl,
+  summarizeDiagnostics,
+  utf8Length,
+} from "./shared";
 
 export const robotsTxtRuleVersion = 1;
 export const maximumRobotsTxtBytes = 512 * 1024;
@@ -19,32 +24,6 @@ const knownExtensions = new Map([
   ["host", "Host"],
 ]);
 
-function utf8Length(value: string) {
-  return new TextEncoder().encode(value).length;
-}
-
-function summaryFor(diagnostics: SeoDiagnostic[]): SeoDiagnosticSummary {
-  return diagnostics.reduce(
-    (summary, diagnostic) => {
-      summary[diagnostic.severity === "error" ? "errors" : "warnings"] += 1;
-      return summary;
-    },
-    { errors: 0, warnings: 0 },
-  );
-}
-
-function isHttpUrl(value: string) {
-  try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      Boolean(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
-
 function hasControlCharacter(value: string) {
   return [...value].some((character) => {
     const codePoint = character.codePointAt(0) ?? 0;
@@ -54,16 +33,6 @@ function hasControlCharacter(value: string) {
 
 function linePath(line: number) {
   return `line:${line}`;
-}
-
-function addDiagnostic(
-  diagnostics: SeoDiagnostic[],
-  code: string,
-  severity: SeoDiagnostic["severity"],
-  path: string,
-  message: string,
-) {
-  diagnostics.push({ code, severity, path, message });
 }
 
 function normalizeRule(rule: RobotsRule): RobotsRule {
@@ -488,7 +457,7 @@ export function analyzeRobotsTxt(
     sitemaps: sitemaps.length,
     extensions: records.filter((record) => record.kind === "extension").length,
   };
-  const summary = summaryFor(diagnostics);
+  const summary = summarizeDiagnostics(diagnostics);
   const formatted = formatRecords(records);
   const partial = {
     groups,

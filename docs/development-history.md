@@ -604,6 +604,14 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 
 双语工作台完成动态分组、源码唯一真源、纯文本安全预览、复制下载、普通历史恢复和文本工作区。核心/注册/搜索 71 项、组件 5 项、Chromium 与 Pixel 7 主流程、69 工具全路由、键盘/axe 和生产冷启动离线各通过；lint、格式检查和生产构建通过。构建生成 149 个静态页面；Cache Storage 实测 28 条、6,680,944 字节，安装 621 ms，最大块 2,158,481 字节，全部目标档。未新增依赖、Worker、服务端处理或网络请求；robots.txt 明确不是访问控制，发布与产品状态不提升。
 
+### 里程碑 BJ：SEO 元数据模块治理
+
+Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbench 完成模块收尾。内部统一可选文本、绝对 HTTP(S) URL、UTF-8 字节计数、诊断添加与汇总，四工具公共类型、错误码、消息、报告、历史快照和确定性输出保持不变；注册关系调整为模块内互相关联，并新增 `webmaster-seo`、`local`、`normal`、无服务端保留、离线/文件/历史、双语搜索和文本工作区端口的模块契约。
+
+完整 Unit 74 文件 1,083 项、模块定向 7 文件 108 项、组件 4 文件 18 项、lint 和格式检查通过；完整组件 369 项通过，仅复现既有 Cron 数字输入控件契约失败。Chromium 四工具主流程与键盘/axe 8 项、Pixel 7 四工具主流程 4 项通过；Meta 历史启用确认改为与其余模块一致的条件等待，消除持久化状态导致的浏览器测试不稳定。
+
+完整生产 PWA 16 项通过、16 项按条件跳过，70 个工具双语冷启动离线、四工具断网执行、工作区、Worker 家族和移动离线状态全部通过。生产构建生成 151 个静态页面；Cache Storage 实测 28 条、6,890,980 字节（约 6.57 MiB），安装 665 ms，最大预缓存块 2,258,081 字节（约 2.15 MiB），条目、字节和安装均为目标档。未新增依赖、Worker、服务端处理或网络请求；媒体 Sitemap、`.xml.gz`、远程抓取和搜索引擎提交继续后置，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -677,3 +685,4 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 | 2026-07-28 | 完成本地 Meta、Open Graph、Twitter Card、安全预览及桌面、移动端、无障碍与离线验收  |
 | 2026-07-28 | 完成本地 robots.txt 多组生成、RFC 核心解析、扩展诊断及桌面、移动端与离线验收       |
 | 2026-07-29 | 完成本地 Sitemap URL set/index 生成、严格 XML 诊断及桌面、移动端与离线验收         |
+| 2026-07-29 | SEO 元数据四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理        |

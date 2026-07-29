@@ -3813,7 +3813,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["http-header-analyzer", "url-encoder", "markdown-workbench"],
+    relatedTools: [
+      "json-ld-workbench",
+      "robots-txt-workbench",
+      "sitemap-workbench",
+    ],
     workspace: {
       ports: [
         {
@@ -3882,7 +3886,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["meta-tag-generator", "json-formatter", "json-schema-mock"],
+    relatedTools: [
+      "meta-tag-generator",
+      "robots-txt-workbench",
+      "sitemap-workbench",
+    ],
     workspace: {
       ports: [
         {
@@ -3947,7 +3955,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["json-ld-workbench", "meta-tag-generator", "url-encoder"],
+    relatedTools: [
+      "meta-tag-generator",
+      "json-ld-workbench",
+      "sitemap-workbench",
+    ],
     workspace: {
       ports: [
         {
@@ -4018,9 +4030,9 @@ export const toolRegistry = [
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
     relatedTools: [
-      "robots-txt-workbench",
+      "meta-tag-generator",
       "json-ld-workbench",
-      "xml-formatter",
+      "robots-txt-workbench",
     ],
     workspace: {
       ports: [

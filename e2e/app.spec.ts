@@ -5101,7 +5101,11 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
   await history
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
-  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  const enableConfirmation = page.getByRole("button", {
+    name: "Enable",
+    exact: true,
+  });
+  if (await enableConfirmation.isVisible()) await enableConfirmation.click();
   await page.getByRole("button", { name: "Close" }).click();
 
   await page

@@ -3,7 +3,6 @@ import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 import type { ToolExecutionResult } from "../types";
 import type {
   SeoDiagnostic,
-  SeoDiagnosticSummary,
   SitemapAnalysis,
   SitemapChangeFrequency,
   SitemapDocumentKind,
@@ -12,6 +11,13 @@ import type {
   SitemapIndexEntry,
   SitemapUrlEntry,
 } from "./types";
+import {
+  addDiagnostic,
+  optionalText,
+  parseHttpUrl,
+  summarizeDiagnostics,
+  utf8Length,
+} from "./shared";
 
 export const sitemapRuleVersion = 1;
 export const sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9";
@@ -54,35 +60,6 @@ const builderOptions = {
 
 type XmlObject = Record<string, unknown>;
 
-function utf8Length(value: string) {
-  return new TextEncoder().encode(value).length;
-}
-
-function summaryFor(diagnostics: SeoDiagnostic[]): SeoDiagnosticSummary {
-  return diagnostics.reduce(
-    (summary, diagnostic) => {
-      summary[diagnostic.severity === "error" ? "errors" : "warnings"] += 1;
-      return summary;
-    },
-    { errors: 0, warnings: 0 },
-  );
-}
-
-function addDiagnostic(
-  diagnostics: SeoDiagnostic[],
-  code: string,
-  severity: SeoDiagnostic["severity"],
-  path: string,
-  message: string,
-) {
-  diagnostics.push({ code, severity, path, message });
-}
-
-function optionalText(value: string | undefined) {
-  const normalized = value?.trim();
-  return normalized ? normalized : undefined;
-}
-
 function normalizeLocation(value: string) {
   const normalized = value.trim();
   if (
@@ -91,18 +68,7 @@ function normalizeLocation(value: string) {
   ) {
     return undefined;
   }
-  try {
-    const parsed = new URL(normalized);
-    if (
-      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
-      !parsed.hostname
-    ) {
-      return undefined;
-    }
-    return parsed.href;
-  } catch {
-    return undefined;
-  }
+  return parseHttpUrl(normalized)?.href;
 }
 
 function validDateParts(year: string, month: string, day: string) {
@@ -668,7 +634,7 @@ export function analyzeSitemap(
           !diagnostic.path.startsWith("entries["),
       ).length,
   };
-  const summary = summaryFor(diagnostics);
+  const summary = summarizeDiagnostics(diagnostics);
   const partial = {
     kind,
     entries: parsedEntries.map((entry) => entry.entry),

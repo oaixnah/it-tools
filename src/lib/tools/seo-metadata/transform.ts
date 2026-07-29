@@ -8,6 +8,7 @@ import type {
   TwitterCardType,
 } from "./types";
 import type { ToolExecutionResult } from "../types";
+import { optionalText, parseHttpUrl, summarizeDiagnostics } from "./shared";
 
 export const metaTitleHeuristicVersion = 1;
 export const metaTitleRecommendedLength = 60;
@@ -28,50 +29,28 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-function optionalText(value: string | undefined) {
-  const normalized = value?.trim();
-  return normalized ? normalized : undefined;
-}
-
 function normalizeHttpUrl(
   value: string | undefined,
   path: "canonicalUrl" | "imageUrl",
 ) {
   const normalized = optionalText(value);
   if (!normalized) return { ok: true as const, value: undefined };
-  try {
-    const parsed = new URL(normalized);
-    if (
-      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
-      !parsed.hostname
-    ) {
-      throw new Error("unsupported protocol");
-    }
+  const parsed = parseHttpUrl(normalized);
+  if (parsed) {
     return { ok: true as const, value: parsed.href };
-  } catch {
-    return {
-      ok: false as const,
-      error: {
-        code: "INVALID_INPUT" as const,
-        message: `${path === "canonicalUrl" ? "Canonical URL" : "Image URL"} must be an absolute HTTP or HTTPS URL.`,
-        path,
-      },
-    };
   }
+  return {
+    ok: false as const,
+    error: {
+      code: "INVALID_INPUT" as const,
+      message: `${path === "canonicalUrl" ? "Canonical URL" : "Image URL"} must be an absolute HTTP or HTTPS URL.`,
+      path,
+    },
+  };
 }
 
 function countCharacters(value: string) {
   return [...value].length;
-}
-
-function summarize(diagnostics: SeoDiagnostic[]): SeoDiagnosticSummary {
-  return diagnostics.reduce(
-    (summary, diagnostic) => {
-      summary[diagnostic.severity === "error" ? "errors" : "warnings"] += 1;
-      return summary;
-    },
-    { errors: 0, warnings: 0 },
-  );
 }
 
 function renderHtml(input: NormalizedMetaTagInput) {
@@ -218,7 +197,7 @@ export function generateMetaTags(
       message: `Description is longer than the ${metaDescriptionRecommendedLength}-character heuristic.`,
     });
   }
-  const summary = summarize(diagnostics);
+  const summary = summarizeDiagnostics(diagnostics);
   const html = renderHtml(input);
   return {
     ok: true,

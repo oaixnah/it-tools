@@ -295,9 +295,9 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
-        "http-header-analyzer",
-        "url-encoder",
-        "markdown-workbench",
+        "json-ld-workbench",
+        "robots-txt-workbench",
+        "sitemap-workbench",
       ],
     });
     expect(tool.workspace.ports).toEqual([
@@ -324,8 +324,8 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
         "meta-tag-generator",
-        "json-formatter",
-        "json-schema-mock",
+        "robots-txt-workbench",
+        "sitemap-workbench",
       ],
     });
     expect(tool.workspace.ports).toEqual([
@@ -350,7 +350,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["json-ld-workbench", "meta-tag-generator", "url-encoder"],
+      relatedTools: [
+        "meta-tag-generator",
+        "json-ld-workbench",
+        "sitemap-workbench",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -375,9 +379,9 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
-        "robots-txt-workbench",
+        "meta-tag-generator",
         "json-ld-workbench",
-        "xml-formatter",
+        "robots-txt-workbench",
       ],
     });
     expect(tool.workspace.ports).toEqual([

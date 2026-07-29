@@ -7,8 +7,13 @@ import type {
   JsonLdTemplateInput,
   JsonLdValue,
   SeoDiagnostic,
-  SeoDiagnosticSummary,
 } from "./types";
+import {
+  addDiagnostic,
+  isHttpUrl,
+  optionalText,
+  summarizeDiagnostics,
+} from "./shared";
 
 const schemaContext = "https://schema.org";
 const supportedTypes = new Set([
@@ -21,11 +26,6 @@ const supportedTypes = new Set([
 ]);
 const urlProperties = new Set(["url", "image", "logo", "sameAs", "item"]);
 const dateProperties = new Set(["datePublished", "dateModified"]);
-
-function optionalText(value: string | undefined) {
-  const normalized = value?.trim();
-  return normalized || undefined;
-}
 
 function compactObject(
   entries: ReadonlyArray<readonly [string, JsonLdValue | undefined]>,
@@ -223,38 +223,6 @@ export function generateJsonLdTemplate(
 
 function isObject(value: JsonLdValue): value is JsonLdObject {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function summaryFor(diagnostics: SeoDiagnostic[]): SeoDiagnosticSummary {
-  return diagnostics.reduce(
-    (summary, diagnostic) => {
-      summary[diagnostic.severity === "error" ? "errors" : "warnings"] += 1;
-      return summary;
-    },
-    { errors: 0, warnings: 0 },
-  );
-}
-
-function addDiagnostic(
-  diagnostics: SeoDiagnostic[],
-  code: string,
-  severity: SeoDiagnostic["severity"],
-  path: string,
-  message: string,
-) {
-  diagnostics.push({ code, severity, path, message });
-}
-
-function isHttpUrl(value: string) {
-  try {
-    const parsed = new URL(value);
-    return (
-      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      Boolean(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
 }
 
 function validateUrlValue(
@@ -767,7 +735,7 @@ export function analyzeJsonLd(
       preview,
     );
   }
-  const summary = summaryFor(diagnostics);
+  const summary = summarizeDiagnostics(diagnostics);
   const formatted = JSON.stringify(value, null, 2);
   const partial = { value, formatted, diagnostics, summary, preview };
   return {
