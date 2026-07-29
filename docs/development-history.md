@@ -612,6 +612,12 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 
 完整生产 PWA 16 项通过、16 项按条件跳过，70 个工具双语冷启动离线、四工具断网执行、工作区、Worker 家族和移动离线状态全部通过。生产构建生成 151 个静态页面；Cache Storage 实测 28 条、6,890,980 字节（约 6.57 MiB），安装 665 ms，最大预缓存块 2,258,081 字节（约 2.15 MiB），条目、字节和安装均为目标档。未新增依赖、Worker、服务端处理或网络请求；媒体 Sitemap、`.xml.gz`、远程抓取和搜索引擎提交继续后置，发布与产品状态不提升。
 
+### 里程碑 BK：URL 与请求基础模块规划
+
+候选复评以 4.40 对 3.45 选择 URL 与请求基础，二维码内容工具继续后置，产品证据保持“假设”。模块锁定为 URL Inspector、HTTP Request Builder、cURL Request Converter 和 Request Code Generator，依次建立 URL、结构化请求、安全 cURL 子集与多语言请求代码的本地转换闭环。
+
+四工具沿用 `web-api` 分类并共享纯 TypeScript 的绝对 HTTP(S) URL、方法、有序重复 Header/查询参数、可选原始正文、稳定诊断和确定性文本输出契约。输入统一按 `secret` 处理，不进入持久历史或预设；首版不发送网络请求、不执行 shell，不处理认证流程、Cookie Jar、文件上传、multipart、代理、重定向跟随、实时协议、OAuth/OIDC 或环境变量。PWA 以 28 条、6,890,980 字节为基线，模块预留最多 4 条和 512 KiB；首工具固定为 `url-inspector`。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -686,3 +692,4 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 | 2026-07-28 | 完成本地 robots.txt 多组生成、RFC 核心解析、扩展诊断及桌面、移动端与离线验收       |
 | 2026-07-29 | 完成本地 Sitemap URL set/index 生成、严格 XML 诊断及桌面、移动端与离线验收         |
 | 2026-07-29 | SEO 元数据四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理        |
+| 2026-07-29 | 候选复评锁定 URL 检查、请求构建、cURL 转换与代码生成四工具请求基础模块             |
