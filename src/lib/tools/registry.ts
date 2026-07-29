@@ -4339,6 +4339,7 @@ export const toolRegistry = [
     relatedTools: [
       "wifi-qr-generator",
       "contact-qr-generator",
+      "calendar-event-qr-generator",
       "otp-workbench",
     ],
     workspace: {
@@ -4403,7 +4404,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output"],
     requiredPlan: "free",
-    relatedTools: ["qr-code-generator", "contact-qr-generator"],
+    relatedTools: [
+      "qr-code-generator",
+      "contact-qr-generator",
+      "calendar-event-qr-generator",
+    ],
     workspace: {
       persistence: "disabled",
       ports: [
@@ -4453,6 +4458,7 @@ export const toolRegistry = [
       ],
       en: [
         "contact",
+        "contact vCard",
         "address book",
         "business card",
         "vCard",
@@ -4470,7 +4476,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["qr-code-generator", "wifi-qr-generator"],
+    relatedTools: [
+      "qr-code-generator",
+      "wifi-qr-generator",
+      "calendar-event-qr-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -4486,7 +4496,78 @@ export const toolRegistry = [
           direction: "output",
           kind: "text",
           format: "vcard 3.0 contact payload",
-          label: { zh: "vCard 3.0 联系人载荷", en: "vCard 3.0 contact payload" },
+          label: {
+            zh: "vCard 3.0 联系人载荷",
+            en: "vCard 3.0 contact payload",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "calendar-event-qr-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: {
+      zh: "日历事件二维码生成器",
+      en: "Calendar Event QR Generator",
+    },
+    description: {
+      zh: "在浏览器本地将定时或全天事件生成 iCalendar 2.0 日历事件二维码，并导出 SVG 或 PNG。",
+      en: "Generate a local iCalendar 2.0 QR code for a timed or all-day event, then export SVG or PNG.",
+    },
+    formatLabel: { zh: "日历事件二维码", en: "Calendar event QR code" },
+    keywords: {
+      zh: [
+        "日历",
+        "事件",
+        "日程",
+        "iCalendar",
+        "二维码",
+        "时区",
+        "全天",
+        "离线",
+      ],
+      en: [
+        "calendar",
+        "calendar iCalendar",
+        "event",
+        "schedule",
+        "iCalendar",
+        "QR code",
+        "time zone",
+        "all-day",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["qr-code-generator", "contact-qr-generator"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "calendar event title",
+          label: { zh: "日历事件标题", en: "Calendar event title" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "icalendar 2.0 event payload",
+          label: {
+            zh: "iCalendar 2.0 事件载荷",
+            en: "iCalendar 2.0 event payload",
+          },
           primary: true,
         },
       ],

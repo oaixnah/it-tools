@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -97,7 +103,10 @@ describe("ContactQrGenerator", () => {
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
     await user.type(screen.getByLabelText("Street"), "12 Square");
     await user.type(screen.getByLabelText("City"), "London");
-    await user.type(screen.getByLabelText("Website URL"), "https://example.com");
+    await user.type(
+      screen.getByLabelText("Website URL"),
+      "https://example.com",
+    );
     await chooseSelectOption(user, "Error correction level", "H");
     fireEvent.change(screen.getByLabelText("Margin (modules)"), {
       target: { value: "8" },
@@ -112,7 +121,7 @@ describe("ContactQrGenerator", () => {
     expect(hooks.output).toContain(
       "N:Lovelace;Ada;;;\r\nFN:Ada Lovelace\r\nORG:Engines\\, Ltd",
     );
-    expect(hooks.output).toContain("ADR:;;12 Square;London;;;;");
+    expect(hooks.output).toContain("ADR:;;12 Square;London;;;");
     expect(hooks.toString).toHaveBeenCalledWith(
       hooks.output,
       expect.objectContaining({

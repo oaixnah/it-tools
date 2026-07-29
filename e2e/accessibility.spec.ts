@@ -831,6 +831,25 @@ test("keeps contact QR generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps calendar event QR generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/calendar-event-qr-generator");
+  await expectNoSeriousViolations(page);
+
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const title = page.getByLabel("Event title");
+  await title.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  await expect(
+    page.getByAltText("Generated calendar event QR code preview"),
+  ).toBeVisible();
+  const download = page.getByRole("button", { name: "Download SVG" });
+  await download.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

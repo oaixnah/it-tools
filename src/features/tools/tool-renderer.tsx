@@ -10,6 +10,7 @@ import { BaseEncoder } from "./base-encoder/base-encoder";
 import { BinarySerialization } from "./binary-serialization/binary-serialization";
 import { BusinessDayWorkbench } from "./business-day/business-day-workbench";
 import { CacheControlAnalyzer } from "./cache-control-analyzer/cache-control-analyzer";
+import { CalendarEventQrGenerator } from "./calendar-event-qr-generator/calendar-event-qr-generator";
 import { CertificateInspector } from "./certificate-inspector/certificate-inspector";
 import { CidrSubnetCalculator } from "./cidr-subnet-calculator/cidr-subnet-calculator";
 import { CidrMatcher } from "./cidr-matcher/cidr-matcher";
@@ -199,6 +200,9 @@ export const toolRenderers = {
   "qr-code-generator": (locale) => <QrCodeGenerator locale={locale} />,
   "wifi-qr-generator": (locale) => <WifiQrGenerator locale={locale} />,
   "contact-qr-generator": (locale) => <ContactQrGenerator locale={locale} />,
+  "calendar-event-qr-generator": (locale) => (
+    <CalendarEventQrGenerator locale={locale} />
+  ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

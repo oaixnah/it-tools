@@ -9,7 +9,6 @@ import type {
 import type { QrCodeRenderer } from "./types";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-const forbiddenControlPattern = /[\u0000-\u001F\u007F]/u;
 const maximumVcardPhysicalLineBytes = 75;
 
 function failure(
@@ -34,6 +33,13 @@ function isContactAddress(value: unknown): value is ContactAddress {
 
 function normalizeText(value: string) {
   return value.trim().replace(/\r\n?|\n/gu, "\n");
+}
+
+function hasControlCharacter(value: string) {
+  return [...value].some((character) => {
+    const codePoint = character.codePointAt(0)!;
+    return codePoint <= 0x1f || codePoint === 0x7f;
+  });
 }
 
 export function escapeVcardText(value: string) {
@@ -125,16 +131,12 @@ function validateContactInput(
     }
   }
   if (!isContactAddress(input.address)) {
-    return failure(
-      "INVALID_INPUT",
-      "Address fields must be text.",
-      "address",
-    );
+    return failure("INVALID_INPUT", "Address fields must be text.", "address");
   }
   if (input.displayName.trim() === "") {
     return failure("EMPTY_INPUT", "Enter a display name.", "displayName");
   }
-  if (input.phone.trim() && forbiddenControlPattern.test(input.phone)) {
+  if (input.phone.trim() && hasControlCharacter(input.phone)) {
     return failure(
       "INVALID_INPUT",
       "Phone number must not contain control characters.",
@@ -145,12 +147,8 @@ function validateContactInput(
     return failure("INVALID_INPUT", "Enter a valid email address.", "email");
   }
   if (input.url.trim()) {
-    if (forbiddenControlPattern.test(input.url)) {
-      return failure(
-        "INVALID_INPUT",
-        "Enter an absolute HTTP(S) URL.",
-        "url",
-      );
+    if (hasControlCharacter(input.url)) {
+      return failure("INVALID_INPUT", "Enter an absolute HTTP(S) URL.", "url");
     }
     try {
       const parsed = new URL(input.url.trim());
@@ -158,11 +156,7 @@ function validateContactInput(
         throw new Error("Unsupported protocol");
       }
     } catch {
-      return failure(
-        "INVALID_INPUT",
-        "Enter an absolute HTTP(S) URL.",
-        "url",
-      );
+      return failure("INVALID_INPUT", "Enter an absolute HTTP(S) URL.", "url");
     }
   }
   return { ok: true, value: input };

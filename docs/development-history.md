@@ -666,6 +666,14 @@ URL Inspector、HTTP Request Builder、cURL Request Converter 与 Request Code G
 
 最终生产构建生成 165 个静态页面；Cache Storage 实测 28 条、7,158,823 字节（约 6.83 MiB），最大预缓存块 2,350,619 字节（约 2.24 MiB），条目和字节均为目标档。未新增依赖、Worker、服务端处理或网络请求；多值字段、头像、备注、职务、生日、自定义字段和 vCard 4.0 继续后置，发布与产品状态不提升。
 
+### 里程碑 BS：本地 Calendar Event QR Generator
+
+第 78 个本地工具新增版本 1 日历事件判别模型与确定性精简 iCalendar 2.0 序列化。定时事件支持 UTC 与显式 IANA `TZID`，按绝对时刻校验起止且拒绝重复或不存在的当地时间；全天事件使用包含式结束日期输入并转换为独占式 `DTEND;VALUE=DATE`。标题必填，地点、描述和绝对 HTTP(S) URL 可选；稳定输出 `VCALENDAR/VEVENT`、CRLF、文本转义和 UTF-8 安全的 75 字节折行。
+
+双语工作台完成定时/全天切换、可搜索时区、示例、清空、键盘生成、安全 SVG 预览、SVG/PNG 下载和 iCalendar 文本输出。平台注册锁定 `local`、`personal`、默认无保留；个人历史和草稿仅在用户明确确认后保存，安全预设只包含二维码外观。QR Unit 7 文件 145 项、四工具组件 20 项、lint 和格式检查通过；Chromium 主流程/双下载/历史恢复/零网络、Pixel 7、键盘/axe 和生产冷启动离线通过。
+
+最终生产构建生成 167 个静态页面；Cache Storage 实测 28 条、7,216,301 字节（约 6.88 MiB），最大预缓存块 2,372,905 字节（约 2.26 MiB），条目和字节均为目标档。未新增依赖、Worker、服务端处理或网络请求；UID、DTSTAMP、VTIMEZONE、提醒、重复规则、`.ics` 下载、日历系统直连与扫码解码继续后置，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -750,3 +758,4 @@ URL Inspector、HTTP Request Builder、cURL Request Converter 与 Request Code G
 | 2026-07-29 | 完成本地文本二维码纠错、颜色、SVG/PNG、无持久化工作区及生产离线纵向验收            |
 | 2026-07-29 | 完成开放/WPA/WEP Wi-Fi 载荷、隐藏网络、保留字符转义及无持久化生产离线纵向验收      |
 | 2026-07-29 | 完成 vCard 3.0 联系人序列化、个人历史、结构化地址及生产离线纵向验收                |
+| 2026-07-29 | 完成 iCalendar 2.0 定时/全天事件、显式时区、个人历史及生产离线纵向验收             |

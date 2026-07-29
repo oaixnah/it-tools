@@ -42,9 +42,7 @@ function renderer(): QrCodeRenderer & {
   return {
     inspect: vi.fn(() => ({ version: 8, moduleCount: 49 })),
     renderSvg: vi.fn(async () => "<svg>contact</svg>"),
-    renderPngDataUrl: vi.fn(
-      async () => "data:image/png;base64,Y29udGFjdA==",
-    ),
+    renderPngDataUrl: vi.fn(async () => "data:image/png;base64,Y29udGFjdA=="),
   };
 }
 
@@ -117,7 +115,11 @@ describe("Contact QR vCard payloads", () => {
     const folded = foldVcardLine(line);
     const physicalLines = folded.split("\r\n");
     expect(physicalLines).toHaveLength(2);
-    expect(physicalLines.every((part) => new TextEncoder().encode(part).byteLength <= 75)).toBe(true);
+    expect(
+      physicalLines.every(
+        (part) => new TextEncoder().encode(part).byteLength <= 75,
+      ),
+    ).toBe(true);
     expect(folded.replace(/\r\n /gu, "")).toBe(line);
   });
 
@@ -159,16 +161,22 @@ describe("Contact QR vCard payloads", () => {
     adapter.inspect.mockImplementation(() => {
       throw new Error("too large");
     });
-    await expect(generateContactQrCode(input(), adapter)).resolves.toMatchObject(
-      { ok: false, error: { code: "LIMIT_EXCEEDED", path: "payload" } },
-    );
+    await expect(
+      generateContactQrCode(input(), adapter),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED", path: "payload" },
+    });
   });
 
   it("preserves renderer failures as output errors", async () => {
     const adapter = renderer();
     adapter.renderSvg.mockRejectedValue(new Error("render failed"));
-    await expect(generateContactQrCode(input(), adapter)).resolves.toMatchObject(
-      { ok: false, error: { code: "INTERNAL_ERROR", path: "output" } },
-    );
+    await expect(
+      generateContactQrCode(input(), adapter),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: "INTERNAL_ERROR", path: "output" },
+    });
   });
 });

@@ -20,9 +20,7 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
-import {
-  generateContactQrCode,
-} from "@/lib/tools/qr-code/contact-transform";
+import { generateContactQrCode } from "@/lib/tools/qr-code/contact-transform";
 import type {
   ContactQrGenerationInput,
   ContactQrGenerationResult,
@@ -72,8 +70,7 @@ function isContactState(value: unknown): value is ContactQrGenerationInput {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<ContactQrGenerationInput>;
   const address = state.address as
-    | Partial<ContactQrGenerationInput["address"]>
-    | undefined;
+    Partial<ContactQrGenerationInput["address"]> | undefined;
   return (
     state.version === 1 &&
     typeof state.displayName === "string" &&
@@ -124,7 +121,9 @@ function copyFor(locale: Locale) {
     clear: zh ? "清空" : "Clear",
     identity: zh ? "姓名与组织" : "Name and organization",
     displayName: zh ? "显示名" : "Display name",
-    displayNamePlaceholder: zh ? "例如 Ada Lovelace" : "For example, Ada Lovelace",
+    displayNamePlaceholder: zh
+      ? "例如 Ada Lovelace"
+      : "For example, Ada Lovelace",
     familyName: zh ? "姓" : "Family name",
     givenName: zh ? "名" : "Given name",
     organization: zh ? "组织" : "Organization",
@@ -163,11 +162,15 @@ function copyFor(locale: Locale) {
     invalidPhone: zh
       ? "电话不能包含控制字符。"
       : "Phone number must not contain control characters.",
-    invalidEmail: zh ? "请输入有效的邮箱地址。" : "Enter a valid email address.",
+    invalidEmail: zh
+      ? "请输入有效的邮箱地址。"
+      : "Enter a valid email address.",
     invalidUrl: zh
       ? "请输入绝对 HTTP(S) URL。"
       : "Enter an absolute HTTP(S) URL.",
-    invalidAddress: zh ? "地址字段必须是文本。" : "Address fields must be text.",
+    invalidAddress: zh
+      ? "地址字段必须是文本。"
+      : "Address fields must be text.",
     invalidMargin: zh
       ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
       : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
@@ -209,7 +212,8 @@ function startDataUrlDownload(dataUrl: string, fileName: string) {
 
 export function ContactQrGenerator({ locale }: { locale: Locale }) {
   const copy = copyFor(locale);
-  const [state, setState] = React.useState<ContactQrGenerationInput>(initialState);
+  const [state, setState] =
+    React.useState<ContactQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<ContactQrGenerationResult | null>(
     null,
   );
@@ -392,7 +396,9 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col gap-5 p-3">
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-3 text-xs font-semibold">{copy.identity}</legend>
+            <legend className="mb-3 text-xs font-semibold">
+              {copy.identity}
+            </legend>
             <label className="flex flex-col gap-2 sm:col-span-2">
               <span className="text-xs font-semibold">{copy.displayName}</span>
               <WorkspaceInput
@@ -406,11 +412,13 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
                 onKeyDown={onShortcut}
               />
             </label>
-            {([
-              ["familyName", copy.familyName, "family-name"],
-              ["givenName", copy.givenName, "given-name"],
-              ["organization", copy.organization, "organization"],
-            ] as const).map(([key, label, autoComplete]) => (
+            {(
+              [
+                ["familyName", copy.familyName, "family-name"],
+                ["givenName", copy.givenName, "given-name"],
+                ["organization", copy.organization, "organization"],
+              ] as const
+            ).map(([key, label, autoComplete]) => (
               <label
                 key={key}
                 className={`flex flex-col gap-2 ${key === "organization" ? "sm:col-span-2" : ""}`}
@@ -430,12 +438,16 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
           </fieldset>
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-3 text-xs font-semibold">{copy.contact}</legend>
-            {([
-              ["phone", copy.phone, "tel"],
-              ["email", copy.email, "email"],
-              ["url", copy.url, "url"],
-            ] as const).map(([key, label, type]) => (
+            <legend className="mb-3 text-xs font-semibold">
+              {copy.contact}
+            </legend>
+            {(
+              [
+                ["phone", copy.phone, "tel"],
+                ["email", copy.email, "email"],
+                ["url", copy.url, "url"],
+              ] as const
+            ).map(([key, label, type]) => (
               <label
                 key={key}
                 className={`flex flex-col gap-2 ${key === "url" ? "sm:col-span-2" : ""}`}
@@ -456,14 +468,18 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
           </fieldset>
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-3 text-xs font-semibold">{copy.address}</legend>
-            {([
-              ["street", copy.street, "street-address"],
-              ["locality", copy.locality, "address-level2"],
-              ["region", copy.region, "address-level1"],
-              ["postalCode", copy.postalCode, "postal-code"],
-              ["country", copy.country, "country-name"],
-            ] as const).map(([key, label, autoComplete]) => (
+            <legend className="mb-3 text-xs font-semibold">
+              {copy.address}
+            </legend>
+            {(
+              [
+                ["street", copy.street, "street-address"],
+                ["locality", copy.locality, "address-level2"],
+                ["region", copy.region, "address-level1"],
+                ["postalCode", copy.postalCode, "postal-code"],
+                ["country", copy.country, "country-name"],
+              ] as const
+            ).map(([key, label, autoComplete]) => (
               <label
                 key={key}
                 className={`flex flex-col gap-2 ${key === "street" || key === "country" ? "sm:col-span-2" : ""}`}
@@ -481,9 +497,13 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
           </fieldset>
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-3 text-xs font-semibold">{copy.appearance}</legend>
+            <legend className="mb-3 text-xs font-semibold">
+              {copy.appearance}
+            </legend>
             <label className="flex flex-col gap-2">
-              <span className="text-xs font-semibold">{copy.errorCorrection}</span>
+              <span className="text-xs font-semibold">
+                {copy.errorCorrection}
+              </span>
               <Select
                 value={state.errorCorrectionLevel}
                 onValueChange={(value: QrErrorCorrectionLevel) =>

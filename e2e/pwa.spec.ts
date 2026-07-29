@@ -1120,6 +1120,38 @@ test("runs the Contact QR Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Calendar Event QR Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/calendar-event-qr-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "calendar-event-qr-generator",
+  );
+  await page.getByLabel("Event title").fill("Offline event");
+  await page.getByLabel("Start date and time").fill("2026-07-29T09:30");
+  await page.getByLabel("End date and time").fill("2026-07-29T10:30");
+  await page
+    .getByRole("button", { name: "Generate calendar event QR code" })
+    .click();
+  await expect(
+    page.getByAltText("Generated calendar event QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

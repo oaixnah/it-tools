@@ -200,6 +200,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["qr-code-generator", "QR Code Generator"],
     ["wifi-qr-generator", "Wi-Fi QR Generator"],
     ["contact-qr-generator", "Contact QR Generator"],
+    ["calendar-event-qr-generator", "Calendar Event QR Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6303,6 +6304,109 @@ test("generates a personal contact QR code with opt-in history", async ({
   await expect(page).toHaveURL("/zh/tools/contact-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "联系人二维码生成器",
+  );
+});
+
+test("generates a personal calendar event QR code with opt-in history", async ({
+  page,
+}, testInfo) => {
+  const marker = "CALENDAR_PERSONAL_91f4";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(marker)) remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/calendar-event-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Calendar Event QR Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Event title").fill(`Architecture ${marker}`);
+  await page.getByLabel("Start date and time").fill("2026-07-29T09:30");
+  await page.getByLabel("End date and time").fill("2026-07-29T10:45");
+  await page.getByLabel("Location").fill("Room 2");
+  await page.getByLabel("Description").fill("Review the next release.");
+  await page
+    .getByLabel("Event URL")
+    .fill(`https://example.com/events/${marker}`);
+  await page
+    .getByRole("button", { name: "Generate calendar event QR code" })
+    .click();
+
+  await expect(
+    page.getByAltText("Generated calendar event QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText(/iCalendar UTF-8 bytes/u)).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe(
+      "calendar-event-qr-code.svg",
+    );
+
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe(
+      "calendar-event-qr-code.png",
+    );
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Event title").fill("Replacement");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText(`Architecture ${marker}`, { exact: false }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Event title")).toHaveValue(
+    `Architecture ${marker}`,
+  );
+  await expect(
+    page.getByAltText("Generated calendar event QR code preview"),
+  ).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/calendar-event-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "日历事件二维码生成器",
   );
 });
 
