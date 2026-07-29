@@ -618,6 +618,12 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 
 四工具沿用 `web-api` 分类并共享纯 TypeScript 的绝对 HTTP(S) URL、方法、有序重复 Header/查询参数、可选原始正文、稳定诊断和确定性文本输出契约。输入统一按 `secret` 处理，不进入持久历史或预设；首版不发送网络请求、不执行 shell，不处理认证流程、Cookie Jar、文件上传、multipart、代理、重定向跟随、实时协议、OAuth/OIDC 或环境变量。PWA 以 28 条、6,890,980 字节为基线，模块预留最多 4 条和 512 KiB；首工具固定为 `url-inspector`。
 
+### 里程碑 BL：本地 URL Inspector
+
+第 71 个本地工具建立版本化请求基础契约，并完成绝对 HTTP(S) URL 的 WHATWG 规范化、结构拆解、有序重复查询参数、HTTP request-target 和规范 URL/无 fragment 资源/origin 三类比较。每个 URL 限制 16 KiB UTF-8，空值、相对或畸形 URL、非 HTTP(S)、NUL 与嵌入用户名或密码均以稳定错误拒绝；英文文本报告顺序确定，不做 DNS、访问、重定向或信誉判断。
+
+双语工作台完成主 URL、可选比较 URL、单值与报告复制、文本下载、`secret` 会话历史恢复和受控文本工作区。核心/注册 59 项、组件 4 项、Chromium 与 Pixel 7 主流程、键盘/axe、持久存储排除和生产冷启动离线均通过；lint、格式检查和生产构建通过。构建生成 153 个静态页面；Cache Storage 实测 28 条、6,925,852 字节，最大块 2,270,182 字节，安装验收通过，全部目标档。未新增依赖、Worker、服务端处理或网络请求，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -693,3 +699,4 @@ Meta Tag Generator、JSON-LD Workbench、robots.txt Workbench 与 Sitemap Workbe
 | 2026-07-29 | 完成本地 Sitemap URL set/index 生成、严格 XML 诊断及桌面、移动端与离线验收         |
 | 2026-07-29 | SEO 元数据四工具完成共享核心、契约、移动端、无障碍、体积与完整 PWA 模块治理        |
 | 2026-07-29 | 候选复评锁定 URL 检查、请求构建、cURL 转换与代码生成四工具请求基础模块             |
+| 2026-07-29 | 完成 URL 规范化、结构报告、三类比较及桌面、移动端、无障碍和生产离线纵向验收        |

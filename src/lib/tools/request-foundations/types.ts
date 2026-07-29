@@ -1,0 +1,42 @@
+export interface OrderedRequestValue {
+  name: string;
+  value: string;
+}
+
+export interface HttpRequestModel {
+  version: 1;
+  method: string;
+  url: string;
+  query: OrderedRequestValue[];
+  headers: OrderedRequestValue[];
+  body?: string;
+}
+
+export interface HttpUrlInspection {
+  input: string;
+  serialized: string;
+  protocol: "http:" | "https:";
+  origin: string;
+  hostname: string;
+  host: string;
+  port: string;
+  pathname: string;
+  search: string;
+  query: OrderedRequestValue[];
+  hash: string;
+  fragment: string;
+  requestTarget: string;
+}
+
+export interface HttpUrlComparison {
+  sameCanonicalUrl: boolean;
+  sameResource: boolean;
+  sameOrigin: boolean;
+}
+
+export interface UrlInspectionResult {
+  primary: HttpUrlInspection;
+  comparison?: HttpUrlInspection;
+  matches?: HttpUrlComparison;
+  report: string;
+}

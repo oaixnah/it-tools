@@ -81,6 +81,7 @@ describe("toolRegistry icons", () => {
       "http-header-analyzer": "scan-search",
       "cache-control-analyzer": "timer-reset",
       "cors-analyzer": "shield-check",
+      "url-inspector": "link",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -164,6 +165,33 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "cors analysis report",
+      }),
+    ]);
+  });
+
+  it("registers the URL inspector with secret local boundaries", () => {
+    const tool = getTool("url-inspector")!;
+    expect(tool).toMatchObject({
+      category: "web-api",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "url-encoder",
+        "punycode-converter",
+        "http-header-analyzer",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "absolute http url",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "url inspection report",
       }),
     ]);
   });
@@ -848,6 +876,7 @@ describe("toolRegistry icons", () => {
                 "dockerfile-analyzer",
                 "docker-compose-analyzer",
                 "kubernetes-manifest-analyzer",
+                "url-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",

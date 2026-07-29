@@ -688,6 +688,26 @@ test("keeps Sitemap XML analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps URL inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/url-inspector");
+  await expectNoSeriousViolations(page);
+
+  await page
+    .getByLabel("Primary URL")
+    .fill("https://example.com/accessible?q=one&q=two#first");
+  await page
+    .getByLabel("Comparison URL (optional)")
+    .fill("https://example.com/accessible?q=one&q=two#second");
+  const inspect = page.getByRole("button", { name: "Inspect URLs" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Same resource without fragment")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy full report" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

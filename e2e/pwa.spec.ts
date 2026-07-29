@@ -913,6 +913,35 @@ test("runs the Sitemap Workbench from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the URL Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/url-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "url-inspector",
+  );
+  await page
+    .getByLabel("Primary URL")
+    .fill("https://example.com/offline?q=one&q=two#first");
+  await page
+    .getByLabel("Comparison URL (optional)")
+    .fill("https://example.com/offline?q=one&q=two#second");
+  await page.getByRole("button", { name: "Inspect URLs" }).click();
+  await expect(page.getByText("Same resource without fragment")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

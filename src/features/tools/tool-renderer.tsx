@@ -69,6 +69,7 @@ import { UnitConverterWorkbench } from "./unit-converter/unit-converter-workbenc
 import { UnixPermissionsWorkbench } from "./unix-permissions/unix-permissions-workbench";
 import { UnixTimeConverter } from "./unix-time-converter/unix-time-converter";
 import { UrlEncoder } from "./url-encoder/url-encoder";
+import { UrlInspector } from "./url-inspector/url-inspector";
 import { TextEscape } from "./text-escape/text-escape";
 import { TimeZoneConverter } from "./time-zone-converter/time-zone-converter";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
@@ -171,6 +172,7 @@ export const toolRenderers = {
     <CacheControlAnalyzer locale={locale} />
   ),
   "cors-analyzer": (locale) => <CorsAnalyzer locale={locale} />,
+  "url-inspector": (locale) => <UrlInspector locale={locale} />,
   "ip-address-inspector": (locale) => <IpAddressInspector locale={locale} />,
   "cidr-subnet-calculator": (locale) => (
     <CidrSubnetCalculator locale={locale} />
