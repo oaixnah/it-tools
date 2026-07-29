@@ -16,6 +16,7 @@ import { CidrMatcher } from "./cidr-matcher/cidr-matcher";
 import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
+import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { CronWorkbench } from "./cron/cron-workbench";
@@ -197,6 +198,7 @@ export const toolRenderers = {
   "sitemap-workbench": (locale) => <SitemapWorkbench locale={locale} />,
   "qr-code-generator": (locale) => <QrCodeGenerator locale={locale} />,
   "wifi-qr-generator": (locale) => <WifiQrGenerator locale={locale} />,
+  "contact-qr-generator": (locale) => <ContactQrGenerator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

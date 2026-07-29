@@ -1091,6 +1091,35 @@ test("runs the Wi-Fi QR Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Contact QR Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/contact-qr-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "contact-qr-generator",
+  );
+  await page.getByLabel("Display name").fill("Offline Contact");
+  await page.getByLabel("Email").fill("offline@example.com");
+  await page.getByRole("button", { name: "Generate contact QR code" }).click();
+  await expect(
+    page.getByAltText("Generated contact QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

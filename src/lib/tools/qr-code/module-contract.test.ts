@@ -63,6 +63,7 @@ describe("structured QR content module contracts", () => {
     if (!tool) throw new Error("Missing registered QR Code Generator");
     expect(getRelatedTools(tool).map((related) => related.slug)).toEqual([
       "wifi-qr-generator",
+      "contact-qr-generator",
       "otp-workbench",
     ]);
   });
@@ -77,7 +78,7 @@ describe("structured QR content module contracts", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["qr-code-generator"],
+      relatedTools: ["qr-code-generator", "contact-qr-generator"],
       workspace: { persistence: "disabled" },
     });
     expect(tool).toBeDefined();
@@ -98,6 +99,41 @@ describe("structured QR content module contracts", () => {
     expect(searchTools("Wi-Fi QR", "en")[0]?.slug).toBe("wifi-qr-generator");
     expect(searchTools("无线网络二维码", "zh")[0]?.slug).toBe(
       "wifi-qr-generator",
+    );
+  });
+
+  it("keeps the contact generator local, personal, opt-in, and workspace compatible", () => {
+    const tool = getTool("contact-qr-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "personal",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["qr-code-generator", "wifi-qr-generator"],
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing registered Contact QR Generator");
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "contact display name",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "vcard 3.0 contact payload",
+        primary: true,
+      }),
+    ]);
+    expect(searchTools("contact vCard", "en")[0]?.slug).toBe(
+      "contact-qr-generator",
+    );
+    expect(searchTools("联系人二维码", "zh")[0]?.slug).toBe(
+      "contact-qr-generator",
     );
   });
 });

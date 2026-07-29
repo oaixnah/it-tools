@@ -99,6 +99,7 @@ describe("toolRegistry icons", () => {
       "sitemap-workbench": "code-xml",
       "qr-code-generator": "qr-code",
       "wifi-qr-generator": "qr-code",
+      "contact-qr-generator": "qr-code",
     });
   });
 
@@ -295,7 +296,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["wifi-qr-generator", "otp-workbench"],
+      relatedTools: [
+        "wifi-qr-generator",
+        "contact-qr-generator",
+        "otp-workbench",
+      ],
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(
@@ -329,7 +334,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["qr-code-generator"],
+      relatedTools: ["qr-code-generator", "contact-qr-generator"],
       privacy: { retention: "none" },
       workspace: { persistence: "disabled" },
     });
@@ -345,6 +350,35 @@ describe("toolRegistry icons", () => {
         id: "primary-text-output",
         direction: "output",
         format: "wifi configuration payload",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Contact QR generator with opt-in personal boundaries", () => {
+    const tool = getTool("contact-qr-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["qr-code-generator", "wifi-qr-generator"],
+      privacy: { retention: "none" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        id: "primary-text",
+        direction: "input",
+        format: "contact display name",
+        primary: true,
+      }),
+      expect.objectContaining({
+        id: "primary-text-output",
+        direction: "output",
+        format: "vcard 3.0 contact payload",
         primary: true,
       }),
     ]);
@@ -1009,6 +1043,7 @@ describe("toolRegistry icons", () => {
           "cidr-subnet-calculator",
           "ip-range-converter",
           "cidr-matcher",
+          "contact-qr-generator",
         ].includes(tool.slug)
           ? "personal"
           : [

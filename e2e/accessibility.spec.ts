@@ -814,6 +814,23 @@ test("keeps Wi-Fi QR generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps contact QR generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/contact-qr-generator");
+  await expectNoSeriousViolations(page);
+
+  const displayName = page.getByLabel("Display name");
+  await displayName.focus();
+  await page.keyboard.type("Keyboard Contact");
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  await expect(
+    page.getByAltText("Generated contact QR code preview"),
+  ).toBeVisible();
+  const download = page.getByRole("button", { name: "Download SVG" });
+  await download.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

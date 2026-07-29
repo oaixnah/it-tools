@@ -199,6 +199,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["sitemap-workbench", "Sitemap Workbench"],
     ["qr-code-generator", "QR Code Generator"],
     ["wifi-qr-generator", "Wi-Fi QR Generator"],
+    ["contact-qr-generator", "Contact QR Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6204,6 +6205,104 @@ test("generates a secret Wi-Fi QR code without persisting credentials", async ({
   await expect(page).toHaveURL("/zh/tools/wifi-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Wi‑Fi 二维码生成器",
+  );
+});
+
+test("generates a personal contact QR code with opt-in history", async ({
+  page,
+}, testInfo) => {
+  const marker = "CONTACT_PERSONAL_73c2";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes(marker)) remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/contact-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Contact QR Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirm history access" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Display name").fill(`Ada ${marker}`);
+  await page.getByLabel("Family name").fill("Lovelace");
+  await page.getByLabel("Given name").fill("Ada");
+  await page.getByLabel("Organization").fill("Analytical Engines");
+  await page.getByLabel("Phone").fill("+44 20 7946 0958");
+  await page.getByLabel("Email").fill("ada@example.com");
+  await page.getByLabel("Street").fill("12 St James's Square");
+  await page.getByLabel("City").fill("London");
+  await page.getByLabel("Postal code").fill("SW1Y 4LB");
+  await page.getByLabel("Country / region").fill("United Kingdom");
+  await page.getByLabel("Website URL").fill("https://example.com/ada");
+  await page.getByRole("button", { name: "Generate contact QR code" }).click();
+
+  await expect(
+    page.getByAltText("Generated contact QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText(/vCard UTF-8 bytes/u)).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("contact-qr-code.svg");
+
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("contact-qr-code.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Display name").fill("Replacement");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText(`Ada ${marker}`, { exact: false }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Display name")).toHaveValue(`Ada ${marker}`);
+  await expect(
+    page.getByAltText("Generated contact QR code preview"),
+  ).toBeVisible();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/contact-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "联系人二维码生成器",
   );
 });
 
