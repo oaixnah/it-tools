@@ -53,6 +53,7 @@ import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { RobotsTxtWorkbench } from "./robots-txt-workbench/robots-txt-workbench";
+import { SitemapWorkbench } from "./sitemap-workbench/sitemap-workbench";
 import { SecureGenerator } from "./secure-generator/secure-generator";
 import { SelfSignedCertificateGenerator } from "./self-signed-certificate-generator/self-signed-certificate-generator";
 import { SemVerWorkbench } from "./semver/semver-workbench";
@@ -179,6 +180,7 @@ export const toolRenderers = {
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,
+  "sitemap-workbench": (locale) => <SitemapWorkbench locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

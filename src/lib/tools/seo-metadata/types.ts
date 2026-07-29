@@ -229,3 +229,51 @@ export interface RobotsTxtAnalysis {
   };
   report: string;
 }
+
+export type SitemapDocumentKind = "urlset" | "index";
+
+export type SitemapChangeFrequency =
+  "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
+
+export interface SitemapUrlEntry {
+  loc: string;
+  lastmod?: string;
+  changefreq?: SitemapChangeFrequency;
+  priority?: string;
+}
+
+export interface SitemapIndexEntry {
+  loc: string;
+  lastmod?: string;
+}
+
+export type SitemapGenerationInput =
+  | {
+      version: 1;
+      kind: "urlset";
+      entries: SitemapUrlEntry[];
+    }
+  | {
+      version: 1;
+      kind: "index";
+      entries: SitemapIndexEntry[];
+    };
+
+export interface SitemapGeneration {
+  kind: SitemapDocumentKind;
+  entries: Array<SitemapUrlEntry | SitemapIndexEntry>;
+  source: string;
+}
+
+export interface SitemapAnalysis {
+  kind: SitemapDocumentKind;
+  entries: Array<SitemapUrlEntry | SitemapIndexEntry>;
+  formatted: string;
+  diagnostics: SeoDiagnostic[];
+  summary: SeoDiagnosticSummary;
+  counts: {
+    entries: number;
+    extensions: number;
+  };
+  report: string;
+}

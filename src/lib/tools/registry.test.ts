@@ -92,6 +92,7 @@ describe("toolRegistry icons", () => {
       "meta-tag-generator": "tags",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
+      "sitemap-workbench": "code-xml",
     });
   });
 
@@ -359,6 +360,34 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "normalized robots.txt",
+      }),
+    ]);
+  });
+
+  it("registers the Sitemap Workbench with local XML boundaries", () => {
+    const tool = getTool("sitemap-workbench")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "robots-txt-workbench",
+        "json-ld-workbench",
+        "xml-formatter",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "sitemap xml source",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "normalized sitemap xml",
       }),
     ]);
   });

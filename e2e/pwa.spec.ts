@@ -888,6 +888,31 @@ test("runs the robots.txt Workbench from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the Sitemap Workbench from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/sitemap-workbench");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "sitemap-workbench",
+  );
+  await page
+    .getByRole("textbox", { name: "Sitemap XML source" })
+    .fill(
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/offline</loc></url></urlset>',
+    );
+  await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  await expect(
+    page.getByText("https://example.com/offline", { exact: true }),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

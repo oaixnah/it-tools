@@ -196,6 +196,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["meta-tag-generator", "Meta Tag Generator"],
     ["json-ld-workbench", "JSON-LD Workbench"],
     ["robots-txt-workbench", "robots.txt Workbench"],
+    ["sitemap-workbench", "Sitemap Workbench"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -5382,6 +5383,110 @@ test("generates and analyzes robots.txt without fetching referenced hosts", asyn
   await expect(page).toHaveURL("/zh/tools/robots-txt-workbench");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "robots.txt 工作台",
+  );
+});
+
+test("generates and analyzes Sitemap XML without fetching listed URLs", async ({
+  page,
+}) => {
+  const remoteSitemapRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes("example.com/sitemap-pages.xml") ||
+      request.url().includes("manual.example")
+    ) {
+      remoteSitemapRequests.push(request.url());
+    }
+  });
+  await page.goto("/en/tools/sitemap-workbench");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  const enableConfirmation = page.getByRole("button", {
+    name: "Enable",
+    exact: true,
+  });
+  if (await enableConfirmation.isVisible()) await enableConfirmation.click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Sitemap Index" }).click();
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  expect(remoteSitemapRequests).toEqual([]);
+  await expect(page.locator('a[href*="example.com"]')).toHaveCount(0);
+
+  const source = page.getByRole("textbox", { name: "Sitemap XML source" });
+  const customSource = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    "  <url>",
+    "    <loc>https://manual.example/page</loc>",
+    "    <lastmod>2026-07-29</lastmod>",
+    "    <changefreq>weekly</changefreq>",
+    "    <priority>0.8</priority>",
+    "  </url>",
+    "</urlset>",
+  ].join("\n");
+  await source.fill(customSource);
+  await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
+  await expect(
+    page.getByText("URL Sitemap", { exact: true }).last(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("https://manual.example/page", { exact: true }),
+  ).toBeVisible();
+  expect(remoteSitemapRequests).toEqual([]);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Sitemap XML" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("sitemap.xml");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toContain(
+    "<loc>https://manual.example/page</loc>",
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await source.fill("");
+  await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
+  await expect(
+    page.getByText("Enter Sitemap XML source.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("Analyze", { exact: true }).first(),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).first().click();
+  const restoreConfirmation = page.getByRole("dialog", {
+    name: "Replace the current workspace?",
+  });
+  if (await restoreConfirmation.isVisible())
+    await restoreConfirmation.getByRole("button", { name: "Restore" }).click();
+  if (await history.isVisible())
+    await history.getByRole("button", { name: "Close" }).click();
+  await expect(source).toContainText("https://manual.example/page");
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/sitemap-workbench");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Sitemap 工作台",
   );
 });
 

@@ -670,6 +670,24 @@ test("keeps robots.txt analysis keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Sitemap XML analysis keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/sitemap-workbench");
+  await expectNoSeriousViolations(page);
+
+  const source = page.getByRole("textbox", { name: "Sitemap XML source" });
+  await source.fill(
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/accessible</loc></url></urlset>',
+  );
+  const analyze = page.getByRole("button", { name: "Analyze Sitemap XML" });
+  await analyze.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("No local structural issues.")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy Sitemap XML" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

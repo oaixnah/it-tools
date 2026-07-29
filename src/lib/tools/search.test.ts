@@ -141,6 +141,13 @@ describe("searchTools", () => {
     expect(searchTools("抓取规则", "zh")[0]?.slug).toBe("robots-txt-workbench");
   });
 
+  it("finds the Sitemap Workbench by localized Sitemap concepts", () => {
+    expect(searchTools("Sitemap index", "en")[0]?.slug).toBe(
+      "sitemap-workbench",
+    );
+    expect(searchTools("站点地图", "zh")[0]?.slug).toBe("sitemap-workbench");
+  });
+
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
   });

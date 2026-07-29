@@ -676,3 +676,4 @@ IP Address Inspector、CIDR & Subnet Calculator、IP Range Converter 与 CIDR Ma
 | 2026-07-28 | 完成六类 Schema.org JSON-LD 模板、严格解析、离线结构诊断及生产离线纵向验收         |
 | 2026-07-28 | 完成本地 Meta、Open Graph、Twitter Card、安全预览及桌面、移动端、无障碍与离线验收  |
 | 2026-07-28 | 完成本地 robots.txt 多组生成、RFC 核心解析、扩展诊断及桌面、移动端与离线验收       |
+| 2026-07-29 | 完成本地 Sitemap URL set/index 生成、严格 XML 诊断及桌面、移动端与离线验收         |
