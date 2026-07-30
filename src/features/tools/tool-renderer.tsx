@@ -82,6 +82,7 @@ import { TextCaseConverter } from "./text-case-converter/text-case-converter";
 import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
+import { TokenCostEstimator } from "./token-cost-estimator/token-cost-estimator";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 import { UnitConverterWorkbench } from "./unit-converter/unit-converter-workbench";
 import { UnixPermissionsWorkbench } from "./unix-permissions/unix-permissions-workbench";
@@ -235,6 +236,7 @@ export const toolRenderers = {
     <PromptVariableTemplate locale={locale} />
   ),
   "openai-definition": (locale) => <OpenAiDefinition locale={locale} />,
+  "token-cost-estimator": (locale) => <TokenCostEstimator locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

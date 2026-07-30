@@ -113,6 +113,7 @@ describe("toolRegistry icons", () => {
       "prompt-diff": "file-diff",
       "prompt-variable-template": "braces",
       "openai-definition": "file-json",
+      "token-cost-estimator": "calculator",
     });
   });
 
@@ -169,7 +170,12 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["prompt-diff", "text-statistics", "unicode-inspector"],
+      relatedTools: [
+        "token-cost-estimator",
+        "prompt-diff",
+        "text-statistics",
+        "unicode-inspector",
+      ],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(tool.capabilities).not.toContain("history");
@@ -217,7 +223,27 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["prompt-variable-template", "llm-tokenizer"],
+      relatedTools: [
+        "token-cost-estimator",
+        "prompt-variable-template",
+        "llm-tokenizer",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(tool.capabilities).not.toContain("history");
+  });
+
+  it("registers Token Cost Estimator as a secret offline estimate", () => {
+    const tool = getTool("token-cost-estimator")!;
+    expect(tool).toMatchObject({
+      category: "ai-development",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["llm-tokenizer", "openai-definition"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(tool.capabilities).not.toContain("history");
@@ -1383,6 +1409,7 @@ describe("toolRegistry icons", () => {
                 "prompt-diff",
                 "prompt-variable-template",
                 "openai-definition",
+                "token-cost-estimator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1416,6 +1443,7 @@ describe("toolRegistry icons", () => {
           "prompt-diff",
           "prompt-variable-template",
           "openai-definition",
+          "token-cost-estimator",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1434,6 +1462,7 @@ describe("toolRegistry icons", () => {
             "prompt-diff",
             "prompt-variable-template",
             "openai-definition",
+            "token-cost-estimator",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -1454,6 +1483,7 @@ describe("toolRegistry icons", () => {
           "prompt-diff",
           "prompt-variable-template",
           "openai-definition",
+          "token-cost-estimator",
         ].includes(tool.slug)
           ? []
           : [

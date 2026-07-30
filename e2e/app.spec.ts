@@ -213,6 +213,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["prompt-diff", "Prompt Diff"],
     ["prompt-variable-template", "Prompt Variable Template"],
     ["openai-definition", "Structured Output & Tool Calling"],
+    ["token-cost-estimator", "Token Cost Estimator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -7249,6 +7250,58 @@ test("generates strict OpenAI Responses definitions without executing them", asy
     .getByRole("option", { name: /结构化输出与 Tool Calling/u })
     .click();
   await expect(page).toHaveURL("/zh/tools/openai-definition");
+});
+
+test("compares versioned OpenAI token costs without accepting prompts", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+  await page.goto("/en/tools/token-cost-estimator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Token Cost Estimator",
+  );
+  await page.getByLabel("Uncached input tokens").fill("100000");
+  await page.getByLabel("Cached-read tokens").fill("100000");
+  await page.getByLabel("Cache-write tokens").fill("72001");
+  await page.getByLabel("Output tokens").fill("1000");
+  await page.getByRole("button", { name: "Estimate cost" }).click();
+
+  const estimates = page.getByRole("region", { name: "Cost estimates" });
+  await expect(estimates.getByText("GPT-5.6 Sol")).toBeVisible();
+  await expect(estimates.getByText("GPT-5.6 Terra")).toBeVisible();
+  await expect(estimates.getByText("GPT-5.6 Luna")).toBeVisible();
+  await expect(estimates.getByText("Long-context rate")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy JSON" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain('"businessContentIncluded": false');
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSV" }).click();
+    expect((await download).suggestedFilename()).toBe(
+      "token-cost-estimate.csv",
+    );
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("Token 价格");
+  await page.getByRole("option", { name: /Token 成本估算器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/token-cost-estimator");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

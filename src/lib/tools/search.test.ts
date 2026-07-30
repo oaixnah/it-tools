@@ -81,6 +81,15 @@ describe("searchTools", () => {
     expect(searchTools("结构化输出", "zh")[0]?.slug).toBe("openai-definition");
   });
 
+  it("finds Token Cost Estimator by localized pricing concepts", () => {
+    expect(searchTools("long context pricing", "en")[0]?.slug).toBe(
+      "token-cost-estimator",
+    );
+    expect(searchTools("Token 价格", "zh")[0]?.slug).toBe(
+      "token-cost-estimator",
+    );
+  });
+
   it("finds the Dockerfile analyzer by localized container concepts", () => {
     expect(searchTools("multi-stage build", "en")[0]?.slug).toBe(
       "dockerfile-analyzer",

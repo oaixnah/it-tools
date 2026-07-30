@@ -1039,6 +1039,18 @@ test("keeps OpenAI definition generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Token Cost Estimator keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/token-cost-estimator");
+  await expectNoSeriousViolations(page);
+  const estimate = page.getByRole("button", { name: "Estimate cost" });
+  await estimate.focus();
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("region", { name: "Cost estimates" });
+  await expect(result.getByText("GPT-5.6 Terra")).toBeVisible();
+  await result.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

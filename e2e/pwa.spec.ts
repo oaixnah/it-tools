@@ -1440,6 +1440,25 @@ test("runs OpenAI definition generation from a cold offline tool shell", async (
   ).toContainText('"strict": true');
 });
 
+test("runs Token Cost Estimator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/token-cost-estimator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "token-cost-estimator",
+  );
+  await page.getByRole("button", { name: "Estimate cost" }).click();
+  await expect(
+    page.getByRole("region", { name: "Cost estimates" }),
+  ).toContainText("USD 0.58125000");
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,
