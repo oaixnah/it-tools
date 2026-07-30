@@ -13,7 +13,8 @@ export type ToolCategory =
   | "webmaster-seo"
   | "qr-barcode"
   | "image-design"
-  | "pdf-documents-files";
+  | "pdf-documents-files"
+  | "ai-development";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";

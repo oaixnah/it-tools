@@ -224,7 +224,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     contentType: "application/json",
   });
 
-  expect(cacheBudget.entries).toBeLessThanOrEqual(30);
+  expect(cacheBudget.entries).toBeLessThanOrEqual(31);
   expect(
     cacheBudget.bytes,
     `Largest cached responses: ${JSON.stringify(cacheBudget.largest)}`,
@@ -242,7 +242,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(5);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(6);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -1354,6 +1354,27 @@ test("runs the Archive Inspector from a cold offline tool shell", async ({
   await page.getByRole("button", { name: "Inspect archive" }).click();
   await expect(page.getByText("notes.txt")).toBeVisible();
   await expect(page.getByText("gzip", { exact: true }).first()).toBeVisible();
+});
+
+test("runs the LLM Tokenizer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/llm-tokenizer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "llm-tokenizer",
+  );
+  await page.getByLabel("Text to count").fill("hello world");
+  await page.getByRole("button", { name: "Count tokens" }).click();
+  await expect(
+    page.getByText("Tokens", { exact: true }).locator(".."),
+  ).toContainText("2");
+  await expect(page.getByText("o200k_base", { exact: true })).toBeVisible();
 });
 
 test("executes every worker family offline without uploading input", async ({

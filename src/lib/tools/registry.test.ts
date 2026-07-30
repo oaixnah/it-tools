@@ -109,6 +109,7 @@ describe("toolRegistry icons", () => {
       "text-encoding-inspector": "scan-text",
       "hex-viewer": "binary",
       "archive-inspector": "archive-restore",
+      "llm-tokenizer": "scan-text",
     });
   });
 
@@ -149,6 +150,26 @@ describe("toolRegistry icons", () => {
       });
       expect(tool.capabilities).not.toContain("history");
     }
+  });
+
+  it("registers the LLM Tokenizer with secret plain-text boundaries", () => {
+    expect(toolCategories["ai-development"].name).toEqual({
+      zh: "AI 开发辅助",
+      en: "AI development",
+    });
+    const tool = getTool("llm-tokenizer")!;
+    expect(tool).toMatchObject({
+      category: "ai-development",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: ["text-statistics", "unicode-inspector"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(tool.capabilities).not.toContain("history");
   });
 
   it("registers the HTTP header analyzer with secret text boundaries", () => {
@@ -1307,6 +1328,7 @@ describe("toolRegistry icons", () => {
                 "text-encoding-inspector",
                 "hex-viewer",
                 "archive-inspector",
+                "llm-tokenizer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1336,6 +1358,7 @@ describe("toolRegistry icons", () => {
           "text-encoding-inspector",
           "hex-viewer",
           "archive-inspector",
+          "llm-tokenizer",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1350,6 +1373,7 @@ describe("toolRegistry icons", () => {
             "key-pair-workbench",
             "csr-generator",
             "self-signed-certificate-generator",
+            "llm-tokenizer",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -1366,6 +1390,7 @@ describe("toolRegistry icons", () => {
           "text-encoding-inspector",
           "hex-viewer",
           "archive-inspector",
+          "llm-tokenizer",
         ].includes(tool.slug)
           ? []
           : [

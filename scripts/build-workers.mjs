@@ -14,6 +14,7 @@ mkdirSync(outputDirectory, { recursive: true });
 await build({
   absWorkingDir: root,
   entryPoints: {
+    "ai-tokenizer.worker": "src/workers/ai-tokenizer.worker.ts",
     "certificate.worker": "src/workers/certificate.worker.ts",
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",
@@ -56,4 +57,9 @@ copyFileSync(
     "pkg.web/brotli_wasm_bg.wasm",
   ),
   resolve(outputDirectory, "brotli_wasm_bg.wasm"),
+);
+
+copyFileSync(
+  require.resolve("@dqbd/tiktoken/lite/tiktoken_bg.wasm"),
+  resolve(outputDirectory, "tiktoken_bg.wasm"),
 );

@@ -220,6 +220,11 @@ describe("searchTools", () => {
     expect(searchTools("压缩包浏览", "zh")[0]?.slug).toBe("archive-inspector");
   });
 
+  it("finds the LLM Tokenizer by localized token concepts", () => {
+    expect(searchTools("context window", "en")[0]?.slug).toBe("llm-tokenizer");
+    expect(searchTools("Token 计数", "zh")[0]?.slug).toBe("llm-tokenizer");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

@@ -88,6 +88,9 @@ export const toolCategories = {
   "pdf-documents-files": {
     name: { zh: "PDF、文档与文件", en: "PDF, documents & files" },
   },
+  "ai-development": {
+    name: { zh: "AI 开发辅助", en: "AI development" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -5069,6 +5072,46 @@ export const toolRegistry = [
       "hex-viewer",
       "compression",
     ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
+  defineTool({
+    slug: "llm-tokenizer",
+    icon: "scan-text",
+    category: "ai-development",
+    name: { zh: "LLM Tokenizer", en: "LLM Tokenizer" },
+    description: {
+      zh: "在浏览器本地计算 OpenAI 纯文本 Token，并估算版本化模型的上下文占用。",
+      en: "Count OpenAI plain-text tokens locally and estimate versioned model context usage.",
+    },
+    formatLabel: { zh: "Token 报告", en: "Token report" },
+    keywords: {
+      zh: [
+        "LLM Tokenizer",
+        "Token 计数",
+        "上下文窗口",
+        "上下文估算",
+        "OpenAI Token",
+        "o200k_base",
+        "Prompt 长度",
+      ],
+      en: [
+        "LLM Tokenizer",
+        "token counter",
+        "context window",
+        "context estimate",
+        "OpenAI tokens",
+        "o200k_base",
+        "prompt length",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "progress", "cancel"],
+    requiredPlan: "free",
+    relatedTools: ["text-statistics", "unicode-inspector"],
     workspace: { ports: [], persistence: "disabled" },
   }),
 ] as const satisfies readonly ToolDefinition[];

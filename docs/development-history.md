@@ -728,6 +728,12 @@ File Type、Text Encoding、Hex Viewer 与 Archive Inspector 四工具完成模�
 
 Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本本地计数，不把结果表述为包含图片、文件、工具 Schema 或消息边界的完整 API 请求精确计数。受测生成器从 `config/openai-model-catalog.source.json` 产生规范运行时快照，并拒绝重复或乱序模型、非官方来源、无效价格和未批准的 Tokenizer 策略。模块规划依次交付 Tokenizer、Prompt Diff、变量模板、结构化输出/Tool Calling 和成本估算，全部按 `secret` 零持久化；PWA 从 29 条、7,575,567 字节预留最多 2 条和 4 MiB。
 
+### 里程碑 CB：本地 LLM Tokenizer
+
+第 87 个本地工具固定使用 `@dqbd/tiktoken@1.0.22` 的轻量 WASM 与 `o200k_base` 排名数据，只接受版本化离线目录中的 GPT-5.6 Sol、Terra 和 Luna。版本 1 输入限制 1 MiB UTF-8 纯文本，空输入、未知模型、超限和初始化失败返回稳定错误；专用 Worker 支持取消与 30 秒上限。公共结果包含 Token 数、Unicode 字符、UTF-8 字节、模型上下文窗口、剩余额度、占比、最大输出、编码器与目录日期，但明确排除图片、文件、消息边界、工具 Schema 和完整 API 请求开销。
+
+双语工作台完成模型选择、机密文本输入、上下文摘要、进度、固定名 JSON 复制下载及边界披露；工具按 `secret` 零持久化，不提供历史或工作区端口。核心/组件/平台注册 6 文件 105 项、lint、格式和生产类型检查通过；Chromium、Pixel 7、键盘/axe、中文搜索及生产冷启动离线通过。生产构建生成 185 个静态页面；PWA 为 31 条、11,017,618 字节，最大块 2,480,498 字节，保持目标档。未新增服务端处理或网络请求；完整请求精确计数和在线模型调用继续后置，发布与产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -829,3 +835,4 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 | 2026-07-30 | 修复 Cron、请求代码、Wi-Fi 与 Sitemap 共享表单控件契约；完整组件 447 项恢复全绿    |
 | 2026-07-30 | 复评确认实施就绪候选已清空；AI Tokenizer、模型与价格数据契约转为产品决策点         |
 | 2026-07-30 | 用户批准 OpenAI 首发；锁定三模型离线目录、Tokenizer、价格更新与五工具模块契约      |
+| 2026-07-30 | 完成本地 OpenAI 纯文本 Token、上下文估算、机密零持久化及生产冷启动离线纵向验收     |

@@ -209,6 +209,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-encoding-inspector", "Text Encoding Inspector"],
     ["hex-viewer", "Hex Viewer"],
     ["archive-inspector", "Archive Inspector"],
+    ["llm-tokenizer", "LLM Tokenizer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -7011,6 +7012,59 @@ test("lists Gzip metadata without extracting archive content", async ({
   await page.getByRole("combobox").fill("压缩包浏览");
   await page.getByRole("option", { name: /归档检查器/u }).click();
   await expect(page).toHaveURL("/zh/tools/archive-inspector");
+});
+
+test("counts OpenAI plain-text tokens without persisting the prompt", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const privatePrompt = "hello world PRIVATE_PROMPT_7c93";
+
+  await page.goto("/en/tools/llm-tokenizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "LLM Tokenizer",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("OpenAI model"),
+    "GPT-5.6 Luna",
+  );
+  await page.getByLabel("Text to count").fill(privatePrompt);
+  await page.getByRole("button", { name: "Count tokens" }).click();
+
+  await expect(
+    page.getByText("Tokens", { exact: true }).locator(".."),
+  ).toContainText("9");
+  await expect(page.getByText("GPT-5.6 Luna").last()).toBeVisible();
+  await expect(page.getByText("o200k_base", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy JSON report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain("PRIVATE_PROMPT");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await download).suggestedFilename()).toBe("llm-token-report.json");
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("Token 计数");
+  await page.getByRole("option", { name: /LLM Tokenizer/u }).click();
+  await expect(page).toHaveURL("/zh/tools/llm-tokenizer");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

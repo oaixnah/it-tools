@@ -979,6 +979,20 @@ test("keeps archive inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps LLM token counting keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/llm-tokenizer");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Text to count").fill("hello world");
+  const count = page.getByRole("button", { name: "Count tokens" });
+  await count.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("Tokens", { exact: true }).locator(".."),
+  ).toContainText("2");
+  await page.getByRole("button", { name: "Copy JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

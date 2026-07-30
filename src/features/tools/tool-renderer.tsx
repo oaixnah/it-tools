@@ -50,6 +50,7 @@ import { IpRangeConverter } from "./ip-range-converter/ip-range-converter";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
+import { LlmTokenizer } from "./llm-tokenizer/llm-tokenizer";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
 import { MetaTagGenerator } from "./meta-tag-generator/meta-tag-generator";
@@ -225,6 +226,7 @@ export const toolRenderers = {
   ),
   "hex-viewer": (locale) => <HexViewer locale={locale} />,
   "archive-inspector": (locale) => <ArchiveInspector locale={locale} />,
+  "llm-tokenizer": (locale) => <LlmTokenizer locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(
