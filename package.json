@@ -22,6 +22,7 @@
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:pwa": "playwright test --config playwright.pwa.config.ts",
     "icons:generate": "node scripts/generate-pwa-icons.mjs",
+    "openai-models:generate": "node scripts/generate-openai-model-catalog.mjs",
     "unicode:generate": "node scripts/generate-unicode-data.mjs",
     "workers:build": "node scripts/build-workers.mjs"
   },

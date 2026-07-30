@@ -722,6 +722,12 @@ File Type、Text Encoding、Hex Viewer 与 Archive Inspector 四工具完成模�
 
 治理过程中完整 PWA 暴露并修正三类过时测试假设：预缓存 Worker 家族由 4 个变为 5 个，按需清单误含已预缓存的文件检查 Worker，以及新增侧栏工具名使 `Type`/`HEX` 标签定位不再唯一。Unit 12 文件 183 项、组件 5 文件 19 项、Chromium 8、Pixel 7 4、键盘/axe 4 项通过；完整生产 PWA 32 项通过、32 项按移动端条件跳过。生产构建保持 183 页，PWA 为 29 条、7,575,567 字节，最大块 2,469,775 字节，安装、条目与字节均为目标档。未新增依赖、服务端或网络能力，发布与产品状态不提升。
 
+### 里程碑 CA：AI 开发辅助数据契约与模块规划
+
+用户批准 OpenAI 首发、未知模型拒绝、版本化离线快照、运行时不联网和五工具模块。版本 1 规范源锁定 GPT-5.6 Sol、Terra、Luna 的具体 ID、1,050,000 上下文、128,000 最大输出、USD/百万 Token 的输入/缓存输入/输出价格、缓存写入倍率及 272,000 Token 以上长上下文倍率；每条数据保留官方来源与 `asOf`。
+
+Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本本地计数，不把结果表述为包含图片、文件、工具 Schema 或消息边界的完整 API 请求精确计数。受测生成器从 `config/openai-model-catalog.source.json` 产生规范运行时快照，并拒绝重复或乱序模型、非官方来源、无效价格和未批准的 Tokenizer 策略。模块规划依次交付 Tokenizer、Prompt Diff、变量模板、结构化输出/Tool Calling 和成本估算，全部按 `secret` 零持久化；PWA 从 29 条、7,575,567 字节预留最多 2 条和 4 MiB。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -822,3 +828,4 @@ File Type、Text Encoding、Hex Viewer 与 Archive Inspector 四工具完成模�
 | 2026-07-30 | 文件检查四工具完成共享 Worker、资源契约、关联、移动端、无障碍与完整 PWA 治理       |
 | 2026-07-30 | 修复 Cron、请求代码、Wi-Fi 与 Sitemap 共享表单控件契约；完整组件 447 项恢复全绿    |
 | 2026-07-30 | 复评确认实施就绪候选已清空；AI Tokenizer、模型与价格数据契约转为产品决策点         |
+| 2026-07-30 | 用户批准 OpenAI 首发；锁定三模型离线目录、Tokenizer、价格更新与五工具模块契约      |
