@@ -904,6 +904,22 @@ test("keeps CSS gradient generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps file type inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/file-type-inspector");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.png",
+    mimeType: "image/png",
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  });
+  const inspect = page.getByRole("button", { name: "Inspect file type" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Claims match")).toBeVisible();
+  await page.getByRole("button", { name: "Copy JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

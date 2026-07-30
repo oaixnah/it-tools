@@ -24,6 +24,7 @@ await build({
     "delimited-data.worker": "src/workers/delimited-data.worker.ts",
     "encoding.worker": "src/workers/encoding.worker.ts",
     "expression.worker": "src/workers/expression.worker.ts",
+    "file-inspection.worker": "src/workers/file-inspection.worker.ts",
     "hash-hmac.worker": "src/workers/hash-hmac.worker.ts",
     "markdown.worker": "src/workers/markdown.worker.ts",
     "merge-conflict.worker": "src/workers/merge-conflict.worker.ts",

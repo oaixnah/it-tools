@@ -194,6 +194,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the File Type Inspector by localized signature concepts", () => {
+    expect(searchTools("Magic Number", "en")[0]?.slug).toBe(
+      "file-type-inspector",
+    );
+    expect(searchTools("魔数", "zh")[0]?.slug).toBe("file-type-inspector");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

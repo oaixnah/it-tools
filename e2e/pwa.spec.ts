@@ -33,6 +33,7 @@ const onDemandOfflineAssets = [
   "/workers/data-diff.worker.js",
   "/workers/delimited-data.worker.js",
   "/workers/expression.worker.js",
+  "/workers/file-inspection.worker.js",
   "/workers/markdown.worker.js",
   "/workers/merge-conflict.worker.js",
   "/workers/password-strength.worker.js",
@@ -1251,6 +1252,29 @@ test("runs the CSS Gradient Generator from a cold offline tool shell", async ({
       .getByRole("dialog", { name: "Continuous workspace" })
       .getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
+});
+
+test("runs the File Type Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/file-type-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "file-type-inspector",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.png",
+    mimeType: "image/png",
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  });
+  await page.getByRole("button", { name: "Inspect file type" }).click();
+  await expect(page.getByText("Claims match")).toBeVisible();
+  await expect(page.getByText("PNG image")).toBeVisible();
 });
 
 test("executes every worker family offline without uploading input", async ({

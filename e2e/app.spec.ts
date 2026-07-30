@@ -205,6 +205,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
     ["css-gradient-generator", "CSS Gradient Generator"],
+    ["file-type-inspector", "File Type Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6793,6 +6794,56 @@ test("builds stable CSS gradients with hard edges, exports, history, and localiz
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "CSS 渐变生成器",
   );
+});
+
+test("inspects only a file header and reports conflicting type claims", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/file-type-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "File Type Inspector",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "private-client.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  });
+  await page.getByRole("button", { name: "Inspect file type" }).click();
+  await expect(page.getByText("Claims conflict")).toBeVisible();
+  await expect(page.getByText("PNG image")).toBeVisible();
+  await expect(
+    page.getByText(
+      "The extension or browser MIME conflicts with Magic Number.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy JSON report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain("private-client");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await download).suggestedFilename()).toBe("file-type-report.json");
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("魔数");
+  await page.getByRole("option", { name: /文件类型检查器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/file-type-inspector");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

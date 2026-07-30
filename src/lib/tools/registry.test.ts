@@ -105,6 +105,7 @@ describe("toolRegistry icons", () => {
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
       "css-gradient-generator": "palette",
+      "file-type-inspector": "scan-search",
     });
   });
 
@@ -548,6 +549,40 @@ describe("toolRegistry icons", () => {
         primary: true,
       }),
     ]);
+  });
+
+  it("registers the File Type Inspector with secret zero-persistence boundaries", () => {
+    expect(toolCategories["pdf-documents-files"].name).toEqual({
+      zh: "PDF、文档与文件",
+      en: "PDF, documents & files",
+    });
+    const tool = getTool("file-type-inspector")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["file"],
+      outputTypes: ["text", "file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: [
+        "hash-hmac",
+        "unicode-inspector",
+        "compression",
+        "binary-serialization",
+      ],
+      privacy: { retention: "none" },
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "execution history are unavailable",
+    );
   });
 
   it("registers the IP address inspector with personal local boundaries", () => {
@@ -1238,6 +1273,7 @@ describe("toolRegistry icons", () => {
                 "request-code-generator",
                 "qr-code-generator",
                 "wifi-qr-generator",
+                "file-type-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1263,6 +1299,7 @@ describe("toolRegistry icons", () => {
           "csr-generator",
           "self-signed-certificate-generator",
           "pem-der-converter",
+          "file-type-inspector",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1287,13 +1324,17 @@ describe("toolRegistry icons", () => {
             ]
           : [],
       );
-      expect(outputPorts).toEqual([
-        expect.objectContaining({
-          id: "primary-text-output",
-          kind: "text",
-          primary: true,
-        }),
-      ]);
+      expect(outputPorts).toEqual(
+        tool.slug === "file-type-inspector"
+          ? []
+          : [
+              expect.objectContaining({
+                id: "primary-text-output",
+                kind: "text",
+                primary: true,
+              }),
+            ],
+      );
       expect(new Set(tool.workspace.ports.map((port) => port.id)).size).toBe(
         tool.workspace.ports.length,
       );

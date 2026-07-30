@@ -85,6 +85,9 @@ export const toolCategories = {
   "image-design": {
     name: { zh: "图片与设计", en: "Image & design" },
   },
+  "pdf-documents-files": {
+    name: { zh: "PDF、文档与文件", en: "PDF, documents & files" },
+  },
 } as const satisfies Record<string, { name: LocalizedText }>;
 
 const standardCapabilities = [
@@ -4860,6 +4863,58 @@ export const toolRegistry = [
         },
       ],
     },
+  }),
+  defineTool({
+    slug: "file-type-inspector",
+    icon: "scan-search",
+    category: "pdf-documents-files",
+    name: { zh: "文件类型检查器", en: "File Type Inspector" },
+    description: {
+      zh: "在浏览器本地比较文件扩展名、MIME 与 Magic Number，只读取最多 64 KiB 文件头。",
+      en: "Compare a file's extension, MIME, and Magic Number locally after reading at most 64 KiB of its header.",
+    },
+    formatLabel: { zh: "文件类型 JSON", en: "File type JSON" },
+    keywords: {
+      zh: [
+        "文件类型",
+        "Magic Number",
+        "魔数",
+        "文件签名",
+        "MIME",
+        "扩展名",
+        "格式检测",
+        "二进制",
+      ],
+      en: [
+        "file type",
+        "Magic Number",
+        "file signature",
+        "MIME",
+        "extension",
+        "format detection",
+        "binary",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "hash-hmac",
+      "unicode-inspector",
+      "compression",
+      "binary-serialization",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
   }),
 ] as const satisfies readonly ToolDefinition[];
 
