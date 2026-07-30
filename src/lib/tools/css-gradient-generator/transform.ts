@@ -1,4 +1,5 @@
 import {
+  colorFailure,
   colorToHex,
   formatColorNumber,
   parseColorNumber,
@@ -39,14 +40,6 @@ const radialPositionCss: Record<RadialGradientPosition, string> = {
   "top-left": "top left",
 };
 
-function failure(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 function includesValue<T extends string>(
   values: readonly T[],
   value: unknown,
@@ -58,10 +51,10 @@ function parseStops(
   stops: CssGradientRequest["stops"],
 ): ToolExecutionResult<NormalizedGradientStop[]> {
   if (!Array.isArray(stops)) {
-    return failure("INVALID_INPUT", "Enter gradient stops.", "stops");
+    return colorFailure("INVALID_INPUT", "Enter gradient stops.", "stops");
   }
   if (stops.length < 2 || stops.length > 12) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "Use between 2 and 12 gradient stops.",
       "stops",
@@ -122,21 +115,21 @@ function parseGeometry(
     };
   }
   if (request.kind !== "radial") {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "Choose a supported gradient type.",
       "kind",
     );
   }
   if (!includesValue(radialShapes, request.shape)) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "Choose a supported radial shape.",
       "shape",
     );
   }
   if (!includesValue(radialPositions, request.position)) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "Choose a supported radial position.",
       "position",

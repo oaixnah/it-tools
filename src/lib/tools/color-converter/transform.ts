@@ -1,5 +1,6 @@
 import type { ToolExecutionResult } from "../types";
 import {
+  colorFailure,
   colorToHex,
   formatColorNumber,
   oklchToSrgb,
@@ -22,14 +23,6 @@ import type {
 interface ParsedColor {
   rgb: SrgbColor;
   alpha: number;
-}
-
-function failure(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
 }
 
 function parseNumber(
@@ -223,7 +216,7 @@ function parseOklch(
     h: hue.value,
   });
   if (!conversion.inGamut) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "This OKLCH color is outside the sRGB gamut.",
       "oklch.c",

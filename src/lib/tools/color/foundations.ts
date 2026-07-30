@@ -1,4 +1,4 @@
-import type { ToolExecutionResult } from "../types";
+import type { ToolError, ToolExecutionResult } from "../types";
 
 export interface SrgbColor {
   r: number;
@@ -24,11 +24,11 @@ export interface OklchSrgbConversion {
 
 export const colorGamutEpsilon = 1e-7;
 
-function failure(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
+export function colorFailure<Output = never>(
+  code: ToolError["code"],
   message: string,
   path: string,
-): ToolExecutionResult<never> {
+): ToolExecutionResult<Output> {
   return { ok: false, error: { code, message, path } };
 }
 
@@ -39,20 +39,32 @@ export function parseColorNumber(
   maximum?: number,
 ): ToolExecutionResult<number> {
   const normalized = value.trim();
-  if (!normalized) return failure("EMPTY_INPUT", "Enter a value.", path);
+  if (!normalized) return colorFailure("EMPTY_INPUT", "Enter a value.", path);
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) {
-    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
+    return colorFailure(
+      "INVALID_INPUT",
+      "Enter a finite decimal number.",
+      path,
+    );
   }
   const parsed = Number(normalized);
   if (!Number.isFinite(parsed)) {
-    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
+    return colorFailure(
+      "INVALID_INPUT",
+      "Enter a finite decimal number.",
+      path,
+    );
   }
   if (parsed < minimum || (maximum !== undefined && parsed > maximum)) {
     const range =
       maximum === undefined
         ? `greater than or equal to ${minimum}`
         : `between ${minimum} and ${maximum}`;
-    return failure("UNSUPPORTED_VALUE", `The value must be ${range}.`, path);
+    return colorFailure(
+      "UNSUPPORTED_VALUE",
+      `The value must be ${range}.`,
+      path,
+    );
   }
   return { ok: true, value: parsed };
 }
@@ -68,13 +80,13 @@ export function parseHexColor(
 ): ToolExecutionResult<ParsedHexColor> {
   const normalized = value.trim();
   if (!normalized) {
-    return failure("EMPTY_INPUT", options.emptyMessage, path);
+    return colorFailure("EMPTY_INPUT", options.emptyMessage, path);
   }
   const pattern = options.allowAlpha
     ? /^#[\da-f]{3,4}(?:[\da-f]{3,4})?$/i
     : /^#[\da-f]{3}(?:[\da-f]{3})?$/i;
   if (!pattern.test(normalized)) {
-    return failure("INVALID_INPUT", options.invalidMessage, path);
+    return colorFailure("INVALID_INPUT", options.invalidMessage, path);
   }
   const digits = normalized.slice(1);
   const expanded =

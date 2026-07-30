@@ -1,4 +1,5 @@
 import {
+  colorFailure,
   colorToHex,
   formatColorNumber,
   normalizeColorHue,
@@ -40,25 +41,21 @@ const anchorsByScheme: Record<PaletteScheme, PaletteAnchor[]> = {
   ],
 };
 
-function failure(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 function parseSteps(value: string): ToolExecutionResult<number> {
   const normalized = value.trim();
   if (!normalized) {
-    return failure("EMPTY_INPUT", "Enter a step count.", "steps");
+    return colorFailure("EMPTY_INPUT", "Enter a step count.", "steps");
   }
   if (!/^\d+$/u.test(normalized)) {
-    return failure("INVALID_INPUT", "Enter a whole number of steps.", "steps");
+    return colorFailure(
+      "INVALID_INPUT",
+      "Enter a whole number of steps.",
+      "steps",
+    );
   }
   const parsed = Number(normalized);
   if (parsed < 3 || parsed > 12) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "The step count must be between 3 and 12.",
       "steps",
@@ -169,7 +166,7 @@ export function generateColorPalette(
   request: ColorPaletteRequest,
 ): ToolExecutionResult<ColorPaletteResult> {
   if (!Object.hasOwn(anchorsByScheme, request.scheme)) {
-    return failure(
+    return colorFailure(
       "UNSUPPORTED_VALUE",
       "Choose a supported palette scheme.",
       "scheme",
