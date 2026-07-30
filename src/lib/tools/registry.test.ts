@@ -104,6 +104,7 @@ describe("toolRegistry icons", () => {
       "color-converter": "palette",
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
+      "css-gradient-generator": "palette",
     });
   });
 
@@ -440,6 +441,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "contrast-checker",
         "color-palette-generator",
+        "css-gradient-generator",
         "qr-code-generator",
       ],
       privacy: { retention: "none" },
@@ -467,7 +469,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["color-converter", "color-palette-generator"],
+      relatedTools: [
+        "color-converter",
+        "color-palette-generator",
+        "css-gradient-generator",
+      ],
       privacy: { retention: "none" },
     });
     expect(tool.workspace.ports).toEqual([
@@ -493,7 +499,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["color-converter", "contrast-checker"],
+      relatedTools: [
+        "color-converter",
+        "contrast-checker",
+        "css-gradient-generator",
+      ],
       privacy: { retention: "none" },
     });
     expect(tool.workspace.ports).toEqual([
@@ -505,6 +515,36 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "color palette json",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the CSS Gradient Generator with local normal boundaries", () => {
+    const tool = getTool("css-gradient-generator")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "color-converter",
+        "color-palette-generator",
+        "contrast-checker",
+      ],
+      privacy: { retention: "none" },
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "gradient first stop hex color",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "css gradient json",
         primary: true,
       }),
     ]);

@@ -204,6 +204,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
+    ["css-gradient-generator", "CSS Gradient Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6675,6 +6676,122 @@ test("generates grouped color palettes with gamut mapping, exports, history, and
   await expect(page).toHaveURL("/zh/tools/color-palette-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "调色板生成器",
+  );
+});
+
+test("builds stable CSS gradients with hard edges, exports, history, and localization", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/css-gradient-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CSS Gradient Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  const enableHistory = history.getByRole("button", {
+    name: "Enable history for this tool",
+  });
+  if (await enableHistory.isVisible().catch(() => false)) {
+    await enableHistory.click();
+    const confirmEnable = page.getByRole("button", {
+      name: "Enable",
+      exact: true,
+    });
+    if (await confirmEnable.isVisible().catch(() => false))
+      await confirmEnable.click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Gradient type" }),
+    "Radial",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Radial shape" }),
+    "Ellipse",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Radial position" }),
+    "Top right",
+  );
+  await page.getByLabel("Stop 2 Position (%)").fill("50");
+  await page.getByLabel("Stop 3 Position (%)").fill("50");
+  await page.getByRole("button", { name: "Generate gradient" }).click();
+
+  await expect(page.getByTestId("gradient-preview")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "CSS gradient" })).toHaveValue(
+    /radial-gradient\(ellipse at top right.*50%.*50%/u,
+  );
+  await expect(
+    page.getByTestId("normalized-stops").getByText("Source stop 2"),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("normalized-stops").getByText("Source stop 3"),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy CSS" }).click();
+  await expect(page.getByText("Copied to clipboard")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("radial-gradient(ellipse at top right");
+
+  if (testInfo.project.name === "chromium") {
+    const cssEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSS" }).click();
+    expect((await cssEvent).suggestedFilename()).toBe("css-gradient.css");
+    const jsonEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await jsonEvent).suggestedFilename()).toBe("css-gradient.json");
+  }
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("radial · 3 stops", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Gradient type" }),
+    "Linear",
+  );
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Gradient type")).toContainText("Radial");
+  await expect(page.getByTestId("gradient-preview")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("线性渐变");
+  await page.getByRole("option", { name: /CSS 渐变生成器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/css-gradient-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "CSS 渐变生成器",
   );
 });
 

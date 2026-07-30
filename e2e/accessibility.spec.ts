@@ -891,6 +891,19 @@ test("keeps color palette generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps CSS gradient generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/css-gradient-generator");
+  await expectNoSeriousViolations(page);
+
+  const angle = page.getByLabel("Angle (0–360°)");
+  await angle.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("gradient-preview")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy CSS" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

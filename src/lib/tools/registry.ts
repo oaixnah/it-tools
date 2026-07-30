@@ -4625,6 +4625,7 @@ export const toolRegistry = [
     relatedTools: [
       "contrast-checker",
       "color-palette-generator",
+      "css-gradient-generator",
       "qr-code-generator",
     ],
     workspace: {
@@ -4692,7 +4693,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["color-converter", "color-palette-generator"],
+    relatedTools: [
+      "color-converter",
+      "color-palette-generator",
+      "css-gradient-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -4761,7 +4766,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["color-converter", "contrast-checker"],
+    relatedTools: [
+      "color-converter",
+      "contrast-checker",
+      "css-gradient-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -4778,6 +4787,75 @@ export const toolRegistry = [
           kind: "text",
           format: "color palette json",
           label: { zh: "调色板 JSON", en: "Color palette JSON" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "css-gradient-generator",
+    icon: "palette",
+    category: "image-design",
+    name: { zh: "CSS 渐变生成器", en: "CSS Gradient Generator" },
+    description: {
+      zh: "在浏览器本地编辑结构化线性或径向渐变，稳定排序色标并导出确定性 CSS 或 JSON。",
+      en: "Build structured linear or radial gradients locally, stably sort color stops, and export deterministic CSS or JSON.",
+    },
+    formatLabel: { zh: "CSS 渐变", en: "CSS gradient" },
+    keywords: {
+      zh: [
+        "CSS 渐变",
+        "渐变生成器",
+        "线性渐变",
+        "径向渐变",
+        "色标",
+        "硬边",
+        "背景",
+        "透明度",
+        "Alpha",
+        "CSS",
+      ],
+      en: [
+        "CSS gradient",
+        "gradient generator",
+        "linear gradient",
+        "radial gradient",
+        "color stop",
+        "colour stop",
+        "hard edge",
+        "background",
+        "alpha",
+        "CSS",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "color-converter",
+      "color-palette-generator",
+      "contrast-checker",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "gradient first stop hex color",
+          label: { zh: "首个色标 HEX 颜色", en: "First stop HEX color" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "css gradient json",
+          label: { zh: "CSS 渐变 JSON", en: "CSS gradient JSON" },
           primary: true,
         },
       ],

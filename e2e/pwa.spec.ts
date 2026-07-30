@@ -1229,6 +1229,30 @@ test("runs the Color Palette Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the CSS Gradient Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/css-gradient-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "css-gradient-generator",
+  );
+  await page.getByLabel("Stop 1 HEX color").fill("#FF000080");
+  await page.getByRole("button", { name: "Generate gradient" }).click();
+  await expect(page.getByTestId("gradient-preview")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

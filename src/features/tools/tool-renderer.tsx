@@ -21,6 +21,7 @@ import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator"
 import { ColorConverter } from "./color-converter/color-converter";
 import { ColorPaletteGenerator } from "./color-palette-generator/color-palette-generator";
 import { ContrastChecker } from "./contrast-checker/contrast-checker";
+import { CssGradientGenerator } from "./css-gradient-generator/css-gradient-generator";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { CronWorkbench } from "./cron/cron-workbench";
@@ -210,6 +211,9 @@ export const toolRenderers = {
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,
   "color-palette-generator": (locale) => (
     <ColorPaletteGenerator locale={locale} />
+  ),
+  "css-gradient-generator": (locale) => (
+    <CssGradientGenerator locale={locale} />
   ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 

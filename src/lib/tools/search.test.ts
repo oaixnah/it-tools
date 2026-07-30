@@ -185,6 +185,15 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the CSS Gradient Generator by localized gradient concepts", () => {
+    expect(searchTools("radial gradient", "en")[0]?.slug).toBe(
+      "css-gradient-generator",
+    );
+    expect(searchTools("线性渐变", "zh")[0]?.slug).toBe(
+      "css-gradient-generator",
+    );
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",
