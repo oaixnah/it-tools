@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { ToolSlug } from "@/lib/tools/registry";
 import { AesGcmWorkbench } from "./aes-gcm/aes-gcm-workbench";
+import { ArchiveInspector } from "./archive-inspector/archive-inspector";
 import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
@@ -223,6 +224,7 @@ export const toolRenderers = {
     <TextEncodingInspector locale={locale} />
   ),
   "hex-viewer": (locale) => <HexViewer locale={locale} />,
+  "archive-inspector": (locale) => <ArchiveInspector locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

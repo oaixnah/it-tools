@@ -213,6 +213,13 @@ describe("searchTools", () => {
     expect(searchTools("十六进制转储", "zh")[0]?.slug).toBe("hex-viewer");
   });
 
+  it("finds the Archive Inspector by localized archive concepts", () => {
+    expect(searchTools("ZIP directory", "en")[0]?.slug).toBe(
+      "archive-inspector",
+    );
+    expect(searchTools("压缩包浏览", "zh")[0]?.slug).toBe("archive-inspector");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

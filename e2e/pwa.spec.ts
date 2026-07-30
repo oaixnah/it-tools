@@ -1329,6 +1329,34 @@ test("runs the Hex Viewer from a cold offline tool shell", async ({
   );
 });
 
+test("runs the Archive Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/archive-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "archive-inspector",
+  );
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "sample.gz",
+    mimeType: "application/gzip",
+    buffer: Buffer.concat([
+      Buffer.from([0x1f, 0x8b, 8, 8, 0, 0, 0, 0, 0, 3]),
+      Buffer.from("notes.txt\0"),
+      Buffer.from([1, 2, 3]),
+      Buffer.from([0, 0, 0, 0, 12, 0, 0, 0]),
+    ]),
+  });
+  await page.getByRole("button", { name: "Inspect archive" }).click();
+  await expect(page.getByText("notes.txt")).toBeVisible();
+  await expect(page.getByText("gzip", { exact: true }).first()).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

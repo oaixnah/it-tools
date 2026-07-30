@@ -4,6 +4,7 @@ const hooks = vi.hoisted(() => ({
   fileType: vi.fn(),
   textEncoding: vi.fn(),
   hexPage: vi.fn(),
+  archive: vi.fn(),
 }));
 
 vi.mock("../lib/tools/file-inspection/execute", () => ({
@@ -18,12 +19,17 @@ vi.mock("../lib/tools/file-inspection/hex-execute", () => ({
   executeHexPage: hooks.hexPage,
 }));
 
+vi.mock("../lib/tools/file-inspection/archive", () => ({
+  executeArchiveInspection: hooks.archive,
+}));
+
 describe("file inspection worker routing", () => {
   beforeEach(async () => {
     vi.resetModules();
     hooks.fileType.mockReset();
     hooks.textEncoding.mockReset();
     hooks.hexPage.mockReset();
+    hooks.archive.mockReset();
     vi.stubGlobal("self", { onmessage: null, postMessage: vi.fn() });
     await import("./file-inspection.worker");
   });
@@ -67,6 +73,18 @@ describe("file inspection worker routing", () => {
     expect(hooks.hexPage).toHaveBeenCalledWith(file, 17);
     expect(self.postMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: "hex" }),
+    );
+
+    hooks.archive.mockResolvedValueOnce({
+      ok: true,
+      value: { report: {}, reportJson: "{}" },
+    });
+    await self.onmessage?.({
+      data: { id: "archive", input: { task: "archive", file } },
+    } as MessageEvent);
+    expect(hooks.archive).toHaveBeenCalledWith(file);
+    expect(self.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "archive" }),
     );
   });
 });

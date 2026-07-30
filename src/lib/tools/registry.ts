@@ -5020,6 +5020,57 @@ export const toolRegistry = [
     ],
     workspace: { ports: [], persistence: "disabled" },
   }),
+  defineTool({
+    slug: "archive-inspector",
+    icon: "archive-restore",
+    category: "pdf-documents-files",
+    name: { zh: "归档检查器", en: "Archive Inspector" },
+    description: {
+      zh: "在浏览器本地只读列出 ZIP、TAR 与 Gzip 结构元数据，不解压内容。",
+      en: "List ZIP, TAR, and Gzip structure metadata locally without extracting content.",
+    },
+    formatLabel: { zh: "归档结构 JSON", en: "Archive structure JSON" },
+    keywords: {
+      zh: [
+        "归档检查",
+        "压缩包浏览",
+        "ZIP 目录",
+        "TAR 头部",
+        "Gzip 元数据",
+        "压缩文件",
+        "加密条目",
+      ],
+      en: [
+        "archive inspector",
+        "archive browser",
+        "ZIP directory",
+        "TAR header",
+        "Gzip metadata",
+        "compressed file",
+        "encrypted entry",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "file-type-inspector",
+      "hex-viewer",
+      "compression",
+      "hash-hmac",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

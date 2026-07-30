@@ -958,6 +958,27 @@ test("keeps Hex viewing keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps archive inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/archive-inspector");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "sample.gz",
+    mimeType: "application/gzip",
+    buffer: Buffer.concat([
+      Buffer.from([0x1f, 0x8b, 8, 8, 0, 0, 0, 0, 0, 3]),
+      Buffer.from("notes.txt\0"),
+      Buffer.from([1, 2, 3]),
+      Buffer.from([0, 0, 0, 0, 12, 0, 0, 0]),
+    ]),
+  });
+  const inspect = page.getByRole("button", { name: "Inspect archive" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("notes.txt")).toBeVisible();
+  await page.getByRole("button", { name: "Copy JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

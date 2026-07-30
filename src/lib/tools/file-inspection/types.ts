@@ -126,4 +126,5 @@ export interface FileTypeWorkerRequest {
 export type FileInspectionWorkerRequest =
   | FileTypeWorkerRequest
   | import("./text-encoding-types").TextEncodingWorkerRequest
-  | import("./hex-types").HexPageWorkerRequest;
+  | import("./hex-types").HexPageWorkerRequest
+  | import("./archive-types").ArchiveWorkerRequest;

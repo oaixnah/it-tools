@@ -208,6 +208,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["file-type-inspector", "File Type Inspector"],
     ["text-encoding-inspector", "Text Encoding Inspector"],
     ["hex-viewer", "Hex Viewer"],
+    ["archive-inspector", "Archive Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6958,6 +6959,58 @@ test("pages through a file with stable Hex and ASCII addresses", async ({
   await page.getByRole("combobox").fill("十六进制转储");
   await page.getByRole("option", { name: /十六进制查看器/u }).click();
   await expect(page).toHaveURL("/zh/tools/hex-viewer");
+});
+
+test("lists Gzip metadata without extracting archive content", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const gzip = Buffer.concat([
+    Buffer.from([0x1f, 0x8b, 8, 8, 0, 0, 0, 0, 0, 3]),
+    Buffer.from("notes.txt\0"),
+    Buffer.from([1, 2, 3]),
+    Buffer.from([0, 0, 0, 0, 12, 0, 0, 0]),
+  ]);
+
+  await page.goto("/en/tools/archive-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Archive Inspector",
+  );
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "private-client.gz",
+    mimeType: "application/gzip",
+    buffer: gzip,
+  });
+  await page.getByRole("button", { name: "Inspect archive" }).click();
+  await expect(page.getByText("notes.txt")).toBeVisible();
+  await expect(page.getByText("gzip", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy JSON report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain("private-client");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await download).suggestedFilename()).toBe("archive-report.json");
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("压缩包浏览");
+  await page.getByRole("option", { name: /归档检查器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/archive-inspector");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

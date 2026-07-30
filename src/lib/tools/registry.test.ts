@@ -108,6 +108,7 @@ describe("toolRegistry icons", () => {
       "file-type-inspector": "scan-search",
       "text-encoding-inspector": "scan-text",
       "hex-viewer": "binary",
+      "archive-inspector": "archive-restore",
     });
   });
 
@@ -128,6 +129,7 @@ describe("toolRegistry icons", () => {
       "file-type-inspector",
       "text-encoding-inspector",
       "hex-viewer",
+      "archive-inspector",
     ]) {
       const tool = getTool(slug)!;
       expect(tool).toMatchObject({
@@ -1304,6 +1306,7 @@ describe("toolRegistry icons", () => {
                 "file-type-inspector",
                 "text-encoding-inspector",
                 "hex-viewer",
+                "archive-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1332,6 +1335,7 @@ describe("toolRegistry icons", () => {
           "file-type-inspector",
           "text-encoding-inspector",
           "hex-viewer",
+          "archive-inspector",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1361,6 +1365,7 @@ describe("toolRegistry icons", () => {
           "file-type-inspector",
           "text-encoding-inspector",
           "hex-viewer",
+          "archive-inspector",
         ].includes(tool.slug)
           ? []
           : [

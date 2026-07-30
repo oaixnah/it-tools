@@ -2,6 +2,8 @@ import type {
   WorkerToolRequest,
   WorkerToolResponse,
 } from "../features/tools/worker-tool-executor";
+import { executeArchiveInspection } from "../lib/tools/file-inspection/archive";
+import type { ArchiveInspectionResult } from "../lib/tools/file-inspection/archive-types";
 import { executeFileTypeInspection } from "../lib/tools/file-inspection/execute";
 import { executeHexPage } from "../lib/tools/file-inspection/hex-execute";
 import type { HexPageResult } from "../lib/tools/file-inspection/hex-types";
@@ -21,9 +23,14 @@ self.onmessage = async (
       ? await executeFileTypeInspection(input.file)
       : input.task === "text-encoding"
         ? await executeTextEncodingInspection(input.file)
-        : await executeHexPage(input.file, input.offset);
+        : input.task === "hex-page"
+          ? await executeHexPage(input.file, input.offset)
+          : await executeArchiveInspection(input.file);
   const response: WorkerToolResponse<
-    FileTypeInspectionResult | TextEncodingInspectionResult | HexPageResult
+    | FileTypeInspectionResult
+    | TextEncodingInspectionResult
+    | HexPageResult
+    | ArchiveInspectionResult
   > = {
     id: event.data.id,
     result,
