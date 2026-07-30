@@ -18,6 +18,13 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { WorkspaceCodeEditor } from "@/features/tools/workspace-fields";
 import { getCodeLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
@@ -458,25 +465,32 @@ export function SitemapWorkbench({ locale }: { locale: Locale }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-2 text-xs">
                     {copy.changefreq} ({copy.optional})
-                    <select
-                      className="border-input bg-background h-9 rounded-md border px-3 text-sm"
-                      aria-label={`${copy.changefreq} ${index + 1}`}
-                      value={entry.changefreq ?? ""}
-                      onChange={(event) =>
+                    <Select
+                      value={entry.changefreq ?? "none"}
+                      onValueChange={(value) =>
                         updateEntry(index, {
                           changefreq:
-                            (event.target.value as SitemapChangeFrequency) ||
-                            undefined,
+                            value === "none"
+                              ? undefined
+                              : (value as SitemapChangeFrequency),
                         })
                       }
                     >
-                      <option value="">—</option>
-                      {changeFrequencies.map((frequency) => (
-                        <option key={frequency} value={frequency}>
-                          {frequency}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger
+                        aria-label={`${copy.changefreq} ${index + 1}`}
+                        controlSize="sm"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">—</SelectItem>
+                        {changeFrequencies.map((frequency) => (
+                          <SelectItem key={frequency} value={frequency}>
+                            {frequency}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </label>
                   <label className="flex flex-col gap-2 text-xs">
                     {copy.priority} ({copy.optional})

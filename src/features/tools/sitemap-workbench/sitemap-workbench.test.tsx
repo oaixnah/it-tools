@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { chooseSelectOption } from "@/test/select";
 import { SitemapWorkbench } from "./sitemap-workbench";
 
 const hooks = vi.hoisted(() => ({
@@ -116,6 +117,33 @@ describe("SitemapWorkbench", () => {
     expect(screen.getByLabelText("Absolute URL 1")).toHaveValue(
       "https://example.com/one.xml",
     );
+  });
+
+  it("sets and clears the optional change frequency with the shared select", async () => {
+    const user = userEvent.setup();
+    render(<SitemapWorkbench locale="en" />);
+
+    await user.type(
+      screen.getByLabelText("Absolute URL 1"),
+      "https://example.com/page",
+    );
+    await chooseSelectOption(user, "Change frequency 1", "daily");
+    await user.click(
+      screen.getByRole("button", { name: "Generate Sitemap XML" }),
+    );
+    expect(
+      (screen.getByLabelText("Sitemap XML source") as HTMLTextAreaElement)
+        .value,
+    ).toContain("<changefreq>daily</changefreq>");
+
+    await chooseSelectOption(user, "Change frequency 1", "—");
+    await user.click(
+      screen.getByRole("button", { name: "Generate Sitemap XML" }),
+    );
+    expect(
+      (screen.getByLabelText("Sitemap XML source") as HTMLTextAreaElement)
+        .value,
+    ).not.toContain("<changefreq>");
   });
 
   it("records and restores the complete workbench state", async () => {

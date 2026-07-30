@@ -483,6 +483,7 @@ export function CronWorkbench({ locale }: { locale: Locale }) {
           <span className="text-xs font-medium">{copy.count}</span>
           <Input
             type="number"
+            controlSize="sm"
             aria-label={copy.count}
             min={minimumCronPreviewCount}
             max={maximumCronPreviewCount}

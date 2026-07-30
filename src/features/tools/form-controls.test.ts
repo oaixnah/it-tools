@@ -12,6 +12,15 @@ function toolComponents(directory: string): string[] {
   });
 }
 
+function hasLabelLayoutClass(label: string, source: string) {
+  if (/className="[^"]*\b(?:inline-flex|flex|grid|block)\b/.test(label))
+    return true;
+  if (!label.includes("className={fieldClass()}")) return false;
+  return /function fieldClass\(\)\s*\{\s*return "[^"]*\b(?:inline-flex|flex|grid|block)\b[^"]*";\s*\}/u.test(
+    source,
+  );
+}
+
 describe("tool form controls", () => {
   it("uses shared controls for visible form inputs and pressed toggles", () => {
     for (const path of toolComponents(import.meta.dirname)) {
@@ -45,9 +54,7 @@ describe("tool form controls", () => {
 
       for (const label of source.match(/<label\b[\s\S]*?<\/label>/g) ?? []) {
         if (/<(?:Select|Input)\b/.test(label)) {
-          expect(label, path).toMatch(
-            /className="[^"]*\b(?:inline-flex|flex|grid|block)\b/,
-          );
+          expect(hasLabelLayoutClass(label, source), path).toBe(true);
         }
         if (/<Checkbox\b/.test(label)) {
           expect(label, path).toContain("compactCheckboxLabelClasses");

@@ -89,6 +89,10 @@ describe("CronWorkbench", () => {
       "maxlength",
       "512",
     );
+    expect(screen.getByLabelText("Preview count")).toHaveAttribute(
+      "data-control-size",
+      "sm",
+    );
     await user.type(screen.getByLabelText("Cron expression"), "*/15 * * * *");
     await user.clear(screen.getByLabelText("Reference instant"));
     await user.type(
