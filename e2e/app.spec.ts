@@ -210,6 +210,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["hex-viewer", "Hex Viewer"],
     ["archive-inspector", "Archive Inspector"],
     ["llm-tokenizer", "LLM Tokenizer"],
+    ["prompt-diff", "Prompt Diff"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -7065,6 +7066,65 @@ test("counts OpenAI plain-text tokens without persisting the prompt", async ({
   await page.getByRole("combobox").fill("Token 计数");
   await page.getByRole("option", { name: /LLM Tokenizer/u }).click();
   await expect(page).toHaveURL("/zh/tools/llm-tokenizer");
+});
+
+test("compares prompt versions with a content-free report", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "PRIVATE_PROMPT_DIFF_7c93";
+
+  await page.goto("/en/tools/prompt-diff");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Prompt Diff",
+  );
+  await page
+    .getByLabel("Original prompt")
+    .fill(`System: answer briefly.\n${marker}\nFormat: JSON.\n`);
+  await page
+    .getByLabel("Revised prompt")
+    .fill(`System: answer very briefly.\n${marker}\nFormat: valid JSON.\n`);
+  await page.getByRole("button", { name: "Compare prompts" }).click();
+
+  const diffRegion = page.getByRole("region", {
+    name: "Focusable prompt difference",
+  });
+  await expect(
+    diffRegion.getByText("System: answer very briefly.", { exact: true }),
+  ).toBeVisible();
+  await expect(diffRegion).toHaveAttribute("tabindex", "0");
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy redacted report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain(marker);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download redacted report" })
+      .click();
+    expect((await download).suggestedFilename()).toBe(
+      "prompt-diff-report.json",
+    );
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("提示词比较");
+  await page.getByRole("option", { name: /Prompt Diff/u }).click();
+  await expect(page).toHaveURL("/zh/tools/prompt-diff");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

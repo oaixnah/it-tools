@@ -10,7 +10,7 @@ export const tokenizerWorkerExecutor = createWorkerToolExecutor<
   TokenizerRequest,
   TokenizerResult
 >({
-  workerUrl: "/workers/ai-tokenizer.worker.js",
+  workerUrl: "/workers/ai-development.worker.js",
   timeoutMs: tokenizerWorkerTimeoutMs,
   label: "LLM token counting",
 });

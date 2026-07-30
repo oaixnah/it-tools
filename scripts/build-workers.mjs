@@ -14,7 +14,7 @@ mkdirSync(outputDirectory, { recursive: true });
 await build({
   absWorkingDir: root,
   entryPoints: {
-    "ai-tokenizer.worker": "src/workers/ai-tokenizer.worker.ts",
+    "ai-development.worker": "src/workers/ai-development.worker.ts",
     "certificate.worker": "src/workers/certificate.worker.ts",
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",

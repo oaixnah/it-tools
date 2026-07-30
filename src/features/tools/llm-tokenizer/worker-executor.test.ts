@@ -39,7 +39,7 @@ describe("tokenizerWorkerExecutor", () => {
       modelId: "gpt-5.6-sol",
     });
     const worker = MockWorker.instances[0]!;
-    expect(worker.url).toBe("/workers/ai-tokenizer.worker.js");
+    expect(worker.url).toBe("/workers/ai-development.worker.js");
     const request = worker.request as { id: string };
     worker.onmessage?.({
       data: {

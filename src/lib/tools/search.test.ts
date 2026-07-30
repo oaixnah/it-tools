@@ -225,6 +225,11 @@ describe("searchTools", () => {
     expect(searchTools("Token 计数", "zh")[0]?.slug).toBe("llm-tokenizer");
   });
 
+  it("finds Prompt Diff by localized prompt comparison concepts", () => {
+    expect(searchTools("prompt compare", "en")[0]?.slug).toBe("prompt-diff");
+    expect(searchTools("提示词比较", "zh")[0]?.slug).toBe("prompt-diff");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

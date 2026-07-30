@@ -993,6 +993,24 @@ test("keeps LLM token counting keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Prompt Diff keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/prompt-diff");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Original prompt").fill("Return JSON.\n");
+  await page.getByLabel("Revised prompt").fill("Return valid JSON.\n");
+  const compare = page.getByRole("button", { name: "Compare prompts" });
+  await compare.focus();
+  await page.keyboard.press("Enter");
+  const diffRegion = page.getByRole("region", {
+    name: "Focusable prompt difference",
+  });
+  await expect(
+    diffRegion.getByText("Return valid JSON.", { exact: true }),
+  ).toBeVisible();
+  await diffRegion.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

@@ -1377,6 +1377,29 @@ test("runs the LLM Tokenizer from a cold offline tool shell", async ({
   await expect(page.getByText("o200k_base", { exact: true })).toBeVisible();
 });
 
+test("runs Prompt Diff from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/prompt-diff");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "prompt-diff",
+  );
+  await page.getByLabel("Original prompt").fill("Return JSON.\n");
+  await page.getByLabel("Revised prompt").fill("Return valid JSON.\n");
+  await page.getByRole("button", { name: "Compare prompts" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Focusable prompt difference" })
+      .getByText("Return valid JSON.", { exact: true }),
+  ).toBeVisible();
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

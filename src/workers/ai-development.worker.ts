@@ -5,6 +5,11 @@ import type {
   WorkerToolRequest,
   WorkerToolResponse,
 } from "../features/tools/worker-tool-executor";
+import { executePromptDiff } from "../lib/tools/ai-development/prompt-diff";
+import type {
+  PromptDiffRequest,
+  PromptDiffResult,
+} from "../lib/tools/ai-development/prompt-diff-types";
 import { analyzePlainTextTokens } from "../lib/tools/ai-development/tokenizer";
 import type {
   TokenizerRequest,
@@ -12,6 +17,12 @@ import type {
 } from "../lib/tools/ai-development/tokenizer-types";
 
 let encoderPromise: Promise<Tiktoken> | undefined;
+
+function isPromptDiffRequest(
+  input: TokenizerRequest | PromptDiffRequest,
+): input is PromptDiffRequest {
+  return (input as Partial<PromptDiffRequest>).task === "prompt-diff";
+}
 
 function getEncoder() {
   encoderPromise ??= init(async (imports) => {
@@ -30,13 +41,23 @@ function getEncoder() {
 }
 
 self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<TokenizerRequest>>,
+  event: MessageEvent<WorkerToolRequest<TokenizerRequest | PromptDiffRequest>>,
 ) => {
+  const input = event.data.input;
+  if (isPromptDiffRequest(input)) {
+    const response: WorkerToolResponse<PromptDiffResult> = {
+      id: event.data.id,
+      result: executePromptDiff(input),
+    };
+    self.postMessage(response);
+    return;
+  }
+
   let result: WorkerToolResponse<TokenizerResult>["result"];
   try {
     const encoder = await getEncoder();
     result = analyzePlainTextTokens(
-      event.data.input,
+      input,
       (text) => encoder.encode_ordinary(text).length,
     );
   } catch {

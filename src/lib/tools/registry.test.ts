@@ -110,6 +110,7 @@ describe("toolRegistry icons", () => {
       "hex-viewer": "binary",
       "archive-inspector": "archive-restore",
       "llm-tokenizer": "scan-text",
+      "prompt-diff": "file-diff",
     });
   });
 
@@ -166,7 +167,23 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["text-statistics", "unicode-inspector"],
+      relatedTools: ["prompt-diff", "text-statistics", "unicode-inspector"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(tool.capabilities).not.toContain("history");
+  });
+
+  it("registers Prompt Diff with a content-free secret report boundary", () => {
+    const tool = getTool("prompt-diff")!;
+    expect(tool).toMatchObject({
+      category: "ai-development",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: ["llm-tokenizer", "text-diff"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(tool.capabilities).not.toContain("history");
@@ -1329,6 +1346,7 @@ describe("toolRegistry icons", () => {
                 "hex-viewer",
                 "archive-inspector",
                 "llm-tokenizer",
+                "prompt-diff",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1359,6 +1377,7 @@ describe("toolRegistry icons", () => {
           "hex-viewer",
           "archive-inspector",
           "llm-tokenizer",
+          "prompt-diff",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1374,6 +1393,7 @@ describe("toolRegistry icons", () => {
             "csr-generator",
             "self-signed-certificate-generator",
             "llm-tokenizer",
+            "prompt-diff",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -1391,6 +1411,7 @@ describe("toolRegistry icons", () => {
           "hex-viewer",
           "archive-inspector",
           "llm-tokenizer",
+          "prompt-diff",
         ].includes(tool.slug)
           ? []
           : [
