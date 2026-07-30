@@ -3602,26 +3602,34 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     page.getByRole("textbox", { name: "Input", exact: true }),
   ).toHaveValue("Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("SGVsbG8g5LiW55WM");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "SGVsbG8g5LiW55WM",
+  );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Decode");
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("Hello 世界");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "Hello 世界",
+  );
   await page.getByRole("button", { name: "Base32" }).click();
   await chooseSelectOption(page, page.getByLabel("Operation"), "Encode");
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("foobar");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("MZXW6YTBOI======");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "MZXW6YTBOI======",
+  );
   await page.getByRole("button", { name: "Base58" }).click();
   await page
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("Hello World");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("JxF12TrwUP45BMd");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "JxF12TrwUP45BMd",
+  );
 
   await page.goto("/en/tools/mail-encoding");
   await page
@@ -3631,12 +3639,12 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     .getByRole("textbox", { name: "Input", exact: true })
     .fill("Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "Hello =E4=B8=96=E7=95=8C",
   );
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "=?UTF-8?Q?Hello_=E4=B8=96=E7=95=8C?=",
   );
 
@@ -3646,7 +3654,7 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     .click();
   await page.getByLabel("Input").fill("a b/你好");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "a%20b%2F%E4%BD%A0%E5%A5%BD",
   );
   await page.getByRole("button", { name: "Query string" }).click();
@@ -3660,18 +3668,22 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page.getByRole("button", { name: "HTML Entity", exact: true }).click();
   await page.getByLabel("Input").fill("<Hello & 世界>");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "&lt;Hello &amp; 世界&gt;",
   );
   await page.getByRole("button", { name: "Unicode Escape" }).click();
   await page.getByLabel("Input").fill("😀");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("\\u{1F600}");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "\\u{1F600}",
+  );
 
   await page.goto("/en/tools/punycode-converter");
   await page.getByLabel("Domain or label").fill("bücher.example");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("xn--bcher-kva.example");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "xn--bcher-kva.example",
+  );
 
   await page.goto("/en/tools/jose-inspector");
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
@@ -3926,7 +3938,7 @@ test("restores a Base encoding operation from opt-in local history", async ({
   const input = page.getByRole("textbox", { name: "Input", exact: true });
   await input.fill("base-history-marker");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).not.toHaveValue("");
+  await expect(page.getByLabel("Output", { exact: true })).not.toHaveValue("");
 
   await page.reload();
   await page.getByRole("button", { name: "Open execution history" }).click();
@@ -4015,7 +4027,9 @@ test("restores a mail encoding operation from opt-in local history", async ({
   await input.fill("mail-history-marker 世界");
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    /=\?UTF-8\?Q\?/,
+  );
 
   await page.reload();
   await page.getByRole("button", { name: "Open execution history" }).click();
@@ -4024,7 +4038,9 @@ test("restores a mail encoding operation from opt-in local history", async ({
   await history.getByRole("button", { name: "Restore", exact: true }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(input).toHaveValue("mail-history-marker 世界");
-  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    /=\?UTF-8\?Q\?/,
+  );
 });
 
 test("previews GFM and converts Markdown and HTML without fetching media", async ({

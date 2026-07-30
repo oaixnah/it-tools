@@ -3,8 +3,9 @@ import type {
   TextDiffSegment,
   TextDiffSummary,
 } from "../text-diff/types";
+import { aiDevelopmentMaxUtf8Bytes } from "./module-contract";
 
-export const promptDiffMaxUtf8BytesPerSide = 1_048_576;
+export const promptDiffMaxUtf8BytesPerSide = aiDevelopmentMaxUtf8Bytes;
 
 export interface PromptDiffRequest {
   task: "prompt-diff";

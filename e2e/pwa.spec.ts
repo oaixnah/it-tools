@@ -1740,7 +1740,7 @@ test("executes every worker family offline without uploading input", async ({
   await page.goto("/en/tools/base-encoder");
   await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).not.toHaveValue("");
+  await expect(page.getByLabel("Output", { exact: true })).not.toHaveValue("");
 
   await page.goto("/en/tools/mail-encoding");
   await page
@@ -1751,24 +1751,30 @@ test("executes every worker family offline without uploading input", async ({
     .fill(`${marker} 世界`);
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(/=\?UTF-8\?Q\?/);
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    /=\?UTF-8\?Q\?/,
+  );
 
   await page.goto("/en/tools/url-encoder");
   await page.getByLabel("Input").fill(`${marker} value`);
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     new RegExp(`${marker}%20value`),
   );
 
   await page.goto("/en/tools/text-escape");
   await page.getByLabel("Input").fill(`<${marker}>`);
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(`&lt;${marker}&gt;`);
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    `&lt;${marker}&gt;`,
+  );
 
   await page.goto("/en/tools/punycode-converter");
   await page.getByLabel("Domain or label").fill("你好.example");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output")).toHaveValue("xn--6qq79v.example");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "xn--6qq79v.example",
+  );
 
   await page.goto("/en/tools/jose-inspector");
   const rawHeader = Buffer.from(

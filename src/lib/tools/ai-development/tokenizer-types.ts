@@ -1,7 +1,8 @@
 import type { ToolExecutionResult } from "../types";
+import { aiDevelopmentMaxUtf8Bytes } from "./module-contract";
 import type { OpenAiModelId, OpenAiTokenizerEncoding } from "./types";
 
-export const tokenizerMaxUtf8Bytes = 1_048_576;
+export const tokenizerMaxUtf8Bytes = aiDevelopmentMaxUtf8Bytes;
 
 export interface TokenizerRequest {
   text: string;

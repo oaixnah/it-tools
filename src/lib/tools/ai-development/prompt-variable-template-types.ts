@@ -1,7 +1,8 @@
 import type { ToolWarning } from "../types";
+import { aiDevelopmentMaxUtf8Bytes } from "./module-contract";
 
-export const promptVariableMaxUtf8Bytes = 1_048_576;
-export const promptVariableMaxRenderedUtf8Bytes = 1_048_576;
+export const promptVariableMaxUtf8Bytes = aiDevelopmentMaxUtf8Bytes;
+export const promptVariableMaxRenderedUtf8Bytes = aiDevelopmentMaxUtf8Bytes;
 export const promptVariableMaxEntries = 256;
 export const promptVariableMaxOccurrences = 4_096;
 export const promptVariableMaxNameLength = 64;

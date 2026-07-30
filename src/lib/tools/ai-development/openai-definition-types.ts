@@ -1,4 +1,6 @@
-export const openAiDefinitionMaxUtf8Bytes = 1_048_576;
+import { aiDevelopmentMaxUtf8Bytes } from "./module-contract";
+
+export const openAiDefinitionMaxUtf8Bytes = aiDevelopmentMaxUtf8Bytes;
 export const openAiDefinitionMaxDescriptionCharacters = 1_024;
 export const openAiDefinitionMaxProperties = 5_000;
 export const openAiDefinitionMaxDepth = 10;
