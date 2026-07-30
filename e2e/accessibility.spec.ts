@@ -940,6 +940,24 @@ test("keeps text encoding inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Hex viewing keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/hex-viewer");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([
+      0x20, 0x41, 0x42, 0x43, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ]),
+  });
+  const view = page.getByRole("button", { name: "View page" });
+  await view.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("00000000")).toBeVisible();
+  await page.getByRole("button", { name: "Copy current page" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

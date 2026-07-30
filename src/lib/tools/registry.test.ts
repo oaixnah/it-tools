@@ -107,6 +107,7 @@ describe("toolRegistry icons", () => {
       "css-gradient-generator": "palette",
       "file-type-inspector": "scan-search",
       "text-encoding-inspector": "scan-text",
+      "hex-viewer": "binary",
     });
   });
 
@@ -123,7 +124,11 @@ describe("toolRegistry icons", () => {
   });
 
   it("registers file inspectors with secret zero-persistence boundaries", () => {
-    for (const slug of ["file-type-inspector", "text-encoding-inspector"]) {
+    for (const slug of [
+      "file-type-inspector",
+      "text-encoding-inspector",
+      "hex-viewer",
+    ]) {
       const tool = getTool(slug)!;
       expect(tool).toMatchObject({
         category: "pdf-documents-files",
@@ -1298,6 +1303,7 @@ describe("toolRegistry icons", () => {
                 "wifi-qr-generator",
                 "file-type-inspector",
                 "text-encoding-inspector",
+                "hex-viewer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1325,6 +1331,7 @@ describe("toolRegistry icons", () => {
           "pem-der-converter",
           "file-type-inspector",
           "text-encoding-inspector",
+          "hex-viewer",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1350,7 +1357,11 @@ describe("toolRegistry icons", () => {
           : [],
       );
       expect(outputPorts).toEqual(
-        ["file-type-inspector", "text-encoding-inspector"].includes(tool.slug)
+        [
+          "file-type-inspector",
+          "text-encoding-inspector",
+          "hex-viewer",
+        ].includes(tool.slug)
           ? []
           : [
               expect.objectContaining({

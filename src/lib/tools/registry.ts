@@ -4969,6 +4969,57 @@ export const toolRegistry = [
     ],
     workspace: { ports: [], persistence: "disabled" },
   }),
+  defineTool({
+    slug: "hex-viewer",
+    icon: "binary",
+    category: "pdf-documents-files",
+    name: { zh: "十六进制查看器", en: "Hex Viewer" },
+    description: {
+      zh: "在浏览器本地按任意偏移分页查看文件的十六进制与 ASCII，每次只读取最多 256 字节。",
+      en: "View a file's hexadecimal and ASCII data locally at any offset while reading at most 256 bytes per page.",
+    },
+    formatLabel: { zh: "Hex 页面", en: "Hex page" },
+    keywords: {
+      zh: [
+        "十六进制查看器",
+        "十六进制转储",
+        "Hex Viewer",
+        "Hex Dump",
+        "二进制查看",
+        "字节",
+        "偏移",
+        "ASCII",
+      ],
+      en: [
+        "Hex Viewer",
+        "hex dump",
+        "binary viewer",
+        "bytes",
+        "offset",
+        "ASCII",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["file"],
+    outputTypes: ["text", "file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "file-type-inspector",
+      "text-encoding-inspector",
+      "binary-serialization",
+      "number-base-converter",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
 ] as const satisfies readonly ToolDefinition[];
 
 export type ToolSlug = (typeof toolRegistry)[number]["slug"];

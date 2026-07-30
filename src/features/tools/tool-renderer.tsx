@@ -34,6 +34,7 @@ import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EnvInspector } from "./env-inspector/env-inspector";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
+import { HexViewer } from "./hex-viewer/hex-viewer";
 import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
@@ -221,6 +222,7 @@ export const toolRenderers = {
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />
   ),
+  "hex-viewer": (locale) => <HexViewer locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

@@ -207,6 +207,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["css-gradient-generator", "CSS Gradient Generator"],
     ["file-type-inspector", "File Type Inspector"],
     ["text-encoding-inspector", "Text Encoding Inspector"],
+    ["hex-viewer", "Hex Viewer"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6898,6 +6899,65 @@ test("inspects UTF-16LE BOM encoding without persisting preview text", async ({
   await page.getByRole("combobox").fill("乱码");
   await page.getByRole("option", { name: /文本编码检查器/u }).click();
   await expect(page).toHaveURL("/zh/tools/text-encoding-inspector");
+});
+
+test("pages through a file with stable Hex and ASCII addresses", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const bytes = Buffer.from(
+    Array.from({ length: 600 }, (_, index) => index % 256),
+  );
+
+  await page.goto("/en/tools/hex-viewer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Hex Viewer",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "private-client.bin",
+    mimeType: "application/octet-stream",
+    buffer: bytes,
+  });
+  await page.getByRole("button", { name: "View page" }).click();
+  await expect(page.getByText("00000000")).toBeVisible();
+  await expect(page.getByTestId("hex-row").first()).toContainText(
+    "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F",
+  );
+
+  const offset = page.getByLabel("Start offset (decimal or 0x Hex)");
+  await offset.fill("0x11");
+  await page.getByRole("button", { name: "View page" }).click();
+  await expect(page.getByText("00000011")).toBeVisible();
+  await page.getByRole("button", { name: "Last page" }).click();
+  await expect(page.getByText("00000158")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next page" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy current page" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain("private-client");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download current page" }).click();
+    expect((await download).suggestedFilename()).toBe("hex-page.txt");
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("十六进制转储");
+  await page.getByRole("option", { name: /十六进制查看器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/hex-viewer");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

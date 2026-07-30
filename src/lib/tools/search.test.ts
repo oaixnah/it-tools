@@ -208,6 +208,11 @@ describe("searchTools", () => {
     expect(searchTools("乱码", "zh")[0]?.slug).toBe("text-encoding-inspector");
   });
 
+  it("finds the Hex Viewer by localized byte concepts", () => {
+    expect(searchTools("hex dump", "en")[0]?.slug).toBe("hex-viewer");
+    expect(searchTools("十六进制转储", "zh")[0]?.slug).toBe("hex-viewer");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

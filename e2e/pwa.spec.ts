@@ -1302,6 +1302,33 @@ test("runs the Text Encoding Inspector from a cold offline tool shell", async ({
   await expect(page.getByLabel("Read-only preview")).toHaveValue("Hello");
 });
 
+test("runs the Hex Viewer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/hex-viewer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "hex-viewer",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([
+      0x20, 0x41, 0x42, 0x43, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ]),
+  });
+  await page.getByRole("button", { name: "View page" }).click();
+  await expect(page.getByText("00000000")).toBeVisible();
+  await expect(page.getByTestId("hex-row").first()).toContainText(
+    "20 41 42 43 00 01 02 03 04 05 06 07 08 09 0A 0B",
+  );
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,
