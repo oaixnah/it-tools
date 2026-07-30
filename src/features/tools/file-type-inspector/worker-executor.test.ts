@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FileTypeWorkerRequest } from "@/lib/tools/file-inspection/types";
 import {
-  FileInspectionWorkerExecutor,
   fileInspectionWorkerTimeoutMs,
-} from "./worker-executor";
+  type FileTypeInspectionResult,
+  type FileTypeWorkerRequest,
+} from "@/lib/tools/file-inspection/types";
+import { FileInspectionWorkerExecutor } from "../file-inspection-worker-executor";
 
 class FakeWorker {
   static instances: FakeWorker[] = [];
@@ -40,9 +41,10 @@ afterEach(() => {
 describe("FileInspectionWorkerExecutor", () => {
   it("posts the File without transferring a full byte buffer", async () => {
     const progress = vi.fn();
-    const promise = new FileInspectionWorkerExecutor().execute(request, {
-      onProgress: progress,
-    });
+    const promise = new FileInspectionWorkerExecutor<
+      FileTypeWorkerRequest,
+      FileTypeInspectionResult
+    >().execute(request, { onProgress: progress });
     const worker = FakeWorker.instances[0]!;
     expect(worker.url).toBe("/workers/file-inspection.worker.js");
     expect(worker.postMessage).toHaveBeenCalledWith({
@@ -74,9 +76,10 @@ describe("FileInspectionWorkerExecutor", () => {
 
   it("cancels active work and rejects an already-aborted request", async () => {
     const controller = new AbortController();
-    const promise = new FileInspectionWorkerExecutor().execute(request, {
-      signal: controller.signal,
-    });
+    const promise = new FileInspectionWorkerExecutor<
+      FileTypeWorkerRequest,
+      FileTypeInspectionResult
+    >().execute(request, { signal: controller.signal });
     controller.abort();
     await expect(promise).resolves.toMatchObject({
       ok: false,
@@ -87,14 +90,18 @@ describe("FileInspectionWorkerExecutor", () => {
     const stopped = new AbortController();
     stopped.abort();
     await expect(
-      new FileInspectionWorkerExecutor().execute(request, {
-        signal: stopped.signal,
-      }),
+      new FileInspectionWorkerExecutor<
+        FileTypeWorkerRequest,
+        FileTypeInspectionResult
+      >().execute(request, { signal: stopped.signal }),
     ).resolves.toMatchObject({ ok: false, error: { code: "CANCELLED" } });
   });
 
   it("returns stable worker and timeout errors", async () => {
-    const failed = new FileInspectionWorkerExecutor().execute(request);
+    const failed = new FileInspectionWorkerExecutor<
+      FileTypeWorkerRequest,
+      FileTypeInspectionResult
+    >().execute(request);
     FakeWorker.instances[0]!.onerror?.({
       message: "worker failed",
     } as ErrorEvent);
@@ -104,7 +111,10 @@ describe("FileInspectionWorkerExecutor", () => {
     });
 
     vi.useFakeTimers();
-    const timeout = new FileInspectionWorkerExecutor().execute(request);
+    const timeout = new FileInspectionWorkerExecutor<
+      FileTypeWorkerRequest,
+      FileTypeInspectionResult
+    >().execute(request);
     await vi.advanceTimersByTimeAsync(fileInspectionWorkerTimeoutMs);
     await expect(timeout).resolves.toMatchObject({
       ok: false,

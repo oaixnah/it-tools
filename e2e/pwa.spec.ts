@@ -33,7 +33,6 @@ const onDemandOfflineAssets = [
   "/workers/data-diff.worker.js",
   "/workers/delimited-data.worker.js",
   "/workers/expression.worker.js",
-  "/workers/file-inspection.worker.js",
   "/workers/markdown.worker.js",
   "/workers/merge-conflict.worker.js",
   "/workers/password-strength.worker.js",
@@ -243,7 +242,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(4);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(5);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -378,7 +377,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   }
 
   await page.goto("/en/tools/secure-generator");
-  await page.getByLabel("Type").click();
+  await page.getByRole("combobox", { name: "Type" }).click();
   await page.getByRole("option", { name: "Passphrase" }).click();
   await page.getByLabel("Separator").click();
   await page.getByRole("option", { name: "Underscore" }).click();
@@ -1166,7 +1165,7 @@ test("runs the Color Converter from a cold offline tool shell", async ({
     "data-tool-slug",
     "color-converter",
   );
-  await page.getByLabel("HEX").fill("#33669980");
+  await page.getByRole("textbox", { name: "HEX" }).fill("#33669980");
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
     "#33669980",

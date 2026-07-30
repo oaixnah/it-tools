@@ -601,10 +601,10 @@ describe("toolRegistry icons", () => {
         "cancel",
       ],
       relatedTools: [
+        "text-encoding-inspector",
+        "hex-viewer",
+        "archive-inspector",
         "hash-hmac",
-        "unicode-inspector",
-        "compression",
-        "binary-serialization",
       ],
       privacy: { retention: "none" },
       workspace: { ports: [], persistence: "disabled" },

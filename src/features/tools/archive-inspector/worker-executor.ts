@@ -2,7 +2,7 @@ import type {
   ArchiveInspectionResult,
   ArchiveWorkerRequest,
 } from "@/lib/tools/file-inspection/archive-types";
-import { FileInspectionWorkerExecutor } from "../file-type-inspector/worker-executor";
+import { FileInspectionWorkerExecutor } from "../file-inspection-worker-executor";
 
 export const archiveInspectionWorkerExecutor = new FileInspectionWorkerExecutor<
   ArchiveWorkerRequest,

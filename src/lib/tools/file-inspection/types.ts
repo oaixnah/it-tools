@@ -1,5 +1,6 @@
 export const maximumFileSliceBytes = 1024 * 1024;
 export const maximumMagicBytes = 64 * 1024;
+export const fileInspectionWorkerTimeoutMs = 30_000;
 
 export type FileTypeId =
   | "png"
