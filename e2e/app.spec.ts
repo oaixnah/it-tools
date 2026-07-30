@@ -206,6 +206,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["color-palette-generator", "Color Palette Generator"],
     ["css-gradient-generator", "CSS Gradient Generator"],
     ["file-type-inspector", "File Type Inspector"],
+    ["text-encoding-inspector", "Text Encoding Inspector"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6844,6 +6845,59 @@ test("inspects only a file header and reports conflicting type claims", async ({
   await page.getByRole("combobox").fill("魔数");
   await page.getByRole("option", { name: /文件类型检查器/u }).click();
   await expect(page).toHaveURL("/zh/tools/file-type-inspector");
+});
+
+test("inspects UTF-16LE BOM encoding without persisting preview text", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const text = "Hello 世界";
+  const encoded = Buffer.alloc(2 + text.length * 2);
+  encoded.set([0xff, 0xfe]);
+  for (let index = 0; index < text.length; index += 1)
+    encoded.writeUInt16LE(text.charCodeAt(index), 2 + index * 2);
+
+  await page.goto("/en/tools/text-encoding-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Text Encoding Inspector",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "private-client.txt",
+    mimeType: "text/plain",
+    buffer: encoded,
+  });
+  await page.getByRole("button", { name: "Inspect text encoding" }).click();
+  await expect(page.getByText("BOM evidence").first()).toBeVisible();
+  await expect(page.getByLabel("Read-only preview")).toHaveValue(text);
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy JSON report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain(text);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await download).suggestedFilename()).toBe(
+      "text-encoding-report.json",
+    );
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("乱码");
+  await page.getByRole("option", { name: /文本编码检查器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/text-encoding-inspector");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

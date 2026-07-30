@@ -34,6 +34,7 @@ import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EnvInspector } from "./env-inspector/env-inspector";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
+import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
 import { IniFormatter } from "./ini-formatter/ini-formatter";
 import { JsonFormatter } from "./json-formatter/json-formatter";
@@ -217,6 +218,9 @@ export const toolRenderers = {
     <CssGradientGenerator locale={locale} />
   ),
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
+  "text-encoding-inspector": (locale) => (
+    <TextEncodingInspector locale={locale} />
+  ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

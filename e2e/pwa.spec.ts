@@ -1277,6 +1277,31 @@ test("runs the File Type Inspector from a cold offline tool shell", async ({
   await expect(page.getByText("PNG image")).toBeVisible();
 });
 
+test("runs the Text Encoding Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/text-encoding-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "text-encoding-inspector",
+  );
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from([
+      0xff, 0xfe, 0x48, 0, 0x65, 0, 0x6c, 0, 0x6c, 0, 0x6f, 0,
+    ]),
+  });
+  await page.getByRole("button", { name: "Inspect text encoding" }).click();
+  await expect(page.getByText("BOM evidence").first()).toBeVisible();
+  await expect(page.getByLabel("Read-only preview")).toHaveValue("Hello");
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

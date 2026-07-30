@@ -920,6 +920,26 @@ test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps text encoding inspection keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/text-encoding-inspector");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from([
+      0xff, 0xfe, 0x48, 0, 0x65, 0, 0x6c, 0, 0x6c, 0, 0x6f, 0,
+    ]),
+  });
+  const inspect = page.getByRole("button", {
+    name: "Inspect text encoding",
+  });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("BOM evidence").first()).toBeVisible();
+  await page.getByRole("button", { name: "Copy JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

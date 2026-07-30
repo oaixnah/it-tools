@@ -122,3 +122,7 @@ export interface FileTypeWorkerRequest {
   task: "file-type";
   file: File;
 }
+
+export type FileInspectionWorkerRequest =
+  | FileTypeWorkerRequest
+  | import("./text-encoding-types").TextEncodingWorkerRequest;

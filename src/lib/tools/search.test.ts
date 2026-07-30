@@ -201,6 +201,13 @@ describe("searchTools", () => {
     expect(searchTools("魔数", "zh")[0]?.slug).toBe("file-type-inspector");
   });
 
+  it("finds the Text Encoding Inspector by localized encoding concepts", () => {
+    expect(searchTools("mojibake", "en")[0]?.slug).toBe(
+      "text-encoding-inspector",
+    );
+    expect(searchTools("乱码", "zh")[0]?.slug).toBe("text-encoding-inspector");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

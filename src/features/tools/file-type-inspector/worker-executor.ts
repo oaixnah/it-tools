@@ -1,4 +1,5 @@
 import type {
+  FileInspectionWorkerRequest,
   FileTypeInspectionResult,
   FileTypeWorkerRequest,
 } from "@/lib/tools/file-inspection/types";
@@ -14,14 +15,14 @@ import type {
 
 export const fileInspectionWorkerTimeoutMs = 30_000;
 
-export class FileInspectionWorkerExecutor implements ToolExecutor<
-  FileTypeWorkerRequest,
-  FileTypeInspectionResult
-> {
+export class FileInspectionWorkerExecutor<
+  Input extends FileInspectionWorkerRequest = FileTypeWorkerRequest,
+  Output = FileTypeInspectionResult,
+> implements ToolExecutor<Input, Output> {
   execute(
-    input: FileTypeWorkerRequest,
+    input: Input,
     options: ToolExecutionOptions = {},
-  ): Promise<ToolExecutionResult<FileTypeInspectionResult>> {
+  ): Promise<ToolExecutionResult<Output>> {
     return new Promise((resolve) => {
       if (options.signal?.aborted) {
         resolve({
@@ -35,9 +36,7 @@ export class FileInspectionWorkerExecutor implements ToolExecutor<
       });
       const id = crypto.randomUUID();
       let settled = false;
-      const finish = (
-        result: ToolExecutionResult<FileTypeInspectionResult>,
-      ) => {
+      const finish = (result: ToolExecutionResult<Output>) => {
         if (settled) return;
         settled = true;
         globalThis.clearTimeout(timer);
@@ -64,9 +63,7 @@ export class FileInspectionWorkerExecutor implements ToolExecutor<
           }),
         fileInspectionWorkerTimeoutMs,
       );
-      worker.onmessage = (
-        event: MessageEvent<WorkerToolResponse<FileTypeInspectionResult>>,
-      ) => {
+      worker.onmessage = (event: MessageEvent<WorkerToolResponse<Output>>) => {
         if (event.data.id === id) finish(event.data.result);
       };
       worker.onerror = (event) =>
@@ -82,7 +79,7 @@ export class FileInspectionWorkerExecutor implements ToolExecutor<
         });
       options.signal?.addEventListener("abort", abort, { once: true });
       options.onProgress?.({ phase: "reading", completed: 0, total: 1 });
-      const message: WorkerToolRequest<FileTypeWorkerRequest> = { id, input };
+      const message: WorkerToolRequest<Input> = { id, input };
       worker.postMessage(message);
     });
   }

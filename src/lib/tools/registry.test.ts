@@ -106,6 +106,7 @@ describe("toolRegistry icons", () => {
       "color-palette-generator": "palette",
       "css-gradient-generator": "palette",
       "file-type-inspector": "scan-search",
+      "text-encoding-inspector": "scan-text",
     });
   });
 
@@ -118,6 +119,28 @@ describe("toolRegistry icons", () => {
       expect(tool.relatedTools).not.toContain(tool.slug);
       expect(getRelatedTools(tool)).toHaveLength(tool.relatedTools.length);
       expect(tool.relatedTools.every((slug) => getTool(slug))).toBe(true);
+    }
+  });
+
+  it("registers file inspectors with secret zero-persistence boundaries", () => {
+    for (const slug of ["file-type-inspector", "text-encoding-inspector"]) {
+      const tool = getTool(slug)!;
+      expect(tool).toMatchObject({
+        category: "pdf-documents-files",
+        sensitivity: "secret",
+        privacy: { retention: "none" },
+        inputTypes: ["file"],
+        outputTypes: ["text", "file"],
+        capabilities: [
+          "offline",
+          "file-input",
+          "file-output",
+          "progress",
+          "cancel",
+        ],
+        workspace: { ports: [], persistence: "disabled" },
+      });
+      expect(tool.capabilities).not.toContain("history");
     }
   });
 
@@ -1274,6 +1297,7 @@ describe("toolRegistry icons", () => {
                 "qr-code-generator",
                 "wifi-qr-generator",
                 "file-type-inspector",
+                "text-encoding-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1300,6 +1324,7 @@ describe("toolRegistry icons", () => {
           "self-signed-certificate-generator",
           "pem-der-converter",
           "file-type-inspector",
+          "text-encoding-inspector",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1325,7 +1350,7 @@ describe("toolRegistry icons", () => {
           : [],
       );
       expect(outputPorts).toEqual(
-        tool.slug === "file-type-inspector"
+        ["file-type-inspector", "text-encoding-inspector"].includes(tool.slug)
           ? []
           : [
               expect.objectContaining({
