@@ -1178,6 +1178,31 @@ test("runs the Color Converter from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Contrast Checker from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/contrast-checker");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "contrast-checker",
+  );
+  await page.getByLabel("Foreground HEX").fill("#000000");
+  await page.getByLabel("Background HEX (opaque)").fill("#FFFFFF");
+  await page.getByRole("button", { name: "Check contrast" }).click();
+  await expect(page.getByTestId("contrast-ratio")).toHaveText("21:1");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

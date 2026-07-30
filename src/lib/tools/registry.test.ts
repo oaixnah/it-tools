@@ -102,6 +102,7 @@ describe("toolRegistry icons", () => {
       "contact-qr-generator": "qr-code",
       "calendar-event-qr-generator": "qr-code",
       "color-converter": "palette",
+      "contrast-checker": "palette",
     });
   });
 
@@ -435,7 +436,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["qr-code-generator", "wifi-qr-generator"],
+      relatedTools: ["contrast-checker", "qr-code-generator"],
       privacy: { retention: "none" },
     });
     expect(tool.workspace.ports).toEqual([
@@ -447,6 +448,32 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "color conversion json",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Contrast Checker with local normal boundaries", () => {
+    const tool = getTool("contrast-checker")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["color-converter"],
+      privacy: { retention: "none" },
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "foreground hex color",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "wcag contrast json",
         primary: true,
       }),
     ]);

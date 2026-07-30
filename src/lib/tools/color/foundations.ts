@@ -1,0 +1,130 @@
+import type { ToolExecutionResult } from "../types";
+
+export interface SrgbColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+export interface ParsedHexColor {
+  rgb: SrgbColor;
+  embeddedAlpha?: number;
+}
+
+export const colorGamutEpsilon = 1e-7;
+
+function failure(
+  code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
+  message: string,
+  path: string,
+): ToolExecutionResult<never> {
+  return { ok: false, error: { code, message, path } };
+}
+
+export function parseColorNumber(
+  value: string,
+  path: string,
+  minimum: number,
+  maximum?: number,
+): ToolExecutionResult<number> {
+  const normalized = value.trim();
+  if (!normalized) return failure("EMPTY_INPUT", "Enter a value.", path);
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) {
+    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
+  }
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) {
+    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
+  }
+  if (parsed < minimum || (maximum !== undefined && parsed > maximum)) {
+    const range =
+      maximum === undefined
+        ? `greater than or equal to ${minimum}`
+        : `between ${minimum} and ${maximum}`;
+    return failure("UNSUPPORTED_VALUE", `The value must be ${range}.`, path);
+  }
+  return { ok: true, value: parsed };
+}
+
+export function parseHexColor(
+  value: string,
+  path: string,
+  options: {
+    allowAlpha: boolean;
+    emptyMessage: string;
+    invalidMessage: string;
+  },
+): ToolExecutionResult<ParsedHexColor> {
+  const normalized = value.trim();
+  if (!normalized) {
+    return failure("EMPTY_INPUT", options.emptyMessage, path);
+  }
+  const pattern = options.allowAlpha
+    ? /^#[\da-f]{3,4}(?:[\da-f]{3,4})?$/i
+    : /^#[\da-f]{3}(?:[\da-f]{3})?$/i;
+  if (!pattern.test(normalized)) {
+    return failure("INVALID_INPUT", options.invalidMessage, path);
+  }
+  const digits = normalized.slice(1);
+  const expanded =
+    digits.length <= 4
+      ? [...digits].map((digit) => `${digit}${digit}`).join("")
+      : digits;
+  return {
+    ok: true,
+    value: {
+      rgb: {
+        r: Number.parseInt(expanded.slice(0, 2), 16) / 255,
+        g: Number.parseInt(expanded.slice(2, 4), 16) / 255,
+        b: Number.parseInt(expanded.slice(4, 6), 16) / 255,
+      },
+      ...(expanded.length === 8
+        ? {
+            embeddedAlpha: Number.parseInt(expanded.slice(6, 8), 16) / 255,
+          }
+        : {}),
+    },
+  };
+}
+
+export function stabilizeColorUnit(value: number) {
+  if (Math.abs(value) <= colorGamutEpsilon) return 0;
+  if (Math.abs(1 - value) <= colorGamutEpsilon) return 1;
+  return value;
+}
+
+export function formatColorNumber(value: number, decimals: number) {
+  const stabilized = Math.abs(value) < 10 ** -(decimals + 1) ? 0 : value;
+  return stabilized
+    .toFixed(decimals)
+    .replace(/\.?0+$/, "")
+    .replace(/^-0$/, "0");
+}
+
+export function linearizeSrgbChannel(value: number) {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+export function compandSrgbChannel(value: number) {
+  return value <= 0.0031308
+    ? 12.92 * value
+    : 1.055 * value ** (1 / 2.4) - 0.055;
+}
+
+export function colorToHex(rgb: SrgbColor, alpha?: number) {
+  const byte = (value: number) =>
+    Math.round(value * 255)
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+  const alphaSuffix = alpha === undefined || alpha === 1 ? "" : byte(alpha);
+  return `#${byte(rgb.r)}${byte(rgb.g)}${byte(rgb.b)}${alphaSuffix}`;
+}
+
+export function relativeLuminance(rgb: SrgbColor) {
+  return (
+    0.2126 * linearizeSrgbChannel(rgb.r) +
+    0.7152 * linearizeSrgbChannel(rgb.g) +
+    0.0722 * linearizeSrgbChannel(rgb.b)
+  );
+}

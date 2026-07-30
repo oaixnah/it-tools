@@ -4,22 +4,22 @@
 
 ## 项目快照
 
-| 项目     | 当前值                    |
-| -------- | ------------------------- |
-| 最近更新 | 2026-07-30                |
-| 发布阶段 | 尚未公开发布              |
-| 当前主线 | 颜色与可访问性基础模块    |
-| 最近完成 | Color Converter 纵向交付  |
-| 下一交付 | 纵向交付 Contrast Checker |
+| 项目     | 当前值                           |
+| -------- | -------------------------------- |
+| 最近更新 | 2026-07-30                       |
+| 发布阶段 | 尚未公开发布                     |
+| 当前主线 | 颜色与可访问性基础模块           |
+| 最近完成 | Contrast Checker 纵向交付        |
+| 下一交付 | 纵向交付 Color Palette Generator |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
-| 维度 | 当前判定                                 |
-| ---- | ---------------------------------------- |
-| 实现 | Color Converter 完成；注册 79 个工具     |
-| 验证 | Color Converter 定向工程验收通过（本地） |
-| 发布 | 候选；尚未形成 Go/No-Go 结论             |
-| 产品 | 未验证；目前只有假设与内部证据           |
+| 维度 | 当前判定                                  |
+| ---- | ----------------------------------------- |
+| 实现 | Contrast Checker 完成；注册 80 个工具     |
+| 验证 | Contrast Checker 定向工程验收通过（本地） |
+| 发布 | 候选；尚未形成 Go/No-Go 结论              |
+| 产品 | 未验证；目前只有假设与内部证据            |
 
 没有目标用户证据时，产品状态不得提升为“试用验证”或“真实使用验证”。
 
@@ -41,10 +41,10 @@
 | 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile、Compose 与 Kubernetes 解析、结构/风险诊断及全值脱敏报告     | 假设与内部验证 |
 | 站长与 SEO       | 当前模块完成；蓝图部分覆盖     | Meta/社交标签、JSON-LD、robots.txt 与 Sitemap 生成、解析、静态诊断及本地预览    | 假设与内部验证 |
 | 二维码与条码     | 当前模块完成；蓝图部分覆盖     | 本地文本、Wi-Fi、联系人和日历事件二维码，纠错、颜色及 SVG/PNG 导出              | 假设与内部验证 |
-| 图片与设计       | 部分实现；蓝图部分覆盖         | HEX/RGB/HSL/HSV/通用 CMYK/OKLCH 转换、Alpha、严格 sRGB 色域诊断和文本导出       | 假设与内部验证 |
+| 图片与设计       | 部分实现；蓝图部分覆盖         | 六模型颜色转换、Alpha、严格 sRGB 色域诊断、WCAG 2.2 文本对比度与文本导出        | 假设与内部验证 |
 | 其余两个分类     | 未开始                         | 零散基础能力不视为分类完成                                                      | 无             |
 
-当前注册 79 个本地工具，全部已有生产冷启动离线证据。Color Converter 使用纯 TypeScript 的线性 sRGB/D65 核心，在六种颜色表示间确定性转换并保留 Alpha；通用 CMYK 明确为无 ICC 数学近似，真实超出 sRGB 的 OKLCH 输入会被阻止而非静默裁剪。工具按 `normal` 本地处理，历史默认关闭，CSS 只导出标准可表达的 HEX、RGB、HSL 与 OKLCH，JSON 保留全部六种表示。
+当前注册 80 个本地工具，全部已有生产冷启动离线证据。共享纯 TypeScript 颜色基础提供 HEX/Alpha、sRGB 线性化和确定性格式化；Color Converter 保持六模型转换契约，Contrast Checker 将半透明前景按不透明背景在 sRGB 中合成，再按 WCAG 2.2 原始比率判断普通/大文本 AA、AAA。两工具均按 `normal` 本地处理并使用显式历史，不发送颜色输入。
 
 ### 关键行为与隐私边界
 
@@ -107,6 +107,7 @@
 | `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                   |
 | `pnpm test:e2e:pwa`               | 24 项通过、24 项按条件跳过；78 个工具双语冷启动离线、工作区和 Worker 家族通过            |
 | Color Converter 定向验收          | Unit/平台注册 4 文件 100 项、组件/工作区 2 文件 15 项；Chromium、Pixel 7、axe、PWA 通过  |
+| Contrast Checker 定向验收         | Unit/平台注册 5 文件 115 项、组件/工作区 2 文件 9 项；Chromium、Pixel 7、axe、PWA 通过   |
 | 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                        |
 | 计算基础模块治理                  | Unit 6 文件 156 项、组件 4 文件 24 项；Chromium 8、Pixel 7 4 项通过                      |
 | 开发者表达式与权限模块治理        | Unit 5 文件 169 项、组件 4 文件 21 项；Chromium 10、Pixel 7 3 项通过                     |
@@ -201,6 +202,8 @@ Calendar Event QR Generator 已纵向交付：版本 1 判别模型确定性生�
 候选复评以 4.30 对 4.25 和 3.15 选择颜色与可访问性基础，文件检查基础和 AI 开发辅助继续后置；证据等级仍为假设。模块规划新增 `image-design` 分类，依次交付 Color Converter、Contrast Checker、Color Palette Generator 和 CSS Gradient Generator，共享纯 TypeScript 的 sRGB/线性 RGB、Alpha、HEX/RGB/HSL/HSV/通用 CMYK/OKLCH 转换、确定性舍入、稳定诊断、相对亮度、WCAG 2.2 对比度和 CSS/JSON 导出契约。四工具按 `normal` 在本地处理并可使用显式历史；图片取色、ICC 与广色域配置、APCA、色觉模拟、AI 调色板、栅格导出和远程资源继续后置。PWA 以 28 条、7,217,719 字节为规划基线，模块预留不超过 4 条和 512 KiB；下一任务纵向交付 Color Converter。
 
 Color Converter 已纵向交付：版本 1 结构化输入覆盖 `#RGB/#RGBA/#RRGGBB/#RRGGBBAA`、RGB、HSL、HSV、通用 CMYK 和 OKLCH，以线性 sRGB/D65 为转换枢纽并保留 Alpha；固定精度、字段顺序、负零和无色相口径，非有限、越界及真实超出 sRGB 的 OKLCH 均返回稳定字段诊断且不裁剪。双语工作台、颜色预览、逐项复制、标准 CSS/完整 JSON 下载、`normal` 显式历史、HEX 文本输入和 JSON 工作区输出，以及 Chromium、Pixel 7、键盘/axe 与生产冷启动离线均通过。生产构建 169 个静态页面；PWA 实测 28 条、7,263,832 字节，最大块 2,389,816 字节，安装 692 ms，保持目标档。下一任务纵向交付 Contrast Checker。
+
+Contrast Checker 已纵向交付：版本 1 接受三/四/六/八位 HEX 前景、不透明 HEX 背景和前景 Alpha，嵌入 Alpha 优先；半透明前景按 sRGB 合成后计算 WCAG 2.2 相对亮度与原始对比度，普通/大文本 AA、AAA 不使用舍入值判定。双语预览、颜色交换、确定性 JSON 复制下载、`normal` 显式历史、前景 HEX 文本输入和 JSON 工作区输出，以及 Chromium、Pixel 7、键盘/axe 与生产冷启动离线均通过。生产构建 171 个静态页面；PWA 构建报告为 28 条、7,298,348 字节，最大块 2,400,871 字节，保持目标档。下一任务纵向交付 Color Palette Generator。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

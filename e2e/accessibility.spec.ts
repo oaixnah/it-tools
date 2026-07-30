@@ -863,6 +863,19 @@ test("keeps color conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps contrast checking keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/contrast-checker");
+  await expectNoSeriousViolations(page);
+
+  const foreground = page.getByLabel("Foreground HEX");
+  await foreground.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("contrast-ratio")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy JSON" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

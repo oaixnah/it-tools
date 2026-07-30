@@ -1,4 +1,15 @@
 import type { ToolExecutionResult } from "../types";
+import {
+  colorGamutEpsilon,
+  colorToHex,
+  compandSrgbChannel,
+  formatColorNumber,
+  linearizeSrgbChannel,
+  parseColorNumber,
+  parseHexColor,
+  stabilizeColorUnit,
+  type SrgbColor,
+} from "../color/foundations";
 import type {
   CmykColor,
   ColorConversionRequest,
@@ -9,19 +20,10 @@ import type {
   RgbColor,
 } from "./types";
 
-interface RgbUnit {
-  r: number;
-  g: number;
-  b: number;
-}
-
 interface ParsedColor {
-  rgb: RgbUnit;
+  rgb: SrgbColor;
   alpha: number;
 }
-
-const gamutEpsilon = 1e-7;
-const numericPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
 function failure(
   code: "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE",
@@ -37,86 +39,43 @@ function parseNumber(
   minimum: number,
   maximum?: number,
 ): ToolExecutionResult<number> {
-  const normalized = value.trim();
-  if (!normalized) return failure("EMPTY_INPUT", "Enter a value.", path);
-  if (!numericPattern.test(normalized)) {
-    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
-  }
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed)) {
-    return failure("INVALID_INPUT", "Enter a finite decimal number.", path);
-  }
-  if (parsed < minimum || (maximum !== undefined && parsed > maximum)) {
-    const range =
-      maximum === undefined
-        ? `greater than or equal to ${minimum}`
-        : `between ${minimum} and ${maximum}`;
-    return failure("UNSUPPORTED_VALUE", `The value must be ${range}.`, path);
-  }
-  return { ok: true, value: parsed };
+  return parseColorNumber(value, path, minimum, maximum);
 }
 
 function parseAlpha(value: string, model: string) {
   return parseNumber(value, `${model}.alpha`, 0, 1);
 }
 
-function stabilizeUnit(value: number) {
-  if (Math.abs(value) <= gamutEpsilon) return 0;
-  if (Math.abs(1 - value) <= gamutEpsilon) return 1;
-  return value;
-}
-
 function format(value: number, decimals: number) {
-  const stabilized = Math.abs(value) < 10 ** -(decimals + 1) ? 0 : value;
-  return stabilized
-    .toFixed(decimals)
-    .replace(/\.?0+$/, "")
-    .replace(/^-0$/, "0");
+  return formatColorNumber(value, decimals);
 }
 
 function linearize(value: number) {
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  return linearizeSrgbChannel(value);
 }
 
 function compand(value: number) {
-  return value <= 0.0031308
-    ? 12.92 * value
-    : 1.055 * value ** (1 / 2.4) - 0.055;
+  return compandSrgbChannel(value);
 }
 
 function parseHex(
   request: Extract<ColorConversionRequest, { model: "hex" }>,
 ): ToolExecutionResult<ParsedColor> {
-  const value = request.hex.trim();
-  if (!value) return failure("EMPTY_INPUT", "Enter a HEX color.", "hex.hex");
-  if (!/^#[\da-f]{3,4}(?:[\da-f]{3,4})?$/i.test(value)) {
-    return failure(
-      "INVALID_INPUT",
-      "Use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA.",
-      "hex.hex",
-    );
-  }
-  const digits = value.slice(1);
-  const expanded =
-    digits.length <= 4
-      ? [...digits].map((digit) => `${digit}${digit}`).join("")
-      : digits;
-  const hasEmbeddedAlpha = expanded.length === 8;
-  const alpha = hasEmbeddedAlpha
-    ? {
-        ok: true as const,
-        value: Number.parseInt(expanded.slice(6, 8), 16) / 255,
-      }
-    : parseAlpha(request.alpha, "hex");
+  const parsed = parseHexColor(request.hex, "hex.hex", {
+    allowAlpha: true,
+    emptyMessage: "Enter a HEX color.",
+    invalidMessage: "Use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA.",
+  });
+  if (!parsed.ok) return parsed;
+  const alpha =
+    parsed.value.embeddedAlpha !== undefined
+      ? { ok: true as const, value: parsed.value.embeddedAlpha }
+      : parseAlpha(request.alpha, "hex");
   if (!alpha.ok) return alpha;
   return {
     ok: true,
     value: {
-      rgb: {
-        r: Number.parseInt(expanded.slice(0, 2), 16) / 255,
-        g: Number.parseInt(expanded.slice(2, 4), 16) / 255,
-        b: Number.parseInt(expanded.slice(4, 6), 16) / 255,
-      },
+      rgb: parsed.value.rgb,
       alpha: alpha.value,
     },
   };
@@ -282,12 +241,12 @@ function parseOklch(
     b: -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   };
   if (
-    linear.r < -gamutEpsilon ||
-    linear.r > 1 + gamutEpsilon ||
-    linear.g < -gamutEpsilon ||
-    linear.g > 1 + gamutEpsilon ||
-    linear.b < -gamutEpsilon ||
-    linear.b > 1 + gamutEpsilon
+    linear.r < -colorGamutEpsilon ||
+    linear.r > 1 + colorGamutEpsilon ||
+    linear.g < -colorGamutEpsilon ||
+    linear.g > 1 + colorGamutEpsilon ||
+    linear.b < -colorGamutEpsilon ||
+    linear.b > 1 + colorGamutEpsilon
   ) {
     return failure(
       "UNSUPPORTED_VALUE",
@@ -299,9 +258,9 @@ function parseOklch(
     ok: true,
     value: {
       rgb: {
-        r: compand(stabilizeUnit(linear.r)),
-        g: compand(stabilizeUnit(linear.g)),
-        b: compand(stabilizeUnit(linear.b)),
+        r: compand(stabilizeColorUnit(linear.r)),
+        g: compand(stabilizeColorUnit(linear.g)),
+        b: compand(stabilizeColorUnit(linear.b)),
       },
       alpha: alpha.value,
     },
@@ -327,7 +286,7 @@ function parseRequest(
   }
 }
 
-function rgbToHsl(rgb: RgbUnit): HslColor {
+function rgbToHsl(rgb: SrgbColor): HslColor {
   const maximum = Math.max(rgb.r, rgb.g, rgb.b);
   const minimum = Math.min(rgb.r, rgb.g, rgb.b);
   const delta = maximum - minimum;
@@ -349,7 +308,7 @@ function rgbToHsl(rgb: RgbUnit): HslColor {
   };
 }
 
-function rgbToHsv(rgb: RgbUnit): HsvColor {
+function rgbToHsv(rgb: SrgbColor): HsvColor {
   const maximum = Math.max(rgb.r, rgb.g, rgb.b);
   const minimum = Math.min(rgb.r, rgb.g, rgb.b);
   const delta = maximum - minimum;
@@ -368,7 +327,7 @@ function rgbToHsv(rgb: RgbUnit): HsvColor {
   };
 }
 
-function rgbToCmyk(rgb: RgbUnit): CmykColor {
+function rgbToCmyk(rgb: SrgbColor): CmykColor {
   const black = 1 - Math.max(rgb.r, rgb.g, rgb.b);
   if (black === 1) return { c: "0", m: "0", y: "0", k: "100" };
   return {
@@ -379,7 +338,7 @@ function rgbToCmyk(rgb: RgbUnit): CmykColor {
   };
 }
 
-function rgbToOklch(rgb: RgbUnit): OklchColor {
+function rgbToOklch(rgb: SrgbColor): OklchColor {
   const r = linearize(rgb.r);
   const g = linearize(rgb.g);
   const b = linearize(rgb.b);
@@ -399,25 +358,17 @@ function rgbToOklch(rgb: RgbUnit): OklchColor {
   };
 }
 
-function toHexByte(value: number) {
-  return Math.round(value * 255)
-    .toString(16)
-    .padStart(2, "0")
-    .toUpperCase();
-}
-
 function buildResult(
   request: ColorConversionRequest,
   parsed: ParsedColor,
 ): ColorConversionResult {
-  const rgb: RgbUnit = {
-    r: stabilizeUnit(parsed.rgb.r),
-    g: stabilizeUnit(parsed.rgb.g),
-    b: stabilizeUnit(parsed.rgb.b),
+  const rgb: SrgbColor = {
+    r: stabilizeColorUnit(parsed.rgb.r),
+    g: stabilizeColorUnit(parsed.rgb.g),
+    b: stabilizeColorUnit(parsed.rgb.b),
   };
   const alpha = format(parsed.alpha, 6);
-  const alphaSuffix = parsed.alpha === 1 ? "" : toHexByte(parsed.alpha);
-  const hex = `#${toHexByte(rgb.r)}${toHexByte(rgb.g)}${toHexByte(rgb.b)}${alphaSuffix}`;
+  const hex = colorToHex(rgb, parsed.alpha);
   const rgbResult: RgbColor = {
     r: format(rgb.r * 255, 3),
     g: format(rgb.g * 255, 3),

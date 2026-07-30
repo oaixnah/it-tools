@@ -202,6 +202,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["contact-qr-generator", "Contact QR Generator"],
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
     ["color-converter", "Color Converter"],
+    ["contrast-checker", "Contrast Checker"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6504,6 +6505,81 @@ test("converts colors locally with alpha, strict gamut errors, exports, history,
   await expect(page).toHaveURL("/zh/tools/color-converter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "颜色转换器",
+  );
+});
+
+test("checks WCAG contrast with alpha, exports, history, and localization", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/contrast-checker");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Contrast Checker",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  const enableHistory = history.getByRole("button", {
+    name: "Enable history for this tool",
+  });
+  if (await enableHistory.isVisible().catch(() => false)) {
+    await enableHistory.click();
+    const confirmEnable = page.getByRole("button", {
+      name: "Enable",
+      exact: true,
+    });
+    if (await confirmEnable.isVisible().catch(() => false))
+      await confirmEnable.click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Foreground HEX").fill("#000000");
+  await page.getByLabel("Foreground Alpha (0–1)").fill("0.5");
+  await page.getByLabel("Background HEX (opaque)").fill("#FFFFFF");
+  await page.getByRole("button", { name: "Check contrast" }).click();
+  await expect(page.getByTestId("contrast-ratio")).toHaveText("3.98:1");
+  await expect(page.getByText("Composited foreground: #808080")).toBeVisible();
+  await expect(page.getByTestId("contrast-preview")).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy JSON" }).click();
+  await expect(page.getByText("Copied to clipboard")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    '"contrastRatio": 3.98',
+  );
+
+  if (testInfo.project.name === "chromium") {
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await downloadEvent).suggestedFilename()).toBe(
+      "contrast-report.json",
+    );
+  }
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText("3.98:1", { exact: false })).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByTestId("contrast-ratio")).toHaveText("3.98:1");
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("颜色对比度");
+  await page.getByRole("option", { name: /对比度检查器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/contrast-checker");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "对比度检查器",
   );
 });
 

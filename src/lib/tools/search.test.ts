@@ -169,6 +169,13 @@ describe("searchTools", () => {
     expect(searchTools("颜色转换", "zh")[0]?.slug).toBe("color-converter");
   });
 
+  it("finds the Contrast Checker by localized accessibility concepts", () => {
+    expect(searchTools("contrast checker", "en")[0]?.slug).toBe(
+      "contrast-checker",
+    );
+    expect(searchTools("颜色对比度", "zh")[0]?.slug).toBe("contrast-checker");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",
