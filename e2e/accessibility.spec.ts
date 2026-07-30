@@ -850,6 +850,19 @@ test("keeps calendar event QR generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps color conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/color-converter");
+  await expectNoSeriousViolations(page);
+
+  const hex = page.getByLabel("HEX");
+  await hex.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("color-preview")).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy CSS" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

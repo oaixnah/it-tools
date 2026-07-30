@@ -162,6 +162,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the Color Converter by localized color concepts", () => {
+    expect(searchTools("color converter", "en")[0]?.slug).toBe(
+      "color-converter",
+    );
+    expect(searchTools("颜色转换", "zh")[0]?.slug).toBe("color-converter");
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

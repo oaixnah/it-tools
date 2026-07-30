@@ -101,6 +101,7 @@ describe("toolRegistry icons", () => {
       "wifi-qr-generator": "qr-code",
       "contact-qr-generator": "qr-code",
       "calendar-event-qr-generator": "qr-code",
+      "color-converter": "palette",
     });
   });
 
@@ -416,6 +417,36 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "icalendar 2.0 event payload",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Color Converter with local normal boundaries", () => {
+    expect(toolCategories["image-design"].name).toEqual({
+      zh: "图片与设计",
+      en: "Image & design",
+    });
+    const tool = getTool("color-converter")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["qr-code-generator", "wifi-qr-generator"],
+      privacy: { retention: "none" },
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "hex color",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "color conversion json",
         primary: true,
       }),
     ]);

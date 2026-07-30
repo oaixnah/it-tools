@@ -201,6 +201,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["wifi-qr-generator", "Wi-Fi QR Generator"],
     ["contact-qr-generator", "Contact QR Generator"],
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
+    ["color-converter", "Color Converter"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6407,6 +6408,102 @@ test("generates a personal calendar event QR code with opt-in history", async ({
   await expect(page).toHaveURL("/zh/tools/calendar-event-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "日历事件二维码生成器",
+  );
+});
+
+test("converts colors locally with alpha, strict gamut errors, exports, history, and localization", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/color-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Color Converter",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  const enableHistory = history.getByRole("button", {
+    name: "Enable history for this tool",
+  });
+  if (await enableHistory.isVisible().catch(() => false)) {
+    await enableHistory.click();
+    const confirmEnable = page.getByRole("button", {
+      name: "Enable",
+      exact: true,
+    });
+    if (await confirmEnable.isVisible().catch(() => false))
+      await confirmEnable.click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("HEX").fill("#336699");
+  await page.getByLabel("Alpha (0–1)").fill("0.5");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+    "#33669980",
+  );
+  await expect(page.getByLabel("RGB Conversion result")).toHaveValue(
+    "rgb(51 102 153 / 0.5)",
+  );
+  await expect(page.getByTestId("color-preview")).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy CSS" }).click();
+  await expect(page.getByText("Copied to clipboard")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "--color-hex: #33669980",
+  );
+
+  if (testInfo.project.name === "chromium") {
+    const cssEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSS" }).click();
+    expect((await cssEvent).suggestedFilename()).toBe("color-conversion.css");
+    const jsonEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await jsonEvent).suggestedFilename()).toBe("color-conversion.json");
+  }
+
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Input color model" }),
+    "OKLCH",
+  );
+  await page.getByLabel("L (0–1)").fill("0.7");
+  await page.getByLabel("C (≥ 0)").fill("0.5");
+  await page.getByLabel("H (0–360°)").fill("30");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(
+    page.getByText(/outside the sRGB gamut; no clipping/u),
+  ).toBeVisible();
+  await expect(page.getByTestId("color-preview")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText("#33669980", { exact: false })).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Input color model")).toContainText("HEX");
+  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+    "#33669980",
+  );
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("颜色转换");
+  await page.getByRole("option", { name: /颜色转换器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/color-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "颜色转换器",
   );
 });
 

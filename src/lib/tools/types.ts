@@ -11,7 +11,8 @@ export type ToolCategory =
   | "network-security"
   | "database-devops"
   | "webmaster-seo"
-  | "qr-barcode";
+  | "qr-barcode"
+  | "image-design";
 export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
@@ -87,7 +88,8 @@ export type ToolIconName =
   | "calculator"
   | "network"
   | "tags"
-  | "qr-code";
+  | "qr-code"
+  | "palette";
 
 export type LocalizedText = Record<Locale, string>;
 

@@ -18,6 +18,7 @@ import { CsrInspector } from "./csr-inspector/csr-inspector";
 import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator";
+import { ColorConverter } from "./color-converter/color-converter";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
 import { CronWorkbench } from "./cron/cron-workbench";
@@ -203,6 +204,7 @@ export const toolRenderers = {
   "calendar-event-qr-generator": (locale) => (
     <CalendarEventQrGenerator locale={locale} />
   ),
+  "color-converter": (locale) => <ColorConverter locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

@@ -5,8 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
-import { toolRegistry } from "@/lib/tools/registry";
-import type { ToolDefinition } from "@/lib/tools/types";
+import { toolRegistry, type RegisteredTool } from "@/lib/tools/registry";
 import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
 import {
   ToolHandoffProvider,
@@ -99,9 +98,9 @@ function ToolHarness({
   withPreset?: boolean;
 }) {
   const registered = toolRegistry.find((tool) => tool.slug === slug)!;
-  const tool: ToolDefinition = sensitivity
-    ? { ...registered, sensitivity }
-    : registered;
+  const tool = (
+    sensitivity ? { ...registered, sensitivity } : registered
+  ) as RegisteredTool;
   return (
     <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
       <Harness

@@ -1152,6 +1152,32 @@ test("runs the Calendar Event QR Generator from a cold offline tool shell", asyn
   ).toHaveCount(0);
 });
 
+test("runs the Color Converter from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/color-converter");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "color-converter",
+  );
+  await page.getByLabel("HEX").fill("#33669980");
+  await page.getByRole("button", { name: "Convert" }).click();
+  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+    "#33669980",
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,
