@@ -212,6 +212,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["llm-tokenizer", "LLM Tokenizer"],
     ["prompt-diff", "Prompt Diff"],
     ["prompt-variable-template", "Prompt Variable Template"],
+    ["openai-definition", "Structured Output & Tool Calling"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -7186,6 +7187,68 @@ test("renders prompt variables with a content-free report", async ({
   await page.getByRole("combobox").fill("变量替换");
   await page.getByRole("option", { name: /Prompt 变量模板/u }).click();
   await expect(page).toHaveURL("/zh/tools/prompt-variable-template");
+});
+
+test("generates strict OpenAI Responses definitions without executing them", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "PRIVATE_TOOL_DESCRIPTION_7c93";
+
+  await page.goto("/en/tools/openai-definition");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Structured Output & Tool Calling",
+  );
+  await chooseSelectOption(
+    page,
+    page.getByLabel("Definition mode"),
+    "Function tool",
+  );
+  await page.getByLabel("Name").fill("get_weather");
+  await page.getByLabel("Description").fill(marker);
+  await page
+    .getByRole("button", { name: "Generate strict definition" })
+    .click();
+
+  const definition = page.getByRole("region", { name: "OpenAI definition" });
+  await expect(definition).toContainText('"tools"');
+  await expect(definition).toContainText('"parameters"');
+  await expect(definition).toContainText('"strict": true');
+  await expect(definition).toHaveAttribute("tabindex", "0");
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy redacted report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain(marker);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download redacted report" })
+      .click();
+    expect((await download).suggestedFilename()).toBe(
+      "openai-definition-report.json",
+    );
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("结构化输出");
+  await page
+    .getByRole("option", { name: /结构化输出与 Tool Calling/u })
+    .click();
+  await expect(page).toHaveURL("/zh/tools/openai-definition");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {

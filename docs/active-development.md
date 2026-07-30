@@ -6,12 +6,12 @@
 
 | 项目     | 当前值                             |
 | -------- | ---------------------------------- |
-| 状态     | Prompt Variable Template 已完成    |
+| 状态     | OpenAI 严格定义工作台已完成        |
 | 当前模块 | AI 开发辅助                        |
-| 当前任务 | Structured Output / Tool Calling   |
-| 当前目标 | 完成严格 Schema 与定义生成         |
-| PWA 累计 | 31 条、11,094,787 字节；全部目标档 |
-| 基线提交 | `0347ef5`（Prompt Diff 已验证）    |
+| 当前任务 | Token Cost Estimator 纵向交付      |
+| 当前目标 | 完成版本化多项 Token 成本估算      |
+| PWA 累计 | 31 条、11,139,944 字节；全部目标档 |
+| 基线提交 | `aa33d55`（变量模板已验证）        |
 | 开始日期 | 2026-07-30                         |
 
 ## 已完成
@@ -48,17 +48,23 @@
 - 固定名报告只含计数和语法契约；模板、变量名、值与渲染结果均不进入报告。
 - 核心/组件/平台注册 4 文件 104 项、Chromium/Pixel 7 2 项及键盘/axe 通过。
 - 生产构建 189 页；冷启动离线通过，PWA 31 条、11,094,787 字节，目标档。
+- OpenAI 定义工作台按官方 Responses API 生成 `text.format` 或扁平 function tool。
+- strict 固定开启；根 object、全字段 required 与逐层 `additionalProperties: false` 受检。
+- 校验受支持类型/关键字/格式、anyOf、`$defs`/本地引用及官方深度和规模上限。
+- 固定名报告只含模式、计数和严格边界；名称、描述、Schema 与定义均不进入报告。
+- 核心/组件/平台注册 4 文件 107 项、Chromium/Pixel 7 2 项及键盘/axe 通过。
+- 生产构建 191 页；冷启动离线通过，PWA 31 条、11,139,944 字节，目标档。
 - `secret` 零持久化、无工作区端口、无服务端或输入外发；用户未跟踪文件保持不变。
 
 ## 风险与治理
 
 - 文件检查首版仍禁止解压、写盘、嵌套归档、密码破解、恶意软件判断和远程文件。
 - Tokenizer 已使用模块预留的 2 条；Prompt Diff 未新增条目，后续工具同样不得新增。
-- 当前 PWA 比模块规划上限少 675,084 字节，仍需在治理节点复核完整套件。
+- 当前 PWA 比模块规划上限少 629,927 字节，仍需在治理节点复核完整套件。
 - 本地计数不覆盖图片、文件、工具 Schema、消息边界或其他完整 API 请求结构。
 - Tokenizer 输入上限 1 MiB，使用可取消、30 秒超时 Worker；五工具均为 `secret`。
 - 远端 CI、人工辅助技术、隐私和目标用户证据继续独立；发布状态不提升。
 
 ## 下一任务目标
 
-纵向交付 Structured Output / Tool Calling Definition：以 OpenAI 首版契约生成 `response_format.json_schema` 与 function tool 两种确定性 JSON，严格解析最多 1 MiB Schema，校验名称、描述、对象根、properties、required 与 `additionalProperties` 边界，不调用模型或执行工具。新增双语模式切换、结构诊断、复制下载与不含 Schema/描述的脱敏报告，保持 `secret` 零持久化且不新增 Worker 或默认预缓存条目；完成 Unit/组件、Chromium、Pixel 7、键盘/axe 和生产离线后更新交接并创建单一 `feat:` 提交。
+纵向交付 Token Cost Estimator：复用版本化 OpenAI 模型目录，接受非缓存输入、缓存读取、缓存写入和输出 Token 数，按 USD/百万 Token 与超过 272,000 输入 Token 的倍率生成确定性逐项/合计估算；拒绝未知模型、负数、非整数和安全范围外数值，并明确缓存写入与长上下文口径。新增双语输入、模型比较、固定精度 JSON/CSV 复制下载与不含业务 Prompt 的报告，保持 `secret` 零持久化且不新增 Worker 或默认预缓存条目；完成 Unit/组件、Chromium、Pixel 7、键盘/axe 和生产离线后更新交接并创建单一 `feat:` 提交。

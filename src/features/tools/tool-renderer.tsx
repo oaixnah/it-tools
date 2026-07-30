@@ -58,6 +58,7 @@ import { MathCalculatorWorkbench } from "./math-calculator/math-calculator-workb
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
 import { NetworkCalculatorWorkbench } from "./network-calculator/network-calculator-workbench";
 import { NumberBaseConverterWorkbench } from "./number-base-converter/number-base-converter-workbench";
+import { OpenAiDefinition } from "./openai-definition/openai-definition";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
@@ -233,6 +234,7 @@ export const toolRenderers = {
   "prompt-variable-template": (locale) => (
     <PromptVariableTemplate locale={locale} />
   ),
+  "openai-definition": (locale) => <OpenAiDefinition locale={locale} />,
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

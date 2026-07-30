@@ -1023,6 +1023,22 @@ test("keeps Prompt Variable Template keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps OpenAI definition generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/openai-definition");
+  await expectNoSeriousViolations(page);
+  const generate = page.getByRole("button", {
+    name: "Generate strict definition",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("region", { name: "OpenAI definition" });
+  await expect(result).toContainText('"text"');
+  await result.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

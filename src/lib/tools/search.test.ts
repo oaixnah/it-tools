@@ -74,6 +74,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds OpenAI definitions by localized strict Schema concepts", () => {
+    expect(searchTools("function calling", "en")[0]?.slug).toBe(
+      "openai-definition",
+    );
+    expect(searchTools("结构化输出", "zh")[0]?.slug).toBe("openai-definition");
+  });
+
   it("finds the Dockerfile analyzer by localized container concepts", () => {
     expect(searchTools("multi-stage build", "en")[0]?.slug).toBe(
       "dockerfile-analyzer",

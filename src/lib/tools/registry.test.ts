@@ -112,6 +112,7 @@ describe("toolRegistry icons", () => {
       "llm-tokenizer": "scan-text",
       "prompt-diff": "file-diff",
       "prompt-variable-template": "braces",
+      "openai-definition": "file-json",
     });
   });
 
@@ -200,7 +201,23 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output"],
-      relatedTools: ["prompt-diff", "llm-tokenizer"],
+      relatedTools: ["openai-definition", "prompt-diff", "llm-tokenizer"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(tool.capabilities).not.toContain("history");
+  });
+
+  it("registers OpenAI definitions with strict secret Schema boundaries", () => {
+    const tool = getTool("openai-definition")!;
+    expect(tool).toMatchObject({
+      category: "ai-development",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["prompt-variable-template", "llm-tokenizer"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(tool.capabilities).not.toContain("history");
@@ -1365,6 +1382,7 @@ describe("toolRegistry icons", () => {
                 "llm-tokenizer",
                 "prompt-diff",
                 "prompt-variable-template",
+                "openai-definition",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1397,6 +1415,7 @@ describe("toolRegistry icons", () => {
           "llm-tokenizer",
           "prompt-diff",
           "prompt-variable-template",
+          "openai-definition",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1414,6 +1433,7 @@ describe("toolRegistry icons", () => {
             "llm-tokenizer",
             "prompt-diff",
             "prompt-variable-template",
+            "openai-definition",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -1433,6 +1453,7 @@ describe("toolRegistry icons", () => {
           "llm-tokenizer",
           "prompt-diff",
           "prompt-variable-template",
+          "openai-definition",
         ].includes(tool.slug)
           ? []
           : [

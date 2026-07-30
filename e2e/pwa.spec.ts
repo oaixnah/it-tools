@@ -1419,6 +1419,27 @@ test("runs Prompt Variable Template from a cold offline tool shell", async ({
   ).toContainText("TypeScript");
 });
 
+test("runs OpenAI definition generation from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/openai-definition");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "openai-definition",
+  );
+  await page
+    .getByRole("button", { name: "Generate strict definition" })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "OpenAI definition" }),
+  ).toContainText('"strict": true');
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

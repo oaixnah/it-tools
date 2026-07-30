@@ -746,6 +746,12 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 
 双语工作台完成变量增删、可聚焦渲染结果、固定名文本和脱敏 JSON 复制下载。报告只含计数与语法契约，不包含模板、变量名、变量值或渲染结果；工具按 `secret` 零持久化，无历史或工作区端口，也未新增 Worker 或默认预缓存条目。核心/组件/平台注册 4 文件 104 项、lint、格式和生产类型检查通过；Chromium、Pixel 7、键盘/axe 和生产冷启动离线均通过。生产构建生成 189 个静态页面；PWA 为 31 条、11,094,787 字节，最大块 2,502,996 字节，保持目标档。
 
+### 里程碑 CE：本地 Structured Output / Tool Calling Definition
+
+第 90 个本地工具依据当前 OpenAI 官方 Responses API 生成两种确定性 JSON：结构化输出使用 `text.format` 的 `json_schema`，函数工具使用扁平 `type`/`name`/`description`/`parameters`/`strict`；两者固定 `strict: true`。版本 1 严格解析最多 1 MiB JSON Schema，根必须为 object 且禁止根 anyOf；每个对象必须列全 required 并设置 `additionalProperties: false`。
+
+静态验证同时覆盖官方支持的类型、关键字和格式、数组 items、嵌套 anyOf、`$defs` 与本地 `$ref`、10 层、5,000 属性、1,000 枚举值和 120,000 Schema 字符等边界。双语工作台完成模式切换、可聚焦定义、固定名 JSON 与脱敏报告复制下载；报告不含名称、描述、Schema 或生成定义。工具按 `secret` 零持久化，不调用模型，也不注册或执行工具；核心/组件/平台注册 4 文件 107 项、lint、格式和生产类型检查通过，Chromium、Pixel 7、键盘/axe 及生产冷启动离线通过。生产构建生成 191 个静态页面；PWA 为 31 条、11,139,944 字节，最大块 2,519,450 字节，保持目标档。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -850,3 +856,4 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 | 2026-07-30 | 完成本地 OpenAI 纯文本 Token、上下文估算、机密零持久化及生产冷启动离线纵向验收     |
 | 2026-07-30 | 完成双侧 Prompt Diff、脱敏统计报告、共享 AI Worker 及生产冷启动离线纵向验收        |
 | 2026-07-30 | 完成 Prompt 变量模板、逐字渲染、脱敏报告、移动端与生产冷启动离线纵向验收           |
+| 2026-07-30 | 完成 OpenAI 严格结构化输出/函数工具定义、Schema 校验及生产离线纵向验收             |
