@@ -1011,6 +1011,18 @@ test("keeps Prompt Diff keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Prompt Variable Template keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/prompt-variable-template");
+  await expectNoSeriousViolations(page);
+  const render = page.getByRole("button", { name: "Render prompt" });
+  await render.focus();
+  await page.keyboard.press("Enter");
+  const result = page.getByRole("region", { name: "Rendered prompt" });
+  await expect(result).toContainText("TypeScript");
+  await result.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

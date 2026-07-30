@@ -65,6 +65,15 @@ describe("searchTools", () => {
     expect(searchTools("环境变量", "zh")[0]?.slug).toBe("env-inspector");
   });
 
+  it("finds Prompt Variable Template by localized template concepts", () => {
+    expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
+      "prompt-variable-template",
+    );
+    expect(searchTools("提示词模板", "zh")[0]?.slug).toBe(
+      "prompt-variable-template",
+    );
+  });
+
   it("finds the Dockerfile analyzer by localized container concepts", () => {
     expect(searchTools("multi-stage build", "en")[0]?.slug).toBe(
       "dockerfile-analyzer",

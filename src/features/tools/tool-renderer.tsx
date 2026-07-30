@@ -63,6 +63,7 @@ import { PasswordStrengthAnalyzer } from "./password-strength/password-strength"
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
+import { PromptVariableTemplate } from "./prompt-variable-template/prompt-variable-template";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { QrCodeGenerator } from "./qr-code-generator/qr-code-generator";
@@ -229,6 +230,9 @@ export const toolRenderers = {
   "archive-inspector": (locale) => <ArchiveInspector locale={locale} />,
   "llm-tokenizer": (locale) => <LlmTokenizer locale={locale} />,
   "prompt-diff": (locale) => <PromptDiff locale={locale} />,
+  "prompt-variable-template": (locale) => (
+    <PromptVariableTemplate locale={locale} />
+  ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(

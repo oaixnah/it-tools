@@ -1400,6 +1400,25 @@ test("runs Prompt Diff from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs Prompt Variable Template from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/prompt-variable-template");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "prompt-variable-template",
+  );
+  await page.getByRole("button", { name: "Render prompt" }).click();
+  await expect(
+    page.getByRole("region", { name: "Rendered prompt" }),
+  ).toContainText("TypeScript");
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

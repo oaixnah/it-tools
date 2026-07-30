@@ -111,6 +111,7 @@ describe("toolRegistry icons", () => {
       "archive-inspector": "archive-restore",
       "llm-tokenizer": "scan-text",
       "prompt-diff": "file-diff",
+      "prompt-variable-template": "braces",
     });
   });
 
@@ -183,7 +184,23 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["llm-tokenizer", "text-diff"],
+      relatedTools: ["llm-tokenizer", "prompt-variable-template", "text-diff"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(tool.capabilities).not.toContain("history");
+  });
+
+  it("registers Prompt Variable Template with secret verbatim rendering", () => {
+    const tool = getTool("prompt-variable-template")!;
+    expect(tool).toMatchObject({
+      category: "ai-development",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output"],
+      relatedTools: ["prompt-diff", "llm-tokenizer"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(tool.capabilities).not.toContain("history");
@@ -1347,6 +1364,7 @@ describe("toolRegistry icons", () => {
                 "archive-inspector",
                 "llm-tokenizer",
                 "prompt-diff",
+                "prompt-variable-template",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1378,6 +1396,7 @@ describe("toolRegistry icons", () => {
           "archive-inspector",
           "llm-tokenizer",
           "prompt-diff",
+          "prompt-variable-template",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1394,6 +1413,7 @@ describe("toolRegistry icons", () => {
             "self-signed-certificate-generator",
             "llm-tokenizer",
             "prompt-diff",
+            "prompt-variable-template",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -1412,6 +1432,7 @@ describe("toolRegistry icons", () => {
           "archive-inspector",
           "llm-tokenizer",
           "prompt-diff",
+          "prompt-variable-template",
         ].includes(tool.slug)
           ? []
           : [

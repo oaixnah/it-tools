@@ -6,12 +6,12 @@
 
 | 项目     | 当前值                             |
 | -------- | ---------------------------------- |
-| 状态     | Prompt Diff 已完成纵向验收         |
+| 状态     | Prompt Variable Template 已完成    |
 | 当前模块 | AI 开发辅助                        |
-| 当前任务 | Prompt Variable Template 纵向交付  |
-| 当前目标 | 完成确定性变量解析、校验与渲染     |
-| PWA 累计 | 31 条、11,056,019 字节；全部目标档 |
-| 基线提交 | `a22e77b`（LLM Tokenizer 已验证）  |
+| 当前任务 | Structured Output / Tool Calling   |
+| 当前目标 | 完成严格 Schema 与定义生成         |
+| PWA 累计 | 31 条、11,094,787 字节；全部目标档 |
+| 基线提交 | `0347ef5`（Prompt Diff 已验证）    |
 | 开始日期 | 2026-07-30                         |
 
 ## 已完成
@@ -42,17 +42,23 @@
 - 文本 Diff 共用纯函数，公开 Text Diff 契约不变；Prompt Diff 复用 AI 共享 Worker。
 - 核心/组件/平台注册 8 文件 111 项、Chromium/Pixel 7 2 项及键盘/axe 通过。
 - 生产构建 187 页；双工具冷启动离线通过，PWA 31 条、11,056,019 字节，目标档。
+- Prompt Variable Template 固定 `{{name}}`、ASCII 标识符、大小写敏感与首次引用顺序。
+- 重复定义、缺失值、非法语法和资源超限阻断；空值有效，未使用值只在页面警告。
+- `\{{` 输出字面量开分隔符，值逐字插入；渲染结果和三类输入均限制资源边界。
+- 固定名报告只含计数和语法契约；模板、变量名、值与渲染结果均不进入报告。
+- 核心/组件/平台注册 4 文件 104 项、Chromium/Pixel 7 2 项及键盘/axe 通过。
+- 生产构建 189 页；冷启动离线通过，PWA 31 条、11,094,787 字节，目标档。
 - `secret` 零持久化、无工作区端口、无服务端或输入外发；用户未跟踪文件保持不变。
 
 ## 风险与治理
 
 - 文件检查首版仍禁止解压、写盘、嵌套归档、密码破解、恶意软件判断和远程文件。
 - Tokenizer 已使用模块预留的 2 条；Prompt Diff 未新增条目，后续工具同样不得新增。
-- 当前 PWA 比模块规划上限少 713,852 字节，仍需在治理节点复核完整套件。
+- 当前 PWA 比模块规划上限少 675,084 字节，仍需在治理节点复核完整套件。
 - 本地计数不覆盖图片、文件、工具 Schema、消息边界或其他完整 API 请求结构。
 - Tokenizer 输入上限 1 MiB，使用可取消、30 秒超时 Worker；五工具均为 `secret`。
 - 远端 CI、人工辅助技术、隐私和目标用户证据继续独立；发布状态不提升。
 
 ## 下一任务目标
 
-纵向交付 Prompt Variable Template：固定 `{{variable}}` 语法、标识符规则、首次出现顺序和确定性渲染；明确重复引用、缺失值、未使用值、空值及转义边界，限制模板与变量数据各 1 MiB UTF-8。新增双语编辑、诊断、预览与脱敏报告，保持 `secret` 零持久化且不新增 Worker 或默认预缓存条目；完成 Unit/组件、Chromium、Pixel 7、键盘/axe和适用的生产离线后更新交接并创建单一 `feat:` 提交。
+纵向交付 Structured Output / Tool Calling Definition：以 OpenAI 首版契约生成 `response_format.json_schema` 与 function tool 两种确定性 JSON，严格解析最多 1 MiB Schema，校验名称、描述、对象根、properties、required 与 `additionalProperties` 边界，不调用模型或执行工具。新增双语模式切换、结构诊断、复制下载与不含 Schema/描述的脱敏报告，保持 `secret` 零持久化且不新增 Worker 或默认预缓存条目；完成 Unit/组件、Chromium、Pixel 7、键盘/axe 和生产离线后更新交接并创建单一 `feat:` 提交。

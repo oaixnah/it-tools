@@ -211,6 +211,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["archive-inspector", "Archive Inspector"],
     ["llm-tokenizer", "LLM Tokenizer"],
     ["prompt-diff", "Prompt Diff"],
+    ["prompt-variable-template", "Prompt Variable Template"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -7125,6 +7126,66 @@ test("compares prompt versions with a content-free report", async ({
   await page.getByRole("combobox").fill("提示词比较");
   await page.getByRole("option", { name: /Prompt Diff/u }).click();
   await expect(page).toHaveURL("/zh/tools/prompt-diff");
+});
+
+test("renders prompt variables with a content-free report", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "PRIVATE_TEMPLATE_VALUE_7c93";
+
+  await page.goto("/en/tools/prompt-variable-template");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Prompt Variable Template",
+  );
+  await page
+    .getByLabel("Prompt template")
+    .fill("Return {{format}} for {{task}}.");
+  await page.getByRole("button", { name: "Remove variable 3" }).click();
+  await page.getByRole("button", { name: "Remove variable 2" }).click();
+  await page.getByRole("button", { name: "Remove variable 1" }).click();
+  await page.getByLabel("Variable name 1").fill("format");
+  await page.getByLabel("Variable value 1").fill("valid JSON");
+  await page.getByRole("button", { name: "Add variable" }).click();
+  await page.getByLabel("Variable name 2").fill("task");
+  await page.getByLabel("Variable value 2").fill(marker);
+  await page.getByRole("button", { name: "Render prompt" }).click();
+
+  const rendered = page.getByRole("region", { name: "Rendered prompt" });
+  await expect(rendered).toContainText(`Return valid JSON for ${marker}.`);
+  await expect(rendered).toHaveAttribute("tabindex", "0");
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy redacted report" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .not.toContain(marker);
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download redacted report" })
+      .click();
+    expect((await download).suggestedFilename()).toBe(
+      "prompt-variable-template-report.json",
+    );
+  }
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("变量替换");
+  await page.getByRole("option", { name: /Prompt 变量模板/u }).click();
+  await expect(page).toHaveURL("/zh/tools/prompt-variable-template");
 });
 
 test("compares private and shared Cache-Control policy", async ({ page }) => {
