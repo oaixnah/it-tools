@@ -1,12 +1,11 @@
 import type { ToolExecutionResult } from "../types";
 import {
-  colorGamutEpsilon,
   colorToHex,
-  compandSrgbChannel,
   formatColorNumber,
-  linearizeSrgbChannel,
+  oklchToSrgb,
   parseColorNumber,
   parseHexColor,
+  srgbToOklch,
   stabilizeColorUnit,
   type SrgbColor,
 } from "../color/foundations";
@@ -48,14 +47,6 @@ function parseAlpha(value: string, model: string) {
 
 function format(value: number, decimals: number) {
   return formatColorNumber(value, decimals);
-}
-
-function linearize(value: number) {
-  return linearizeSrgbChannel(value);
-}
-
-function compand(value: number) {
-  return compandSrgbChannel(value);
 }
 
 function parseHex(
@@ -226,28 +217,12 @@ function parseOklch(
   const alpha = parseAlpha(request.alpha, "oklch");
   if (!alpha.ok) return alpha;
 
-  const radians = (hue.value === 360 ? 0 : hue.value) * (Math.PI / 180);
-  const a = chroma.value * Math.cos(radians);
-  const b = chroma.value * Math.sin(radians);
-  const lPrime = lightness.value + 0.3963377774 * a + 0.2158037573 * b;
-  const mPrime = lightness.value - 0.1055613458 * a - 0.0638541728 * b;
-  const sPrime = lightness.value - 0.0894841775 * a - 1.291485548 * b;
-  const l = lPrime ** 3;
-  const m = mPrime ** 3;
-  const s = sPrime ** 3;
-  const linear = {
-    r: 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    b: -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  };
-  if (
-    linear.r < -colorGamutEpsilon ||
-    linear.r > 1 + colorGamutEpsilon ||
-    linear.g < -colorGamutEpsilon ||
-    linear.g > 1 + colorGamutEpsilon ||
-    linear.b < -colorGamutEpsilon ||
-    linear.b > 1 + colorGamutEpsilon
-  ) {
+  const conversion = oklchToSrgb({
+    l: lightness.value,
+    c: chroma.value,
+    h: hue.value,
+  });
+  if (!conversion.inGamut) {
     return failure(
       "UNSUPPORTED_VALUE",
       "This OKLCH color is outside the sRGB gamut.",
@@ -257,11 +232,7 @@ function parseOklch(
   return {
     ok: true,
     value: {
-      rgb: {
-        r: compand(stabilizeColorUnit(linear.r)),
-        g: compand(stabilizeColorUnit(linear.g)),
-        b: compand(stabilizeColorUnit(linear.b)),
-      },
+      rgb: conversion.rgb,
       alpha: alpha.value,
     },
   };
@@ -339,22 +310,11 @@ function rgbToCmyk(rgb: SrgbColor): CmykColor {
 }
 
 function rgbToOklch(rgb: SrgbColor): OklchColor {
-  const r = linearize(rgb.r);
-  const g = linearize(rgb.g);
-  const b = linearize(rgb.b);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const lightness = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const labB = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  const chroma = Math.sqrt(a * a + labB * labB);
-  let hue = chroma < 1e-6 ? 0 : (Math.atan2(labB, a) * 180) / Math.PI;
-  if (hue < 0) hue += 360;
+  const oklch = srgbToOklch(rgb);
   return {
-    l: format(lightness, 6),
-    c: format(chroma, 6),
-    h: format(hue, 3),
+    l: format(oklch.l, 6),
+    c: format(oklch.c, 6),
+    h: format(oklch.h, 3),
   };
 }
 

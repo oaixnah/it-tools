@@ -4622,7 +4622,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["contrast-checker", "qr-code-generator"],
+    relatedTools: [
+      "contrast-checker",
+      "color-palette-generator",
+      "qr-code-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -4688,7 +4692,7 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["color-converter"],
+    relatedTools: ["color-converter", "color-palette-generator"],
     workspace: {
       ports: [
         {
@@ -4705,6 +4709,75 @@ export const toolRegistry = [
           kind: "text",
           format: "wcag contrast json",
           label: { zh: "WCAG 对比度 JSON", en: "WCAG contrast JSON" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "color-palette-generator",
+    icon: "palette",
+    category: "image-design",
+    name: { zh: "调色板生成器", en: "Color Palette Generator" },
+    description: {
+      zh: "从一个 HEX 种子颜色本地生成确定性的单色、类似色、互补色或三角色 OKLCH 色阶，并导出 CSS 或 JSON。",
+      en: "Generate deterministic monochromatic, analogous, complementary, or triadic OKLCH scales locally from one HEX seed, then export CSS or JSON.",
+    },
+    formatLabel: { zh: "调色板", en: "Color palette" },
+    keywords: {
+      zh: [
+        "调色板",
+        "调色板生成",
+        "配色",
+        "色阶",
+        "和声色",
+        "单色",
+        "类似色",
+        "互补色",
+        "三角色",
+        "OKLCH",
+        "sRGB",
+        "CSS",
+      ],
+      en: [
+        "color palette",
+        "colour palette",
+        "palette generator",
+        "color scale",
+        "harmony",
+        "monochromatic",
+        "analogous",
+        "complementary",
+        "triadic",
+        "OKLCH",
+        "sRGB",
+        "CSS",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: ["color-converter", "contrast-checker"],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "seed hex color",
+          label: { zh: "种子 HEX 颜色", en: "Seed HEX color" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "color palette json",
+          label: { zh: "调色板 JSON", en: "Color palette JSON" },
           primary: true,
         },
       ],

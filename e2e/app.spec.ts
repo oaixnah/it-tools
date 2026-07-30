@@ -203,6 +203,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
+    ["color-palette-generator", "Color Palette Generator"],
   ] as const;
 
   for (const [slug, name] of tools) {
@@ -6580,6 +6581,100 @@ test("checks WCAG contrast with alpha, exports, history, and localization", asyn
   await expect(page).toHaveURL("/zh/tools/contrast-checker");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "对比度检查器",
+  );
+});
+
+test("generates grouped color palettes with gamut mapping, exports, history, and localization", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/color-palette-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Color Palette Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  const enableHistory = history.getByRole("button", {
+    name: "Enable history for this tool",
+  });
+  if (await enableHistory.isVisible().catch(() => false)) {
+    await enableHistory.click();
+    const confirmEnable = page.getByRole("button", {
+      name: "Enable",
+      exact: true,
+    });
+    if (await confirmEnable.isVisible().catch(() => false))
+      await confirmEnable.click();
+  }
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Seed HEX (opaque)").fill("#FF0000");
+  await chooseSelectOption(
+    page,
+    page.getByRole("combobox", { name: "Palette scheme" }),
+    "Triadic",
+  );
+  await page.getByLabel("Steps per group (3–12)").fill("3");
+  await page.getByRole("button", { name: "Generate palette" }).click();
+
+  const swatches = page.getByRole("button", { name: /^Copy color/u });
+  await expect(swatches).toHaveCount(9);
+  await expect(page.getByText("Triad two (+120°)")).toBeVisible();
+  await expect(page.getByTestId("gamut-summary")).toContainText(
+    "mapped into the sRGB gamut",
+  );
+
+  await swatches.first().click();
+  await expect(page.getByText("Copied to clipboard")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toMatch(/^#[\dA-F]{6}$/u);
+  await page.getByRole("button", { name: "Copy CSS" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("--palette-base-1:");
+
+  if (testInfo.project.name === "chromium") {
+    const cssEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSS" }).click();
+    expect((await cssEvent).suggestedFilename()).toBe("color-palette.css");
+    const jsonEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download JSON" }).click();
+    expect((await jsonEvent).suggestedFilename()).toBe("color-palette.json");
+  }
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText("#FF0000 · 9", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Seed HEX (opaque)").fill("#000000");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Seed HEX (opaque)")).toHaveValue("#FF0000");
+  await expect(swatches).toHaveCount(9);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
+  await page.goto("/zh");
+  await page.getByRole("button", { name: "搜索工具" }).click();
+  await page.getByRole("combobox").fill("调色板生成");
+  await page.getByRole("option", { name: /调色板生成器/u }).click();
+  await expect(page).toHaveURL("/zh/tools/color-palette-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "调色板生成器",
   );
 });
 

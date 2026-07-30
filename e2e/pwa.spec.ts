@@ -1203,6 +1203,32 @@ test("runs the Contrast Checker from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Color Palette Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/color-palette-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "color-palette-generator",
+  );
+  await page.getByLabel("Seed HEX (opaque)").fill("#FF0000");
+  await page.getByRole("button", { name: "Generate palette" }).click();
+  await expect(page.getByRole("button", { name: /^Copy color/u })).toHaveCount(
+    15,
+  );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("executes every worker family offline without uploading input", async ({
   page,
   context,

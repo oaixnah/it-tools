@@ -9,17 +9,17 @@
 | 最近更新 | 2026-07-30                       |
 | 发布阶段 | 尚未公开发布                     |
 | 当前主线 | 颜色与可访问性基础模块           |
-| 最近完成 | Contrast Checker 纵向交付        |
-| 下一交付 | 纵向交付 Color Palette Generator |
+| 最近完成 | Color Palette Generator 纵向交付 |
+| 下一交付 | 纵向交付 CSS Gradient Generator  |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
-| 维度 | 当前判定                                  |
-| ---- | ----------------------------------------- |
-| 实现 | Contrast Checker 完成；注册 80 个工具     |
-| 验证 | Contrast Checker 定向工程验收通过（本地） |
-| 发布 | 候选；尚未形成 Go/No-Go 结论              |
-| 产品 | 未验证；目前只有假设与内部证据            |
+| 维度 | 当前判定                                         |
+| ---- | ------------------------------------------------ |
+| 实现 | Color Palette Generator 完成；注册 81 个工具     |
+| 验证 | Color Palette Generator 定向工程验收通过（本地） |
+| 发布 | 候选；尚未形成 Go/No-Go 结论                     |
+| 产品 | 未验证；目前只有假设与内部证据                   |
 
 没有目标用户证据时，产品状态不得提升为“试用验证”或“真实使用验证”。
 
@@ -41,10 +41,10 @@
 | 数据库与 DevOps  | 部分实现；蓝图部分覆盖         | dotenv、Dockerfile、Compose 与 Kubernetes 解析、结构/风险诊断及全值脱敏报告     | 假设与内部验证 |
 | 站长与 SEO       | 当前模块完成；蓝图部分覆盖     | Meta/社交标签、JSON-LD、robots.txt 与 Sitemap 生成、解析、静态诊断及本地预览    | 假设与内部验证 |
 | 二维码与条码     | 当前模块完成；蓝图部分覆盖     | 本地文本、Wi-Fi、联系人和日历事件二维码，纠错、颜色及 SVG/PNG 导出              | 假设与内部验证 |
-| 图片与设计       | 部分实现；蓝图部分覆盖         | 六模型颜色转换、Alpha、严格 sRGB 色域诊断、WCAG 2.2 文本对比度与文本导出        | 假设与内部验证 |
+| 图片与设计       | 部分实现；蓝图部分覆盖         | 六模型颜色转换、WCAG 2.2 对比度、OKLCH 和声色阶、显式 sRGB 映射与文本导出       | 假设与内部验证 |
 | 其余两个分类     | 未开始                         | 零散基础能力不视为分类完成                                                      | 无             |
 
-当前注册 80 个本地工具，全部已有生产冷启动离线证据。共享纯 TypeScript 颜色基础提供 HEX/Alpha、sRGB 线性化和确定性格式化；Color Converter 保持六模型转换契约，Contrast Checker 将半透明前景按不透明背景在 sRGB 中合成，再按 WCAG 2.2 原始比率判断普通/大文本 AA、AAA。两工具均按 `normal` 本地处理并使用显式历史，不发送颜色输入。
+当前注册 81 个本地工具，全部已有生产冷启动离线证据。共享纯 TypeScript 颜色基础提供 HEX/Alpha、sRGB/线性 RGB/OKLCH 转换和确定性格式化；Color Converter 保持六模型严格色域契约，Contrast Checker 按 WCAG 2.2 原始比率判定文本等级，Color Palette Generator 生成四类和声色的 3–12 步 OKLCH 色阶并显式披露 sRGB chroma 映射。三工具均按 `normal` 本地处理并使用显式历史，不发送颜色输入。
 
 ### 关键行为与隐私边界
 
@@ -204,6 +204,8 @@ Calendar Event QR Generator 已纵向交付：版本 1 判别模型确定性生�
 Color Converter 已纵向交付：版本 1 结构化输入覆盖 `#RGB/#RGBA/#RRGGBB/#RRGGBBAA`、RGB、HSL、HSV、通用 CMYK 和 OKLCH，以线性 sRGB/D65 为转换枢纽并保留 Alpha；固定精度、字段顺序、负零和无色相口径，非有限、越界及真实超出 sRGB 的 OKLCH 均返回稳定字段诊断且不裁剪。双语工作台、颜色预览、逐项复制、标准 CSS/完整 JSON 下载、`normal` 显式历史、HEX 文本输入和 JSON 工作区输出，以及 Chromium、Pixel 7、键盘/axe 与生产冷启动离线均通过。生产构建 169 个静态页面；PWA 实测 28 条、7,263,832 字节，最大块 2,389,816 字节，安装 692 ms，保持目标档。下一任务纵向交付 Contrast Checker。
 
 Contrast Checker 已纵向交付：版本 1 接受三/四/六/八位 HEX 前景、不透明 HEX 背景和前景 Alpha，嵌入 Alpha 优先；半透明前景按 sRGB 合成后计算 WCAG 2.2 相对亮度与原始对比度，普通/大文本 AA、AAA 不使用舍入值判定。双语预览、颜色交换、确定性 JSON 复制下载、`normal` 显式历史、前景 HEX 文本输入和 JSON 工作区输出，以及 Chromium、Pixel 7、键盘/axe 与生产冷启动离线均通过。生产构建 171 个静态页面；PWA 构建报告为 28 条、7,298,348 字节，最大块 2,400,871 字节，保持目标档。下一任务纵向交付 Color Palette Generator。
+
+Color Palette Generator 已纵向交付：版本 1 接受不透明三/六位 HEX、单色/类似色/互补色/三角色与每组 3–12 步，按稳定 anchor 顺序生成 `L=0.95→0.20` 的 OKLCH 色阶；超出 sRGB 时以固定迭代只降低 chroma，并在色块和 JSON 中显式披露。双语分组预览、逐色复制、稳定 CSS/JSON、`normal` 显式历史、种子 HEX 文本输入和 JSON 工作区输出，以及 Chromium、Pixel 7、键盘/axe 与生产冷启动离线均通过。生产构建 173 个静态页面；PWA 构建报告为 28 条、7,334,593 字节，最大块 2,412,510 字节，保持目标档。下一任务纵向交付 CSS Gradient Generator。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

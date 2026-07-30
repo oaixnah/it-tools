@@ -176,6 +176,15 @@ describe("searchTools", () => {
     expect(searchTools("颜色对比度", "zh")[0]?.slug).toBe("contrast-checker");
   });
 
+  it("finds the Color Palette Generator by localized palette concepts", () => {
+    expect(searchTools("palette generator", "en")[0]?.slug).toBe(
+      "color-palette-generator",
+    );
+    expect(searchTools("调色板生成", "zh")[0]?.slug).toBe(
+      "color-palette-generator",
+    );
+  });
+
   it("finds the HTTP Request Builder by localized request concepts", () => {
     expect(searchTools("request builder", "en")[0]?.slug).toBe(
       "http-request-builder",

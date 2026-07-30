@@ -103,6 +103,7 @@ describe("toolRegistry icons", () => {
       "calendar-event-qr-generator": "qr-code",
       "color-converter": "palette",
       "contrast-checker": "palette",
+      "color-palette-generator": "palette",
     });
   });
 
@@ -436,7 +437,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["contrast-checker", "qr-code-generator"],
+      relatedTools: [
+        "contrast-checker",
+        "color-palette-generator",
+        "qr-code-generator",
+      ],
       privacy: { retention: "none" },
     });
     expect(tool.workspace.ports).toEqual([
@@ -462,7 +467,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["color-converter"],
+      relatedTools: ["color-converter", "color-palette-generator"],
       privacy: { retention: "none" },
     });
     expect(tool.workspace.ports).toEqual([
@@ -474,6 +479,32 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "wcag contrast json",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Color Palette Generator with local normal boundaries", () => {
+    const tool = getTool("color-palette-generator")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "normal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["color-converter", "contrast-checker"],
+      privacy: { retention: "none" },
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "seed hex color",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "color palette json",
         primary: true,
       }),
     ]);

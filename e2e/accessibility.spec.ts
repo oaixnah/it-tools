@@ -876,6 +876,21 @@ test("keeps contrast checking keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps color palette generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/color-palette-generator");
+  await expectNoSeriousViolations(page);
+
+  const seed = page.getByLabel("Seed HEX (opaque)");
+  await seed.focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByRole("button", { name: /^Copy color/u }).first(),
+  ).toBeVisible();
+  const copy = page.getByRole("button", { name: "Copy CSS" });
+  await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Cache-Control analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/cache-control-analyzer");
   await expectNoSeriousViolations(page);

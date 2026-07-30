@@ -19,6 +19,7 @@ import { CsrGenerator } from "./csr-generator/csr-generator";
 import { CompressionWorkbench } from "./compression/compression-workbench";
 import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator";
 import { ColorConverter } from "./color-converter/color-converter";
+import { ColorPaletteGenerator } from "./color-palette-generator/color-palette-generator";
 import { ContrastChecker } from "./contrast-checker/contrast-checker";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
 import { CountdownWorkbench } from "./countdown/countdown-workbench";
@@ -207,6 +208,9 @@ export const toolRenderers = {
   ),
   "color-converter": (locale) => <ColorConverter locale={locale} />,
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,
+  "color-palette-generator": (locale) => (
+    <ColorPaletteGenerator locale={locale} />
+  ),
 } satisfies Record<ToolSlug, ToolRenderer>;
 
 export function renderTool(
