@@ -4407,6 +4407,45 @@ export const toolRegistry = [
     },
   }),
   defineTool({
+    slug: "svg-formatter-minifier",
+    icon: "file-code",
+    category: "image-design",
+    name: {
+      zh: "SVG 格式化与压缩",
+      en: "SVG Formatter & Minifier",
+    },
+    description: {
+      zh: "先按严格 allowlist 净化 SVG，再在浏览器本地确定性格式化或安全压缩。",
+      en: "Sanitize SVG through a strict allowlist first, then format or safely minify it deterministically in the browser.",
+    },
+    formatLabel: { zh: "安全 SVG", en: "Safe SVG" },
+    keywords: {
+      zh: ["SVG 格式化", "SVG 压缩", "SVG 美化", "SVG minify", "矢量图", "XML"],
+      en: [
+        "SVG formatter",
+        "SVG minifier",
+        "format SVG",
+        "minify SVG",
+        "vector image",
+        "XML",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output"],
+    requiredPlan: "free",
+    relatedTools: [
+      "svg-sanitizer",
+      "xml-formatter",
+      "image-format-converter",
+      "image-resizer",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
+  defineTool({
     slug: "svg-sanitizer",
     icon: "shield-check",
     category: "image-design",
@@ -4438,6 +4477,7 @@ export const toolRegistry = [
     capabilities: ["offline", "file-input", "file-output"],
     requiredPlan: "free",
     relatedTools: [
+      "svg-formatter-minifier",
       "xml-formatter",
       "image-format-converter",
       "image-resizer",

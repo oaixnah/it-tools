@@ -100,6 +100,7 @@ import { SecretScanner } from "./secret-scanner/secret-scanner";
 import { SelfSignedCertificateGenerator } from "./self-signed-certificate-generator/self-signed-certificate-generator";
 import { SemVerWorkbench } from "./semver/semver-workbench";
 import { SriIntegrityTool } from "./sri-integrity/sri-integrity";
+import { SvgFormatterMinifier } from "./svg-formatter-minifier/svg-formatter-minifier";
 import { SvgSanitizer } from "./svg-sanitizer/svg-sanitizer";
 import { TomlFormatter } from "./toml-formatter/toml-formatter";
 import { TsvViewer } from "./tsv-viewer/tsv-viewer";
@@ -273,6 +274,9 @@ export const toolRenderers = {
     <ImageFormatConverter locale={locale} />
   ),
   "image-crop-rotate": (locale) => <ImageCropRotate locale={locale} />,
+  "svg-formatter-minifier": (locale) => (
+    <SvgFormatterMinifier locale={locale} />
+  ),
   "svg-sanitizer": (locale) => <SvgSanitizer locale={locale} />,
   "color-converter": (locale) => <ColorConverter locale={locale} />,
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,

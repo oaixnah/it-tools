@@ -43,3 +43,19 @@ export interface SanitizedSvg {
   analysis: SvgAnalysis;
   diagnostics: SvgSafetyDiagnostic[];
 }
+
+export type SvgFormattingMode = "pretty" | "minified";
+
+export interface FormatSvgRequest {
+  source: string;
+  mode: SvgFormattingMode;
+}
+
+export interface FormattedSvg {
+  schemaVersion: 1;
+  mode: SvgFormattingMode;
+  changedBySanitization: boolean;
+  artifact: SvgTextArtifact;
+  analysis: SvgAnalysis;
+  diagnostics: SvgSafetyDiagnostic[];
+}

@@ -155,6 +155,12 @@ describe("searchTools", () => {
     );
     expect(searchTools("safe svg viewer", "en")[0]?.slug).toBe("svg-sanitizer");
     expect(searchTools("SVG 净化", "zh")[0]?.slug).toBe("svg-sanitizer");
+    expect(searchTools("minify SVG", "en")[0]?.slug).toBe(
+      "svg-formatter-minifier",
+    );
+    expect(searchTools("SVG 格式化", "zh")[0]?.slug).toBe(
+      "svg-formatter-minifier",
+    );
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

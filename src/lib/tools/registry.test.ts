@@ -95,6 +95,7 @@ describe("toolRegistry icons", () => {
       "gitignore-generator": "file-code",
       "git-command-builder": "code",
       "svg-sanitizer": "shield-check",
+      "svg-formatter-minifier": "file-code",
       "commit-message-builder": "notebook-pen",
       "conventional-commit-validator": "badge-check",
       "editorconfig-generator": "file-cog",
@@ -1138,10 +1139,32 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-input", "file-output"],
       relatedTools: [
+        "svg-formatter-minifier",
         "xml-formatter",
         "image-format-converter",
         "image-resizer",
         "file-type-inspector",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the SVG Formatter without history or workspace ports", () => {
+    const tool = getTool("svg-formatter-minifier")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output"],
+      relatedTools: [
+        "svg-sanitizer",
+        "xml-formatter",
+        "image-format-converter",
+        "image-resizer",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -2115,6 +2138,7 @@ describe("toolRegistry icons", () => {
                 "image-format-converter",
                 "image-crop-rotate",
                 "svg-sanitizer",
+                "svg-formatter-minifier",
                 "favicon-package-generator",
                 "pwa-icon-package-generator",
                 "pdf-merger",
@@ -2165,6 +2189,7 @@ describe("toolRegistry icons", () => {
           "image-format-converter",
           "image-crop-rotate",
           "svg-sanitizer",
+          "svg-formatter-minifier",
           "favicon-package-generator",
           "pwa-icon-package-generator",
           "pdf-merger",
@@ -2200,6 +2225,7 @@ describe("toolRegistry icons", () => {
             "prettier-config-generator",
             "eslint-config-generator",
             "svg-sanitizer",
+            "svg-formatter-minifier",
             "secret-scanner",
             "personal-data-scanner",
             "text-redactor",
@@ -2229,6 +2255,7 @@ describe("toolRegistry icons", () => {
           "image-format-converter",
           "image-crop-rotate",
           "svg-sanitizer",
+          "svg-formatter-minifier",
           "favicon-package-generator",
           "pwa-icon-package-generator",
           "pdf-merger",

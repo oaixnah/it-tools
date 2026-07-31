@@ -891,6 +891,26 @@ test("runs the SVG Sanitizer from a cold offline tool shell", async ({
   );
 });
 
+test("runs the SVG Formatter from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/svg-formatter-minifier");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "svg-formatter-minifier",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Minified" }).click();
+  await page.getByRole("button", { name: "Process SVG" }).click();
+  await expect(page.getByTestId("svg-formatter-result")).toContainText(
+    "Source matched the allowlist",
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

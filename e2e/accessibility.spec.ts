@@ -1258,6 +1258,22 @@ test("keeps SVG sanitization keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps SVG formatting keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/svg-formatter-minifier");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Minified" }).focus();
+  await page.keyboard.press("Enter");
+  const process = page.getByRole("button", { name: "Process SVG" });
+  await process.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("svg-formatter-result")).toContainText(
+    "Source matched the allowlist",
+  );
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

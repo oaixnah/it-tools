@@ -6489,6 +6489,87 @@ test("sanitizes and previews SVG locally without persistence", async ({
   );
 });
 
+test("formats and minifies only sanitized SVG without persistence", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_SVG_FORMAT_5b19";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/svg-formatter-minifier");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG Formatter & Minifier",
+  );
+  await page.getByLabel("SVG source")
+    .fill(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <script>${marker}</script>
+  <g><rect width="16" height="16" onclick="${marker}" /></g>
+  <text x="1" y="8"> A &amp; B </text>
+</svg>`);
+  await page.getByRole("button", { name: "Process SVG" }).click();
+  const result = page.getByTestId("svg-formatter-result");
+  const output = result.getByLabel("Output SVG");
+  await expect(result).toContainText("Disallowed content was removed");
+  await expect(result).not.toContainText(marker);
+  expect(await output.textContent()).toContain(" A &amp; B ");
+  expect(await output.textContent()).toContain("\n  <g>");
+
+  await page.getByRole("button", { name: "Copy SVG" }).click();
+  const copiedPretty = await page.evaluate(() =>
+    navigator.clipboard.readText(),
+  );
+  expect(copiedPretty).toContain("\n  <g>");
+  expect(copiedPretty).not.toContain(marker);
+  const prettyDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download SVG" }).click();
+  expect((await prettyDownloadEvent).suggestedFilename()).toBe("formatted.svg");
+
+  await page.getByRole("button", { name: "Minified" }).click();
+  await page.getByRole("button", { name: "Process SVG" }).click();
+  const minified = await result.getByLabel("Output SVG").textContent();
+  expect(minified).not.toContain("\n  <g>");
+  expect(minified).toContain('<text x="1" y="8"> A &amp; B </text>');
+  const minifiedDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download SVG" }).click();
+  expect((await minifiedDownloadEvent).suggestedFilename()).toBe(
+    "minified.svg",
+  );
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/svg-formatter-minifier");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG 格式化与压缩",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {
