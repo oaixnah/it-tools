@@ -192,6 +192,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["image-resizer", "Image Resizer"],
     ["image-compressor", "Image Compressor"],
     ["image-format-converter", "Image Format Converter"],
+    ["image-crop-rotate", "Image Crop & Rotate"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -5188,6 +5189,88 @@ test("converts private image formats locally with fixed dimensions, white JPEG c
   await expect(page).toHaveURL("/zh/tools/image-format-converter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "图片格式转换器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("crops and rotates private images locally with fixed output and zero persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_CROP_NAME_b142";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/image-crop-rotate");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Image Crop & Rotate",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Crop X").fill("1");
+  await page.getByLabel("Crop Y").fill("1");
+  await page.getByLabel("Crop width").fill("4");
+  await page.getByLabel("Crop height").fill("3");
+  await page.getByLabel("Clockwise rotation").click();
+  await page.getByRole("option", { name: "90°" }).click();
+  await page.getByLabel("Output format").click();
+  await page.getByRole("option", { name: "PNG" }).click();
+  await page.getByRole("button", { name: "Crop and rotate" }).click();
+
+  await expect(page.getByText("3 × 4", { exact: true })).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download cropped image" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("cropped-image.png");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = Buffer.concat(chunks);
+  expect([...output.subarray(0, 8)]).toEqual([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
+  const dimensions = await page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+      );
+      const value = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      return value;
+    },
+    [...output],
+  );
+  expect(dimensions).toEqual({ width: 3, height: 4 });
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/image-crop-rotate");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "图片裁剪与旋转",
   );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>

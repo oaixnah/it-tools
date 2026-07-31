@@ -3,6 +3,7 @@ import {
   imageTransformationWorkerUrl,
   type ImageCompressionResult,
   type ImageConversionResult,
+  type ImageCropResult,
   type ImageResizeResult,
   type ImageTransformationWorkerRequest,
 } from "@/lib/tools/image-transformation/types";
@@ -97,3 +98,6 @@ export const imageCompressionWorkerExecutor =
 
 export const imageConversionWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageConversionResult>();
+
+export const imageCropWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageCropResult>();

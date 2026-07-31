@@ -19,6 +19,7 @@ export type RasterImageMimeType = (typeof rasterImageMimeTypes)[number];
 export type ImageOutputFormat = (typeof imageOutputFormats)[number];
 export type ImageConversionFormat = (typeof imageConversionFormats)[number];
 export type ImageResizeMode = "exact" | "contain";
+export type ImageRotation = 0 | 90 | 180 | 270;
 
 export interface ImageResizeOptions {
   width: number;
@@ -55,10 +56,27 @@ export interface ImageConversionWorkerRequest {
   options: ImageConversionOptions;
 }
 
+export interface ImageCropOptions {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: ImageRotation;
+  outputFormat: ImageOutputFormat;
+  quality: number;
+}
+
+export interface ImageCropWorkerRequest {
+  task: "crop";
+  file: File;
+  options: ImageCropOptions;
+}
+
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
   | ImageCompressionWorkerRequest
-  | ImageConversionWorkerRequest;
+  | ImageConversionWorkerRequest
+  | ImageCropWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -107,8 +125,36 @@ export interface ImageConversionResult {
   fileName: string;
 }
 
+export interface ImageCropPlan {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: ImageRotation;
+  outputWidth: number;
+  outputHeight: number;
+}
+
+export interface ImageCropResult {
+  schemaVersion: 1;
+  blob: Blob;
+  sourceMimeType: RasterImageMimeType;
+  sourceWidth: number;
+  sourceHeight: number;
+  outputMimeType: RasterImageMimeType;
+  crop: Pick<ImageCropPlan, "x" | "y" | "width" | "height">;
+  rotation: ImageRotation;
+  outputWidth: number;
+  outputHeight: number;
+  outputBytes: number;
+  fileName: string;
+}
+
 export type ImageTransformationResult =
-  ImageResizeResult | ImageCompressionResult | ImageConversionResult;
+  | ImageResizeResult
+  | ImageCompressionResult
+  | ImageConversionResult
+  | ImageCropResult;
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;
@@ -120,6 +166,16 @@ export interface ImageResizeRuntime {
   render(
     image: DecodedRasterImage,
     plan: ImageResizePlan,
+    outputMimeType: RasterImageMimeType,
+    quality: number,
+  ): Promise<Blob>;
+}
+
+export interface ImageCropRuntime {
+  decode(file: File): Promise<DecodedRasterImage>;
+  render(
+    image: DecodedRasterImage,
+    plan: ImageCropPlan,
     outputMimeType: RasterImageMimeType,
     quality: number,
   ): Promise<Blob>;

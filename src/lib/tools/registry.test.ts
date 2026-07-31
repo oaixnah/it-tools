@@ -107,6 +107,7 @@ describe("toolRegistry icons", () => {
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
+      "image-crop-rotate": "image",
       "color-converter": "palette",
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
@@ -608,7 +609,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "image-compressor",
         "image-format-converter",
-        "file-type-inspector",
+        "image-crop-rotate",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -631,7 +632,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "image-resizer",
         "image-format-converter",
-        "file-type-inspector",
+        "image-crop-rotate",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -651,10 +652,26 @@ describe("toolRegistry icons", () => {
       inputTypes: ["file"],
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: ["image-resizer", "image-compressor", "image-crop-rotate"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers Image Crop & Rotate with secret file-only boundaries", () => {
+    const tool = getTool("image-crop-rotate")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: [
         "image-resizer",
+        "image-format-converter",
         "image-compressor",
-        "file-type-inspector",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -1575,6 +1592,7 @@ describe("toolRegistry icons", () => {
                 "image-resizer",
                 "image-compressor",
                 "image-format-converter",
+                "image-crop-rotate",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1612,6 +1630,7 @@ describe("toolRegistry icons", () => {
           "image-resizer",
           "image-compressor",
           "image-format-converter",
+          "image-crop-rotate",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1656,6 +1675,7 @@ describe("toolRegistry icons", () => {
           "image-resizer",
           "image-compressor",
           "image-format-converter",
+          "image-crop-rotate",
         ].includes(tool.slug)
           ? []
           : [

@@ -619,6 +619,32 @@ test("keeps image format conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps image crop and rotation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/image-crop-rotate");
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Crop width").fill("4");
+  await page.getByLabel("Crop height").fill("3");
+  await expectNoSeriousViolations(page);
+  const rotation = page.getByRole("combobox", { name: "Clockwise rotation" });
+  await rotation.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "0°", exact: true }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const run = page.getByRole("button", { name: "Crop and rotate" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("img", { name: "Cropped result" })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/dockerfile-analyzer");
   await expectNoSeriousViolations(page);

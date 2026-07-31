@@ -50,6 +50,7 @@ import { HttpRequestBuilder } from "./http-request-builder/http-request-builder"
 import { IpAddressInspector } from "./ip-address-inspector/ip-address-inspector";
 import { IpRangeConverter } from "./ip-range-converter/ip-range-converter";
 import { ImageCompressor } from "./image-compressor/image-compressor";
+import { ImageCropRotate } from "./image-crop-rotate/image-crop-rotate";
 import { ImageFormatConverter } from "./image-format-converter/image-format-converter";
 import { ImageResizer } from "./image-resizer/image-resizer";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
@@ -232,6 +233,7 @@ export const toolRenderers = {
   "image-format-converter": (locale) => (
     <ImageFormatConverter locale={locale} />
   ),
+  "image-crop-rotate": (locale) => <ImageCropRotate locale={locale} />,
   "color-converter": (locale) => <ColorConverter locale={locale} />,
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,
   "color-palette-generator": (locale) => (

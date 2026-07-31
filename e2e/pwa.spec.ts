@@ -778,6 +778,33 @@ test("runs the Image Format Converter from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs Image Crop & Rotate from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/image-crop-rotate");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "image-crop-rotate",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Crop width").fill("4");
+  await page.getByLabel("Crop height").fill("3");
+  await page.getByLabel("Clockwise rotation").click();
+  await page.getByRole("option", { name: "90°" }).click();
+  await page.getByRole("button", { name: "Crop and rotate" }).click();
+  await expect(page.getByText("3 × 4", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Cropped result" })).toBeVisible();
+});
+
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
   page,
   context,

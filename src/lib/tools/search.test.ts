@@ -252,6 +252,11 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds Image Crop & Rotate by localized editing concepts", () => {
+    expect(searchTools("crop image", "en")[0]?.slug).toBe("image-crop-rotate");
+    expect(searchTools("图片旋转", "zh")[0]?.slug).toBe("image-crop-rotate");
+  });
+
   it("finds the CSS Gradient Generator by localized gradient concepts", () => {
     expect(searchTools("radial gradient", "en")[0]?.slug).toBe(
       "css-gradient-generator",
