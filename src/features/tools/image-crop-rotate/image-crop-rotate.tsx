@@ -41,6 +41,10 @@ import {
 } from "@/lib/tools/image-transformation/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { imageCropWorkerExecutor } from "../image-transformation-worker-executor";
+import {
+  downloadImageBlob,
+  useImageObjectUrl,
+} from "../image-workbench-shared";
 
 const rotations: ImageRotation[] = [0, 90, 180, 270];
 
@@ -105,29 +109,6 @@ function localizedError(error: ToolError, locale: Locale) {
   return "当前浏览器无法完成裁剪和旋转。";
 }
 
-function useObjectUrl(value: Blob | null) {
-  const [url, setUrl] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (!value) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(value);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [value]);
-  return url;
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export function ImageCropRotate({
   locale,
   executor = imageCropWorkerExecutor,
@@ -150,8 +131,8 @@ export function ImageCropRotate({
   const [result, setResult] = React.useState<ImageCropResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
-  const sourceUrl = useObjectUrl(file);
-  const resultUrl = useObjectUrl(result?.blob ?? null);
+  const sourceUrl = useImageObjectUrl(file);
+  const resultUrl = useImageObjectUrl(result?.blob ?? null);
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
@@ -419,7 +400,7 @@ export function ImageCropRotate({
               <Button
                 variant="outline"
                 onClick={() => {
-                  downloadBlob(result.blob, result.fileName);
+                  downloadImageBlob(result.blob, result.fileName);
                   toast.success(copy.downloaded);
                 }}
               >

@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+
+import { getTool, hasToolCapability } from "../registry";
+import {
+  imageConversionFormats,
+  imageOutputFormats,
+  imageTransformationWorkerTimeoutMs,
+  imageTransformationWorkerUrl,
+  maximumRasterImageDimension,
+  maximumRasterImageInputBytes,
+  maximumRasterImageOutputBytes,
+  maximumRasterImagePixels,
+  rasterImageMimeTypes,
+} from "./types";
+
+const imageToolSlugs = [
+  "image-resizer",
+  "image-compressor",
+  "image-format-converter",
+  "image-crop-rotate",
+] as const;
+
+describe("local raster image module contract", () => {
+  it("locks shared formats, limits, timeout, and one worker resource", () => {
+    expect(rasterImageMimeTypes).toEqual([
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+    ]);
+    expect(imageOutputFormats).toEqual(["source", "png", "jpeg", "webp"]);
+    expect(imageConversionFormats).toEqual(["png", "jpeg", "webp"]);
+    expect({
+      input: maximumRasterImageInputBytes,
+      output: maximumRasterImageOutputBytes,
+      pixels: maximumRasterImagePixels,
+      dimension: maximumRasterImageDimension,
+      timeout: imageTransformationWorkerTimeoutMs,
+      worker: imageTransformationWorkerUrl,
+    }).toEqual({
+      input: 25 * 1024 * 1024,
+      output: 25 * 1024 * 1024,
+      pixels: 40_000_000,
+      dimension: 8192,
+      timeout: 30_000,
+      worker: "/workers/image-transformation.worker.js",
+    });
+  });
+
+  it("keeps every image tool secret, local, file-only, cancellable, and non-persistent", () => {
+    for (const slug of imageToolSlugs) {
+      const tool = getTool(slug)!;
+      expect(tool).toMatchObject({
+        category: "image-design",
+        executionMode: "local",
+        sensitivity: "secret",
+        privacy: { retention: "none" },
+        inputTypes: ["file"],
+        outputTypes: ["file"],
+        capabilities: ["offline", "file-input", "file-output", "cancel"],
+        workspace: { ports: [], persistence: "disabled" },
+      });
+      expect(hasToolCapability(tool, "history")).toBe(false);
+    }
+  });
+
+  it("keeps all four tools mutually related without external module links", () => {
+    for (const slug of imageToolSlugs) {
+      expect(new Set(getTool(slug)!.relatedTools)).toEqual(
+        new Set(imageToolSlugs.filter((candidate) => candidate !== slug)),
+      );
+    }
+  });
+});

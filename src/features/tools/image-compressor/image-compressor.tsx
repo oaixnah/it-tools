@@ -30,6 +30,10 @@ import {
 } from "@/lib/tools/image-transformation/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { imageCompressionWorkerExecutor } from "../image-transformation-worker-executor";
+import {
+  downloadImageBlob,
+  useImageObjectUrl,
+} from "../image-workbench-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -83,29 +87,6 @@ function localizedError(error: ToolError, locale: Locale) {
   return "当前浏览器无法完成图片压缩。";
 }
 
-function useObjectUrl(value: Blob | null) {
-  const [url, setUrl] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (!value) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(value);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [value]);
-  return url;
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export function ImageCompressor({
   locale,
   executor = imageCompressionWorkerExecutor,
@@ -126,8 +107,8 @@ export function ImageCompressor({
   );
   const [error, setError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
-  const sourceUrl = useObjectUrl(file);
-  const resultUrl = useObjectUrl(result?.blob ?? null);
+  const sourceUrl = useImageObjectUrl(file);
+  const resultUrl = useImageObjectUrl(result?.blob ?? null);
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
@@ -329,7 +310,7 @@ export function ImageCompressor({
               <Button
                 variant="outline"
                 onClick={() => {
-                  downloadBlob(result.blob, result.fileName);
+                  downloadImageBlob(result.blob, result.fileName);
                   toast.success(copy.downloaded);
                 }}
               >
