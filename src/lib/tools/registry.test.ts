@@ -86,6 +86,7 @@ describe("toolRegistry icons", () => {
       "curl-request-converter": "code",
       "request-code-generator": "code",
       "database-connection-inspector": "scan-search",
+      "sql-ddl-generator": "table",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -989,6 +990,31 @@ describe("toolRegistry icons", () => {
     ]);
   });
 
+  it("registers the SQL DDL Generator with secret local output boundaries", () => {
+    const tool = getTool("sql-ddl-generator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "database-connection-inspector",
+        "code-formatter",
+        "csv-viewer",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "output",
+        format: "sql ddl",
+        primary: true,
+      }),
+    ]);
+  });
+
   it("registers the Dockerfile analyzer with secret file and redacted workspace boundaries", () => {
     const tool = getTool("dockerfile-analyzer")!;
     expect(tool).toMatchObject({
@@ -1417,6 +1443,7 @@ describe("toolRegistry icons", () => {
                 "sri-integrity",
                 "http-header-analyzer",
                 "database-connection-inspector",
+                "sql-ddl-generator",
                 "env-inspector",
                 "dockerfile-analyzer",
                 "docker-compose-analyzer",
@@ -1484,6 +1511,7 @@ describe("toolRegistry icons", () => {
             "key-pair-workbench",
             "csr-generator",
             "self-signed-certificate-generator",
+            "sql-ddl-generator",
             "llm-tokenizer",
             "prompt-diff",
             "prompt-variable-template",

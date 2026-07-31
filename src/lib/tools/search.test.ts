@@ -74,6 +74,13 @@ describe("searchTools", () => {
     );
   });
 
+  it("finds the SQL DDL Generator by localized schema concepts", () => {
+    expect(searchTools("CREATE TABLE", "en")[0]?.slug).toBe(
+      "sql-ddl-generator",
+    );
+    expect(searchTools("复合主键", "zh")[0]?.slug).toBe("sql-ddl-generator");
+  });
+
   it("finds Prompt Variable Template by localized template concepts", () => {
     expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
       "prompt-variable-template",

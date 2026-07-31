@@ -2,9 +2,9 @@ import type {
   ConfigDiagnostic,
   ConfigDiagnosticSummary,
 } from "@/lib/tools/config-diagnostics/types";
+import type { DatabaseDialect } from "@/lib/tools/database/types";
 
-export type DatabaseDialect =
-  "postgresql" | "mysql" | "mariadb" | "sqlite" | "sqlserver";
+export type { DatabaseDialect } from "@/lib/tools/database/types";
 
 export type ConnectionStringStyle =
   "uri" | "postgres-keyword" | "sqlite-path" | "ado-net";

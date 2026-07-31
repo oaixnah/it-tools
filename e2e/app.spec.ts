@@ -186,6 +186,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cache-control-analyzer", "Cache-Control Analyzer"],
     ["cors-analyzer", "CORS Analyzer"],
     ["database-connection-inspector", "Database Connection Inspector"],
+    ["sql-ddl-generator", "SQL DDL Generator"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -4688,6 +4689,117 @@ test("inspects database connection strings locally with redacted exports and zer
   await expect(page).toHaveURL("/zh/tools/database-connection-inspector");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "数据库连接串检查器",
+  );
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requests.join("\n")}\n${stored}`;
+  for (const sentinel of sentinels) {
+    expect(externalized).not.toContain(sentinel);
+  }
+});
+
+test("generates dialect SQL DDL locally with copy, download, and zero persistence", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const sentinels = ["BROWSER_DDL_TABLE_7e91", "BROWSER_DDL_COLUMN_7e91"];
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Search tools" }).click();
+  await page.getByRole("combobox").fill("SQL DDL");
+  await page.getByRole("option", { name: /SQL DDL Generator/u }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/sql-ddl-generator$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SQL DDL Generator",
+  );
+
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Table name").fill(sentinels[0]);
+  await page.getByLabel("Column name 1").fill(sentinels[1]);
+  await page.getByRole("button", { name: "Generate DDL" }).click();
+  const output = page.getByRole("textbox", { name: "Generated SQL DDL" });
+  await expect(output).toContainText(`CREATE TABLE "${sentinels[0]}"`);
+  await expect(output).toContainText(
+    `PRIMARY KEY ("${sentinels[1]}", "order_id")`,
+  );
+
+  await page.getByRole("button", { name: "Copy SQL" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`CREATE TABLE "${sentinels[0]}"`);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download SQL" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("database-table-ddl.sql");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
+
+  await page.getByLabel("Database dialect").click();
+  await page.getByRole("option", { name: "SQL Server" }).click();
+  await page.getByRole("button", { name: "Generate DDL" }).click();
+  await expect(output).toContainText(`CREATE TABLE [${sentinels[0]}]`);
+  await expect(output).toContainText("[total] DECIMAL(18, 2) NOT NULL");
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/sql-ddl-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SQL DDL 生成器",
   );
 
   const stored = await page.evaluate(async () => {

@@ -658,6 +658,26 @@ test("runs the Database Connection Inspector from a cold offline tool shell", as
   await expect(results.getByText("offline-host.example")).toHaveCount(0);
 });
 
+test("runs the SQL DDL Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/sql-ddl-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "sql-ddl-generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate DDL" }).click();
+  const output = page.getByRole("textbox", { name: "Generated SQL DDL" });
+  await expect(output).toContainText('CREATE TABLE "orders"');
+  await expect(output).toContainText('PRIMARY KEY ("tenant_id", "order_id")');
+});
+
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
   page,
   context,
