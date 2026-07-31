@@ -832,6 +832,25 @@ test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   await expect(page.getByTestId("editorconfig-output")).toContainText("[*.go]");
 });
 
+test("runs the Prettier Config Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/prettier-config-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "prettier-config-generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate Prettier config" }).click();
+  await expect(page.getByTestId("prettier-config-output")).toContainText(
+    "export default config",
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

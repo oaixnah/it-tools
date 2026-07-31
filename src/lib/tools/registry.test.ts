@@ -94,6 +94,7 @@ describe("toolRegistry icons", () => {
       "kubernetes-manifest-analyzer": "package-search",
       "gitignore-generator": "file-code",
       "editorconfig-generator": "file-cog",
+      "prettier-config-generator": "file-cog",
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
@@ -893,8 +894,8 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
         "editorconfig-generator",
+        "prettier-config-generator",
         "env-inspector",
-        "code-formatter",
       ],
     });
     expect(tool.workspace.ports).toEqual([
@@ -918,12 +919,34 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
         "gitignore-generator",
+        "prettier-config-generator",
         "code-formatter",
-        "properties-formatter",
       ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({ direction: "output", format: "editorconfig" }),
+    ]);
+  });
+
+  it("registers the Prettier Config Generator with structured history", () => {
+    const tool = getTool("prettier-config-generator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "editorconfig-generator",
+        "gitignore-generator",
+        "code-formatter",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "output",
+        format: "prettier config",
+      }),
     ]);
   });
 
@@ -1868,6 +1891,7 @@ describe("toolRegistry icons", () => {
             "openai-definition",
             "token-cost-estimator",
             "editorconfig-generator",
+            "prettier-config-generator",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({

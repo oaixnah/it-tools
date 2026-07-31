@@ -112,6 +112,9 @@ describe("searchTools", () => {
     expect(searchTools("编辑器配置", "zh")[0]?.slug).toBe(
       "editorconfig-generator",
     );
+    expect(searchTools("print width", "en")[0]?.slug).toBe(
+      "prettier-config-generator",
+    );
   });
 
   it("finds Prompt Variable Template by localized template concepts", () => {

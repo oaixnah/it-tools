@@ -1210,6 +1210,24 @@ test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Prettier config generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/prettier-config-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Print width").selectOption("100");
+  const generate = page.getByRole("button", {
+    name: "Generate Prettier config",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("prettier-config-output")).toContainText(
+    '"printWidth": 100',
+  );
+  await page.getByRole("button", { name: "Download" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

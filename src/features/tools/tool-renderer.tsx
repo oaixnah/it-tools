@@ -77,6 +77,7 @@ import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
 import { PromptVariableTemplate } from "./prompt-variable-template/prompt-variable-template";
+import { PrettierConfigGenerator } from "./prettier-config-generator/prettier-config-generator";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { PwaIconPackageGenerator } from "./pwa-icon-package-generator/pwa-icon-package-generator";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
@@ -181,6 +182,9 @@ export const toolRenderers = {
   "gitignore-generator": (locale) => <GitignoreGenerator locale={locale} />,
   "editorconfig-generator": (locale) => (
     <EditorConfigGenerator locale={locale} />
+  ),
+  "prettier-config-generator": (locale) => (
+    <PrettierConfigGenerator locale={locale} />
   ),
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,

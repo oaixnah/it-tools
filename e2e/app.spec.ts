@@ -5624,6 +5624,42 @@ test("generates deterministic EditorConfig locally with safe presets", async ({
   expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
 });
 
+test("generates deterministic Prettier JSON and ESM locally", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await page.goto("/en/tools/prettier-config-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Prettier Config Generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate Prettier config" }).click();
+  const output = page.getByTestId("prettier-config-output");
+  await expect(output).toContainText("export default config");
+  await expect(output).toContainText("*.jsonc");
+  await expect(
+    page.getByText("prettier.config.mjs", { exact: true }),
+  ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("prettier.config.mjs");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/prettier-config-generator");
+  expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

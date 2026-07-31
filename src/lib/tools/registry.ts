@@ -4311,7 +4311,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["editorconfig-generator", "env-inspector", "code-formatter"],
+    relatedTools: [
+      "editorconfig-generator",
+      "prettier-config-generator",
+      "env-inspector",
+    ],
     workspace: {
       ports: [
         {
@@ -4375,8 +4379,8 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "gitignore-generator",
+      "prettier-config-generator",
       "code-formatter",
-      "properties-formatter",
     ],
     workspace: {
       ports: [
@@ -4386,6 +4390,51 @@ export const toolRegistry = [
           kind: "text",
           format: "editorconfig",
           label: { zh: ".editorconfig 输出", en: ".editorconfig output" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "prettier-config-generator",
+    icon: "file-cog",
+    category: "database-devops",
+    name: { zh: "Prettier 配置生成器", en: "Prettier Config Generator" },
+    description: {
+      zh: "在浏览器本地生成 Prettier 核心 JSON 或 ESM 配置及常用文件覆盖段。",
+      en: "Generate core Prettier JSON or ESM configuration and common file overrides locally in your browser.",
+    },
+    formatLabel: { zh: "Prettier 配置", en: "Prettier config" },
+    keywords: {
+      zh: ["Prettier", "格式化配置", ".prettierrc", "打印宽度", "项目配置"],
+      en: [
+        "Prettier config",
+        ".prettierrc",
+        "formatter config",
+        "print width",
+        "project config",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "editorconfig-generator",
+      "gitignore-generator",
+      "code-formatter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "prettier config",
+          label: { zh: "Prettier 配置输出", en: "Prettier config output" },
           primary: true,
         },
       ],
