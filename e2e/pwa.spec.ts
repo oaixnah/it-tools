@@ -629,6 +629,35 @@ test("runs the .env Inspector from a cold offline tool shell", async ({
   await expect(results.getByText("offline-secret")).toHaveCount(0);
 });
 
+test("runs the Database Connection Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/database-connection-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "database-connection-inspector",
+  );
+  await page
+    .getByLabel("Database connection string")
+    .fill(
+      "postgresql://offline-user:offline-secret@offline-host.example/app?sslmode=disable",
+    );
+  await page.getByRole("button", { name: "Inspect" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(6);
+  await expect(results.getByText("CONNECTION_TLS_DISABLED")).toBeVisible();
+  await expect(results.getByText("offline-user")).toHaveCount(0);
+  await expect(results.getByText("offline-secret")).toHaveCount(0);
+  await expect(results.getByText("offline-host.example")).toHaveCount(0);
+});
+
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
   page,
   context,

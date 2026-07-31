@@ -454,6 +454,43 @@ test("keeps dotenv inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps database connection inspection keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/database-connection-inspector");
+  await expectNoSeriousViolations(page);
+
+  const dialect = page.getByRole("combobox", { name: "Database dialect" });
+  await dialect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "PostgreSQL" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(dialect).toContainText("MySQL");
+
+  const input = page.getByLabel("Database connection string");
+  await input.focus();
+  await page.keyboard.type(
+    "mysql://demo:secret@localhost/app?ssl-mode=VERIFY_IDENTITY",
+  );
+  const inspect = page.getByRole("button", { name: "Inspect" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("[hidden]")).toHaveCount(6);
+  const reveal = page
+    .getByRole("button", { name: "Reveal component value" })
+    .first();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("mysql", { exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/dockerfile-analyzer");
   await expectNoSeriousViolations(page);

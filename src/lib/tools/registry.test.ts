@@ -85,6 +85,7 @@ describe("toolRegistry icons", () => {
       "http-request-builder": "code",
       "curl-request-converter": "code",
       "request-code-generator": "code",
+      "database-connection-inspector": "scan-search",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -964,6 +965,30 @@ describe("toolRegistry icons", () => {
     ]);
   });
 
+  it("registers the Database Connection Inspector with secret redacted boundaries", () => {
+    const tool = getTool("database-connection-inspector")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-input", "file-output", "history"],
+      relatedTools: ["env-inspector", "code-formatter", "csv-viewer"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "database connection string",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "redacted database connection report",
+      }),
+    ]);
+  });
+
   it("registers the Dockerfile analyzer with secret file and redacted workspace boundaries", () => {
     const tool = getTool("dockerfile-analyzer")!;
     expect(tool).toMatchObject({
@@ -1391,6 +1416,7 @@ describe("toolRegistry icons", () => {
                 "pem-der-converter",
                 "sri-integrity",
                 "http-header-analyzer",
+                "database-connection-inspector",
                 "env-inspector",
                 "dockerfile-analyzer",
                 "docker-compose-analyzer",

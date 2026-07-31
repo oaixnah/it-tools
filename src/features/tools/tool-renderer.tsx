@@ -30,6 +30,7 @@ import { CurlRequestConverter } from "./curl-request-converter/curl-request-conv
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
+import { DatabaseConnectionInspector } from "./database-connection-inspector/database-connection-inspector";
 import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
 import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-analyzer";
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
@@ -206,6 +207,9 @@ export const toolRenderers = {
   ),
   "ip-range-converter": (locale) => <IpRangeConverter locale={locale} />,
   "cidr-matcher": (locale) => <CidrMatcher locale={locale} />,
+  "database-connection-inspector": (locale) => (
+    <DatabaseConnectionInspector locale={locale} />
+  ),
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,

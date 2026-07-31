@@ -185,6 +185,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["http-header-analyzer", "HTTP Header & Cookie Analyzer"],
     ["cache-control-analyzer", "Cache-Control Analyzer"],
     ["cors-analyzer", "CORS Analyzer"],
+    ["database-connection-inspector", "Database Connection Inspector"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -4609,6 +4610,131 @@ test("inspects dotenv files locally with hidden values and redacted exports", as
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     ".env 检查器",
   );
+});
+
+test("inspects database connection strings locally with redacted exports and zero persistence", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const sentinels = [
+    "BROWSER_DB_USER_7e91",
+    "BROWSER_DB_PASSWORD_7e91",
+    "browser-db-host-7e91.example",
+    "BROWSER_DB_NAME_7e91",
+  ];
+  const source = `postgresql://${sentinels[0]}:${sentinels[1]}@${sentinels[2]}:5432/${sentinels[3]}?sslmode=disable`;
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Search tools" }).click();
+  await page.getByRole("combobox").fill("database connection string");
+  await page
+    .getByRole("option", { name: /Database Connection Inspector/u })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/database-connection-inspector$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Database Connection Inspector",
+  );
+
+  await page.getByLabel("Database connection string").fill(source);
+  await page.getByRole("button", { name: "Inspect" }).click();
+  const results = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Inspection results" }),
+  });
+  await expect(results.getByText("[hidden]")).toHaveCount(7);
+  await expect(results.getByText("CONNECTION_EMBEDDED_PASSWORD")).toBeVisible();
+  await expect(results.getByText("CONNECTION_TLS_DISABLED")).toBeVisible();
+  for (const sentinel of sentinels) {
+    await expect(results.getByText(sentinel, { exact: true })).toHaveCount(0);
+  }
+
+  await page
+    .getByRole("button", { name: "Reveal component value" })
+    .nth(3)
+    .click();
+  await expect(results.getByText(sentinels[2], { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy redacted report" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("password=[REDACTED]");
+  for (const sentinel of sentinels) expect(copied).not.toContain(sentinel);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe(
+    "database-connection-inspection.txt",
+  );
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(chunks).toString("utf8");
+  for (const sentinel of sentinels) expect(report).not.toContain(sentinel);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/database-connection-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "数据库连接串检查器",
+  );
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requests.join("\n")}\n${stored}`;
+  for (const sentinel of sentinels) {
+    expect(externalized).not.toContain(sentinel);
+  }
 });
 
 test("analyzes Dockerfiles locally with hidden arguments and redacted exports", async ({

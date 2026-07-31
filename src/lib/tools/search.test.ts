@@ -65,6 +65,15 @@ describe("searchTools", () => {
     expect(searchTools("环境变量", "zh")[0]?.slug).toBe("env-inspector");
   });
 
+  it("finds database connections by localized credential concepts", () => {
+    expect(searchTools("database connection string", "en")[0]?.slug).toBe(
+      "database-connection-inspector",
+    );
+    expect(searchTools("数据库连接串", "zh")[0]?.slug).toBe(
+      "database-connection-inspector",
+    );
+  });
+
   it("finds Prompt Variable Template by localized template concepts", () => {
     expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
       "prompt-variable-template",
