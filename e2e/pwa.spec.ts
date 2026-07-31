@@ -853,6 +853,25 @@ test("runs the Commit Message Builder from a cold offline tool shell", async ({
   );
 });
 
+test("runs the Git Command Builder from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/git-command-builder");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "git-command-builder",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Build Git commands" }).click();
+  await expect(page.getByTestId("git-command-result")).toContainText(
+    "git switch --create",
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

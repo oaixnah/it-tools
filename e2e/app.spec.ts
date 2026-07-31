@@ -5740,6 +5740,77 @@ test("builds self-validated commit messages locally with safe presets", async ({
   );
 });
 
+test("builds review-only Git commands without repository access", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_GIT_COMMAND_8d20";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/git-command-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Git Command Builder",
+  );
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await page
+    .getByLabel("Conventional Commit message")
+    .fill(`feat(git): add ${marker}`);
+  await page
+    .getByLabel("Pathspecs (one per line)")
+    .fill(`src/${marker}'s file.ts\ndocs/local guide.md`);
+  await page.getByRole("button", { name: "Build Git commands" }).click();
+  const result = page.getByTestId("git-command-result");
+  await expect(result).toContainText("git add --");
+  await expect(result).toContainText(":(literal)");
+  await expect(result).toContainText("git commit --message");
+  const script = await result.locator("pre").innerText();
+  expect(script).toContain(marker);
+  expect(script).not.toMatch(/git reset|git clean|--force|https?:\/\//u);
+  await page.getByRole("button", { name: "Copy commands" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(marker);
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download script" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("git-commands.sh");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/git-command-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Git 命令生成器",
+  );
+});
+
 test("generates deterministic EditorConfig locally with safe presets", async ({
   page,
 }) => {

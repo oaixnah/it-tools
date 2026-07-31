@@ -42,6 +42,7 @@ import { EnvInspector } from "./env-inspector/env-inspector";
 import { EslintConfigGenerator } from "./eslint-config-generator/eslint-config-generator";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
 import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
+import { GitCommandBuilder } from "./git-command-builder/git-command-builder";
 import { GitignoreGenerator } from "./gitignore-generator/gitignore-generator";
 import { HexViewer } from "./hex-viewer/hex-viewer";
 import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
@@ -282,6 +283,7 @@ export const toolRenderers = {
   "commit-message-builder": (locale) => (
     <CommitMessageBuilder locale={locale} />
   ),
+  "git-command-builder": (locale) => <GitCommandBuilder locale={locale} />,
   "css-gradient-generator": (locale) => (
     <CssGradientGenerator locale={locale} />
   ),

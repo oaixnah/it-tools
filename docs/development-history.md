@@ -899,3 +899,4 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 | 2026-07-31 | 复评锁定 Conventional Commit、Commit Message 与 Git 命令三工具文本辅助模块         |
 | 2026-07-31 | 完成 Conventional Commit 本地解析、稳定诊断、会话历史与生产冷启动离线纵向验收      |
 | 2026-07-31 | 完成结构化 Commit Message 生成、共享解析器自校验与生产冷启动离线纵向验收           |
+| 2026-07-31 | 完成四类安全 Git 命令文本生成、POSIX 引用与生产冷启动离线纵向验收                  |

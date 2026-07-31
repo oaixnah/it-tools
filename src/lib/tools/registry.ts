@@ -4407,6 +4407,80 @@ export const toolRegistry = [
     },
   }),
   defineTool({
+    slug: "git-command-builder",
+    icon: "code",
+    category: "database-devops",
+    name: {
+      zh: "Git 命令生成器",
+      en: "Git Command Builder",
+    },
+    description: {
+      zh: "在浏览器本地生成四类可审阅的安全 POSIX Git 命令文本，从不读取仓库或执行命令。",
+      en: "Generate four reviewable POSIX Git command workflows locally without reading a repository or executing commands.",
+    },
+    formatLabel: {
+      zh: "POSIX Git 命令脚本",
+      en: "POSIX Git command script",
+    },
+    keywords: {
+      zh: [
+        "Git 命令生成器",
+        "新建分支",
+        "暂存提交",
+        "远端更新",
+        "发布分支",
+        "Shell 引用",
+      ],
+      en: [
+        "Git Command Builder",
+        "create branch",
+        "stage and commit",
+        "fetch rebase",
+        "publish branch",
+        "POSIX shell quoting",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "commit-message-builder",
+      "conventional-commit-validator",
+      "gitignore-generator",
+      "merge-conflict-resolver",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "git workflow field",
+          label: {
+            zh: "Git 工作流字段",
+            en: "Git workflow field",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "posix git command script",
+          label: {
+            zh: "POSIX Git 命令脚本",
+            en: "POSIX Git command script",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
     slug: "commit-message-builder",
     icon: "notebook-pen",
     category: "database-devops",

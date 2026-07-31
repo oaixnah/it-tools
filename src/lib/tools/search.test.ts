@@ -147,6 +147,12 @@ describe("searchTools", () => {
     expect(searchTools("提交消息生成", "zh")[0]?.slug).toBe(
       "commit-message-builder",
     );
+    expect(searchTools("fetch rebase", "en")[0]?.slug).toBe(
+      "git-command-builder",
+    );
+    expect(searchTools("Git 命令生成器", "zh")[0]?.slug).toBe(
+      "git-command-builder",
+    );
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

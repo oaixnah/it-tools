@@ -1230,6 +1230,20 @@ test("keeps Commit Message generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Git command generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/git-command-builder");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const build = page.getByRole("button", { name: "Build Git commands" });
+  await build.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("git-command-result")).toContainText(
+    "git switch --create",
+  );
+  await page.getByRole("button", { name: "Download script" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

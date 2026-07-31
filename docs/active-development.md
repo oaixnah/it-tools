@@ -6,12 +6,12 @@
 
 | 项目     | 当前值                              |
 | -------- | ----------------------------------- |
-| 状态     | Commit Message Builder 完成         |
+| 状态     | Git Command Builder 完成            |
 | 当前模块 | Git 工作流文本辅助                  |
-| 当前任务 | Git Command Builder                 |
-| 当前目标 | 安全生成四类 POSIX Git 命令         |
-| PWA 累计 | 34 条、13,450,475 字节；全部目标档  |
-| 基线提交 | `4ab6ff2`（Conventional Validator） |
+| 当前任务 | 模块治理                            |
+| 当前目标 | 共享代码、注册关系与完整 PWA 审计   |
+| PWA 累计 | 34 条、13,492,481 字节；全部目标档  |
+| 基线提交 | `4fff6e8`（Commit Message Builder） |
 | 开始日期 | 2026-07-31                          |
 
 ## 已完成与锁定决策
@@ -25,6 +25,10 @@
 - 构建器拒绝 NUL、重复或非法 Footer、歧义正文、首行/行数/字节超限；产物固定为 `commit-message.txt`，不读取仓库或调用 Git。
 - 核心、组件与平台定向 6 文件 185 项通过；Chromium、Pixel 7、键盘/axe、网络/存储、历史/预设/工作区和生产离线均通过。
 - 生产构建 243 页、116 个工具；PWA 34 条、13,450,475 字节，最大块 2,789,467 字节，模块累计增加 81,003 字节。
+- Git Command Builder 已完成：生成新建分支、literal 路径暂存并提交、fetch 后 rebase 和非强制发布分支四类 POSIX Shell 脚本。
+- ref、remote、Conventional Commit 和最多 100 个仓库内路径严格验证，全部变量做 POSIX 单引号转义；输出固定为 `git-commands.sh`，从不执行命令。
+- 核心、组件与平台定向 6 文件 175 项通过；Chromium、Pixel 7、键盘/axe、网络/存储、历史/预设/工作区和生产离线均通过。
+- 生产构建 245 页、117 个工具；PWA 34 条、13,492,481 字节，最大块 2,805,151 字节，模块累计增加 123,009 字节。
 - 剩余候选复评：Git 工作流文本辅助 4.00、SVG 安全查看与转换 3.55、多制式一维/二维条码 3.05。
 - 新模块锁定 Conventional Commit Validator、Commit Message Builder、Git Command Builder，第三个工具后独立治理。
 - 三工具共享版本 1 `GitWorkflowArtifact`、稳定字段诊断、UTF-8 字节计量和确定性文本输出。
@@ -48,4 +52,4 @@
 
 ## 下一任务目标
 
-纵向交付 Git Command Builder：完成新建分支、暂存并提交、从远端基线更新和发布分支四类 POSIX Shell 命令，严格验证 branch/ref、remote 和最多 100 个 pathspec，使用 POSIX 单引号转义且禁止 reset/clean/force、凭据和 URL；补齐双语示例/重置、复制/固定名下载、显式历史、排除 branch/remote/pathspec/message 的安全预设、内存工作区、桌面、Pixel 7、键盘/axe、网络/存储和生产离线验收后创建单一提交。未经新授权不推送、不创建 PR、不部署。
+执行 Git 工作流文本辅助模块治理：审查三工具共享类型、UTF-8/行限制、Conventional Commit 复用、诊断、隐私、安全预设、互相关联、工作区端口和代码重复，只做不改变公共行为的共享整理；运行三工具桌面与 Pixel 7、键盘/axe、网络与存储哨兵、生产构建、完整冷启动离线和 PWA 预算审计，更新进度/历史/交接并创建独立治理提交。随后复评剩余成熟本地候选。未经新授权不推送、不创建 PR、不部署。

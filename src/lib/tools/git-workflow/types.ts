@@ -88,3 +88,30 @@ export interface GeneratedCommitMessage {
   validation: ConventionalCommitValidation;
   artifact: GitWorkflowArtifact;
 }
+
+export const gitCommandWorkflows = [
+  "create-branch",
+  "stage-and-commit",
+  "update-from-remote",
+  "publish-branch",
+] as const;
+
+export type GitCommandWorkflow = (typeof gitCommandWorkflows)[number];
+
+export interface GitCommandBuilderRequest {
+  schemaVersion: 1;
+  workflow: GitCommandWorkflow;
+  branch: string;
+  startPoint: string;
+  remote: string;
+  baseBranch: string;
+  message: string;
+  pathspecs: string[];
+}
+
+export interface GeneratedGitCommands {
+  schemaVersion: 1;
+  workflow: GitCommandWorkflow;
+  commands: string[];
+  artifact: GitWorkflowArtifact;
+}

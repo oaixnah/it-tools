@@ -93,6 +93,7 @@ describe("toolRegistry icons", () => {
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
       "gitignore-generator": "file-code",
+      "git-command-builder": "code",
       "commit-message-builder": "notebook-pen",
       "conventional-commit-validator": "badge-check",
       "editorconfig-generator": "file-cog",
@@ -1090,6 +1091,36 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "conventional commit message",
+      }),
+    ]);
+    expect(hasToolCapability(tool, "history")).toBe(true);
+  });
+
+  it("registers the Git Command Builder with local text contracts", () => {
+    const tool = getTool("git-command-builder")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "commit-message-builder",
+        "conventional-commit-validator",
+        "gitignore-generator",
+        "merge-conflict-resolver",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "git workflow field",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "posix git command script",
       }),
     ]);
     expect(hasToolCapability(tool, "history")).toBe(true);
