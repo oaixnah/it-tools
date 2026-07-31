@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { unzipSync } from "fflate";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -203,6 +204,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cidr-matcher", "CIDR Matcher"],
     ["meta-tag-generator", "Meta Tag Generator"],
     ["web-app-manifest-generator", "Web App Manifest Generator"],
+    ["favicon-package-generator", "Favicon Package Generator"],
     ["json-ld-workbench", "JSON-LD Workbench"],
     ["robots-txt-workbench", "robots.txt Workbench"],
     ["sitemap-workbench", "Sitemap Workbench"],
@@ -5273,6 +5275,113 @@ test("crops and rotates private images locally with fixed output and zero persis
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "图片裁剪与旋转",
   );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_FAVICON_NAME_8f31";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/favicon-package-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Favicon Package Generator",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByRole("button", { name: "Generate favicon package" }).click();
+
+  await expect(page.getByText("favicon.ico")).toBeVisible();
+  await expect(page.getByText("favicon-16x16.png")).toBeVisible();
+  await expect(page.getByText("favicon-32x32.png")).toBeVisible();
+  await expect(page.getByText("apple-touch-icon.png")).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Favicon package" }),
+  ).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download favicon ZIP" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("favicon-package.zip");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const files = unzipSync(Buffer.concat(chunks));
+  expect(Object.keys(files)).toEqual([
+    "favicon.ico",
+    "favicon-16x16.png",
+    "favicon-32x32.png",
+    "apple-touch-icon.png",
+  ]);
+  expect([...files["favicon.ico"]!.subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+  expect([...files["apple-touch-icon.png"]!.subarray(0, 8)]).toEqual([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
+  if (testInfo.project.name === "chromium") {
+    const decoded = await page.evaluate(
+      async (bytes) => {
+        const bitmap = await createImageBitmap(
+          new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const cornerAlpha = context.getImageData(0, 0, 1, 1).data[3];
+        const centerAlpha = context.getImageData(90, 90, 1, 1).data[3];
+        bitmap.close();
+        return {
+          width: canvas.width,
+          height: canvas.height,
+          cornerAlpha,
+          centerAlpha,
+        };
+      },
+      [...files["apple-touch-icon.png"]!],
+    );
+    expect(decoded).toEqual({
+      width: 180,
+      height: 180,
+      cornerAlpha: 0,
+      centerAlpha: 255,
+    });
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/favicon-package-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Favicon 图标包生成器",
+  );
+
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>
       `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,

@@ -177,6 +177,12 @@ describe("searchTools", () => {
     expect(searchTools("渐进式 Web 应用", "zh")[0]?.slug).toBe(
       "web-app-manifest-generator",
     );
+    expect(searchTools("Apple Touch Icon", "en")[0]?.slug).toBe(
+      "favicon-package-generator",
+    );
+    expect(searchTools("网站图标", "zh")[0]?.slug).toBe(
+      "favicon-package-generator",
+    );
   });
 
   it("finds the JSON-LD Workbench by localized structured-data concepts", () => {

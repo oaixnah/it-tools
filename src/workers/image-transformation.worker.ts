@@ -12,6 +12,10 @@ import {
   browserImageCropRuntime,
   executeImageCrop,
 } from "../lib/tools/image-transformation/crop";
+import {
+  browserFaviconPackageRuntime,
+  executeFaviconPackage,
+} from "../lib/tools/image-transformation/favicon-package";
 import type {
   ImageTransformationResult,
   ImageTransformationWorkerRequest,
@@ -40,11 +44,16 @@ self.onmessage = async (
               input.options,
               browserImageResizeRuntime,
             )
-          : await executeImageCrop(
-              input.file,
-              input.options,
-              browserImageCropRuntime,
-            );
+          : input.task === "crop"
+            ? await executeImageCrop(
+                input.file,
+                input.options,
+                browserImageCropRuntime,
+              )
+            : await executeFaviconPackage(
+                input.file,
+                browserFaviconPackageRuntime,
+              );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,

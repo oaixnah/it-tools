@@ -4,29 +4,30 @@
 
 ## 当前状态
 
-| 项目     | 当前值                              |
-| -------- | ----------------------------------- |
-| 状态     | Web App Manifest 纵向验收已通过     |
-| 当前模块 | Web 应用资产基础                    |
-| 当前任务 | Favicon Package Generator           |
-| 当前目标 | 生成标准多尺寸 favicon ZIP 包       |
-| PWA 累计 | 33 条、12,479,812 字节；全部目标档  |
-| 基线提交 | `adfe3f3`（图片基础模块治理已验证） |
-| 开始日期 | 2026-07-31                          |
+| 项目     | 当前值                               |
+| -------- | ------------------------------------ |
+| 状态     | Favicon Package 纵向验收已通过       |
+| 当前模块 | Web 应用资产基础                     |
+| 当前任务 | PWA Icon Package Generator           |
+| 当前目标 | 生成 any 与 maskable PWA 图标 ZIP    |
+| PWA 累计 | 33 条、12,515,965 字节；全部目标档   |
+| 基线提交 | `fa87b09`（Web App Manifest 已验证） |
+| 开始日期 | 2026-07-31                           |
 
 ## 已完成
 
-- 五维复评以 4.40 分锁定 Web App Manifest、Favicon Package、PWA Icon Package 三工具。
-- Manifest 版本 1 公共契约包含请求、显示/方向/文字方向枚举、文档、图标和生成结果类型。
-- 名称 128、短名称 30、描述 256 字符；控制字符、非法语言/颜色和不支持的枚举失败关闭。
-- `id`、`start_url`、`scope` 只接受根相对同源路径；scope 必须以 `/` 结尾并包含启动路径。
-- 稳定输出固定 192/512 any 与 512 maskable PNG 声明、HTML 引用及 `manifest.webmanifest`。
-- 双语表单支持示例、重置、字段诊断、复制、下载、显式历史、安全预设和文本工作区。
-- 工具为 `normal`、`retention: none`；预设不保存名称、描述、ID、启动路径或 scope，运行时不访问路径。
-- 相关 Vitest 5 文件 146 项、lint 与格式检查通过。
-- 99 工具全路由、Chromium 主流程、Pixel 7、键盘/axe、无外部请求和固定名下载通过。
-- 生产构建 209 页；Manifest 生产冷启动离线执行通过。
-- PWA 33 条、12,479,812 字节，最大块 2,635,354 字节，全部目标档。
+- Web App Manifest 已完成确定性 JSON、根相对同源路径、三标准图标声明和固定名下载。
+- Favicon 公共契约新增 Worker 请求、固定文件条目、结果和 32 MiB ZIP 上限。
+- 三格式源图经内容识别后等比居中到透明正方形画布；非正方形不拉伸、不裁切。
+- `favicon.ico` 使用 PNG 压缩的 16/32/48 三帧，目录尺寸、长度和偏移使用小端编码。
+- 固定 ZIP 另含 `favicon-16x16.png`、`favicon-32x32.png` 和 `apple-touch-icon.png`。
+- ICO/ZIP 清单、PNG 签名及真实 180×180 输出透明边距均已验证。
+- 工具为 `secret`、`retention: none`；无草稿、预设、历史或工作区端口。
+- 相关 Vitest 5 文件 134 项、lint 与格式检查通过。
+- 100 工具全路由、Chromium、Pixel 7、键盘/axe、网络/存储哨兵和固定 ZIP 下载通过。
+- 生产构建 211 页；Favicon 生产冷启动离线执行通过。
+- 共享图片 Worker 增至 28,903 字节；未新增 Worker、依赖、网络或服务端能力。
+- PWA 33 条、12,515,965 字节，最大块 2,641,987 字节，全部目标档。
 - 图片包首版固定 PNG/JPEG/WebP、25 MiB、40 MP、8,192 最大边、30 秒和 32 MiB ZIP 输出。
 - 模块最多增加一个共享 Worker 条目和 512 KiB；不新增依赖、网络或服务端能力。
 - 未跟踪的 `ravel-api-example.txt` 保持未读取、未修改、未暂存。
@@ -40,4 +41,4 @@
 
 ## 下一任务目标
 
-纵向交付 Favicon Package Generator：复用三格式内容识别、图片资源上限、画布运行时和 Blob 下载，生成包含 16/32/48 ICO、16/32 PNG 与 180 Apple Touch PNG 的固定 ZIP；补齐纯契约、共享 Worker 协议、双语机密零持久化工作台、桌面/Pixel 7、键盘/axe、网络/存储哨兵、生产构建和冷启动离线证据。验证通过后更新交接并创建单一聚焦提交。未经新授权不推送、不创建 PR、不部署。
+纵向交付 PWA Icon Package Generator：复用三格式内容识别、画布、ZIP、Worker 与资源上限，生成固定 `icon-192.png`、`icon-512.png` 和具有可选六位 HEX 背景、80% 安全区的 `icon-maskable-512.png` ZIP；锁定纯契约、像素布局、双语机密零持久化工作台、桌面/Pixel 7、键盘/axe、网络/存储哨兵、生产构建和冷启动离线证据。验证通过后更新交接并创建单一聚焦提交。未经新授权不推送、不创建 PR、不部署。

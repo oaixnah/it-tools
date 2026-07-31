@@ -727,6 +727,29 @@ test("runs the Image Resizer from a cold offline tool shell", async ({
   await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
 });
 
+test("runs the Favicon Package Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/favicon-package-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "favicon-package-generator",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByRole("button", { name: "Generate favicon package" }).click();
+  await expect(page.getByText("favicon.ico")).toBeVisible();
+  await expect(page.getByText("apple-touch-icon.png")).toBeVisible();
+});
+
 test("runs the Image Compressor from a cold offline tool shell", async ({
   page,
   context,

@@ -1132,6 +1132,26 @@ test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps favicon package generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/favicon-package-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  const generate = page.getByRole("button", {
+    name: "Generate favicon package",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("favicon.ico")).toBeVisible();
+  await page.getByRole("button", { name: "Download favicon ZIP" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps text encoding inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/text-encoding-inspector");
   await expectNoSeriousViolations(page);

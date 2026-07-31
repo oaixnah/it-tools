@@ -11,6 +11,7 @@ export const maximumRasterImageInputBytes = 25 * 1024 * 1024;
 export const maximumRasterImageOutputBytes = 25 * 1024 * 1024;
 export const maximumRasterImagePixels = 40_000_000;
 export const maximumRasterImageDimension = 8192;
+export const maximumImagePackageOutputBytes = 32 * 1024 * 1024;
 export const imageTransformationWorkerTimeoutMs = 30_000;
 export const imageTransformationWorkerUrl =
   "/workers/image-transformation.worker.js";
@@ -72,11 +73,17 @@ export interface ImageCropWorkerRequest {
   options: ImageCropOptions;
 }
 
+export interface FaviconPackageWorkerRequest {
+  task: "favicon-package";
+  file: File;
+}
+
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
   | ImageCompressionWorkerRequest
   | ImageConversionWorkerRequest
-  | ImageCropWorkerRequest;
+  | ImageCropWorkerRequest
+  | FaviconPackageWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -150,11 +157,32 @@ export interface ImageCropResult {
   fileName: string;
 }
 
+export interface FaviconPackageEntry {
+  fileName: string;
+  width: number | null;
+  height: number | null;
+  bytes: number;
+  format: "ICO" | "PNG";
+}
+
+export interface FaviconPackageResult {
+  schemaVersion: 1;
+  blob: Blob;
+  previewBlob: Blob;
+  sourceMimeType: RasterImageMimeType;
+  sourceWidth: number;
+  sourceHeight: number;
+  entries: FaviconPackageEntry[];
+  outputBytes: number;
+  fileName: "favicon-package.zip";
+}
+
 export type ImageTransformationResult =
   | ImageResizeResult
   | ImageCompressionResult
   | ImageConversionResult
-  | ImageCropResult;
+  | ImageCropResult
+  | FaviconPackageResult;
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;
@@ -179,4 +207,10 @@ export interface ImageCropRuntime {
     outputMimeType: RasterImageMimeType,
     quality: number,
   ): Promise<Blob>;
+}
+
+export interface FaviconPackageRuntime {
+  decode(file: File): Promise<DecodedRasterImage>;
+  renderSquare(image: DecodedRasterImage, size: number): Promise<Blob>;
+  createZip(files: Record<string, Uint8Array>): Uint8Array;
 }

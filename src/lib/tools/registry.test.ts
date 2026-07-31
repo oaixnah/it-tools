@@ -98,6 +98,7 @@ describe("toolRegistry icons", () => {
       "cidr-matcher": "network",
       "meta-tag-generator": "tags",
       "web-app-manifest-generator": "file-json",
+      "favicon-package-generator": "image",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -972,6 +973,28 @@ describe("toolRegistry icons", () => {
     ]);
   });
 
+  it("registers the Favicon Package Generator with secret file boundaries", () => {
+    const tool = getTool("favicon-package-generator")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: ["web-app-manifest-generator", "image-resizer"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+  });
+
   it("registers the JSON-LD Workbench with local text boundaries", () => {
     const tool = getTool("json-ld-workbench")!;
 
@@ -1619,6 +1642,7 @@ describe("toolRegistry icons", () => {
                 "image-compressor",
                 "image-format-converter",
                 "image-crop-rotate",
+                "favicon-package-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1657,6 +1681,7 @@ describe("toolRegistry icons", () => {
           "image-compressor",
           "image-format-converter",
           "image-crop-rotate",
+          "favicon-package-generator",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1702,6 +1727,7 @@ describe("toolRegistry icons", () => {
           "image-compressor",
           "image-format-converter",
           "image-crop-rotate",
+          "favicon-package-generator",
         ].includes(tool.slug)
           ? []
           : [

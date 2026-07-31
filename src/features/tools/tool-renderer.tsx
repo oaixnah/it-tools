@@ -37,6 +37,7 @@ import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EnvInspector } from "./env-inspector/env-inspector";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
+import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
 import { HexViewer } from "./hex-viewer/hex-viewer";
 import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
@@ -222,6 +223,9 @@ export const toolRenderers = {
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
   "web-app-manifest-generator": (locale) => (
     <WebAppManifestGenerator locale={locale} />
+  ),
+  "favicon-package-generator": (locale) => (
+    <FaviconPackageGenerator locale={locale} />
   ),
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,
