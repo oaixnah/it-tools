@@ -27,6 +27,7 @@ await build({
     "expression.worker": "src/workers/expression.worker.ts",
     "file-inspection.worker": "src/workers/file-inspection.worker.ts",
     "hash-hmac.worker": "src/workers/hash-hmac.worker.ts",
+    "image-transformation.worker": "src/workers/image-transformation.worker.ts",
     "markdown.worker": "src/workers/markdown.worker.ts",
     "merge-conflict.worker": "src/workers/merge-conflict.worker.ts",
     "password-strength.worker": "src/workers/password-strength.worker.ts",

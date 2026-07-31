@@ -91,6 +91,7 @@ export type ToolIconName =
   | "network"
   | "tags"
   | "qr-code"
+  | "image"
   | "palette";
 
 export type LocalizedText = Record<Locale, string>;

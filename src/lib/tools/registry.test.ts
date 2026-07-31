@@ -104,6 +104,7 @@ describe("toolRegistry icons", () => {
       "wifi-qr-generator": "qr-code",
       "contact-qr-generator": "qr-code",
       "calendar-event-qr-generator": "qr-code",
+      "image-resizer": "image",
       "color-converter": "palette",
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
@@ -590,6 +591,29 @@ describe("toolRegistry icons", () => {
         primary: true,
       }),
     ]);
+  });
+
+  it("registers the Image Resizer with secret file-only boundaries", () => {
+    const tool = getTool("image-resizer")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: [
+        "file-type-inspector",
+        "color-converter",
+        "qr-code-generator",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
   });
 
   it("registers the Contrast Checker with local normal boundaries", () => {
@@ -1503,6 +1527,7 @@ describe("toolRegistry icons", () => {
                 "prompt-variable-template",
                 "openai-definition",
                 "token-cost-estimator",
+                "image-resizer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1537,6 +1562,7 @@ describe("toolRegistry icons", () => {
           "prompt-variable-template",
           "openai-definition",
           "token-cost-estimator",
+          "image-resizer",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1578,6 +1604,7 @@ describe("toolRegistry icons", () => {
           "prompt-variable-template",
           "openai-definition",
           "token-cost-estimator",
+          "image-resizer",
         ].includes(tool.slug)
           ? []
           : [

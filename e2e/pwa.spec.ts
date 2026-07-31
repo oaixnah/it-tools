@@ -5,6 +5,7 @@ import pwaBudget from "../config/pwa-budget.json";
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
 import { toolRegistry } from "../src/lib/tools/registry";
+import { createTransparentPng } from "./image-fixture";
 
 const tools = toolRegistry.map((tool) => [tool.slug, tool.name.en] as const);
 const offlineDocumentPaths = [
@@ -243,7 +244,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(7);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(8);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }
@@ -697,6 +698,33 @@ test("runs Data to SQL from a cold offline tool shell", async ({
   const output = page.getByRole("textbox", { name: "Generated SQL INSERT" });
   await expect(output).toContainText('INSERT INTO "people"');
   await expect(output).toContainText("('Ada', TRUE, 98.5)");
+});
+
+test("runs the Image Resizer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/image-resizer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "image-resizer",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.png",
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await page.getByLabel("Target width").fill("4");
+  await page.getByLabel("Target height").fill("2");
+  await page.getByLabel("Resize mode").click();
+  await page.getByRole("option", { name: "Stretch to exact size" }).click();
+  await page.getByRole("button", { name: "Resize image" }).click();
+  await expect(page.getByText("4 × 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
 });
 
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({

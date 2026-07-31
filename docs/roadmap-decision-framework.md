@@ -66,6 +66,12 @@ SQL DDL Generator 与 Data→SQL Generator 已依序完成当前范围。DDL 生
 
 数据库文本基础三工具已完成模块治理。共享方言、标识符、隐私、工作区、注册关系与完整生产 PWA 均已审计并由模块契约锁定；94 个工具保持双语冷启动离线。生产 PWA 为 32 条、12,311,924 字节，全部目标档。该模块退出候选池，下一任务按同一五维权重重新评分仍未覆盖且无需外部依赖的本地候选。
 
+新一轮复评中，本地栅格图片基础以 4.55 分和“假设”证据等级成为最高成熟候选：用户任务 5、跨工具复用 5、隐私离线 5、风险架构 4、成本与证据速度 3。PDF 基础操作为 4.00，受缺少受测 PDF 写入依赖和复杂资源模型影响；Web 资产生成基础为 4.00，任务价值和复用低于图片处理；条码扩展为 3.15。图片模块依次交付 Image Resizer、Image Compressor、Image Format Converter、Image Crop & Rotate，第四个工具后独立治理。
+
+图片首版输入固定 PNG、JPEG、WebP，单文件 25 MiB、40 MP、最大边 8,192 像素，输出 25 MiB；共享浏览器原生解码、画布渲染、可取消 Worker 与 30 秒上限。四工具均为 `secret`、无服务器保留、无草稿/预设/历史/工作区端口。AVIF、GIF/BMP/ICO、动图、批处理、EXIF 编辑、色彩配置和高质量重采样后置。PWA 以 32 条、12,311,924 字节为基线，模块预留最多 1 条和 1 MiB，预计不超过 33 条、13,360,500 字节并保持目标档。下一任务纵向交付 Image Resizer。
+
+Image Resizer 已完成当前范围：三格式 Magic 内容识别、精确/等比尺寸、三格式原生编码、透明 JPEG 白底、固定名下载、取消和全部资源上限均通过桌面、Pixel 7、键盘/axe 与生产冷启动离线验收。共享图片 Worker 为 11,629 字节；PWA 实测 33 条、12,353,738 字节，保持目标档且后续工具不再增加 Worker。下一任务纵向交付 Image Compressor。
+
 用户已于 2026-07-30 批准 OpenAI 首发、未知模型明确拒绝、版本化离线模型/价格快照及五工具模块，并允许接入 OpenAI 官方只读文档源。数据契约使用 `schemaVersion: 1`、USD/百万 Token、官方来源 URL 和 `asOf`，固定 GPT-5.6 Sol、Terra、Luna 三个具体模型；不使用会自动漂移的模型别名。
 
 Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base` 编码，只承诺纯文本本地计数。OpenAI 官方[Token 计数指南](https://developers.openai.com/api/docs/guides/token-counting)明确说明，图片、文件、工具 Schema、消息边界和其他完整请求结构需要 Input Token Count API 才能精确计算；本模块不调用 API，也不把本地纯文本结果表述为完整请求精确计数。未知模型必须返回稳定错误，不静默回退到编码器。

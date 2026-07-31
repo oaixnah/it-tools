@@ -1,0 +1,72 @@
+export const rasterImageMimeTypes = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+] as const;
+
+export const imageOutputFormats = ["source", "png", "jpeg", "webp"] as const;
+
+export const maximumRasterImageInputBytes = 25 * 1024 * 1024;
+export const maximumRasterImageOutputBytes = 25 * 1024 * 1024;
+export const maximumRasterImagePixels = 40_000_000;
+export const maximumRasterImageDimension = 8192;
+export const imageTransformationWorkerTimeoutMs = 30_000;
+export const imageTransformationWorkerUrl =
+  "/workers/image-transformation.worker.js";
+
+export type RasterImageMimeType = (typeof rasterImageMimeTypes)[number];
+export type ImageOutputFormat = (typeof imageOutputFormats)[number];
+export type ImageResizeMode = "exact" | "contain";
+
+export interface ImageResizeOptions {
+  width: number;
+  height: number;
+  mode: ImageResizeMode;
+  outputFormat: ImageOutputFormat;
+  quality: number;
+}
+
+export interface ImageResizeWorkerRequest {
+  task: "resize";
+  file: File;
+  options: ImageResizeOptions;
+}
+
+export type ImageTransformationWorkerRequest = ImageResizeWorkerRequest;
+
+export interface RasterImageDimensions {
+  width: number;
+  height: number;
+}
+
+export interface ImageResizePlan extends RasterImageDimensions {
+  mode: ImageResizeMode;
+}
+
+export interface ImageResizeResult {
+  schemaVersion: 1;
+  blob: Blob;
+  sourceMimeType: RasterImageMimeType;
+  sourceWidth: number;
+  sourceHeight: number;
+  outputMimeType: RasterImageMimeType;
+  outputWidth: number;
+  outputHeight: number;
+  outputBytes: number;
+  fileName: string;
+}
+
+export interface DecodedRasterImage extends RasterImageDimensions {
+  source: CanvasImageSource;
+  close(): void;
+}
+
+export interface ImageResizeRuntime {
+  decode(file: File): Promise<DecodedRasterImage>;
+  render(
+    image: DecodedRasterImage,
+    plan: ImageResizePlan,
+    outputMimeType: RasterImageMimeType,
+    quality: number,
+  ): Promise<Blob>;
+}

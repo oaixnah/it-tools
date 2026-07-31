@@ -27,6 +27,7 @@ import {
   GitCompareArrows,
   GitMerge,
   Globe2,
+  Image as ImageIcon,
   KeyRound,
   KeySquare,
   LockKeyhole,
@@ -112,6 +113,7 @@ const iconComponents: Record<ToolIconName, LucideIcon> = {
   network: Network,
   tags: Tags,
   "qr-code": QrCode,
+  image: ImageIcon,
   palette: Palette,
 };
 

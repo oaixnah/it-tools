@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
+import { createTransparentPng } from "./image-fixture";
 
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
@@ -188,6 +189,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["database-connection-inspector", "Database Connection Inspector"],
     ["sql-ddl-generator", "SQL DDL Generator"],
     ["data-to-sql", "Data to SQL Generator"],
+    ["image-resizer", "Image Resizer"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -4929,6 +4931,97 @@ test("generates dialect-aware SQL INSERT locally with copy, download, and zero p
   await expect(page).toHaveURL("/zh/tools/data-to-sql");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Data→SQL 生成器",
+  );
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("resizes private images locally with fixed-name JPEG export and zero persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_IMAGE_NAME_7e91";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/image-resizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Image Resizer",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.png`,
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await page.getByLabel("Target width").fill("4");
+  await page.getByLabel("Target height").fill("2");
+  await page.getByLabel("Resize mode").click();
+  await page.getByRole("option", { name: "Stretch to exact size" }).click();
+  await page.getByLabel("Output format").click();
+  await page.getByRole("option", { name: "JPEG" }).click();
+  await page.getByLabel("Lossy quality").fill("90");
+  await page.getByRole("button", { name: "Resize image" }).click();
+
+  await expect(page.getByText("4 × 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download resized image" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("resized-image.jpg");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = Buffer.concat(chunks);
+  expect([...output.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  if (testInfo.project.name === "chromium") {
+    const decoded = await page.evaluate(
+      async (bytes) => {
+        const blob = new Blob([new Uint8Array(bytes)], { type: "image/jpeg" });
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const pixel = [...context.getImageData(0, 0, 1, 1).data];
+        bitmap.close();
+        return { width: canvas.width, height: canvas.height, pixel };
+      },
+      [...output],
+    );
+    expect(decoded).toMatchObject({ width: 4, height: 2 });
+    expect(decoded.pixel.slice(0, 3).every((value) => value >= 245)).toBe(true);
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/image-resizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "图片缩放器",
   );
 
   const externalized = `${requests.join("\n")} ${await page.evaluate(

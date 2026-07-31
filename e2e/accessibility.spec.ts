@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { createTransparentPng } from "./image-fixture";
+
 async function expectNoSeriousViolations(page: Page, include?: string) {
   const builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]);
   if (include) builder.include(include);
@@ -545,6 +547,32 @@ test("keeps Data to SQL generation keyboard accessible", async ({ page }) => {
   await expect(
     page.getByRole("textbox", { name: "Generated SQL INSERT" }),
   ).toContainText("INSERT INTO `people`");
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps image resizing keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/image-resizer");
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.png",
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Target width").focus();
+  await page.getByLabel("Target width").fill("4");
+  const mode = page.getByRole("combobox", { name: "Resize mode" });
+  await mode.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Fit within bounds" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const resize = page.getByRole("button", { name: "Resize image" });
+  await resize.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 
