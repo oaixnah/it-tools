@@ -25,10 +25,19 @@ describe("executeSvgPng", () => {
 
   it("rejects unsafe requests and non-PNG output", async () => {
     const render = vi.fn(async () => new Blob(["x"], { type: "image/jpeg" }));
+    const close = vi.fn();
+    const unsafeBitmap = {
+      width: 2,
+      height: 2,
+      close,
+    } as unknown as ImageBitmap;
     expect((await executeSvgPng(null as never, 1, 1, { render })).ok).toBe(
       false,
     );
-    expect((await executeSvgPng(bitmap, 0, 1, { render })).ok).toBe(false);
+    expect((await executeSvgPng(unsafeBitmap, 0, 1, { render })).ok).toBe(
+      false,
+    );
+    expect(close).toHaveBeenCalledOnce();
     expect((await executeSvgPng(bitmap, 1, 1, { render })).ok).toBe(false);
   });
 

@@ -1,16 +1,12 @@
-import { DOMParser } from "@xmldom/xmldom";
-
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { sanitizeSvg } from "./sanitize";
+import { parseSanitizedSvgDocument, type SvgXmlElement } from "./shared";
 import {
   maximumSvgOutputBytes,
   type FormattedSvg,
   type FormatSvgRequest,
   type SvgFormattingMode,
 } from "./types";
-
-type XmlDocument = ReturnType<DOMParser["parseFromString"]>;
-type XmlElement = NonNullable<XmlDocument["documentElement"]>;
 
 const textBearingElements = new Set(["title", "desc", "text", "tspan"]);
 const textEncoder = new TextEncoder();
@@ -36,7 +32,7 @@ function escapeText(value: string) {
     .replaceAll("]]>", "]]&gt;");
 }
 
-function startTag(element: XmlElement) {
+function startTag(element: SvgXmlElement) {
   const attributes: string[] = [];
   for (let index = 0; index < element.attributes.length; index += 1) {
     const attribute = element.attributes.item(index)!;
@@ -47,7 +43,7 @@ function startTag(element: XmlElement) {
     : `<${element.tagName}`;
 }
 
-function meaningfulDirectText(element: XmlElement) {
+function meaningfulDirectText(element: SvgXmlElement) {
   for (let child = element.firstChild; child; child = child.nextSibling)
     if (
       (child.nodeType === 3 || child.nodeType === 4) &&
@@ -57,13 +53,13 @@ function meaningfulDirectText(element: XmlElement) {
   return false;
 }
 
-function serializeCompact(element: XmlElement, preserveWhitespace = false) {
+function serializeCompact(element: SvgXmlElement, preserveWhitespace = false) {
   const keepWhitespace =
     preserveWhitespace || textBearingElements.has(element.localName ?? "");
   let body = "";
   for (let child = element.firstChild; child; child = child.nextSibling) {
     if (child.nodeType === 1) {
-      body += serializeCompact(child as XmlElement, keepWhitespace);
+      body += serializeCompact(child as SvgXmlElement, keepWhitespace);
       continue;
     }
     if (child.nodeType === 3 || child.nodeType === 4) {
@@ -77,16 +73,16 @@ function serializeCompact(element: XmlElement, preserveWhitespace = false) {
     : `${opening}>${body}</${element.tagName}>`;
 }
 
-function serializePretty(element: XmlElement, depth = 0): string {
+function serializePretty(element: SvgXmlElement, depth = 0): string {
   if (
     textBearingElements.has(element.localName ?? "") ||
     meaningfulDirectText(element)
   )
     return serializeCompact(element, true);
 
-  const children: XmlElement[] = [];
+  const children: SvgXmlElement[] = [];
   for (let child = element.firstChild; child; child = child.nextSibling)
-    if (child.nodeType === 1) children.push(child as XmlElement);
+    if (child.nodeType === 1) children.push(child as SvgXmlElement);
   const opening = startTag(element);
   if (children.length === 0) return `${opening}/>`;
   const indent = "  ".repeat(depth);
@@ -95,16 +91,6 @@ function serializePretty(element: XmlElement, depth = 0): string {
     .map((child) => `${childIndent}${serializePretty(child, depth + 1)}`)
     .join("\n");
   return `${opening}>\n${body}\n${indent}</${element.tagName}>`;
-}
-
-function parseSanitizedSvg(source: string) {
-  const problems: string[] = [];
-  const document = new DOMParser({
-    onError(level) {
-      problems.push(level);
-    },
-  }).parseFromString(source, "application/xml");
-  return problems.length === 0 ? document.documentElement : null;
 }
 
 export function formatSvg(
@@ -116,9 +102,10 @@ export function formatSvg(
     return fail("SVG formatting mode must be pretty or minified.", "mode");
   const sanitized = sanitizeSvg(request.source);
   if (!sanitized.ok) return sanitized;
-  const root = parseSanitizedSvg(sanitized.value.svg.content);
-  if (!root)
+  const document = parseSanitizedSvgDocument(sanitized.value.svg.content);
+  if (!document)
     return fail("Sanitized SVG could not be formatted.", "sanitizedSvg");
+  const root = document.documentElement!;
   const content = `${
     request.mode === "pretty" ? serializePretty(root) : serializeCompact(root)
   }\n`;

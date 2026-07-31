@@ -1,8 +1,9 @@
-import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
+import { XMLSerializer } from "@xmldom/xmldom";
 
 import { bytesToBase64 } from "@/lib/tools/binary";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { sanitizeSvg } from "./sanitize";
+import { parseSanitizedSvgDocument } from "./shared";
 import {
   maximumSvgOutputBytes,
   maximumSvgRasterDimension,
@@ -87,15 +88,10 @@ export function createSvgPngPlan(
     );
   const sanitized = sanitizeSvg(source);
   if (!sanitized.ok) return sanitized;
-  const problems: string[] = [];
-  const document = new DOMParser({
-    onError(level) {
-      problems.push(level);
-    },
-  }).parseFromString(sanitized.value.svg.content, "application/xml");
-  const root = document.documentElement;
-  if (problems.length > 0 || !root)
+  const document = parseSanitizedSvgDocument(sanitized.value.svg.content);
+  if (!document)
     return fail("INVALID_INPUT", "Sanitized SVG cannot be rasterized.", "svg");
+  const root = document.documentElement!;
   root.setAttribute("width", String(width));
   root.setAttribute("height", String(height));
   const svg = `${new XMLSerializer().serializeToString(document)}\n`;

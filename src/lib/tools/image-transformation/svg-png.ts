@@ -18,12 +18,14 @@ export async function executeSvgPng(
     !bitmap ||
     typeof bitmap.width !== "number" ||
     typeof bitmap.height !== "number"
-  )
+  ) {
+    bitmap?.close();
     return imageTransformationFailure(
       "INVALID_INPUT",
       "A decoded sanitized SVG bitmap is required.",
       "bitmap",
     );
+  }
   if (
     !Number.isInteger(width) ||
     !Number.isInteger(height) ||
@@ -32,12 +34,14 @@ export async function executeSvgPng(
     width > maximumRasterImageDimension ||
     height > maximumRasterImageDimension ||
     width * height > maximumRasterImagePixels
-  )
+  ) {
+    bitmap.close();
     return imageTransformationFailure(
       "LIMIT_EXCEEDED",
       "PNG dimensions exceed the safe raster limits.",
       "dimensions",
     );
+  }
   try {
     const blob = await runtime.render(bitmap, width, height);
     if (blob.type !== "image/png")
