@@ -124,6 +124,12 @@ describe("searchTools", () => {
       "secret-scanner",
     );
     expect(searchTools("Secret 扫描", "zh")[0]?.slug).toBe("secret-scanner");
+    expect(searchTools("payment card detection", "en")[0]?.slug).toBe(
+      "personal-data-scanner",
+    );
+    expect(searchTools("个人数据扫描", "zh")[0]?.slug).toBe(
+      "personal-data-scanner",
+    );
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

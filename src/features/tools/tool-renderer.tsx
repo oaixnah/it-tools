@@ -78,6 +78,7 @@ import { PdfPageExtractor } from "./pdf-page-extractor/pdf-page-extractor";
 import { PdfPageOrganizer } from "./pdf-page-organizer/pdf-page-organizer";
 import { PdfTextWatermark } from "./pdf-text-watermark/pdf-text-watermark";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
+import { PersonalDataScanner } from "./personal-data-scanner/personal-data-scanner";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
 import { PromptVariableTemplate } from "./prompt-variable-template/prompt-variable-template";
@@ -284,6 +285,7 @@ export const toolRenderers = {
   "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
   "pdf-text-watermark": (locale) => <PdfTextWatermark locale={locale} />,
   "secret-scanner": (locale) => <SecretScanner locale={locale} />,
+  "personal-data-scanner": (locale) => <PersonalDataScanner locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />

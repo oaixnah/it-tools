@@ -973,6 +973,27 @@ test("runs Secret Scanner from a cold offline tool shell", async ({
   );
 });
 
+test("runs Personal Data Scanner from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/personal-data-scanner");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "personal-data-scanner",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page
+    .getByRole("button", { name: "Scan personal data candidates" })
+    .click();
+  await expect(page.getByTestId("personal-data-scan-result")).toContainText(
+    "Email candidate",
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

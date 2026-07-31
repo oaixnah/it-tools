@@ -51,3 +51,11 @@ export interface SecretScanResult {
   outputBytes: number;
   fileName: "secret-scan-report.json";
 }
+
+export interface PersonalDataScanResult {
+  schemaVersion: 1;
+  report: SensitiveDataScanReport;
+  reportJson: string;
+  outputBytes: number;
+  fileName: "personal-data-scan-report.json";
+}

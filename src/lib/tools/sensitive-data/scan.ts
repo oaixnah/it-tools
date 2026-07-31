@@ -4,6 +4,7 @@ import {
   maximumSensitiveDataInputBytes,
   maximumSensitiveDataLines,
   maximumSensitiveDataReportBytes,
+  type PersonalDataScanResult,
   type SecretScanResult,
   type SensitiveDataConfidence,
   type SensitiveDataFinding,
@@ -191,6 +192,92 @@ function collectSecretFindings(source: string) {
   return findings;
 }
 
+function isValidEmailCandidate(value: string) {
+  const [local, domain, ...extra] = value.split("@");
+  if (!local || !domain || extra.length > 0 || local.length > 64) return false;
+  if (local.startsWith(".") || local.endsWith(".") || local.includes(".."))
+    return false;
+  return value.length <= 254;
+}
+
+function passesLuhn(value: string) {
+  const digits = value.replace(/[ -]/gu, "");
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let doubleDigit = false;
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index]);
+    if (doubleDigit) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    doubleDigit = !doubleDigit;
+  }
+  return sum % 10 === 0;
+}
+
+function isStrictIpv4(value: string) {
+  return value
+    .split(".")
+    .every(
+      (octet) => /^(?:0|[1-9]\d{0,2})$/u.test(octet) && Number(octet) <= 255,
+    );
+}
+
+function collectPersonalDataFindings(source: string) {
+  const findings: RawFinding[] = [];
+  collectPattern(
+    source,
+    /(?<![A-Za-z0-9.!#$%&'*+/=?^_`{|}~-])([A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)(?![A-Za-z0-9-])/gu,
+    findings,
+    (match) => (isValidEmailCandidate(match[1]!) ? match[1] : undefined),
+    {
+      kind: "email",
+      rule: "email-address-candidate",
+      confidence: "candidate",
+      priority: 0,
+    },
+  );
+  collectPattern(
+    source,
+    /(?<!\d)((?:\d[ -]?){12,18}\d)(?!\d)/gu,
+    findings,
+    (match) => (passesLuhn(match[1]!) ? match[1] : undefined),
+    {
+      kind: "payment-card",
+      rule: "luhn-payment-card-candidate",
+      confidence: "candidate",
+      priority: 1,
+    },
+  );
+  collectPattern(
+    source,
+    /(?<![\w+])(\+(?:\d[ ().-]{0,2}){7,14}\d)(?!\d)/gu,
+    findings,
+    (match) => match[1],
+    {
+      kind: "international-phone",
+      rule: "explicit-international-phone-candidate",
+      confidence: "candidate",
+      priority: 2,
+    },
+  );
+  collectPattern(
+    source,
+    /(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?![\d.])/gu,
+    findings,
+    (match) => (isStrictIpv4(match[1]!) ? match[1] : undefined),
+    {
+      kind: "ipv4",
+      rule: "strict-ipv4-address",
+      confidence: "candidate",
+      priority: 3,
+    },
+  );
+  return findings;
+}
+
 function normalizeFindings(source: string, candidates: RawFinding[]) {
   const starts = lineStarts(source);
   const ordered = [...candidates].sort(
@@ -269,6 +356,67 @@ export function scanSecrets(
       reportJson,
       outputBytes,
       fileName: "secret-scan-report.json",
+    },
+  };
+}
+
+export function scanPersonalData(
+  source: unknown,
+): ToolExecutionResult<PersonalDataScanResult> {
+  if (typeof source !== "string")
+    return fail("INVALID_INPUT", "Personal data scan input must be text.");
+  if (source.trim() === "")
+    return fail("EMPTY_INPUT", "Enter text to scan for personal data.");
+  if (source.includes("\0"))
+    return fail(
+      "INVALID_INPUT",
+      "Personal data scan input cannot contain NUL bytes.",
+    );
+  const inputBytes = new TextEncoder().encode(source).byteLength;
+  if (inputBytes > maximumSensitiveDataInputBytes)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "Personal data scan input cannot exceed 1 MiB.",
+    );
+  const lineCount = source.split("\n").length;
+  if (lineCount > maximumSensitiveDataLines)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "Personal data scan input cannot exceed 100,000 lines.",
+    );
+  const normalized = normalizeFindings(
+    source,
+    collectPersonalDataFindings(source),
+  );
+  const counts: Partial<Record<SensitiveDataKind, number>> = {};
+  for (const finding of normalized.findings)
+    counts[finding.kind] = (counts[finding.kind] ?? 0) + 1;
+  const report = {
+    schemaVersion: 1 as const,
+    scanKind: "personal-data" as const,
+    findingCount: normalized.findings.length,
+    truncated: normalized.truncated,
+    inputBytes,
+    lineCount: normalized.lineCount,
+    counts,
+    findings: normalized.findings,
+  };
+  const reportJson = `${JSON.stringify(report, null, 2)}\n`;
+  const outputBytes = new TextEncoder().encode(reportJson).byteLength;
+  if (outputBytes > maximumSensitiveDataReportBytes)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "The personal data scan report exceeds the 4 MiB output limit.",
+      "output",
+    );
+  return {
+    ok: true,
+    value: {
+      schemaVersion: 1,
+      report,
+      reportJson,
+      outputBytes,
+      fileName: "personal-data-scan-report.json",
     },
   };
 }

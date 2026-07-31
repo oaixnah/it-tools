@@ -6041,6 +6041,82 @@ test("scans secrets locally without exposing matched values", async ({
   );
 });
 
+test("scans personal data candidates locally without exposing matched values", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_PERSON_63d2";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/personal-data-scanner");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Personal Data Scanner",
+  );
+  await page
+    .getByLabel("Text to scan")
+    .fill(
+      `${marker}@example.com\n4111 1111 1111 1111\n+44 (20) 7946 0958\n192.0.2.42`,
+    );
+  await page
+    .getByRole("button", { name: "Scan personal data candidates" })
+    .click();
+  const result = page.getByTestId("personal-data-scan-result");
+  await expect(result).toContainText("Email candidate");
+  await expect(result).toContainText("Payment card candidate");
+  await expect(result).toContainText("International phone candidate");
+  await expect(result).toContainText("IPv4 candidate");
+  await expect(result).not.toContainText(marker);
+  await page.getByRole("button", { name: "Copy JSON report" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).not.toContain(marker);
+  expect(JSON.parse(copied)).toMatchObject({
+    schemaVersion: 1,
+    scanKind: "personal-data",
+    findingCount: 4,
+  });
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JSON report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("personal-data-scan-report.json");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const downloaded = Buffer.concat(chunks).toString("utf8");
+  expect(downloaded).not.toContain(marker);
+  expect(JSON.parse(downloaded).findings).toHaveLength(4);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/personal-data-scanner");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "个人数据扫描器",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

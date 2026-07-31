@@ -111,6 +111,7 @@ describe("toolRegistry icons", () => {
       "pdf-metadata-remover": "shield-check",
       "pdf-text-watermark": "file-plus-2",
       "secret-scanner": "shield-check",
+      "personal-data-scanner": "scan-search",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -983,6 +984,28 @@ describe("toolRegistry icons", () => {
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers Personal Data Scanner as candidate-only zero persistence", () => {
+    const tool = getTool("personal-data-scanner")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output"],
+      relatedTools: [
+        "secret-scanner",
+        "ip-address-inspector",
+        "regex-tester",
+        "text-statistics",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.description.en).toContain("format candidates");
   });
 
   it("registers the Gitignore Generator with local history and text ports", () => {
@@ -1960,6 +1983,7 @@ describe("toolRegistry icons", () => {
                 "pdf-metadata-remover",
                 "pdf-text-watermark",
                 "secret-scanner",
+                "personal-data-scanner",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -2007,6 +2031,7 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-remover",
           "pdf-text-watermark",
           "secret-scanner",
+          "personal-data-scanner",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -2031,6 +2056,7 @@ describe("toolRegistry icons", () => {
             "prettier-config-generator",
             "eslint-config-generator",
             "secret-scanner",
+            "personal-data-scanner",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2065,6 +2091,7 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-remover",
           "pdf-text-watermark",
           "secret-scanner",
+          "personal-data-scanner",
         ].includes(tool.slug)
           ? []
           : [

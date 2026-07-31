@@ -1316,6 +1316,20 @@ test("keeps secret scanning keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps personal data scanning keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/personal-data-scanner");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const scan = page.getByRole("button", {
+    name: "Scan personal data candidates",
+  });
+  await scan.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Email candidate")).toBeVisible();
+  await page.getByRole("button", { name: "Copy JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);
