@@ -86,6 +86,11 @@ describe("searchTools", () => {
     expect(searchTools("批量插入", "zh")[0]?.slug).toBe("data-to-sql");
   });
 
+  it("finds the PDF Merger by localized page-combination concepts", () => {
+    expect(searchTools("combine PDF", "en")[0]?.slug).toBe("pdf-merger");
+    expect(searchTools("拼接 PDF", "zh")[0]?.slug).toBe("pdf-merger");
+  });
+
   it("finds Prompt Variable Template by localized template concepts", () => {
     expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
       "prompt-variable-template",

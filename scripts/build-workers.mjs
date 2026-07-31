@@ -31,6 +31,7 @@ await build({
     "markdown.worker": "src/workers/markdown.worker.ts",
     "merge-conflict.worker": "src/workers/merge-conflict.worker.ts",
     "password-strength.worker": "src/workers/password-strength.worker.ts",
+    "pdf-pages.worker": "src/workers/pdf-pages.worker.ts",
     "schema.worker": "src/workers/schema.worker.ts",
     "tabular.worker": "src/workers/tabular.worker.ts",
     "text.worker": "src/workers/text.worker.ts",

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
 
 import { createJpeg, createTransparentPng } from "./image-fixture";
 
@@ -1113,6 +1114,33 @@ test("keeps CSS gradient generation keyboard accessible", async ({ page }) => {
   await expect(page.getByTestId("gradient-preview")).toBeVisible();
   const copy = page.getByRole("button", { name: "Copy CSS" });
   await copy.focus();
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps PDF merging keyboard accessible", async ({ page }) => {
+  const first = await PDFDocument.create();
+  first.addPage([200, 300]);
+  const second = await PDFDocument.create();
+  second.addPage([300, 400]);
+  await page.goto("/en/tools/pdf-merger");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Add PDFs").setInputFiles([
+    {
+      name: "first.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await first.save()),
+    },
+    {
+      name: "second.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await second.save()),
+    },
+  ]);
+  const merge = page.getByRole("button", { name: "Merge PDFs" });
+  await merge.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("merged.pdf", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Download merged PDF" }).focus();
   await expectNoSeriousViolations(page);
 });
 

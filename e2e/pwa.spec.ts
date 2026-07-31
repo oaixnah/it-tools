@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
 
 import pwaBudget from "../config/pwa-budget.json";
 import { sampleCertificatePem } from "../src/test/certificate";
@@ -698,6 +699,40 @@ test("runs Data to SQL from a cold offline tool shell", async ({
   const output = page.getByRole("textbox", { name: "Generated SQL INSERT" });
   await expect(output).toContainText('INSERT INTO "people"');
   await expect(output).toContainText("('Ada', TRUE, 98.5)");
+});
+
+test("runs the PDF Merger from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  const first = await PDFDocument.create();
+  first.addPage([200, 300]);
+  const second = await PDFDocument.create();
+  second.addPage([300, 400]);
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-merger");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-merger",
+  );
+  await page.getByLabel("Add PDFs").setInputFiles([
+    {
+      name: "offline-first.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await first.save()),
+    },
+    {
+      name: "offline-second.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await second.save()),
+    },
+  ]);
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+  await expect(page.getByText("2 pages")).toBeVisible();
+  await expect(page.getByText("merged.pdf", { exact: true })).toBeVisible();
 });
 
 test("runs the Image Resizer from a cold offline tool shell", async ({

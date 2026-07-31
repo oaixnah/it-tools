@@ -100,6 +100,7 @@ describe("toolRegistry icons", () => {
       "web-app-manifest-generator": "file-json",
       "favicon-package-generator": "image",
       "pwa-icon-package-generator": "image",
+      "pdf-merger": "file-plus-2",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -803,6 +804,28 @@ describe("toolRegistry icons", () => {
     expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
       "execution history are unavailable",
     );
+  });
+
+  it("registers the PDF Merger with secret zero-persistence boundaries", () => {
+    const tool = getTool("pdf-merger")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: ["file-type-inspector", "archive-inspector"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
   });
 
   it("registers the IP address inspector with personal local boundaries", () => {
@@ -1679,6 +1702,7 @@ describe("toolRegistry icons", () => {
                 "image-crop-rotate",
                 "favicon-package-generator",
                 "pwa-icon-package-generator",
+                "pdf-merger",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1719,6 +1743,7 @@ describe("toolRegistry icons", () => {
           "image-crop-rotate",
           "favicon-package-generator",
           "pwa-icon-package-generator",
+          "pdf-merger",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1766,6 +1791,7 @@ describe("toolRegistry icons", () => {
           "image-crop-rotate",
           "favicon-package-generator",
           "pwa-icon-package-generator",
+          "pdf-merger",
         ].includes(tool.slug)
           ? []
           : [

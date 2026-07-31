@@ -92,6 +92,7 @@
     "next": "latest",
     "next-themes": "latest",
     "papaparse": "^5.5.4",
+    "pdf-lib": "1.17.1",
     "prettier": "latest",
     "protobufjs": "^8.7.1",
     "punycode": "^2.3.1",

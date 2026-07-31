@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { unzipSync } from "fflate";
+import { PDFDocument } from "pdf-lib";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -5275,6 +5276,90 @@ test("crops and rotates private images locally with fixed output and zero persis
   await expect(page).toHaveURL("/zh/tools/image-crop-rotate");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "图片裁剪与旋转",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("merges private PDFs locally in user order with fixed output and zero persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_PDF_NAME_4c91";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  async function createPdf(pageSizes: Array<[number, number]>) {
+    const document = await PDFDocument.create();
+    for (const size of pageSizes) document.addPage(size);
+    return Buffer.from(await document.save());
+  }
+
+  await page.goto("/en/tools/pdf-merger");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Merger",
+  );
+  await page.getByLabel("Add PDFs").setInputFiles([
+    {
+      name: `${marker}-first.pdf`,
+      mimeType: "application/pdf",
+      buffer: await createPdf([
+        [200, 300],
+        [201, 301],
+      ]),
+    },
+    {
+      name: `${marker}-second.pdf`,
+      mimeType: "application/pdf",
+      buffer: await createPdf([[400, 500]]),
+    },
+  ]);
+  await page
+    .getByRole("button", { name: `Move up: ${marker}-second.pdf` })
+    .click();
+  await page.getByRole("button", { name: "Merge PDFs" }).click();
+
+  await expect(page.getByText("3 pages")).toBeVisible();
+  await expect(page.getByText("merged.pdf", { exact: true })).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download merged PDF" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("merged.pdf");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = await PDFDocument.load(Buffer.concat(chunks));
+  expect(output.getPages().map((pdfPage) => pdfPage.getSize())).toEqual([
+    { width: 400, height: 500 },
+    { width: 200, height: 300 },
+    { width: 201, height: 301 },
+  ]);
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-merger");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 合并器",
   );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>

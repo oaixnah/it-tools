@@ -68,6 +68,7 @@ import { NumberBaseConverterWorkbench } from "./number-base-converter/number-bas
 import { OpenAiDefinition } from "./openai-definition/openai-definition";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
+import { PdfMerger } from "./pdf-merger/pdf-merger";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
@@ -254,6 +255,7 @@ export const toolRenderers = {
   "css-gradient-generator": (locale) => (
     <CssGradientGenerator locale={locale} />
   ),
+  "pdf-merger": (locale) => <PdfMerger locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />
