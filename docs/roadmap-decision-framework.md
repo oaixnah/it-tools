@@ -158,4 +158,4 @@ PDF 隐私模块退出候选池后的复评结果：
 
 敏感数据扫描与脱敏基础以 4.25 分成为最高成熟本地候选。模块锁定 Secret Scanner、Personal Data Scanner 与 Text Redactor；三工具共享版本 1 finding（kind/rule/confidence、UTF-16 offset、行列范围）和无值 JSON 报告，不包含匹配值或上下文。Secret 首版只覆盖私钥 PEM、Authorization Bearer、敏感名称赋值、带密码连接 URI 与紧凑 JWT 候选；Personal Data 只覆盖邮箱、Luhn 有效支付卡候选、显式 `+` 国际号码与严格 IPv4，所有命中只表述为格式候选。
 
-Text Redactor 复用同一检测器，以左侧优先、长匹配优先和固定规则优先级解决重叠，写入不可逆类型占位符并逐字保留其余内容。三工具限制 1 MiB UTF-8、100,000 行、10,000 findings、4 MiB Scanner 报告、2 MiB 脱敏输出并拒绝 NUL；均为 `secret`、`retention: none`，无历史、预设或工作区端口。不新增依赖、Worker、网络或服务端能力。目录/二进制/压缩包、熵、OCR、NER、国家证件库、实时插件、提交拦截和服务端 DLP 后置。三工具均已完成纵向验收；Text Redactor 覆盖九类占位符、统一重叠和超限失败关闭。当前 PWA 为 34 条、13,379,328 字节，模块累计增加 96,204 字节并保持目标档。下一任务执行敏感数据模块治理。
+Text Redactor 复用同一检测器，以左侧优先、长匹配优先和固定规则优先级解决重叠，写入不可逆类型占位符并逐字保留其余内容。三工具限制 1 MiB UTF-8、100,000 行、10,000 findings、4 MiB Scanner 报告、2 MiB 脱敏输出并拒绝 NUL；均为 `secret`、`retention: none`，无历史、预设或工作区端口。不新增依赖、Worker、网络或服务端能力。目录/二进制/压缩包、熵、OCR、NER、国家证件库、实时插件、提交拦截和服务端 DLP 后置。三工具及模块治理均已完成，共享 Scanner 工作台、输入校验、九类占位符、互相关联与完整 PWA 证据已锁定。最终 PWA 为 34 条、13,369,472 字节，模块增加 86,348 字节并保持目标档，该模块退出候选池。下一任务复评剩余成熟本地候选。

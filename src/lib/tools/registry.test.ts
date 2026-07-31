@@ -977,6 +977,8 @@ describe("toolRegistry icons", () => {
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output"],
       relatedTools: [
+        "personal-data-scanner",
+        "text-redactor",
         "env-inspector",
         "http-header-analyzer",
         "database-connection-inspector",
@@ -999,6 +1001,7 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-input", "file-output"],
       relatedTools: [
         "secret-scanner",
+        "text-redactor",
         "ip-address-inspector",
         "regex-tester",
         "text-statistics",

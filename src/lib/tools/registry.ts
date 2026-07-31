@@ -3534,6 +3534,8 @@ export const toolRegistry = [
     capabilities: ["offline", "file-input", "file-output"],
     requiredPlan: "free",
     relatedTools: [
+      "personal-data-scanner",
+      "text-redactor",
       "env-inspector",
       "http-header-analyzer",
       "database-connection-inspector",
@@ -3581,6 +3583,7 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "secret-scanner",
+      "text-redactor",
       "ip-address-inspector",
       "regex-tester",
       "text-statistics",

@@ -1,4 +1,5 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import { sensitiveDataRedactionPlaceholders } from "./module-contract";
 import {
   maximumSensitiveDataFindings,
   maximumSensitiveDataInputBytes,
@@ -29,6 +30,27 @@ function fail(
   path = "source",
 ): ToolExecutionResult<never> {
   return { ok: false, error: { code, message, path } };
+}
+
+function validateSensitiveDataInput(
+  source: unknown,
+  label: "Secret scan" | "Personal data scan" | "Text redaction",
+  emptyMessage: string,
+) {
+  if (typeof source !== "string")
+    return fail("INVALID_INPUT", `${label} input must be text.`);
+  if (source.trim() === "") return fail("EMPTY_INPUT", emptyMessage);
+  if (source.includes("\0"))
+    return fail("INVALID_INPUT", `${label} input cannot contain NUL bytes.`);
+  const inputBytes = new TextEncoder().encode(source).byteLength;
+  if (inputBytes > maximumSensitiveDataInputBytes)
+    return fail("LIMIT_EXCEEDED", `${label} input cannot exceed 1 MiB.`);
+  if (source.split("\n").length > maximumSensitiveDataLines)
+    return fail(
+      "LIMIT_EXCEEDED",
+      `${label} input cannot exceed 100,000 lines.`,
+    );
+  return { ok: true as const, value: { source, inputBytes } };
 }
 
 function lineStarts(source: string) {
@@ -313,22 +335,14 @@ function normalizeFindings(source: string, candidates: RawFinding[]) {
 export function scanSecrets(
   source: unknown,
 ): ToolExecutionResult<SecretScanResult> {
-  if (typeof source !== "string")
-    return fail("INVALID_INPUT", "Secret scan input must be text.");
-  if (source.trim() === "")
-    return fail("EMPTY_INPUT", "Enter text to scan for secrets.");
-  if (source.includes("\0"))
-    return fail("INVALID_INPUT", "Secret scan input cannot contain NUL bytes.");
-  const inputBytes = new TextEncoder().encode(source).byteLength;
-  if (inputBytes > maximumSensitiveDataInputBytes)
-    return fail("LIMIT_EXCEEDED", "Secret scan input cannot exceed 1 MiB.");
-  const lineCount = source.split("\n").length;
-  if (lineCount > maximumSensitiveDataLines)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Secret scan input cannot exceed 100,000 lines.",
-    );
-  const normalized = normalizeFindings(source, collectSecretFindings(source));
+  const checked = validateSensitiveDataInput(
+    source,
+    "Secret scan",
+    "Enter text to scan for secrets.",
+  );
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const { source: text, inputBytes } = checked.value;
+  const normalized = normalizeFindings(text, collectSecretFindings(text));
   const counts: Partial<Record<SensitiveDataKind, number>> = {};
   for (const finding of normalized.findings)
     counts[finding.kind] = (counts[finding.kind] ?? 0) + 1;
@@ -365,31 +379,14 @@ export function scanSecrets(
 export function scanPersonalData(
   source: unknown,
 ): ToolExecutionResult<PersonalDataScanResult> {
-  if (typeof source !== "string")
-    return fail("INVALID_INPUT", "Personal data scan input must be text.");
-  if (source.trim() === "")
-    return fail("EMPTY_INPUT", "Enter text to scan for personal data.");
-  if (source.includes("\0"))
-    return fail(
-      "INVALID_INPUT",
-      "Personal data scan input cannot contain NUL bytes.",
-    );
-  const inputBytes = new TextEncoder().encode(source).byteLength;
-  if (inputBytes > maximumSensitiveDataInputBytes)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Personal data scan input cannot exceed 1 MiB.",
-    );
-  const lineCount = source.split("\n").length;
-  if (lineCount > maximumSensitiveDataLines)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Personal data scan input cannot exceed 100,000 lines.",
-    );
-  const normalized = normalizeFindings(
+  const checked = validateSensitiveDataInput(
     source,
-    collectPersonalDataFindings(source),
+    "Personal data scan",
+    "Enter text to scan for personal data.",
   );
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const { source: text, inputBytes } = checked.value;
+  const normalized = normalizeFindings(text, collectPersonalDataFindings(text));
   const counts: Partial<Record<SensitiveDataKind, number>> = {};
   for (const finding of normalized.findings)
     counts[finding.kind] = (counts[finding.kind] ?? 0) + 1;
@@ -423,41 +420,20 @@ export function scanPersonalData(
   };
 }
 
-const redactionPlaceholders: Record<SensitiveDataKind, string> = {
-  "private-key": "[REDACTED_PRIVATE_KEY]",
-  "bearer-token": "[REDACTED_BEARER_TOKEN]",
-  "sensitive-assignment": "[REDACTED_SECRET]",
-  "credential-uri": "[REDACTED_URI_PASSWORD]",
-  jwt: "[REDACTED_JWT]",
-  email: "[REDACTED_EMAIL]",
-  "payment-card": "[REDACTED_PAYMENT_CARD]",
-  "international-phone": "[REDACTED_PHONE]",
-  ipv4: "[REDACTED_IPV4]",
-};
-
 export function redactSensitiveData(
   source: unknown,
 ): ToolExecutionResult<SensitiveDataRedactionResult> {
-  if (typeof source !== "string")
-    return fail("INVALID_INPUT", "Text redaction input must be text.");
-  if (source.trim() === "") return fail("EMPTY_INPUT", "Enter text to redact.");
-  if (source.includes("\0"))
-    return fail(
-      "INVALID_INPUT",
-      "Text redaction input cannot contain NUL bytes.",
-    );
-  const inputBytes = new TextEncoder().encode(source).byteLength;
-  if (inputBytes > maximumSensitiveDataInputBytes)
-    return fail("LIMIT_EXCEEDED", "Text redaction input cannot exceed 1 MiB.");
-  if (source.split("\n").length > maximumSensitiveDataLines)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Text redaction input cannot exceed 100,000 lines.",
-    );
+  const checked = validateSensitiveDataInput(
+    source,
+    "Text redaction",
+    "Enter text to redact.",
+  );
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const { source: text, inputBytes } = checked.value;
 
-  const normalized = normalizeFindings(source, [
-    ...collectSecretFindings(source),
-    ...collectPersonalDataFindings(source),
+  const normalized = normalizeFindings(text, [
+    ...collectSecretFindings(text),
+    ...collectPersonalDataFindings(text),
   ]);
   if (normalized.truncated)
     return fail(
@@ -470,12 +446,12 @@ export function redactSensitiveData(
   const chunks: string[] = [];
   let cursor = 0;
   for (const finding of normalized.findings) {
-    chunks.push(source.slice(cursor, finding.startOffset));
-    chunks.push(redactionPlaceholders[finding.kind]);
+    chunks.push(text.slice(cursor, finding.startOffset));
+    chunks.push(sensitiveDataRedactionPlaceholders[finding.kind]);
     cursor = finding.endOffset;
     counts[finding.kind] = (counts[finding.kind] ?? 0) + 1;
   }
-  chunks.push(source.slice(cursor));
+  chunks.push(text.slice(cursor));
   const redactedText = chunks.join("");
   const outputBytes = new TextEncoder().encode(redactedText).byteLength;
   if (outputBytes > maximumSensitiveDataOutputBytes)
