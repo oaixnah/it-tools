@@ -1,6 +1,7 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
-  maximumProjectConfigOutputBytes,
+  measureProjectConfigOutput,
+  projectConfigFailure,
   type GeneratedProjectConfig,
 } from "./types";
 
@@ -56,38 +57,71 @@ const overrideSections: Record<EditorConfigOverrideId, readonly string[]> = {
   go: ["[*.go]", "indent_style = tab", "indent_size = tab"],
 };
 
-function fail(message: string, path: string): ToolExecutionResult<never> {
-  return { ok: false, error: { code: "INVALID_INPUT", message, path } };
-}
-
 export function generateEditorConfig(
   request: EditorConfigRequest,
 ): ToolExecutionResult<GeneratedEditorConfig> {
   if (!request || request.version !== 1)
-    return fail("Use EditorConfig request version 1.", "version");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Use EditorConfig request version 1.",
+      "version",
+    );
   if (typeof request.root !== "boolean")
-    return fail("Choose whether this is the root EditorConfig.", "root");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose whether this is the root EditorConfig.",
+      "root",
+    );
   if (!charsets.includes(request.charset))
-    return fail("Choose a supported charset.", "charset");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported charset.",
+      "charset",
+    );
   if (!endOfLines.includes(request.endOfLine))
-    return fail("Choose a supported end-of-line style.", "endOfLine");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported end-of-line style.",
+      "endOfLine",
+    );
   if (typeof request.insertFinalNewline !== "boolean")
-    return fail("Choose a final-newline policy.", "insertFinalNewline");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a final-newline policy.",
+      "insertFinalNewline",
+    );
   if (typeof request.trimTrailingWhitespace !== "boolean")
-    return fail(
+    return projectConfigFailure(
+      "INVALID_INPUT",
       "Choose a trailing-whitespace policy.",
       "trimTrailingWhitespace",
     );
   if (!indentStyles.includes(request.indentStyle))
-    return fail("Choose a supported indentation style.", "indentStyle");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported indentation style.",
+      "indentStyle",
+    );
   if (!indentSizes.includes(request.indentSize))
-    return fail("Choose an indentation size of 2, 4, or 8.", "indentSize");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose an indentation size of 2, 4, or 8.",
+      "indentSize",
+    );
   if (!Array.isArray(request.overrides))
-    return fail("Choose valid file overrides.", "overrides");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose valid file overrides.",
+      "overrides",
+    );
   const requested = new Set<EditorConfigOverrideId>();
   for (const [index, override] of request.overrides.entries()) {
     if (!editorConfigOverrideIds.includes(override))
-      return fail("Choose a supported file override.", `overrides.${index}`);
+      return projectConfigFailure(
+        "INVALID_INPUT",
+        "Choose a supported file override.",
+        `overrides.${index}`,
+      );
     requested.add(override);
   }
   const lines = [
@@ -108,16 +142,12 @@ export function generateEditorConfig(
     lines.push("", ...overrideSections[override]);
   }
   const content = `${lines.join("\n")}\n`;
-  const outputBytes = new TextEncoder().encode(content).byteLength;
-  if (outputBytes > maximumProjectConfigOutputBytes)
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: "The generated .editorconfig exceeds 256 KiB.",
-        path: "output",
-      },
-    };
+  const measurement = measureProjectConfigOutput(
+    content,
+    "The generated .editorconfig exceeds 256 KiB.",
+    lines.length,
+  );
+  if (!measurement.ok) return measurement;
   return {
     ok: true,
     value: {
@@ -125,8 +155,7 @@ export function generateEditorConfig(
       kind: "editorconfig",
       content,
       fileName: ".editorconfig",
-      lineCount: lines.length,
-      outputBytes,
+      ...measurement.value,
       overrideCount: requested.size,
     },
   };

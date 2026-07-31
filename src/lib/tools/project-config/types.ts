@@ -14,3 +14,28 @@ export interface GeneratedProjectConfig {
   lineCount: number;
   outputBytes: number;
 }
+
+export interface ProjectConfigMeasurement {
+  lineCount: number;
+  outputBytes: number;
+}
+
+export function projectConfigFailure(
+  code: ToolError["code"],
+  message: string,
+  path: string,
+): ToolExecutionResult<never> {
+  return { ok: false, error: { code, message, path } };
+}
+
+export function measureProjectConfigOutput(
+  content: string,
+  limitMessage: string,
+  lineCount = content.trimEnd().split("\n").length,
+): ToolExecutionResult<ProjectConfigMeasurement> {
+  const outputBytes = new TextEncoder().encode(content).byteLength;
+  if (outputBytes > maximumProjectConfigOutputBytes)
+    return projectConfigFailure("LIMIT_EXCEEDED", limitMessage, "output");
+  return { ok: true, value: { lineCount, outputBytes } };
+}
+import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";

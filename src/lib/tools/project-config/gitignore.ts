@@ -3,7 +3,8 @@ import {
   maximumProjectConfigCustomLines,
   maximumProjectConfigInputBytes,
   maximumProjectConfigLineBytes,
-  maximumProjectConfigOutputBytes,
+  measureProjectConfigOutput,
+  projectConfigFailure,
   type GeneratedProjectConfig,
 } from "./types";
 
@@ -115,25 +116,21 @@ const templates: Record<GitignorePresetId, readonly string[]> = {
   ],
 };
 
-function fail(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
 export function generateGitignore(
   request: GitignoreRequest,
 ): ToolExecutionResult<GeneratedGitignore> {
   if (!request || request.version !== 1)
-    return fail("INVALID_INPUT", "Use Gitignore request version 1.", "version");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Use Gitignore request version 1.",
+      "version",
+    );
   if (
     !Array.isArray(request.presets) ||
     typeof request.includeComments !== "boolean" ||
     typeof request.customPatterns !== "string"
   )
-    return fail(
+    return projectConfigFailure(
       "INVALID_INPUT",
       "The Gitignore request is malformed.",
       "request",
@@ -142,13 +139,13 @@ export function generateGitignore(
     request.customPatterns,
   ).byteLength;
   if (inputBytes > maximumProjectConfigInputBytes)
-    return fail(
+    return projectConfigFailure(
       "LIMIT_EXCEEDED",
       "Custom patterns must not exceed 64 KiB.",
       "customPatterns",
     );
   if (request.customPatterns.includes("\0"))
-    return fail(
+    return projectConfigFailure(
       "INVALID_INPUT",
       "Custom patterns must not contain NUL.",
       "customPatterns",
@@ -156,7 +153,7 @@ export function generateGitignore(
   const requested = new Set<GitignorePresetId>();
   for (const [index, preset] of request.presets.entries()) {
     if (!gitignorePresetIds.includes(preset))
-      return fail(
+      return projectConfigFailure(
         "INVALID_INPUT",
         "Choose a supported Gitignore preset.",
         `presets.${index}`,
@@ -169,7 +166,7 @@ export function generateGitignore(
     .split("\n")
     .filter((line) => line !== "");
   if (custom.length > maximumProjectConfigCustomLines)
-    return fail(
+    return projectConfigFailure(
       "LIMIT_EXCEEDED",
       "Use no more than 500 custom patterns.",
       "customPatterns",
@@ -178,14 +175,14 @@ export function generateGitignore(
     if (
       new TextEncoder().encode(line).byteLength > maximumProjectConfigLineBytes
     )
-      return fail(
+      return projectConfigFailure(
         "LIMIT_EXCEEDED",
         "Each custom pattern must not exceed 512 bytes.",
         `customPatterns.${index}`,
       );
   }
   if (requested.size === 0 && custom.length === 0)
-    return fail(
+    return projectConfigFailure(
       "EMPTY_INPUT",
       "Choose a preset or enter a custom pattern.",
       "presets",
@@ -215,13 +212,12 @@ export function generateGitignore(
   }
   while (lines.at(-1) === "") lines.pop();
   const content = `${lines.join("\n")}\n`;
-  const outputBytes = new TextEncoder().encode(content).byteLength;
-  if (outputBytes > maximumProjectConfigOutputBytes)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "The generated .gitignore exceeds 256 KiB.",
-      "output",
-    );
+  const measurement = measureProjectConfigOutput(
+    content,
+    "The generated .gitignore exceeds 256 KiB.",
+    lines.length,
+  );
+  if (!measurement.ok) return measurement;
   return {
     ok: true,
     value: {
@@ -229,8 +225,7 @@ export function generateGitignore(
       kind: "gitignore",
       content,
       fileName: ".gitignore",
-      lineCount: lines.length,
-      outputBytes,
+      ...measurement.value,
       presetCount: requested.size,
       patternCount: patterns.size,
       customPatternCount: custom.length,

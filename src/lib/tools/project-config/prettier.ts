@@ -1,6 +1,7 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
-  maximumProjectConfigOutputBytes,
+  measureProjectConfigOutput,
+  projectConfigFailure,
   type GeneratedProjectConfig,
 } from "./types";
 
@@ -28,21 +29,33 @@ export interface GeneratedPrettierConfig extends GeneratedProjectConfig {
   overrideCount: number;
 }
 
-function fail(message: string, path: string): ToolExecutionResult<never> {
-  return { ok: false, error: { code: "INVALID_INPUT", message, path } };
-}
-
 export function generatePrettierConfig(
   request: PrettierConfigRequest,
 ): ToolExecutionResult<GeneratedPrettierConfig> {
   if (!request || request.version !== 1)
-    return fail("Use Prettier config request version 1.", "version");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Use Prettier config request version 1.",
+      "version",
+    );
   if (!["json", "mjs"].includes(request.format))
-    return fail("Choose JSON or ESM output.", "format");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose JSON or ESM output.",
+      "format",
+    );
   if (![80, 100, 120].includes(request.printWidth))
-    return fail("Choose a print width of 80, 100, or 120.", "printWidth");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a print width of 80, 100, or 120.",
+      "printWidth",
+    );
   if (![2, 4, 8].includes(request.tabWidth))
-    return fail("Choose a tab width of 2, 4, or 8.", "tabWidth");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a tab width of 2, 4, or 8.",
+      "tabWidth",
+    );
   for (const key of [
     "useTabs",
     "semi",
@@ -50,19 +63,40 @@ export function generatePrettierConfig(
     "bracketSpacing",
   ] as const)
     if (typeof request[key] !== "boolean")
-      return fail(`Choose a valid ${key} value.`, key);
+      return projectConfigFailure(
+        "INVALID_INPUT",
+        `Choose a valid ${key} value.`,
+        key,
+      );
   if (!["none", "es5", "all"].includes(request.trailingComma))
-    return fail("Choose a supported trailing-comma policy.", "trailingComma");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported trailing-comma policy.",
+      "trailingComma",
+    );
   if (!["always", "avoid"].includes(request.arrowParens))
-    return fail("Choose a supported arrow-parentheses policy.", "arrowParens");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported arrow-parentheses policy.",
+      "arrowParens",
+    );
   if (!["lf", "crlf", "auto"].includes(request.endOfLine))
-    return fail("Choose a supported end-of-line policy.", "endOfLine");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported end-of-line policy.",
+      "endOfLine",
+    );
   if (!Array.isArray(request.overrides))
-    return fail("Choose valid overrides.", "overrides");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose valid overrides.",
+      "overrides",
+    );
   const selected = new Set<PrettierOverrideId>();
   for (const [index, value] of request.overrides.entries()) {
     if (!prettierOverrideIds.includes(value))
-      return fail(
+      return projectConfigFailure(
+        "INVALID_INPUT",
         "Choose a supported Prettier override.",
         `overrides.${index}`,
       );
@@ -93,16 +127,11 @@ export function generatePrettierConfig(
     request.format === "json"
       ? `${json}\n`
       : `/** @type {import("prettier").Config} */\nconst config = ${json};\n\nexport default config;\n`;
-  const outputBytes = new TextEncoder().encode(content).byteLength;
-  if (outputBytes > maximumProjectConfigOutputBytes)
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: "The generated Prettier config exceeds 256 KiB.",
-        path: "output",
-      },
-    };
+  const measurement = measureProjectConfigOutput(
+    content,
+    "The generated Prettier config exceeds 256 KiB.",
+  );
+  if (!measurement.ok) return measurement;
   return {
     ok: true,
     value: {
@@ -112,8 +141,7 @@ export function generatePrettierConfig(
       fileName:
         request.format === "json" ? ".prettierrc.json" : "prettier.config.mjs",
       format: request.format,
-      lineCount: content.trimEnd().split("\n").length,
-      outputBytes,
+      ...measurement.value,
       overrideCount: overrides.length,
     },
   };

@@ -1,6 +1,7 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
-  maximumProjectConfigOutputBytes,
+  measureProjectConfigOutput,
+  projectConfigFailure,
   type GeneratedProjectConfig,
 } from "./types";
 
@@ -34,10 +35,6 @@ export interface GeneratedEslintConfig extends GeneratedProjectConfig {
   ignorePatternCount: number;
 }
 
-function fail(message: string, path: string): ToolExecutionResult<never> {
-  return { ok: false, error: { code: "INVALID_INPUT", message, path } };
-}
-
 const ignorePatterns: Record<EslintIgnoreId, string[]> = {
   dependencies: ["node_modules/**"],
   build: [".next/**", "dist/**", "build/**", "out/**"],
@@ -55,24 +52,56 @@ export function generateEslintConfig(
   request: EslintConfigRequest,
 ): ToolExecutionResult<GeneratedEslintConfig> {
   if (!request || request.version !== 1)
-    return fail("Use ESLint config request version 1.", "version");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Use ESLint config request version 1.",
+      "version",
+    );
   if (!["javascript", "typescript"].includes(request.language))
-    return fail("Choose JavaScript or TypeScript.", "language");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose JavaScript or TypeScript.",
+      "language",
+    );
   if (!["browser", "node", "both"].includes(request.environment))
-    return fail("Choose a supported runtime environment.", "environment");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported runtime environment.",
+      "environment",
+    );
   if (!["recommended", "strict"].includes(request.profile))
-    return fail("Choose a supported rule profile.", "profile");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported rule profile.",
+      "profile",
+    );
   if (typeof request.react !== "boolean")
-    return fail("Choose whether React support is required.", "react");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose whether React support is required.",
+      "react",
+    );
   if (!["automatic", "classic"].includes(request.reactRuntime))
-    return fail("Choose a supported React runtime.", "reactRuntime");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose a supported React runtime.",
+      "reactRuntime",
+    );
   if (!Array.isArray(request.ignores))
-    return fail("Choose valid ignore groups.", "ignores");
+    return projectConfigFailure(
+      "INVALID_INPUT",
+      "Choose valid ignore groups.",
+      "ignores",
+    );
 
   const selectedIgnores = new Set<EslintIgnoreId>();
   for (const [index, value] of request.ignores.entries()) {
     if (!eslintIgnoreIds.includes(value))
-      return fail("Choose a supported ignore group.", `ignores.${index}`);
+      return projectConfigFailure(
+        "INVALID_INPUT",
+        "Choose a supported ignore group.",
+        `ignores.${index}`,
+      );
     selectedIgnores.add(value);
   }
   const orderedIgnoreIds = eslintIgnoreIds.filter((id) =>
@@ -157,16 +186,11 @@ export function generateEslintConfig(
   blocks.push(baseLines.join("\n"));
 
   const content = `// @ts-check\n${imports.join("\n")}\n\nexport default defineConfig([\n${blocks.join("\n")}\n]);\n`;
-  const outputBytes = new TextEncoder().encode(content).byteLength;
-  if (outputBytes > maximumProjectConfigOutputBytes)
-    return {
-      ok: false,
-      error: {
-        code: "LIMIT_EXCEEDED",
-        message: "The generated ESLint config exceeds 256 KiB.",
-        path: "output",
-      },
-    };
+  const measurement = measureProjectConfigOutput(
+    content,
+    "The generated ESLint config exceeds 256 KiB.",
+  );
+  if (!measurement.ok) return measurement;
   return {
     ok: true,
     value: {
@@ -174,8 +198,7 @@ export function generateEslintConfig(
       kind: "eslint",
       content,
       fileName: "eslint.config.mjs",
-      lineCount: content.trimEnd().split("\n").length,
-      outputBytes,
+      ...measurement.value,
       requiredPackages,
       installCommand: `pnpm add -D ${requiredPackages.join(" ")}`,
       ignorePatternCount: patterns.length,
