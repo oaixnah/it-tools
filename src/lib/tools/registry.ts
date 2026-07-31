@@ -4520,10 +4520,10 @@ export const toolRegistry = [
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
     relatedTools: [
+      "git-command-builder",
       "conventional-commit-validator",
       "gitignore-generator",
       "semver",
-      "text-diff",
     ],
     workspace: {
       ports: [
@@ -4592,10 +4592,10 @@ export const toolRegistry = [
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
     relatedTools: [
+      "commit-message-builder",
+      "git-command-builder",
       "gitignore-generator",
       "merge-conflict-resolver",
-      "semver",
-      "text-diff",
     ],
     workspace: {
       ports: [

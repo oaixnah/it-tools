@@ -1,4 +1,5 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import { failGitWorkflow, gitWorkflowTextEncoder } from "./shared";
 import {
   conventionalCommitTypes,
   maximumGitWorkflowFooters,
@@ -13,18 +14,9 @@ import {
   type ParsedConventionalCommit,
 } from "./types";
 
-const textEncoder = new TextEncoder();
 const headerPattern =
   /^([a-z][a-z0-9-]*)(?:\(([a-z0-9][a-z0-9._/-]{0,31})\))?(!)?: (.+)$/u;
 const footerPattern = /^(BREAKING CHANGE|[A-Za-z][A-Za-z0-9-]*)(?:: | #)(.*)$/u;
-
-function fail(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED",
-  message: string,
-  path = "message",
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
 
 function diagnostic(
   code: string,
@@ -39,23 +31,45 @@ function diagnostic(
 
 function measureInput(source: unknown) {
   if (typeof source !== "string")
-    return fail("INVALID_INPUT", "Commit message must be text.");
+    return failGitWorkflow(
+      "INVALID_INPUT",
+      "Commit message must be text.",
+      "message",
+    );
   if (source.trim() === "")
-    return fail("EMPTY_INPUT", "Enter a commit message to validate.");
+    return failGitWorkflow(
+      "EMPTY_INPUT",
+      "Enter a commit message to validate.",
+      "message",
+    );
   if (source.includes("\0"))
-    return fail("INVALID_INPUT", "Commit message cannot contain NUL bytes.");
-  const inputBytes = textEncoder.encode(source).byteLength;
+    return failGitWorkflow(
+      "INVALID_INPUT",
+      "Commit message cannot contain NUL bytes.",
+      "message",
+    );
+  const inputBytes = gitWorkflowTextEncoder.encode(source).byteLength;
   if (inputBytes > maximumGitWorkflowInputBytes)
-    return fail("LIMIT_EXCEEDED", "Commit message cannot exceed 64 KiB.");
+    return failGitWorkflow(
+      "LIMIT_EXCEEDED",
+      "Commit message cannot exceed 64 KiB.",
+      "message",
+    );
   const normalized = source.replace(/\r\n?/gu, "\n");
   const lines = normalized.split("\n");
   if (lines.length > maximumGitWorkflowLines)
-    return fail("LIMIT_EXCEEDED", "Commit message cannot exceed 1,000 lines.");
+    return failGitWorkflow(
+      "LIMIT_EXCEEDED",
+      "Commit message cannot exceed 1,000 lines.",
+      "message",
+    );
   const oversizedLine = lines.findIndex(
-    (line) => textEncoder.encode(line).byteLength > maximumGitWorkflowLineBytes,
+    (line) =>
+      gitWorkflowTextEncoder.encode(line).byteLength >
+      maximumGitWorkflowLineBytes,
   );
   if (oversizedLine >= 0)
-    return fail(
+    return failGitWorkflow(
       "LIMIT_EXCEEDED",
       `Commit message line ${oversizedLine + 1} cannot exceed 512 bytes.`,
       `lines.${oversizedLine}`,
@@ -159,9 +173,9 @@ function reportFor(
     diagnostics,
   };
   const content = `${JSON.stringify(report, null, 2)}\n`;
-  const outputBytes = textEncoder.encode(content).byteLength;
+  const outputBytes = gitWorkflowTextEncoder.encode(content).byteLength;
   if (outputBytes > maximumGitWorkflowOutputBytes)
-    return fail(
+    return failGitWorkflow(
       "LIMIT_EXCEEDED",
       "Conventional Commit report cannot exceed 128 KiB.",
       "output",

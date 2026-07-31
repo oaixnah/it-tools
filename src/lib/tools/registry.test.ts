@@ -1047,10 +1047,10 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
+        "commit-message-builder",
+        "git-command-builder",
         "gitignore-generator",
         "merge-conflict-resolver",
-        "semver",
-        "text-diff",
       ],
     });
     expect(tool.workspace.ports).toEqual([
@@ -1077,10 +1077,10 @@ describe("toolRegistry icons", () => {
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
+        "git-command-builder",
         "conventional-commit-validator",
         "gitignore-generator",
         "semver",
-        "text-diff",
       ],
     });
     expect(tool.workspace.ports).toEqual([

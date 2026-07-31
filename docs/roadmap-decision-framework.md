@@ -177,3 +177,5 @@ Conventional Commit Validator 已完成当前范围：11 个内置类型、scope
 Commit Message Builder 已完成当前范围：结构化字段生成 header、可选正文、BREAKING CHANGE 与最多 100 项普通 Footer，并由共享 Validator 做零警告和语义一致性自校验；全部用户文本仅进入显式历史，不进入安全预设。核心、组件、桌面、Pixel 7、键盘/axe、网络/存储哨兵、工作区和生产离线均通过。PWA 为 34 条、13,450,475 字节，模块累计增加 81,003 字节并保持目标档。下一任务纵向交付 Git Command Builder。
 
 Git Command Builder 已完成当前范围：四类固定工作流使用严格 Git ref、remote alias、literal pathspec、Conventional Commit 与 POSIX 单引号转义，只生成可审阅脚本，从不执行命令或输出 destructive/force 操作、凭据和 URL。核心、组件、桌面、Pixel 7、键盘/axe、网络/存储哨兵、工作区和生产离线均通过。PWA 为 34 条、13,492,481 字节，模块累计增加 123,009 字节并保持目标档。下一任务执行 Git 工作流文本辅助模块治理。
+
+Git 工作流文本辅助模块治理已完成：三工具共享 UTF-8/NUL/行限制、输入计量和失败构造，模块契约锁定目录、固定文件名、互操作、隐私、端口及互相关联，公共行为不变。模块 10 文件 209 项、桌面/Pixel 7 六条主流程、三条键盘/axe、生产构建和完整 PWA 63 项均通过，63 项按移动策略跳过。PWA 为 34 条、13,493,229 字节，模块最终增加 123,757 字节并保持目标档。下一任务复评 SVG 安全查看与转换、多制式条码及其他成熟本地候选。

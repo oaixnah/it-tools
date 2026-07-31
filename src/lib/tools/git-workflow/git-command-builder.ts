@@ -1,57 +1,29 @@
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { validateConventionalCommit } from "./conventional-commit";
 import {
+  failGitWorkflow,
+  gitWorkflowTextEncoder,
+  isGitWorkflowRecord,
+  measureGitWorkflowFields,
+  validateGitWorkflowText,
+} from "./shared";
+import {
   gitCommandWorkflows,
-  maximumGitWorkflowInputBytes,
-  maximumGitWorkflowLineBytes,
-  maximumGitWorkflowLines,
   maximumGitWorkflowOutputBytes,
   maximumGitWorkflowPathspecs,
   type GeneratedGitCommands,
   type GitCommandWorkflow,
 } from "./types";
 
-const textEncoder = new TextEncoder();
 const refPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/u;
 const remotePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
-
-function fail(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object";
-}
 
 function quotePosix(value: string) {
   return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-function validateText(value: unknown, path: string) {
-  if (typeof value !== "string")
-    return fail("INVALID_INPUT", `${path} must be text.`, path);
-  if (value.includes("\0"))
-    return fail("INVALID_INPUT", `${path} cannot contain NUL bytes.`, path);
-  const normalized = value.replace(/\r\n?/gu, "\n");
-  const lines = normalized.split("\n");
-  const oversizedLine = lines.findIndex(
-    (line) => textEncoder.encode(line).byteLength > maximumGitWorkflowLineBytes,
-  );
-  if (oversizedLine >= 0)
-    return fail(
-      "LIMIT_EXCEEDED",
-      `${path} line ${oversizedLine + 1} cannot exceed 512 bytes.`,
-      path,
-    );
-  return { ok: true as const, value: normalized };
-}
-
 function validateRef(value: unknown, path: string, required = true) {
-  const checked = validateText(value, path);
+  const checked = validateGitWorkflowText(value, path);
   if (!checked.ok) return checked;
   const ref = checked.value;
   if (!required && ref === "") return { ok: true as const, value: ref };
@@ -69,7 +41,7 @@ function validateRef(value: unknown, path: string, required = true) {
         segment === "" || segment.startsWith(".") || segment.endsWith(".lock"),
     )
   )
-    return fail(
+    return failGitWorkflow(
       required && ref === "" ? "EMPTY_INPUT" : "INVALID_INPUT",
       `${path} must be a safe Git ref name of at most 128 characters.`,
       path,
@@ -78,10 +50,10 @@ function validateRef(value: unknown, path: string, required = true) {
 }
 
 function validateRemote(value: unknown) {
-  const checked = validateText(value, "remote");
+  const checked = validateGitWorkflowText(value, "remote");
   if (!checked.ok) return checked;
   if (!remotePattern.test(checked.value))
-    return fail(
+    return failGitWorkflow(
       checked.value === "" ? "EMPTY_INPUT" : "INVALID_INPUT",
       "remote must be a local Git remote alias, not a URL.",
       "remote",
@@ -91,15 +63,19 @@ function validateRemote(value: unknown) {
 
 function validatePathspecs(value: unknown) {
   if (!Array.isArray(value))
-    return fail("INVALID_INPUT", "pathspecs must be an array.", "pathspecs");
+    return failGitWorkflow(
+      "INVALID_INPUT",
+      "pathspecs must be an array.",
+      "pathspecs",
+    );
   if (value.length === 0)
-    return fail(
+    return failGitWorkflow(
       "EMPTY_INPUT",
       "Stage and commit requires at least one pathspec.",
       "pathspecs",
     );
   if (value.length > maximumGitWorkflowPathspecs)
-    return fail(
+    return failGitWorkflow(
       "LIMIT_EXCEEDED",
       "Git commands cannot contain more than 100 pathspecs.",
       "pathspecs",
@@ -107,7 +83,7 @@ function validatePathspecs(value: unknown) {
   const pathspecs: string[] = [];
   for (const [index, item] of value.entries()) {
     const path = `pathspecs.${index}`;
-    const checked = validateText(item, path);
+    const checked = validateGitWorkflowText(item, path);
     if (!checked.ok) return checked;
     const pathspec = checked.value;
     if (
@@ -116,7 +92,7 @@ function validatePathspecs(value: unknown) {
       pathspec.startsWith("/") ||
       pathspec.split("/").some((segment) => segment === "..")
     )
-      return fail(
+      return failGitWorkflow(
         pathspec === "" ? "EMPTY_INPUT" : "INVALID_INPUT",
         "Pathspecs must be non-empty repository-relative paths without parent traversal.",
         path,
@@ -126,29 +102,11 @@ function validatePathspecs(value: unknown) {
   return { ok: true as const, value: pathspecs };
 }
 
-function measureFields(values: readonly string[]) {
-  const input = values.join("\n");
-  const inputBytes = textEncoder.encode(input).byteLength;
-  if (inputBytes > maximumGitWorkflowInputBytes)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Git command fields cannot exceed 64 KiB.",
-      "request",
-    );
-  if (input.split("\n").length > maximumGitWorkflowLines)
-    return fail(
-      "LIMIT_EXCEEDED",
-      "Git command fields cannot exceed 1,000 lines.",
-      "request",
-    );
-  return { ok: true as const, value: inputBytes };
-}
-
 export function buildGitCommands(
   request: unknown,
 ): ToolExecutionResult<GeneratedGitCommands> {
-  if (!isRecord(request) || request.schemaVersion !== 1)
-    return fail(
+  if (!isGitWorkflowRecord(request) || request.schemaVersion !== 1)
+    return failGitWorkflow(
       "INVALID_INPUT",
       "Git command request must use schema version 1.",
       "request",
@@ -157,7 +115,11 @@ export function buildGitCommands(
     typeof request.workflow !== "string" ||
     !gitCommandWorkflows.includes(request.workflow as GitCommandWorkflow)
   )
-    return fail("INVALID_INPUT", "Select a supported workflow.", "workflow");
+    return failGitWorkflow(
+      "INVALID_INPUT",
+      "Select a supported workflow.",
+      "workflow",
+    );
   const workflow = request.workflow as GitCommandWorkflow;
   for (const field of [
     "branch",
@@ -167,9 +129,13 @@ export function buildGitCommands(
     "message",
   ] as const)
     if (typeof request[field] !== "string")
-      return fail("INVALID_INPUT", `${field} must be text.`, field);
+      return failGitWorkflow("INVALID_INPUT", `${field} must be text.`, field);
   if (!Array.isArray(request.pathspecs))
-    return fail("INVALID_INPUT", "pathspecs must be an array.", "pathspecs");
+    return failGitWorkflow(
+      "INVALID_INPUT",
+      "pathspecs must be an array.",
+      "pathspecs",
+    );
 
   const commands: string[] = [];
   let inputValues: string[] = [];
@@ -184,7 +150,7 @@ export function buildGitCommands(
     );
   }
   if (workflow === "stage-and-commit") {
-    const message = validateText(request.message, "message");
+    const message = validateGitWorkflowText(request.message, "message");
     if (!message.ok) return message;
     const pathspecs = validatePathspecs(request.pathspecs);
     if (!pathspecs.ok) return pathspecs;
@@ -200,7 +166,7 @@ export function buildGitCommands(
         },
       };
     if (!validation.value.valid)
-      return fail(
+      return failGitWorkflow(
         "INVALID_INPUT",
         validation.value.diagnostics[0]?.message ??
           "Commit message must be a valid Conventional Commit.",
@@ -235,13 +201,13 @@ export function buildGitCommands(
     );
   }
 
-  const measured = measureFields(inputValues);
+  const measured = measureGitWorkflowFields(inputValues, "Git command fields");
   if (!measured.ok) return measured;
 
   const content = `#!/bin/sh\nset -eu\n\n${commands.join("\n")}\n`;
-  const outputBytes = textEncoder.encode(content).byteLength;
+  const outputBytes = gitWorkflowTextEncoder.encode(content).byteLength;
   if (outputBytes > maximumGitWorkflowOutputBytes)
-    return fail(
+    return failGitWorkflow(
       "LIMIT_EXCEEDED",
       "Git command script cannot exceed 128 KiB.",
       "output",
