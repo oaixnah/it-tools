@@ -2,6 +2,12 @@ import { PDFDocument } from "pdf-lib";
 
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
+  applyPdfOutputMetadata,
+  containsPdfHeader,
+  createPdfBlob,
+  pdfFail,
+} from "./common";
+import {
   maximumPdfFileBytes,
   maximumPdfFiles,
   maximumPdfOutputBytes,
@@ -11,41 +17,18 @@ import {
   type PdfMergeRuntime,
 } from "./types";
 
-const pdfHeader = new TextEncoder().encode("%PDF-");
 const pageLimitMarker = "PDF_PAGE_LIMIT_EXCEEDED";
-
-function fail(
-  code: "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED" | "INTERNAL_ERROR",
-  message: string,
-  path: string,
-): ToolExecutionResult<never> {
-  return { ok: false, error: { code, message, path } };
-}
-
-function includesHeader(bytes: Uint8Array) {
-  for (let offset = 0; offset <= bytes.length - pdfHeader.length; offset += 1) {
-    if (pdfHeader.every((byte, index) => bytes[offset + index] === byte))
-      return true;
-  }
-  return false;
-}
-
-function createPdfBlob(bytes: Uint8Array) {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return new Blob([buffer], { type: "application/pdf" });
-}
 
 export async function executePdfMerge(
   files: readonly File[],
   runtime: PdfMergeRuntime,
 ): Promise<ToolExecutionResult<PdfMergeResult>> {
   if (!Array.isArray(files) || files.length === 0)
-    return fail("EMPTY_INPUT", "Choose at least one PDF file.", "files");
+    return pdfFail("EMPTY_INPUT", "Choose at least one PDF file.", "files");
   if (files.length < 2)
-    return fail("INVALID_INPUT", "Choose at least two PDF files.", "files");
+    return pdfFail("INVALID_INPUT", "Choose at least two PDF files.", "files");
   if (files.length > maximumPdfFiles)
-    return fail(
+    return pdfFail(
       "LIMIT_EXCEEDED",
       `Choose no more than ${maximumPdfFiles} PDF files.`,
       "files",
@@ -54,20 +37,20 @@ export async function executePdfMerge(
   let totalBytes = 0;
   for (const [index, file] of files.entries()) {
     if (!(file instanceof Blob) || file.size === 0)
-      return fail(
+      return pdfFail(
         "EMPTY_INPUT",
         "PDF files cannot be empty.",
         `files.${index}`,
       );
     if (file.size > maximumPdfFileBytes)
-      return fail(
+      return pdfFail(
         "LIMIT_EXCEEDED",
         "Each PDF must not exceed 25 MiB.",
         `files.${index}`,
       );
     totalBytes += file.size;
     if (totalBytes > maximumPdfTotalInputBytes)
-      return fail(
+      return pdfFail(
         "LIMIT_EXCEEDED",
         "The selected PDFs exceed the 75 MiB total input limit.",
         "files",
@@ -77,8 +60,8 @@ export async function executePdfMerge(
   const sources: Uint8Array[] = [];
   for (const [index, file] of files.entries()) {
     const prefix = new Uint8Array(await file.slice(0, 1_024).arrayBuffer());
-    if (!includesHeader(prefix))
-      return fail(
+    if (!containsPdfHeader(prefix))
+      return pdfFail(
         "INVALID_INPUT",
         "The selected file does not contain a PDF header.",
         `files.${index}`,
@@ -91,12 +74,12 @@ export async function executePdfMerge(
     merged = await runtime.merge(sources, maximumPdfPages);
   } catch (error) {
     if (error instanceof Error && error.message === pageLimitMarker)
-      return fail(
+      return pdfFail(
         "LIMIT_EXCEEDED",
         `The selected PDFs exceed the ${maximumPdfPages.toLocaleString("en-US")}-page limit.`,
         "pages",
       );
-    return fail(
+    return pdfFail(
       "INVALID_INPUT",
       "A PDF is malformed, encrypted, or uses an unsupported structure.",
       "files",
@@ -109,13 +92,13 @@ export async function executePdfMerge(
     merged.pageCounts.some((count) => !Number.isInteger(count) || count < 1) ||
     pageCount < 1
   )
-    return fail(
+    return pdfFail(
       "INTERNAL_ERROR",
       "The PDF merger returned invalid page counts.",
       "worker",
     );
   if (pageCount > maximumPdfPages)
-    return fail(
+    return pdfFail(
       "LIMIT_EXCEEDED",
       `The selected PDFs exceed the ${maximumPdfPages.toLocaleString("en-US")}-page limit.`,
       "pages",
@@ -124,7 +107,7 @@ export async function executePdfMerge(
     merged.bytes.byteLength === 0 ||
     merged.bytes.byteLength > maximumPdfOutputBytes
   )
-    return fail(
+    return pdfFail(
       "LIMIT_EXCEEDED",
       "The merged PDF exceeds the 100 MiB output limit.",
       "output",
@@ -161,10 +144,7 @@ export const browserPdfMergeRuntime: PdfMergeRuntime = {
       for (const page of pages) output.addPage(page);
       pageCounts.push(count);
     }
-    output.setProducer("IT Tools");
-    output.setCreator("IT Tools");
-    output.setCreationDate(new Date(0));
-    output.setModificationDate(new Date(0));
+    applyPdfOutputMetadata(output);
     return {
       bytes: await output.save(),
       pageCounts,
