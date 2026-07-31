@@ -1,9 +1,8 @@
 import { PDFDocument, PDFName } from "pdf-lib";
 
 import type { ToolExecutionResult } from "@/lib/tools/types";
-import { containsPdfHeader, pdfFail } from "./common";
+import { pdfFail, readPdfFileBytes, validateSinglePdfFile } from "./common";
 import {
-  maximumPdfFileBytes,
   maximumPdfOutputBytes,
   maximumPdfPages,
   type PdfMetadataInspectResult,
@@ -38,21 +37,14 @@ export async function executePdfMetadataInspect(
   file: File,
   runtime: PdfMetadataInspectRuntime,
 ): Promise<ToolExecutionResult<PdfMetadataInspectResult>> {
-  if (!(file instanceof Blob) || file.size === 0)
-    return pdfFail("EMPTY_INPUT", "Choose a non-empty PDF file.", "file");
-  if (file.size > maximumPdfFileBytes)
-    return pdfFail("LIMIT_EXCEEDED", "The PDF must not exceed 25 MiB.", "file");
-  const prefix = new Uint8Array(await file.slice(0, 1_024).arrayBuffer());
-  if (!containsPdfHeader(prefix))
-    return pdfFail(
-      "INVALID_INPUT",
-      "The selected file does not contain a PDF header.",
-      "file",
-    );
+  const validatedFile = validateSinglePdfFile(file);
+  if (!validatedFile.ok) return validatedFile;
+  const source = await readPdfFileBytes(validatedFile.value);
+  if (!source.ok) return source;
 
   let report: PdfMetadataReport;
   try {
-    report = await runtime.inspect(new Uint8Array(await file.arrayBuffer()));
+    report = await runtime.inspect(source.value);
   } catch {
     return pdfFail(
       "INVALID_INPUT",

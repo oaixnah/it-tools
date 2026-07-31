@@ -1,10 +1,14 @@
 import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 
 import type { ToolExecutionResult } from "@/lib/tools/types";
-import { containsPdfHeader, createPdfBlob, pdfFail } from "./common";
 import {
-  maximumPdfFileBytes,
-  maximumPdfOutputBytes,
+  createPdfBlob,
+  pdfFail,
+  readPdfFileBytes,
+  validatePdfBinaryOutput,
+  validateSinglePdfFile,
+} from "./common";
+import {
   maximumPdfPages,
   maximumPdfWatermarkTextCharacters,
   pdfTextWatermarkFontSizes,
@@ -59,25 +63,15 @@ export async function executePdfTextWatermark(
   options: PdfTextWatermarkOptions,
   runtime: PdfTextWatermarkRuntime,
 ): Promise<ToolExecutionResult<PdfTextWatermarkResult>> {
-  if (!(file instanceof Blob) || file.size === 0)
-    return pdfFail("EMPTY_INPUT", "Choose a non-empty PDF file.", "file");
-  if (file.size > maximumPdfFileBytes)
-    return pdfFail("LIMIT_EXCEEDED", "The PDF must not exceed 25 MiB.", "file");
+  const validatedFile = validateSinglePdfFile(file);
+  if (!validatedFile.ok) return validatedFile;
   const validated = validatePdfTextWatermarkOptions(options);
   if (!validated.ok) return validated;
-  const prefix = new Uint8Array(await file.slice(0, 1_024).arrayBuffer());
-  if (!containsPdfHeader(prefix))
-    return pdfFail(
-      "INVALID_INPUT",
-      "The selected file does not contain a PDF header.",
-      "file",
-    );
+  const source = await readPdfFileBytes(validatedFile.value);
+  if (!source.ok) return source;
   let watermarked;
   try {
-    watermarked = await runtime.watermark(
-      new Uint8Array(await file.arrayBuffer()),
-      validated.value,
-    );
+    watermarked = await runtime.watermark(source.value, validated.value);
   } catch {
     return pdfFail(
       "INVALID_INPUT",
@@ -97,22 +91,18 @@ export async function executePdfTextWatermark(
       "The PDF must not exceed 2,000 pages.",
       "file",
     );
-  if (
-    watermarked.bytes.byteLength === 0 ||
-    watermarked.bytes.byteLength > maximumPdfOutputBytes
-  )
-    return pdfFail(
-      "LIMIT_EXCEEDED",
-      "The watermarked PDF exceeds the 100 MiB output limit.",
-      "output",
-    );
+  const output = validatePdfBinaryOutput(
+    watermarked.bytes,
+    "The watermarked PDF exceeds the 100 MiB output limit.",
+  );
+  if (!output.ok) return output;
   return {
     ok: true,
     value: {
       schemaVersion: 1,
-      blob: createPdfBlob(watermarked.bytes),
+      blob: createPdfBlob(output.value),
       pageCount: watermarked.pageCount,
-      outputBytes: watermarked.bytes.byteLength,
+      outputBytes: output.value.byteLength,
       fileName: "watermarked.pdf",
     },
   };
