@@ -954,6 +954,25 @@ test("runs PDF Text Watermark from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs Secret Scanner from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/secret-scanner");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "secret-scanner",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Scan for secrets" }).click();
+  await expect(page.getByTestId("secret-scan-result")).toContainText(
+    "Bearer token",
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

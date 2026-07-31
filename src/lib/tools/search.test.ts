@@ -120,6 +120,10 @@ describe("searchTools", () => {
     expect(searchTools("PDF 文字水印", "zh")[0]?.slug).toBe(
       "pdf-text-watermark",
     );
+    expect(searchTools("credential leak", "en")[0]?.slug).toBe(
+      "secret-scanner",
+    );
+    expect(searchTools("Secret 扫描", "zh")[0]?.slug).toBe("secret-scanner");
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

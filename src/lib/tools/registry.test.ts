@@ -110,6 +110,7 @@ describe("toolRegistry icons", () => {
       "pdf-metadata-inspector": "scan-search",
       "pdf-metadata-remover": "shield-check",
       "pdf-text-watermark": "file-plus-2",
+      "secret-scanner": "shield-check",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -957,6 +958,27 @@ describe("toolRegistry icons", () => {
         "pdf-metadata-inspector",
         "pdf-page-organizer",
         "pdf-merger",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers Secret Scanner with value-free zero persistence", () => {
+    const tool = getTool("secret-scanner")!;
+    expect(tool).toMatchObject({
+      category: "network-security",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output"],
+      relatedTools: [
+        "env-inspector",
+        "http-header-analyzer",
+        "database-connection-inspector",
+        "jose-inspector",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -1937,6 +1959,7 @@ describe("toolRegistry icons", () => {
                 "pdf-metadata-inspector",
                 "pdf-metadata-remover",
                 "pdf-text-watermark",
+                "secret-scanner",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1983,6 +2006,7 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
           "pdf-text-watermark",
+          "secret-scanner",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -2006,6 +2030,7 @@ describe("toolRegistry icons", () => {
             "editorconfig-generator",
             "prettier-config-generator",
             "eslint-config-generator",
+            "secret-scanner",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2039,6 +2064,7 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
           "pdf-text-watermark",
+          "secret-scanner",
         ].includes(tool.slug)
           ? []
           : [

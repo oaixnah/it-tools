@@ -5968,6 +5968,79 @@ test("adds a private text watermark to every PDF page locally", async ({
   expect(externalized).not.toContain(marker);
 });
 
+test("scans secrets locally without exposing matched values", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_SECRET_72e9";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/secret-scanner");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Secret Scanner",
+  );
+  await page
+    .getByLabel("Text to scan")
+    .fill(
+      `Authorization: Bearer ${marker}\nCLIENT_SECRET=another-private-value`,
+    );
+  await page.getByRole("button", { name: "Scan for secrets" }).click();
+  const result = page.getByTestId("secret-scan-result");
+  await expect(result).toContainText("2");
+  await expect(result).toContainText("Bearer token");
+  await expect(result).toContainText("Sensitive assignment");
+  await expect(result).not.toContainText(marker);
+  await page.getByRole("button", { name: "Copy JSON report" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).not.toContain(marker);
+  expect(JSON.parse(copied)).toMatchObject({
+    schemaVersion: 1,
+    scanKind: "secret",
+    findingCount: 2,
+  });
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JSON report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("secret-scan-report.json");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const downloaded = Buffer.concat(chunks).toString("utf8");
+  expect(downloaded).not.toContain(marker);
+  expect(JSON.parse(downloaded).findings).toHaveLength(2);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/secret-scanner");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Secret 扫描器",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

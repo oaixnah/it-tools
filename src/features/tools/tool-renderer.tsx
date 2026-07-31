@@ -92,6 +92,7 @@ import { RobotsTxtWorkbench } from "./robots-txt-workbench/robots-txt-workbench"
 import { SitemapWorkbench } from "./sitemap-workbench/sitemap-workbench";
 import { SqlDdlGenerator } from "./sql-ddl-generator/sql-ddl-generator";
 import { SecureGenerator } from "./secure-generator/secure-generator";
+import { SecretScanner } from "./secret-scanner/secret-scanner";
 import { SelfSignedCertificateGenerator } from "./self-signed-certificate-generator/self-signed-certificate-generator";
 import { SemVerWorkbench } from "./semver/semver-workbench";
 import { SriIntegrityTool } from "./sri-integrity/sri-integrity";
@@ -282,6 +283,7 @@ export const toolRenderers = {
   "pdf-page-extractor": (locale) => <PdfPageExtractor locale={locale} />,
   "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
   "pdf-text-watermark": (locale) => <PdfTextWatermark locale={locale} />,
+  "secret-scanner": (locale) => <SecretScanner locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />
