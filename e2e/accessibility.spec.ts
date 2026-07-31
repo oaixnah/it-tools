@@ -1214,6 +1214,22 @@ test("keeps Conventional Commit validation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Commit Message generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/commit-message-builder");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const build = page.getByRole("button", { name: "Build commit message" });
+  await build.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("commit-message-result")).toContainText(
+    "Verified by the shared parser",
+  );
+  await page.getByRole("button", { name: "Download message" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

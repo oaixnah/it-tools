@@ -5668,6 +5668,78 @@ test("validates Conventional Commits locally with opt-in persistence", async ({
   );
 });
 
+test("builds self-validated commit messages locally with safe presets", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_COMMIT_BUILDER_7c31";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/commit-message-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Commit Message Builder",
+  );
+  await page.getByLabel("Scope (optional)").fill("parser");
+  await page.getByLabel("Short description").fill(`add ${marker}`);
+  await page.getByLabel("Body (optional)").fill("Keep generation local.");
+  await page.getByRole("checkbox", { name: "Breaking change" }).click();
+  await page
+    .getByLabel("Breaking change description")
+    .fill("remove the legacy format");
+  await page.getByRole("button", { name: "Add footer" }).click();
+  await page.getByLabel("Token 1").fill("Refs");
+  await page.getByLabel("Value 1").fill("#42");
+  await page.getByRole("button", { name: "Build commit message" }).click();
+  const result = page.getByTestId("commit-message-result");
+  await expect(result).toContainText(`feat(parser)!: add ${marker}`);
+  await expect(result).toContainText(
+    "BREAKING CHANGE: remove the legacy format",
+  );
+  await expect(result).toContainText("Refs: #42");
+  await page.getByRole("button", { name: "Copy message" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(marker);
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download message" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("commit-message.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/commit-message-builder");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Commit Message 生成器",
+  );
+});
+
 test("generates deterministic EditorConfig locally with safe presets", async ({
   page,
 }) => {

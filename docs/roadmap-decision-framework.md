@@ -173,3 +173,5 @@ Git 工作流文本辅助成为最高成熟本地候选。模块锁定 Conventio
 三工具为 `normal`、`retention: none`，历史只在用户启用后持久化，安全预设排除 message、body、footer、branch、remote 和 pathspec 文本，工作区只做内存文本输入输出。首版不扫描仓库、不读 `.git`、不调用 Git、不执行命令、不连接远端，也不支持自定义 Conventional 类型、多行 footer continuation、仓库状态推断、交互式 rebase、签名、hooks 或托管平台 API。PWA 以 34 条、13,369,472 字节为基线，预留 0 条和 256 KiB，预计不超过 13,631,616 字节。下一任务纵向交付 Conventional Commit Validator。
 
 Conventional Commit Validator 已完成当前范围：11 个内置类型、scope、breaking 标记、正文、最终 footer 块、稳定错误/警告、全部资源限制和固定 JSON 报告均通过核心、组件、Chromium、Pixel 7、键盘/axe、显式历史、安全预设、工作区与生产离线验收。PWA 为 34 条、13,407,182 字节并保持目标档。下一任务纵向交付 Commit Message Builder。
+
+Commit Message Builder 已完成当前范围：结构化字段生成 header、可选正文、BREAKING CHANGE 与最多 100 项普通 Footer，并由共享 Validator 做零警告和语义一致性自校验；全部用户文本仅进入显式历史，不进入安全预设。核心、组件、桌面、Pixel 7、键盘/axe、网络/存储哨兵、工作区和生产离线均通过。PWA 为 34 条、13,450,475 字节，模块累计增加 81,003 字节并保持目标档。下一任务纵向交付 Git Command Builder。

@@ -65,3 +65,26 @@ export interface ConventionalCommitValidation {
   summary: { errors: number; warnings: number };
   artifact: GitWorkflowArtifact;
 }
+
+export interface CommitMessageFooterInput {
+  token: string;
+  value: string;
+}
+
+export interface CommitMessageBuilderRequest {
+  schemaVersion: 1;
+  type: ConventionalCommitType;
+  scope: string;
+  breaking: boolean;
+  description: string;
+  body: string;
+  breakingDescription: string;
+  footers: CommitMessageFooterInput[];
+}
+
+export interface GeneratedCommitMessage {
+  schemaVersion: 1;
+  message: string;
+  validation: ConventionalCommitValidation;
+  artifact: GitWorkflowArtifact;
+}

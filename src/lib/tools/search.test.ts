@@ -141,6 +141,12 @@ describe("searchTools", () => {
     expect(searchTools("提交消息校验", "zh")[0]?.slug).toBe(
       "conventional-commit-validator",
     );
+    expect(searchTools("commit message builder", "en")[0]?.slug).toBe(
+      "commit-message-builder",
+    );
+    expect(searchTools("提交消息生成", "zh")[0]?.slug).toBe(
+      "commit-message-builder",
+    );
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

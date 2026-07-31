@@ -4407,6 +4407,78 @@ export const toolRegistry = [
     },
   }),
   defineTool({
+    slug: "commit-message-builder",
+    icon: "notebook-pen",
+    category: "database-devops",
+    name: {
+      zh: "Commit Message 生成器",
+      en: "Commit Message Builder",
+    },
+    description: {
+      zh: "在浏览器本地结构化生成 Conventional Commit 消息，并用共享解析器自校验输出。",
+      en: "Build Conventional Commit messages from structured fields locally and self-validate every output with the shared parser.",
+    },
+    formatLabel: {
+      zh: "Conventional Commit 消息",
+      en: "Conventional Commit message",
+    },
+    keywords: {
+      zh: [
+        "Commit Message 生成器",
+        "提交消息生成",
+        "Conventional Commit",
+        "破坏性变更",
+        "Git Footer",
+      ],
+      en: [
+        "Commit Message Builder",
+        "Conventional Commit generator",
+        "commit body",
+        "breaking change",
+        "commit footer",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "conventional-commit-validator",
+      "gitignore-generator",
+      "semver",
+      "text-diff",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "commit description",
+          label: {
+            zh: "提交简短描述",
+            en: "Commit short description",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "conventional commit message",
+          label: {
+            zh: "Conventional Commit 消息",
+            en: "Conventional Commit message",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
     slug: "conventional-commit-validator",
     icon: "badge-check",
     category: "database-devops",

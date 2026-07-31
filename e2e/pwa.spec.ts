@@ -834,6 +834,25 @@ test("runs the Conventional Commit Validator from a cold offline tool shell", as
   );
 });
 
+test("runs the Commit Message Builder from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/commit-message-builder");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "commit-message-builder",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Build commit message" }).click();
+  await expect(page.getByTestId("commit-message-result")).toContainText(
+    "feat(parser)!",
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

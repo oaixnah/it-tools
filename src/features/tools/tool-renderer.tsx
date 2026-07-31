@@ -21,6 +21,7 @@ import { CompressionWorkbench } from "./compression/compression-workbench";
 import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator";
 import { ColorConverter } from "./color-converter/color-converter";
 import { ColorPaletteGenerator } from "./color-palette-generator/color-palette-generator";
+import { CommitMessageBuilder } from "./commit-message-builder/commit-message-builder";
 import { ConventionalCommitValidator } from "./conventional-commit-validator/conventional-commit-validator";
 import { ContrastChecker } from "./contrast-checker/contrast-checker";
 import { CssGradientGenerator } from "./css-gradient-generator/css-gradient-generator";
@@ -277,6 +278,9 @@ export const toolRenderers = {
   ),
   "conventional-commit-validator": (locale) => (
     <ConventionalCommitValidator locale={locale} />
+  ),
+  "commit-message-builder": (locale) => (
+    <CommitMessageBuilder locale={locale} />
   ),
   "css-gradient-generator": (locale) => (
     <CssGradientGenerator locale={locale} />
