@@ -72,6 +72,7 @@ import { OpenAiDefinition } from "./openai-definition/openai-definition";
 import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
 import { PdfMerger } from "./pdf-merger/pdf-merger";
+import { PdfMetadataInspector } from "./pdf-metadata-inspector/pdf-metadata-inspector";
 import { PdfPageExtractor } from "./pdf-page-extractor/pdf-page-extractor";
 import { PdfPageOrganizer } from "./pdf-page-organizer/pdf-page-organizer";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
@@ -272,6 +273,9 @@ export const toolRenderers = {
     <CssGradientGenerator locale={locale} />
   ),
   "pdf-merger": (locale) => <PdfMerger locale={locale} />,
+  "pdf-metadata-inspector": (locale) => (
+    <PdfMetadataInspector locale={locale} />
+  ),
   "pdf-page-extractor": (locale) => <PdfPageExtractor locale={locale} />,
   "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,

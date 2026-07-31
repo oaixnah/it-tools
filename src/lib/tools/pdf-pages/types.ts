@@ -23,8 +23,10 @@ export interface PdfOrganizeWorkerRequest {
   instructions: string;
 }
 
-export type PdfPagesWorkerRequest =
-  PdfMergeWorkerRequest | PdfExtractWorkerRequest | PdfOrganizeWorkerRequest;
+export interface PdfMetadataInspectWorkerRequest {
+  task: "inspect-metadata";
+  file: File;
+}
 
 export interface PdfMergeResult {
   schemaVersion: 1;
@@ -61,8 +63,40 @@ export interface PdfOrganizeResult {
   fileName: "organized-pages.pdf";
 }
 
+export interface PdfMetadataReport {
+  schemaVersion: 1;
+  pageCount: number;
+  title: string | null;
+  author: string | null;
+  subject: string | null;
+  keywords: string | null;
+  creator: string | null;
+  producer: string | null;
+  creationDate: string | null;
+  modificationDate: string | null;
+  hasXmpMetadata: boolean;
+}
+
+export interface PdfMetadataInspectResult {
+  schemaVersion: 1;
+  report: PdfMetadataReport;
+  reportJson: string;
+  inputBytes: number;
+  outputBytes: number;
+  fileName: "pdf-metadata-report.json";
+}
+
 export type PdfPagesResult =
-  PdfMergeResult | PdfExtractResult | PdfOrganizeResult;
+  | PdfMergeResult
+  | PdfExtractResult
+  | PdfOrganizeResult
+  | PdfMetadataInspectResult;
+
+export type PdfPagesWorkerRequest =
+  | PdfMergeWorkerRequest
+  | PdfExtractWorkerRequest
+  | PdfOrganizeWorkerRequest
+  | PdfMetadataInspectWorkerRequest;
 
 export interface PdfMergeRuntimeResult {
   bytes: Uint8Array;
@@ -102,4 +136,8 @@ export interface PdfOrganizeRuntime {
     instructions: string,
     maximumPages: number,
   ): Promise<PdfOrganizeRuntimeResult>;
+}
+
+export interface PdfMetadataInspectRuntime {
+  inspect(source: Uint8Array): Promise<PdfMetadataReport>;
 }

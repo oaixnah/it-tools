@@ -107,6 +107,7 @@ describe("toolRegistry icons", () => {
       "pdf-merger": "file-plus-2",
       "pdf-page-extractor": "file-plus-2",
       "pdf-page-organizer": "file-plus-2",
+      "pdf-metadata-inspector": "scan-search",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -831,6 +832,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "pdf-page-extractor",
         "pdf-page-organizer",
+        "pdf-metadata-inspector",
         "file-type-inspector",
         "archive-inspector",
       ],
@@ -855,7 +857,12 @@ describe("toolRegistry icons", () => {
         "progress",
         "cancel",
       ],
-      relatedTools: ["pdf-merger", "pdf-page-organizer", "file-type-inspector"],
+      relatedTools: [
+        "pdf-merger",
+        "pdf-page-organizer",
+        "pdf-metadata-inspector",
+        "file-type-inspector",
+      ],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
@@ -877,7 +884,33 @@ describe("toolRegistry icons", () => {
         "progress",
         "cancel",
       ],
-      relatedTools: ["pdf-merger", "pdf-page-extractor", "file-type-inspector"],
+      relatedTools: [
+        "pdf-merger",
+        "pdf-page-extractor",
+        "pdf-metadata-inspector",
+        "file-type-inspector",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the PDF Metadata Inspector with secret zero persistence", () => {
+    const tool = getTool("pdf-metadata-inspector")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: [
+        "pdf-page-organizer",
+        "pdf-page-extractor",
+        "pdf-merger",
+        "file-type-inspector",
+      ],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
@@ -1854,6 +1887,7 @@ describe("toolRegistry icons", () => {
                 "pdf-merger",
                 "pdf-page-extractor",
                 "pdf-page-organizer",
+                "pdf-metadata-inspector",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1897,6 +1931,7 @@ describe("toolRegistry icons", () => {
           "pdf-merger",
           "pdf-page-extractor",
           "pdf-page-organizer",
+          "pdf-metadata-inspector",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1950,6 +1985,7 @@ describe("toolRegistry icons", () => {
           "pdf-merger",
           "pdf-page-extractor",
           "pdf-page-organizer",
+          "pdf-metadata-inspector",
         ].includes(tool.slug)
           ? []
           : [

@@ -138,3 +138,5 @@ PDF 文档隐私与发布基础以 4.40 分成为最高成熟候选。现有 `pd
 三工具沿用单文件 25 MiB、最多 2,000 页、100 MiB 输出、60 秒执行上限和 `/workers/pdf-pages.worker.js`；均为 `secret`、`retention: none`，不保存文件名、PDF 字节、元数据或水印文本，无历史、预设或工作区端口。Inspector 固定输出 `pdf-metadata-report.json`，报告七类标准文本字段、创建/修改日期、页数及目录 XMP 是否存在。Remover 固定输出 `metadata-cleared.pdf`，删除文档 Info 字典和目录 XMP 元数据，但不宣称法证级清理或移除页面内容、附件、表单、批注及任意私有对象。
 
 Text Watermark 固定输出 `watermarked.pdf`，首版仅支持 1–120 个可打印 ASCII 字符、Helvetica、全部页面、24/48/72/96 pt、10/20/30/50% 不透明度、六位不透明 HEX 和 -45/0/45 度居中水印。Unicode/自定义字体、图片/平铺水印、页面范围、预览、密码、签名保真和法证级脱敏明确后置；任何写入均提示现有数字签名会失效。不新增依赖、网络、服务端路由或 Worker 条目。PWA 以 34 条、13,201,008 字节为基线，模块预留 0 条和 256 KiB，预计不超过 13,463,152 字节并保持目标档。下一任务纵向交付 PDF Metadata Inspector。
+
+PDF Metadata Inspector 已完成当前范围：标准 Info 字段、ISO 日期、页数和目录 XMP 存在性通过真实 PDF 回读，固定 JSON 报告、双语、取消、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PDF Worker 为 445,654 字节；PWA 34 条、13,228,323 字节并保持目标档。下一任务纵向交付 PDF Metadata Remover。

@@ -5,6 +5,8 @@ import {
   type PdfExtractWorkerRequest,
   type PdfMergeResult,
   type PdfMergeWorkerRequest,
+  type PdfMetadataInspectResult,
+  type PdfMetadataInspectWorkerRequest,
   type PdfOrganizeResult,
   type PdfOrganizeWorkerRequest,
 } from "@/lib/tools/pdf-pages/types";
@@ -35,4 +37,13 @@ export const pdfOrganizeWorkerExecutor = createWorkerToolExecutor<
   workerUrl: pdfPagesWorkerUrl,
   timeoutMs: pdfPagesWorkerTimeoutMs,
   label: "PDF processing",
+});
+
+export const pdfMetadataInspectWorkerExecutor = createWorkerToolExecutor<
+  PdfMetadataInspectWorkerRequest,
+  PdfMetadataInspectResult
+>({
+  workerUrl: pdfPagesWorkerUrl,
+  timeoutMs: pdfPagesWorkerTimeoutMs,
+  label: "PDF metadata inspection",
 });

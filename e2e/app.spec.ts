@@ -5709,6 +5709,76 @@ test("generates a deterministic ESLint Flat Config locally", async ({
   expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
 });
 
+test("inspects private PDF metadata locally without persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_PDF_METADATA_7d21";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle(marker);
+  source.setAuthor("Local Author");
+  source.setCreationDate(new Date("2024-01-02T03:04:05.000Z"));
+  await page.goto("/en/tools/pdf-metadata-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Metadata Inspector",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: `${marker}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByRole("button", { name: "Inspect metadata" }).click();
+  const report = page.getByTestId("pdf-metadata-report");
+  await expect(report).toContainText(marker);
+  await expect(report).toContainText("Local Author");
+  await expect(report).toContainText("Catalog XMP: not found");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download JSON report" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("pdf-metadata-report.json");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(JSON.parse(Buffer.concat(chunks).toString("utf8"))).toMatchObject({
+    title: marker,
+    author: "Local Author",
+    creationDate: "2024-01-02T03:04:05.000Z",
+    hasXmpMetadata: false,
+  });
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-metadata-inspector");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 元数据检查器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

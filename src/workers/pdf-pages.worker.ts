@@ -14,6 +14,10 @@ import {
   browserPdfOrganizeRuntime,
   executePdfOrganize,
 } from "../lib/tools/pdf-pages/organize";
+import {
+  browserPdfMetadataInspectRuntime,
+  executePdfMetadataInspect,
+} from "../lib/tools/pdf-pages/metadata";
 import type {
   PdfPagesResult,
   PdfPagesWorkerRequest,
@@ -32,11 +36,16 @@ self.onmessage = async (
             input.selection,
             browserPdfExtractRuntime,
           )
-        : await executePdfOrganize(
-            input.file,
-            input.instructions,
-            browserPdfOrganizeRuntime,
-          );
+        : input.task === "organize"
+          ? await executePdfOrganize(
+              input.file,
+              input.instructions,
+              browserPdfOrganizeRuntime,
+            )
+          : await executePdfMetadataInspect(
+              input.file,
+              browserPdfMetadataInspectRuntime,
+            );
   const response: WorkerToolResponse<PdfPagesResult> = {
     id: event.data.id,
     result,

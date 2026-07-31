@@ -870,6 +870,31 @@ test("runs the ESLint Config Generator from a cold offline tool shell", async ({
   );
 });
 
+test("runs the PDF Metadata Inspector from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle("Offline metadata");
+  const input = Buffer.from(await source.save());
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-metadata-inspector");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-metadata-inspector",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "offline-metadata.pdf",
+    mimeType: "application/pdf",
+    buffer: input,
+  });
+  await page.getByRole("button", { name: "Inspect metadata" }).click();
+  await expect(page.getByText("Offline metadata")).toBeVisible();
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

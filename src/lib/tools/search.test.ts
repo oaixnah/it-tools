@@ -102,6 +102,12 @@ describe("searchTools", () => {
     expect(searchTools("PDF 页面旋转", "zh")[0]?.slug).toBe(
       "pdf-page-organizer",
     );
+    expect(searchTools("PDF metadata", "en")[0]?.slug).toBe(
+      "pdf-metadata-inspector",
+    );
+    expect(searchTools("PDF 元数据", "zh")[0]?.slug).toBe(
+      "pdf-metadata-inspector",
+    );
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

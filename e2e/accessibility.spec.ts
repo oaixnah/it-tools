@@ -1245,6 +1245,25 @@ test("keeps ESLint config generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PDF metadata inspection keyboard accessible", async ({ page }) => {
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle("Accessible metadata");
+  await page.goto("/en/tools/pdf-metadata-inspector");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "accessible-metadata.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  const inspect = page.getByRole("button", { name: "Inspect metadata" });
+  await inspect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Accessible metadata")).toBeVisible();
+  await page.getByRole("button", { name: "Download JSON report" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);
