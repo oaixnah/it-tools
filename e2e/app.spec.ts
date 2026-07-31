@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { unzipSync } from "fflate";
-import { degrees, PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument, PDFName } from "pdf-lib";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -5771,6 +5771,80 @@ test("inspects private PDF metadata locally without persistence", async ({
   await expect(page).toHaveURL("/zh/tools/pdf-metadata-inspector");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "PDF 元数据检查器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("removes private PDF metadata locally without persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_PDF_REMOVE_54b7";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle(marker);
+  source.setAuthor("Private Local Author");
+  const xmp = source.context.stream(
+    new TextEncoder().encode(`<x:xmpmeta>${marker}</x:xmpmeta>`),
+    { Type: "Metadata", Subtype: "XML" },
+  );
+  source.catalog.set(PDFName.of("Metadata"), source.context.register(xmp));
+  await page.goto("/en/tools/pdf-metadata-remover");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Metadata Remover",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: `${marker}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByRole("button", { name: "Remove metadata" }).click();
+  const result = page.getByTestId("pdf-metadata-remove-result");
+  await expect(result).toContainText("Info removed");
+  await expect(result).toContainText("XMP removed");
+  await expect(result).toContainText("metadata-cleared.pdf");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download cleared PDF" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("metadata-cleared.pdf");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = Buffer.concat(chunks);
+  const cleared = await PDFDocument.load(output, { updateMetadata: false });
+  expect(cleared.getTitle()).toBeUndefined();
+  expect(cleared.getAuthor()).toBeUndefined();
+  expect(cleared.catalog.has(PDFName.of("Metadata"))).toBe(false);
+  expect(output.toString("latin1")).not.toContain(marker);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-metadata-remover");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 元数据清除器",
   );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>

@@ -1264,6 +1264,25 @@ test("keeps PDF metadata inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PDF metadata removal keyboard accessible", async ({ page }) => {
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle("Accessible private metadata");
+  await page.goto("/en/tools/pdf-metadata-remover");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "accessible-private-metadata.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  const remove = page.getByRole("button", { name: "Remove metadata" });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Info removed")).toBeVisible();
+  await page.getByRole("button", { name: "Download cleared PDF" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

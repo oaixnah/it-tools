@@ -108,6 +108,12 @@ describe("searchTools", () => {
     expect(searchTools("PDF 元数据", "zh")[0]?.slug).toBe(
       "pdf-metadata-inspector",
     );
+    expect(searchTools("remove XMP", "en")[0]?.slug).toBe(
+      "pdf-metadata-remover",
+    );
+    expect(searchTools("PDF 元数据清除", "zh")[0]?.slug).toBe(
+      "pdf-metadata-remover",
+    );
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

@@ -28,6 +28,11 @@ export interface PdfMetadataInspectWorkerRequest {
   file: File;
 }
 
+export interface PdfMetadataRemoveWorkerRequest {
+  task: "remove-metadata";
+  file: File;
+}
+
 export interface PdfMergeResult {
   schemaVersion: 1;
   blob: Blob;
@@ -86,17 +91,29 @@ export interface PdfMetadataInspectResult {
   fileName: "pdf-metadata-report.json";
 }
 
+export interface PdfMetadataRemoveResult {
+  schemaVersion: 1;
+  blob: Blob;
+  pageCount: number;
+  removedInfo: boolean;
+  removedXmpMetadata: boolean;
+  outputBytes: number;
+  fileName: "metadata-cleared.pdf";
+}
+
 export type PdfPagesResult =
   | PdfMergeResult
   | PdfExtractResult
   | PdfOrganizeResult
-  | PdfMetadataInspectResult;
+  | PdfMetadataInspectResult
+  | PdfMetadataRemoveResult;
 
 export type PdfPagesWorkerRequest =
   | PdfMergeWorkerRequest
   | PdfExtractWorkerRequest
   | PdfOrganizeWorkerRequest
-  | PdfMetadataInspectWorkerRequest;
+  | PdfMetadataInspectWorkerRequest
+  | PdfMetadataRemoveWorkerRequest;
 
 export interface PdfMergeRuntimeResult {
   bytes: Uint8Array;
@@ -140,4 +157,15 @@ export interface PdfOrganizeRuntime {
 
 export interface PdfMetadataInspectRuntime {
   inspect(source: Uint8Array): Promise<PdfMetadataReport>;
+}
+
+export interface PdfMetadataRemoveRuntimeResult {
+  bytes: Uint8Array;
+  pageCount: number;
+  removedInfo: boolean;
+  removedXmpMetadata: boolean;
+}
+
+export interface PdfMetadataRemoveRuntime {
+  remove(source: Uint8Array): Promise<PdfMetadataRemoveRuntimeResult>;
 }

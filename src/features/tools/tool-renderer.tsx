@@ -73,6 +73,7 @@ import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
 import { PdfMerger } from "./pdf-merger/pdf-merger";
 import { PdfMetadataInspector } from "./pdf-metadata-inspector/pdf-metadata-inspector";
+import { PdfMetadataRemover } from "./pdf-metadata-remover/pdf-metadata-remover";
 import { PdfPageExtractor } from "./pdf-page-extractor/pdf-page-extractor";
 import { PdfPageOrganizer } from "./pdf-page-organizer/pdf-page-organizer";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
@@ -276,6 +277,7 @@ export const toolRenderers = {
   "pdf-metadata-inspector": (locale) => (
     <PdfMetadataInspector locale={locale} />
   ),
+  "pdf-metadata-remover": (locale) => <PdfMetadataRemover locale={locale} />,
   "pdf-page-extractor": (locale) => <PdfPageExtractor locale={locale} />,
   "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,

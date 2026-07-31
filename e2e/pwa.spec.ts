@@ -895,6 +895,36 @@ test("runs the PDF Metadata Inspector from a cold offline tool shell", async ({
   await expect(page.getByText("Offline metadata")).toBeVisible();
 });
 
+test("runs the PDF Metadata Remover from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([200, 300]);
+  source.setTitle("Offline private metadata");
+  const input = Buffer.from(await source.save());
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-metadata-remover");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-metadata-remover",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "offline-private-metadata.pdf",
+    mimeType: "application/pdf",
+    buffer: input,
+  });
+  await page.getByRole("button", { name: "Remove metadata" }).click();
+  await expect(page.getByText("Info removed")).toBeVisible();
+  await expect(
+    page
+      .getByTestId("pdf-metadata-remove-result")
+      .getByText("metadata-cleared.pdf", { exact: true }),
+  ).toBeVisible();
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

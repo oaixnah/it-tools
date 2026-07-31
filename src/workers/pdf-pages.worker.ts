@@ -18,6 +18,10 @@ import {
   browserPdfMetadataInspectRuntime,
   executePdfMetadataInspect,
 } from "../lib/tools/pdf-pages/metadata";
+import {
+  browserPdfMetadataRemoveRuntime,
+  executePdfMetadataRemove,
+} from "../lib/tools/pdf-pages/metadata-remove";
 import type {
   PdfPagesResult,
   PdfPagesWorkerRequest,
@@ -42,10 +46,15 @@ self.onmessage = async (
               input.instructions,
               browserPdfOrganizeRuntime,
             )
-          : await executePdfMetadataInspect(
-              input.file,
-              browserPdfMetadataInspectRuntime,
-            );
+          : input.task === "inspect-metadata"
+            ? await executePdfMetadataInspect(
+                input.file,
+                browserPdfMetadataInspectRuntime,
+              )
+            : await executePdfMetadataRemove(
+                input.file,
+                browserPdfMetadataRemoveRuntime,
+              );
   const response: WorkerToolResponse<PdfPagesResult> = {
     id: event.data.id,
     result,

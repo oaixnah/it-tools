@@ -9,15 +9,15 @@
 | 最近更新 | 2026-07-31             |
 | 发布阶段 | 尚未公开发布           |
 | 当前主线 | PDF 文档隐私与发布基础 |
-| 最近完成 | PDF Metadata Inspector |
-| 下一交付 | PDF Metadata Remover   |
+| 最近完成 | PDF Metadata Remover   |
+| 下一交付 | PDF Text Watermark     |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
 | 维度 | 当前判定                                |
 | ---- | --------------------------------------- |
-| 实现 | PDF 隐私模块一工具完成；注册 109 个工具 |
-| 验证 | Metadata Inspector 工程基线通过（本地） |
+| 实现 | PDF 隐私模块两工具完成；注册 110 个工具 |
+| 验证 | Metadata Remover 工程基线通过（本地）   |
 | 发布 | 候选；尚未形成 Go/No-Go 结论            |
 | 产品 | 未验证；目前只有假设与内部证据          |
 
@@ -45,7 +45,7 @@
 | PDF、文档与文件  | 当前模块完成；蓝图部分覆盖     | 本地 PDF 合并、提取、编排；文件类型、编码、Hex 及 ZIP/TAR/Gzip 只读检查         | 假设与内部验证 |
 | AI 开发辅助      | 当前模块完成；蓝图部分覆盖     | 三模型目录、Token/上下文、Diff、变量模板、严格定义及版本化成本估算              | 假设与内部验证 |
 
-当前注册 109 个本地工具，全部已有生产冷启动离线证据。PDF 文档隐私与发布基础已完成 Metadata Inspector：只读报告标准 Info 字段、日期、页数及目录 XMP 存在性，私有文件与元数据保持零持久化。下一步纵向交付 Metadata Remover。
+当前注册 110 个本地工具，全部已有生产冷启动离线证据。PDF 文档隐私与发布基础已完成 Metadata Inspector 与 Metadata Remover：后者从真实 PDF 清除 trailer Info 和目录 XMP 引用及对象，私有文件与元数据保持零持久化，且明确不宣称法证级脱敏。下一步纵向交付 PDF Text Watermark。
 
 ### 关键行为与隐私边界
 
@@ -305,6 +305,8 @@ ESLint Config Generator 已纵向交付：版本 1 生成固定名 `eslint.confi
 候选复评以 4.40 分锁定 PDF 文档隐私与发布基础：模块依次交付 PDF Metadata Inspector、PDF Metadata Remover 与 PDF Text Watermark，复用 `pdf-lib@1.17.1`、严格 PDF 输入、单 Worker、25 MiB、2,000 页、100 MiB 输出和 60 秒上限。三工具均为 `secret` 零持久化；Info/XMP 清除不宣称法证级脱敏，水印首版固定可打印 ASCII、Helvetica、全部页面和受控样式。Unicode/自定义字体、图片/平铺水印、页面范围、预览、密码及签名保真后置。PWA 以 34 条、13,201,008 字节为基线，模块预留 0 条和 256 KiB。下一任务纵向交付 PDF Metadata Inspector。
 
 PDF Metadata Inspector 已纵向交付：版本 1 只读回报标题、作者、主题、关键词、Creator、Producer、创建/修改日期、页数及目录 XMP 存在性，严格拒绝空文件、伪 PDF、25 MiB/2,000 页上限、加密或损坏结构。双语展示、复制、固定名 `pdf-metadata-report.json` 下载、取消、`secret` 零持久化、Chromium、Pixel 7、键盘/axe、网络/存储哨兵和生产冷启动离线均通过；真实 PDF 回读确认字段和 ISO 日期。生产构建 229 页；PDF Worker 445,654 字节；PWA 34 条、13,228,323 字节，最大块 2,720,540 字节，保持目标档。下一任务纵向交付 PDF Metadata Remover。
+
+PDF Metadata Remover 已纵向交付：版本 1 从真实 PDF 删除 trailer Info 与目录 XMP 的引用及其间接对象，固定输出 `metadata-cleared.pdf`；回读确认标准 Info 字段为空、目录 XMP 不存在且测试私有标记未残留于输出字节。双语、取消、清空、下载、`secret` 零持久化、无历史/预设/工作区端口、Chromium、Pixel 7、键盘/axe、网络/存储哨兵和生产冷启动离线均通过。产品明确写入会使签名失效，且不检查页面内容、附件、表单、批注或任意私有对象，不宣称法证级脱敏。生产构建 231 页；PDF Worker 447,299 字节；PWA 34 条、13,253,197 字节，最大块 2,726,610 字节，保持目标档。下一任务纵向交付 PDF Text Watermark。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
