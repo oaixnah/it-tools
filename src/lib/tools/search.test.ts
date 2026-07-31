@@ -96,6 +96,12 @@ describe("searchTools", () => {
       "pdf-page-extractor",
     );
     expect(searchTools("PDF 页范围", "zh")[0]?.slug).toBe("pdf-page-extractor");
+    expect(searchTools("rotate PDF pages", "en")[0]?.slug).toBe(
+      "pdf-page-organizer",
+    );
+    expect(searchTools("PDF 页面旋转", "zh")[0]?.slug).toBe(
+      "pdf-page-organizer",
+    );
   });
 
   it("finds Prompt Variable Template by localized template concepts", () => {

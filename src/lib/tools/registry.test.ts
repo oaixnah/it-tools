@@ -102,6 +102,7 @@ describe("toolRegistry icons", () => {
       "pwa-icon-package-generator": "image",
       "pdf-merger": "file-plus-2",
       "pdf-page-extractor": "file-plus-2",
+      "pdf-page-organizer": "file-plus-2",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -825,6 +826,7 @@ describe("toolRegistry icons", () => {
       ],
       relatedTools: [
         "pdf-page-extractor",
+        "pdf-page-organizer",
         "file-type-inspector",
         "archive-inspector",
       ],
@@ -849,7 +851,29 @@ describe("toolRegistry icons", () => {
         "progress",
         "cancel",
       ],
-      relatedTools: ["pdf-merger", "file-type-inspector"],
+      relatedTools: ["pdf-merger", "pdf-page-organizer", "file-type-inspector"],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the PDF Page Organizer with secret zero-persistence boundaries", () => {
+    const tool = getTool("pdf-page-organizer")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: ["pdf-merger", "pdf-page-extractor", "file-type-inspector"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
@@ -1731,6 +1755,7 @@ describe("toolRegistry icons", () => {
                 "pwa-icon-package-generator",
                 "pdf-merger",
                 "pdf-page-extractor",
+                "pdf-page-organizer",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1773,6 +1798,7 @@ describe("toolRegistry icons", () => {
           "pwa-icon-package-generator",
           "pdf-merger",
           "pdf-page-extractor",
+          "pdf-page-organizer",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1822,6 +1848,7 @@ describe("toolRegistry icons", () => {
           "pwa-icon-package-generator",
           "pdf-merger",
           "pdf-page-extractor",
+          "pdf-page-organizer",
         ].includes(tool.slug)
           ? []
           : [

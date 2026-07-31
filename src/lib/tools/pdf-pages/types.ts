@@ -17,8 +17,14 @@ export interface PdfExtractWorkerRequest {
   selection: string;
 }
 
+export interface PdfOrganizeWorkerRequest {
+  task: "organize";
+  file: File;
+  instructions: string;
+}
+
 export type PdfPagesWorkerRequest =
-  PdfMergeWorkerRequest | PdfExtractWorkerRequest;
+  PdfMergeWorkerRequest | PdfExtractWorkerRequest | PdfOrganizeWorkerRequest;
 
 export interface PdfMergeResult {
   schemaVersion: 1;
@@ -39,7 +45,24 @@ export interface PdfExtractResult {
   fileName: "extracted-pages.pdf";
 }
 
-export type PdfPagesResult = PdfMergeResult | PdfExtractResult;
+export interface PdfOrganizedPage {
+  sourcePage: number;
+  rotation: 0 | 90 | 180 | 270;
+  outputRotation: 0 | 90 | 180 | 270;
+}
+
+export interface PdfOrganizeResult {
+  schemaVersion: 1;
+  blob: Blob;
+  sourcePageCount: number;
+  outputPageCount: number;
+  pages: PdfOrganizedPage[];
+  outputBytes: number;
+  fileName: "organized-pages.pdf";
+}
+
+export type PdfPagesResult =
+  PdfMergeResult | PdfExtractResult | PdfOrganizeResult;
 
 export interface PdfMergeRuntimeResult {
   bytes: Uint8Array;
@@ -65,4 +88,18 @@ export interface PdfExtractRuntime {
     selection: string,
     maximumPages: number,
   ): Promise<PdfExtractRuntimeResult>;
+}
+
+export interface PdfOrganizeRuntimeResult {
+  bytes: Uint8Array;
+  sourcePageCount: number;
+  pages: PdfOrganizedPage[];
+}
+
+export interface PdfOrganizeRuntime {
+  organize(
+    source: Uint8Array,
+    instructions: string,
+    maximumPages: number,
+  ): Promise<PdfOrganizeRuntimeResult>;
 }

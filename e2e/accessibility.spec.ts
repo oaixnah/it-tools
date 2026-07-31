@@ -1164,6 +1164,26 @@ test("keeps PDF page extraction keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PDF page organization keyboard accessible", async ({ page }) => {
+  const source = await PDFDocument.create();
+  source.addPage([200, 300]);
+  source.addPage([300, 400]);
+  await page.goto("/en/tools/pdf-page-organizer");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "accessible.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Page instructions").fill("2@90,1");
+  const organize = page.getByRole("button", { name: "Organize pages" });
+  await organize.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Output 1.*source 2.*final 90/)).toBeVisible();
+  await page.getByRole("button", { name: "Download organized PDF" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

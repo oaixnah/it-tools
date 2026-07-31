@@ -10,6 +10,10 @@ import {
   browserPdfExtractRuntime,
   executePdfExtract,
 } from "../lib/tools/pdf-pages/extract";
+import {
+  browserPdfOrganizeRuntime,
+  executePdfOrganize,
+} from "../lib/tools/pdf-pages/organize";
 import type {
   PdfPagesResult,
   PdfPagesWorkerRequest,
@@ -22,11 +26,17 @@ self.onmessage = async (
   const result =
     input.task === "merge"
       ? await executePdfMerge(input.files, browserPdfMergeRuntime)
-      : await executePdfExtract(
-          input.file,
-          input.selection,
-          browserPdfExtractRuntime,
-        );
+      : input.task === "extract"
+        ? await executePdfExtract(
+            input.file,
+            input.selection,
+            browserPdfExtractRuntime,
+          )
+        : await executePdfOrganize(
+            input.file,
+            input.instructions,
+            browserPdfOrganizeRuntime,
+          );
   const response: WorkerToolResponse<PdfPagesResult> = {
     id: event.data.id,
     result,

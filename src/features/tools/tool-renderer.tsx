@@ -70,6 +70,7 @@ import { OtpWorkbench } from "./otp-workbench/otp-workbench";
 import { PasswordStrengthAnalyzer } from "./password-strength/password-strength";
 import { PdfMerger } from "./pdf-merger/pdf-merger";
 import { PdfPageExtractor } from "./pdf-page-extractor/pdf-page-extractor";
+import { PdfPageOrganizer } from "./pdf-page-organizer/pdf-page-organizer";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
@@ -258,6 +259,7 @@ export const toolRenderers = {
   ),
   "pdf-merger": (locale) => <PdfMerger locale={locale} />,
   "pdf-page-extractor": (locale) => <PdfPageExtractor locale={locale} />,
+  "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { unzipSync } from "fflate";
-import { PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument } from "pdf-lib";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -5434,6 +5434,83 @@ test("extracts private PDF ranges locally in declared order with zero persistenc
   await expect(page).toHaveURL("/zh/tools/pdf-page-extractor");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "PDF 页面提取器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("organizes private PDF pages locally with rotation and zero persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_PDF_ORGANIZE_5a17";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  const source = await PDFDocument.create();
+  source.addPage([101, 201]);
+  source.addPage([102, 202]).setRotation(degrees(90));
+  source.addPage([103, 203]);
+
+  await page.goto("/en/tools/pdf-page-organizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Page Organizer",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: `${marker}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Page instructions").fill("3@90,1-2@180,1");
+  await page.getByRole("button", { name: "Organize pages" }).click();
+
+  await expect(page.getByText(/Output 3.*source 2.*final 270/)).toBeVisible();
+  await expect(
+    page.getByText("organized-pages.pdf", { exact: true }),
+  ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download organized PDF" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("organized-pages.pdf");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = await PDFDocument.load(Buffer.concat(chunks));
+  expect(output.getPages().map((pdfPage) => pdfPage.getSize())).toEqual([
+    { width: 103, height: 203 },
+    { width: 101, height: 201 },
+    { width: 102, height: 202 },
+    { width: 101, height: 201 },
+  ]);
+  expect(
+    output.getPages().map((pdfPage) => pdfPage.getRotation().angle),
+  ).toEqual([90, 180, 270, 0]);
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-page-organizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 页面整理器",
   );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>

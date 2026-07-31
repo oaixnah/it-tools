@@ -764,6 +764,35 @@ test("runs the PDF Page Extractor from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the PDF Page Organizer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  const source = await PDFDocument.create();
+  source.addPage([200, 300]);
+  source.addPage([300, 400]);
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-page-organizer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-page-organizer",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "offline.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Page instructions").fill("2@90,1");
+  await page.getByRole("button", { name: "Organize pages" }).click();
+  await expect(page.getByText(/Output 1.*source 2.*final 90/)).toBeVisible();
+  await expect(
+    page.getByText("organized-pages.pdf", { exact: true }),
+  ).toBeVisible();
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,
