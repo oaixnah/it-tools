@@ -191,3 +191,21 @@ SVG Sanitizer & Viewer 已完成当前范围：严格 XML 与共享 allowlist �
 SVG Formatter & Minifier 已完成当前范围：pretty/minified 均强制消费共享净化制品，确定性缩进或删除元素间空白而逐字保留文本分支；固定双文件名、双语、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PWA 为 34 条、13,735,648 字节，模块累计增加 242,419 字节并保持目标档。下一任务纵向交付 SVG Converter。
 
 SVG Converter 已完成当前范围：净化 SVG 可导出 UTF-8 Base64 Data URI 或受控尺寸 PNG；PNG 只将净化制品解码出的 transferable `ImageBitmap` 交给现有图片 Worker。固定文件名、真实 PNG 尺寸回读、双语、取消、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PWA 为 34 条、13,771,814 字节，模块累计增加 278,585 字节并保持目标档。下一任务执行三工具模块治理。
+
+SVG 安全查看与转换模块治理已完成。共享可信净化 XML 解析、PNG 失败资源释放、模块契约、桌面/Pixel 7、键盘/axe、完整生产 PWA 与体积审计均通过；PWA 为 34 条、13,772,029 字节并保持目标档。该模块退出候选池。
+
+SVG 模块退出候选池后的复评结果：
+
+| 候选项              | 用户任务 30% | 跨工具 25% | 隐私离线 15% | 风险架构 15% | 成本与证据速度 15% | 加权分 | 证据等级 |
+| ------------------- | -----------: | ---------: | -----------: | -----------: | -----------------: | -----: | -------- |
+| 本地归档工作流      |            4 |          5 |            5 |            4 |                  3 |   4.25 | 假设     |
+| 扩展结构化二维码    |            3 |          4 |            4 |            4 |                  5 |   3.85 | 假设     |
+| 多制式一维/二维条码 |            3 |          3 |            4 |            3 |                  2 |   3.05 | 假设     |
+
+本地归档工作流成为最高成熟候选。模块由既有 Archive Inspector、新增 Archive Creator 和 Archive Entry Extractor 三工具组成；创建器与提取器依次纵向交付后，对三工具统一治理。复用 `fflate`、既有 ZIP/TAR/Gzip 结构检查和文件检查 Worker，不新增依赖、网络、服务端路由或 Worker 条目。
+
+Archive Creator 的版本 1 公共契约锁定 `ArchiveCreationFormat`、`ArchiveCreationRequest` 与 `CreatedArchive`，支持 ZIP、TAR 和 TAR.GZ。输入为 1–100 个普通文件，单文件最多 25 MiB、总计 100 MiB、路径 UTF-8 最多 1,024 字节，输出最多 100 MiB；拒绝空文件集、重复路径、绝对路径、`.`/`..`、反斜杠、NUL、控制字符和非普通文件语义。ZIP 使用固定 Deflate 级别和时间戳，TAR 使用固定权限、零 UID/GID/时间与空所有者，输出固定 `archive.zip`、`archive.tar` 或 `archive.tar.gz`，不携带源时间和本地身份元数据。
+
+Archive Entry Extractor 的版本 1 公共契约锁定 `ArchiveExtractionFormat`、`ArchiveExtractionRequest` 与 `ExtractedArchiveEntry`，支持 ZIP、TAR、Gzip 与 TAR.GZ 中单个普通文件的选择性提取，固定输出 `extracted-entry.bin`。归档最多 100 MiB、10,000 条目，单次解压输出最多 50 MiB、执行上限 60 秒；预检声明大小和路径，再校验实际输出。加密、ZIP64、多磁盘、路径穿越、绝对路径、链接、设备、稀疏/扩展归档、递归解包、密码、批量落盘和不可信原文件名下载后置或拒绝。
+
+三工具均为 `secret`、`retention: none`，无草稿、历史、预设或工作区端口；文件名、路径、字节、选择和结果只存在当前浏览器内存。PWA 以 34 条、13,772,029 字节为基线，模块预留 0 条和 512 KiB，预计不超过 14,296,317 字节并保持目标档。下一任务纵向交付 Archive Creator。
