@@ -179,3 +179,9 @@ Commit Message Builder 已完成当前范围：结构化字段生成 header、�
 Git Command Builder 已完成当前范围：四类固定工作流使用严格 Git ref、remote alias、literal pathspec、Conventional Commit 与 POSIX 单引号转义，只生成可审阅脚本，从不执行命令或输出 destructive/force 操作、凭据和 URL。核心、组件、桌面、Pixel 7、键盘/axe、网络/存储哨兵、工作区和生产离线均通过。PWA 为 34 条、13,492,481 字节，模块累计增加 123,009 字节并保持目标档。下一任务执行 Git 工作流文本辅助模块治理。
 
 Git 工作流文本辅助模块治理已完成：三工具共享 UTF-8/NUL/行限制、输入计量和失败构造，模块契约锁定目录、固定文件名、互操作、隐私、端口及互相关联，公共行为不变。模块 10 文件 209 项、桌面/Pixel 7 六条主流程、三条键盘/axe、生产构建和完整 PWA 63 项均通过，63 项按移动策略跳过。PWA 为 34 条、13,493,229 字节，模块最终增加 123,757 字节并保持目标档。下一任务复评 SVG 安全查看与转换、多制式条码及其他成熟本地候选。
+
+Git 工作流模块退出候选池后的复评结果：SVG 安全查看与转换 3.85（用户任务 4、复用 4、隐私离线 4、风险架构 3、成本与证据速度 4），归档创建/解包 3.45，多制式一维/二维条码 3.05。项目已有 `@xmldom/xmldom`、`csso`、XML 工具链和图片 Worker，严格 allowlist 可将 SVG 的不可信渲染风险降到可验收范围，因此 SVG 成为最高成熟本地候选。
+
+模块锁定 SVG Sanitizer & Viewer、SVG Formatter & Minifier、SVG Converter。共享版本 1 SVG 分析、无源值诊断和净化制品；输入最多 2 MiB、50,000 节点、200,000 属性、深度 256，文本输出 4 MiB；PNG 最长边 8,192、40 MP、25 MiB 和 30 秒。任何预览、格式化、压缩、Data URI 或 PNG 都只消费净化结果；DOCTYPE/ENTITY/处理指令、script、foreignObject、style、事件、外部/data 引用、动画、filter 和未知节点/属性拒绝或移除。
+
+三工具均为 `secret`、`retention: none`，无历史、预设或工作区端口；不新增依赖、网络、服务端路由或 Worker 条目。SVGZ、CSS/style、外部资源、字体、滤镜、SMIL/动画、脚本、foreignObject、源保真格式化、批处理和远程抓取后置。PWA 以 34 条、13,493,229 字节为基线，预留 0 条和 512 KiB，预计不超过 14,017,517 字节。下一任务纵向交付 SVG Sanitizer & Viewer。
