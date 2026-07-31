@@ -21,6 +21,7 @@ import { CompressionWorkbench } from "./compression/compression-workbench";
 import { ContactQrGenerator } from "./contact-qr-generator/contact-qr-generator";
 import { ColorConverter } from "./color-converter/color-converter";
 import { ColorPaletteGenerator } from "./color-palette-generator/color-palette-generator";
+import { ConventionalCommitValidator } from "./conventional-commit-validator/conventional-commit-validator";
 import { ContrastChecker } from "./contrast-checker/contrast-checker";
 import { CssGradientGenerator } from "./css-gradient-generator/css-gradient-generator";
 import { CorsAnalyzer } from "./cors-analyzer/cors-analyzer";
@@ -273,6 +274,9 @@ export const toolRenderers = {
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,
   "color-palette-generator": (locale) => (
     <ColorPaletteGenerator locale={locale} />
+  ),
+  "conventional-commit-validator": (locale) => (
+    <ConventionalCommitValidator locale={locale} />
   ),
   "css-gradient-generator": (locale) => (
     <CssGradientGenerator locale={locale} />

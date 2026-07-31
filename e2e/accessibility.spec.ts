@@ -1196,6 +1196,24 @@ test("keeps Gitignore generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Conventional Commit validation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/conventional-commit-validator");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const validate = page.getByRole("button", {
+    name: "Validate commit message",
+  });
+  await validate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("conventional-commit-result")).toContainText(
+    "Valid",
+  );
+  await page.getByRole("button", { name: "Download JSON" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

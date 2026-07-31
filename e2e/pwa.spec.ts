@@ -815,6 +815,25 @@ test("runs the Gitignore Generator from a cold offline tool shell", async ({
   );
 });
 
+test("runs the Conventional Commit Validator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/conventional-commit-validator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "conventional-commit-validator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Validate commit message" }).click();
+  await expect(page.getByTestId("conventional-commit-result")).toContainText(
+    "Valid",
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

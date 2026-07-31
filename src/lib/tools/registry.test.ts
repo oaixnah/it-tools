@@ -93,6 +93,7 @@ describe("toolRegistry icons", () => {
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
       "gitignore-generator": "file-code",
+      "conventional-commit-validator": "badge-check",
       "editorconfig-generator": "file-cog",
       "prettier-config-generator": "file-cog",
       "eslint-config-generator": "file-cog",
@@ -1031,6 +1032,36 @@ describe("toolRegistry icons", () => {
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the Conventional Commit Validator with local text contracts", () => {
+    const tool = getTool("conventional-commit-validator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "gitignore-generator",
+        "merge-conflict-resolver",
+        "semver",
+        "text-diff",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "conventional commit message",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "conventional commit report",
+      }),
+    ]);
+    expect(hasToolCapability(tool, "history")).toBe(true);
   });
 
   it("registers the Gitignore Generator with local history and text ports", () => {

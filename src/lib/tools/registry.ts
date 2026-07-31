@@ -4407,6 +4407,78 @@ export const toolRegistry = [
     },
   }),
   defineTool({
+    slug: "conventional-commit-validator",
+    icon: "badge-check",
+    category: "database-devops",
+    name: {
+      zh: "Conventional Commit 校验器",
+      en: "Conventional Commit Validator",
+    },
+    description: {
+      zh: "在浏览器本地解析 Conventional Commit 的首行、正文与 Footer，并生成稳定的错误和风格诊断。",
+      en: "Parse Conventional Commit headers, bodies, and footers locally, then generate stable syntax and style diagnostics.",
+    },
+    formatLabel: {
+      zh: "Conventional Commit 报告",
+      en: "Conventional Commit report",
+    },
+    keywords: {
+      zh: [
+        "Conventional Commit",
+        "提交消息校验",
+        "Commit Message",
+        "破坏性变更",
+        "Git 工作流",
+      ],
+      en: [
+        "Conventional Commit validator",
+        "commit message lint",
+        "breaking change",
+        "Git workflow",
+        "commit footer",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "gitignore-generator",
+      "merge-conflict-resolver",
+      "semver",
+      "text-diff",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "conventional commit message",
+          label: {
+            zh: "Conventional Commit 消息",
+            en: "Conventional Commit message",
+          },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "conventional commit report",
+          label: {
+            zh: "Conventional Commit 报告",
+            en: "Conventional Commit report",
+          },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
     slug: "gitignore-generator",
     icon: "file-code",
     category: "database-devops",

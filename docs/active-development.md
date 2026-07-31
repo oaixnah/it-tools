@@ -6,17 +6,21 @@
 
 | 项目     | 当前值                             |
 | -------- | ---------------------------------- |
-| 状态     | Git 工作流文本辅助模块已锁定       |
+| 状态     | Conventional Commit Validator 完成 |
 | 当前模块 | Git 工作流文本辅助                 |
-| 当前任务 | Conventional Commit Validator      |
-| 当前目标 | 确定性解析、诊断与双语本地工作台   |
-| PWA 累计 | 34 条、13,369,472 字节；全部目标档 |
-| 基线提交 | `666b35e`（敏感数据模块治理）      |
+| 当前任务 | Commit Message Builder             |
+| 当前目标 | 结构化生成并用共享解析器自校验     |
+| PWA 累计 | 34 条、13,407,182 字节；全部目标档 |
+| 基线提交 | `d6dcf3b`（Git 工作流模块规划）    |
 | 开始日期 | 2026-07-31                         |
 
 ## 已完成与锁定决策
 
 - 敏感数据三工具及模块治理已完成；114 个工具均有生产冷启动离线证据。
+- Conventional Commit Validator 已完成：版本 1 解析 header、正文和尾部 footer，覆盖 11 个内置类型、scope、`!` 与 BREAKING CHANGE。
+- 语法/资源错误和可展示的不合规报告分离；错误与风格警告带稳定 code、path、行列，CRLF 规范化且不访问仓库。
+- 核心、组件与平台定向 5 文件 159 项通过；Chromium、Pixel 7、键盘/axe、网络/存储、历史/预设/工作区和生产离线均通过。
+- 生产构建 241 页、115 个工具；PWA 34 条、13,407,182 字节，最大块 2,773,982 字节，模块累计增加 37,710 字节。
 - 剩余候选复评：Git 工作流文本辅助 4.00、SVG 安全查看与转换 3.55、多制式一维/二维条码 3.05。
 - 新模块锁定 Conventional Commit Validator、Commit Message Builder、Git Command Builder，第三个工具后独立治理。
 - 三工具共享版本 1 `GitWorkflowArtifact`、稳定字段诊断、UTF-8 字节计量和确定性文本输出。
@@ -40,4 +44,4 @@
 
 ## 下一任务目标
 
-纵向交付 Conventional Commit Validator：完成共享类型目录、严格 header/body/footer 解析、breaking change 与 footer 诊断、全部资源边界、确定性 JSON/文本报告、双语示例/重置/复制/固定名下载、显式历史、安全预设、内存工作区、桌面、Pixel 7、键盘/axe、网络/存储和生产离线验收后创建单一提交。未经新授权不推送、不创建 PR、不部署。
+纵向交付 Commit Message Builder：复用内置类型目录与 Validator，完成 type/scope/description、可选 breaking 标记、正文和最多 100 项 footer 的结构化编辑，生成结果必须由共享解析器自校验为有效；补齐全部资源边界、双语示例/重置、复制/固定名下载、显式历史、排除全部用户文本的安全预设、内存工作区、桌面、Pixel 7、键盘/axe、网络/存储和生产离线验收后创建单一提交。未经新授权不推送、不创建 PR、不部署。

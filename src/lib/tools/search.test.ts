@@ -135,6 +135,12 @@ describe("searchTools", () => {
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );
+    expect(searchTools("commit message lint", "en")[0]?.slug).toBe(
+      "conventional-commit-validator",
+    );
+    expect(searchTools("提交消息校验", "zh")[0]?.slug).toBe(
+      "conventional-commit-validator",
+    );
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

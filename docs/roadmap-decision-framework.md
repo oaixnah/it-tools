@@ -171,3 +171,5 @@ Text Redactor 复用同一检测器，以左侧优先、长匹配优先和固定
 Git 工作流文本辅助成为最高成熟本地候选。模块锁定 Conventional Commit Validator、Commit Message Builder 与 Git Command Builder；共享版本 1 文本制品、稳定字段诊断、64 KiB UTF-8、1,000 行、单行 512 字节、128 KiB 输出和纯 TypeScript 主线程契约。Validator 解析标准 header、正文与 footer 并区分错误/警告；Builder 复用同一解析器并自校验输出；命令生成器只覆盖新建分支、暂存并提交、从远端基线更新和发布分支，不输出 destructive/force 操作。
 
 三工具为 `normal`、`retention: none`，历史只在用户启用后持久化，安全预设排除 message、body、footer、branch、remote 和 pathspec 文本，工作区只做内存文本输入输出。首版不扫描仓库、不读 `.git`、不调用 Git、不执行命令、不连接远端，也不支持自定义 Conventional 类型、多行 footer continuation、仓库状态推断、交互式 rebase、签名、hooks 或托管平台 API。PWA 以 34 条、13,369,472 字节为基线，预留 0 条和 256 KiB，预计不超过 13,631,616 字节。下一任务纵向交付 Conventional Commit Validator。
+
+Conventional Commit Validator 已完成当前范围：11 个内置类型、scope、breaking 标记、正文、最终 footer 块、稳定错误/警告、全部资源限制和固定 JSON 报告均通过核心、组件、Chromium、Pixel 7、键盘/axe、显式历史、安全预设、工作区与生产离线验收。PWA 为 34 条、13,407,182 字节并保持目标档。下一任务纵向交付 Commit Message Builder。
