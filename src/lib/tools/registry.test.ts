@@ -87,6 +87,7 @@ describe("toolRegistry icons", () => {
       "request-code-generator": "code",
       "database-connection-inspector": "scan-search",
       "sql-ddl-generator": "table",
+      "data-to-sql": "table",
       "env-inspector": "file-key",
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
@@ -1002,6 +1003,7 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-output", "history"],
       relatedTools: [
         "database-connection-inspector",
+        "data-to-sql",
         "code-formatter",
         "csv-viewer",
       ],
@@ -1010,6 +1012,45 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "sql ddl",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers Data to SQL with secret local worker boundaries", () => {
+    const tool = getTool("data-to-sql")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+        "history",
+      ],
+      relatedTools: [
+        "sql-ddl-generator",
+        "database-connection-inspector",
+        "csv-viewer",
+        "code-formatter",
+      ],
+    });
+    expect(tool.workspace).toMatchObject({ persistence: "disabled" });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "csv tsv or json data",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "sql insert",
         primary: true,
       }),
     ]);
@@ -1444,6 +1485,7 @@ describe("toolRegistry icons", () => {
                 "http-header-analyzer",
                 "database-connection-inspector",
                 "sql-ddl-generator",
+                "data-to-sql",
                 "env-inspector",
                 "dockerfile-analyzer",
                 "docker-compose-analyzer",

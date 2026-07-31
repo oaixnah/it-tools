@@ -39,7 +39,6 @@ const onDemandOfflineAssets = [
   "/workers/regex.worker.js",
   "/workers/schema.worker.js",
   "/workers/serialization.worker.js",
-  "/workers/tabular.worker.js",
   "/workers/text-generator.worker.js",
   "/workers/text-diff.worker.js",
   "/workers/unicode.worker.js",
@@ -676,6 +675,26 @@ test("runs the SQL DDL Generator from a cold offline tool shell", async ({
   const output = page.getByRole("textbox", { name: "Generated SQL DDL" });
   await expect(output).toContainText('CREATE TABLE "orders"');
   await expect(output).toContainText('PRIMARY KEY ("tenant_id", "order_id")');
+});
+
+test("runs Data to SQL from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/data-to-sql");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "data-to-sql",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate SQL" }).click();
+  const output = page.getByRole("textbox", { name: "Generated SQL INSERT" });
+  await expect(output).toContainText('INSERT INTO "people"');
+  await expect(output).toContainText("('Ada', TRUE, 98.5)");
 });
 
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({

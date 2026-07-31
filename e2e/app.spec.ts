@@ -187,6 +187,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["cors-analyzer", "CORS Analyzer"],
     ["database-connection-inspector", "Database Connection Inspector"],
     ["sql-ddl-generator", "SQL DDL Generator"],
+    ["data-to-sql", "Data to SQL Generator"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -4847,6 +4848,73 @@ test("generates dialect SQL DDL locally with copy, download, and zero persistenc
   for (const sentinel of sentinels) {
     expect(externalized).not.toContain(sentinel);
   }
+});
+
+test("generates dialect-aware SQL INSERT locally with copy, download, and zero persistence", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const marker = "BROWSER_DATA_TO_SQL_PRIVATE_7e91";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+
+  await page.goto("/en/tools/data-to-sql");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Data to SQL Generator",
+  );
+  await page.getByLabel("Table name").fill("events");
+  await page
+    .getByRole("textbox", { name: "CSV, TSV, or JSON data" })
+    .fill(`name,active,score\n${marker},true,98.5\nLin,false,91\n`);
+  await page.getByLabel("Text value mode").click();
+  await page
+    .getByRole("option", {
+      name: "Strict null, boolean, and number recognition",
+    })
+    .click();
+  await page.getByLabel("Rows per INSERT").fill("1");
+  await page.getByRole("button", { name: "Generate SQL" }).click();
+
+  const output = page.getByRole("textbox", { name: "Generated SQL INSERT" });
+  await expect(output).toContainText(`('${marker}', TRUE, 98.5)`);
+  await expect(page.getByText("2 INSERT", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Copy SQL" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`('${marker}', TRUE, 98.5)`);
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download SQL" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("data-inserts.sql");
+
+  await page.getByLabel("Database dialect").click();
+  await page.getByRole("option", { name: "SQL Server" }).click();
+  await page.getByRole("button", { name: "Generate SQL" }).click();
+  await expect(output).toContainText("INSERT INTO [events]");
+  await expect(output).toContainText(`(N'${marker}', 1, 98.5)`);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/data-to-sql");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Data→SQL 生成器",
+  );
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
 });
 
 test("analyzes Dockerfiles locally with hidden arguments and redacted exports", async ({

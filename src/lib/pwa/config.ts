@@ -67,7 +67,6 @@ export const pwaOnDemandAssets = [
   "/workers/regex.worker.js",
   "/workers/schema.worker.js",
   "/workers/serialization.worker.js",
-  "/workers/tabular.worker.js",
   "/workers/text-generator.worker.js",
   "/workers/text-diff.worker.js",
   "/workers/unicode.worker.js",

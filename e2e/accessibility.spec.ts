@@ -520,6 +520,34 @@ test("keeps SQL DDL generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Data to SQL generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/data-to-sql");
+  await expectNoSeriousViolations(page);
+
+  const dialect = page.getByRole("combobox", { name: "Database dialect" });
+  await dialect.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "PostgreSQL" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(dialect).toContainText("MySQL");
+
+  await page.getByLabel("Table name").focus();
+  await page.keyboard.type("people");
+  await page.getByRole("textbox", { name: "CSV, TSV, or JSON data" }).focus();
+  await page.keyboard.type("name,active");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Ada,true");
+  const generate = page.getByRole("button", { name: "Generate SQL" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("textbox", { name: "Generated SQL INSERT" }),
+  ).toContainText("INSERT INTO `people`");
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/dockerfile-analyzer");
   await expectNoSeriousViolations(page);

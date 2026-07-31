@@ -12,6 +12,10 @@ import type {
   TabularTaskOutput,
 } from "./types";
 import type { ToolExecutionResult, ToolWarning } from "@/lib/tools/types";
+import {
+  generateDataSqlFromDataset,
+  maximumDataToSqlInputBytes,
+} from "@/lib/tools/data-to-sql/transform";
 
 export const MAX_INPUT_BYTES = 50 * 1024 * 1024;
 export const MAX_CELLS = 1_000_000;
@@ -21,7 +25,16 @@ function checkLimits(dataset: TabularDataset) {
   if (dataset.columns.length * dataset.rows.length > MAX_CELLS)
     throw new Error("Table exceeds the 1,000,000 cell limit.");
 }
-function columns(names: string[]): TabularColumn[] {
+function columns(
+  names: string[],
+  preserveSourceNames = false,
+): TabularColumn[] {
+  if (preserveSourceNames)
+    return names.map((name, index) => ({
+      id: `column-${index + 1}`,
+      name,
+      type: "auto",
+    }));
   const seen = new Map<string, number>();
   return names.map((raw, index) => {
     const base = raw.trim() || `Column ${index + 1}`;
@@ -60,6 +73,7 @@ function parseDelimitedText(
   text: string,
   delimiter: string,
   hasHeader: boolean,
+  preserveSourceNames = false,
 ): TabularDataset {
   const result = parse<string[]>(text.replace(/^\uFEFF/, ""), {
     delimiter,
@@ -72,11 +86,11 @@ function parseDelimitedText(
     ? raw[0]
     : raw[0].map((_, index) => `Column ${index + 1}`);
   return checkWidth({
-    columns: columns(header),
+    columns: columns(header, preserveSourceNames && hasHeader),
     rows: (hasHeader ? raw.slice(1) : raw).map((row) => row.map(asCell)),
   });
 }
-function parseJson(text: string): TabularDataset {
+function parseJson(text: string, preserveSourceNames = false): TabularDataset {
   const value = JSON.parse(text) as unknown;
   if (!Array.isArray(value) || !value.length)
     throw new Error("JSON table input must be a non-empty array.");
@@ -101,7 +115,7 @@ function parseJson(text: string): TabularDataset {
     ),
   ];
   return checkWidth({
-    columns: columns(names),
+    columns: columns(names, preserveSourceNames),
     rows: value.map((row) =>
       names.map((name) =>
         asCell((row as Record<string, unknown>)[name] ?? null),
@@ -192,7 +206,11 @@ function parseSql(text: string): TabularDataset {
 export async function parseTabular(
   input: string | Uint8Array,
   format: TabularFormat,
-  options: { hasHeader?: boolean; sheetName?: string } = {},
+  options: {
+    hasHeader?: boolean;
+    sheetName?: string;
+    preserveSourceNames?: boolean;
+  } = {},
 ): Promise<{
   dataset: TabularDataset;
   sheetNames?: string[];
@@ -249,11 +267,21 @@ export async function parseTabular(
   if (typeof input !== "string") input = new TextDecoder().decode(input);
   const dataset =
     format === "csv"
-      ? parseDelimitedText(input, ",", options.hasHeader ?? true)
+      ? parseDelimitedText(
+          input,
+          ",",
+          options.hasHeader ?? true,
+          options.preserveSourceNames,
+        )
       : format === "tsv"
-        ? parseDelimitedText(input, "\t", options.hasHeader ?? true)
+        ? parseDelimitedText(
+            input,
+            "\t",
+            options.hasHeader ?? true,
+            options.preserveSourceNames,
+          )
         : format === "json"
-          ? parseJson(input)
+          ? parseJson(input, options.preserveSourceNames)
           : format === "markdown"
             ? parseMarkdown(input)
             : parseSql(input);
@@ -588,6 +616,62 @@ export async function executeTabularTask(
   task: TabularTask,
 ): Promise<ToolExecutionResult<TabularTaskOutput>> {
   try {
+    if (task.kind === "data-to-sql") {
+      const inputBytes = new TextEncoder().encode(
+        task.request.source,
+      ).byteLength;
+      if (inputBytes > maximumDataToSqlInputBytes)
+        return {
+          ok: false,
+          error: {
+            code: "LIMIT_EXCEEDED",
+            message: "Input exceeds the 1 MiB limit.",
+            path: "source",
+          },
+        };
+      if (!task.request.source)
+        return {
+          ok: false,
+          error: {
+            code: "EMPTY_INPUT",
+            message: "Enter CSV, TSV, or JSON data.",
+            path: "source",
+          },
+        };
+      const parsed = await parseTabular(
+        task.request.source,
+        task.request.inputFormat,
+        {
+          hasHeader: task.request.hasHeader,
+          preserveSourceNames: true,
+        },
+      );
+      if (
+        (task.request.inputFormat === "csv" ||
+          task.request.inputFormat === "tsv") &&
+        !task.request.hasHeader
+      ) {
+        parsed.dataset.columns = parsed.dataset.columns.map(
+          (column, index) => ({
+            ...column,
+            name: `column_${index + 1}`,
+          }),
+        );
+      } else if (task.request.inputFormat === "json") {
+        const root = JSON.parse(task.request.source) as unknown[];
+        if (Array.isArray(root[0]))
+          parsed.dataset.columns = parsed.dataset.columns.map(
+            (column, index) => ({
+              ...column,
+              name: `column_${index + 1}`,
+            }),
+          );
+      }
+      const result = generateDataSqlFromDataset(task.request, parsed.dataset);
+      return result.ok
+        ? { ok: true, value: { kind: "generated-sql", result: result.value } }
+        : result;
+    }
     if (task.kind === "parse") {
       const result = await parseTabular(task.input, task.format, task.options);
       return { ok: true, value: { kind: "parsed", ...result } };

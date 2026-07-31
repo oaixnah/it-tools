@@ -21,6 +21,7 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -599,7 +600,7 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
                         </label>
                       </>
                     ) : null}
-                    <label className="flex min-h-8 items-center gap-2 text-xs font-medium">
+                    <label className={compactCheckboxLabelClasses}>
                       <Checkbox
                         checked={column.nullable}
                         disabled={column.primaryKey}
@@ -613,7 +614,7 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
                       />
                       {copy.nullable}
                     </label>
-                    <label className="flex min-h-8 items-center gap-2 text-xs font-medium">
+                    <label className={compactCheckboxLabelClasses}>
                       <Checkbox
                         checked={column.primaryKey}
                         aria-label={`${copy.primaryKey} ${index + 1}`}

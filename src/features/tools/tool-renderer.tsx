@@ -29,6 +29,7 @@ import { CronWorkbench } from "./cron/cron-workbench";
 import { CurlRequestConverter } from "./curl-request-converter/curl-request-converter";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
+import { DataToSql } from "./data-to-sql/data-to-sql";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
 import { DatabaseConnectionInspector } from "./database-connection-inspector/database-connection-inspector";
 import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
@@ -212,6 +213,7 @@ export const toolRenderers = {
     <DatabaseConnectionInspector locale={locale} />
   ),
   "sql-ddl-generator": (locale) => <SqlDdlGenerator locale={locale} />,
+  "data-to-sql": (locale) => <DataToSql locale={locale} />,
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,

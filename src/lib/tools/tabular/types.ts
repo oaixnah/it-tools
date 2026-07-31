@@ -1,4 +1,8 @@
 import type { ToolWarning } from "@/lib/tools/types";
+import type {
+  DataToSqlRequest,
+  GeneratedDataSql,
+} from "@/lib/tools/data-to-sql/types";
 
 export type TabularFormat =
   "csv" | "tsv" | "json" | "markdown" | "sql" | "xlsx";
@@ -63,7 +67,8 @@ export type TabularTask =
       dataset: TabularDataset;
       options: { rowCount?: number; columnIndex?: number };
       format: TabularFormat;
-    };
+    }
+  | { kind: "data-to-sql"; request: DataToSqlRequest };
 
 export type TabularTaskOutput =
   | {
@@ -73,4 +78,5 @@ export type TabularTaskOutput =
       warnings?: ToolWarning[];
     }
   | { kind: "dataset"; dataset: TabularDataset }
-  | { kind: "artifact"; artifact: TabularArtifact };
+  | { kind: "artifact"; artifact: TabularArtifact }
+  | { kind: "generated-sql"; result: GeneratedDataSql };

@@ -1,3 +1,7 @@
+import {
+  quoteDatabaseIdentifier,
+  validateDatabaseIdentifier,
+} from "@/lib/tools/database/identifiers";
 import { databaseDialects } from "@/lib/tools/database/types";
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
 import type {
@@ -94,84 +98,12 @@ const typeMappings: Record<
   },
 };
 
-type IdentifierResult =
-  { ok: true; value: string } | { ok: false; error: ToolError };
-
 function failure(
   code: ToolError["code"],
   message: string,
   path?: string,
 ): ToolExecutionResult<GeneratedDdl> {
   return { ok: false, error: { code, message, path } };
-}
-
-function identifierLengthError(
-  value: string,
-  dialect: DdlDialect,
-): string | null {
-  if (dialect === "postgresql") {
-    return new TextEncoder().encode(value).byteLength > 63
-      ? "PostgreSQL identifiers cannot exceed 63 UTF-8 bytes."
-      : null;
-  }
-  const limit = dialect === "mysql" || dialect === "mariadb" ? 64 : 128;
-  return Array.from(value).length > limit
-    ? `Identifiers cannot exceed ${limit} Unicode characters for this dialect.`
-    : null;
-}
-
-function validateIdentifier(
-  value: unknown,
-  dialect: DdlDialect,
-  path: string,
-): IdentifierResult {
-  if (typeof value !== "string")
-    return {
-      ok: false,
-      error: {
-        code: "INVALID_INPUT",
-        message: "An identifier must be text.",
-        path,
-      },
-    };
-  const normalized = value.trim();
-  if (!normalized)
-    return {
-      ok: false,
-      error: {
-        code: "EMPTY_INPUT",
-        message: "An identifier is required.",
-        path,
-      },
-    };
-  if (
-    Array.from(normalized).some((character) => {
-      const codePoint = character.codePointAt(0) ?? 0;
-      return codePoint <= 31 || codePoint === 127;
-    })
-  )
-    return {
-      ok: false,
-      error: {
-        code: "INVALID_INPUT",
-        message: "Identifiers cannot contain control characters.",
-        path,
-      },
-    };
-  const lengthError = identifierLengthError(normalized, dialect);
-  return lengthError
-    ? {
-        ok: false,
-        error: { code: "LIMIT_EXCEEDED", message: lengthError, path },
-      }
-    : { ok: true, value: normalized };
-}
-
-function quoteIdentifier(value: string, dialect: DdlDialect) {
-  if (dialect === "mysql" || dialect === "mariadb")
-    return `\`${value.replaceAll("`", "``")}\``;
-  if (dialect === "sqlserver") return `[${value.replaceAll("]", "]]")}]`;
-  return `"${value.replaceAll('"', '""')}"`;
 }
 
 function columnType(column: DdlColumnDefinition, dialect: DdlDialect) {
@@ -192,7 +124,7 @@ export function generateDdl(
       "dialect",
     );
 
-  const tableName = validateIdentifier(
+  const tableName = validateDatabaseIdentifier(
     request.tableName,
     request.dialect,
     "tableName",
@@ -213,7 +145,7 @@ export function generateDdl(
     const path = `columns.${index}`;
     if (!column || typeof column !== "object")
       return failure("INVALID_INPUT", "A column definition is required.", path);
-    const name = validateIdentifier(
+    const name = validateDatabaseIdentifier(
       column.name,
       request.dialect,
       `${path}.name`,
@@ -274,7 +206,7 @@ export function generateDdl(
 
   const lines = normalizedColumns.map((column) =>
     [
-      `  ${quoteIdentifier(column.name, request.dialect)}`,
+      `  ${quoteDatabaseIdentifier(column.name, request.dialect)}`,
       columnType(column, request.dialect),
       column.nullable ? "NULL" : "NOT NULL",
     ].join(" "),
@@ -283,7 +215,7 @@ export function generateDdl(
   if (primaryKeys.length)
     lines.push(
       `  PRIMARY KEY (${primaryKeys
-        .map((column) => quoteIdentifier(column.name, request.dialect))
+        .map((column) => quoteDatabaseIdentifier(column.name, request.dialect))
         .join(", ")})`,
     );
   return {
@@ -291,7 +223,7 @@ export function generateDdl(
     value: {
       schemaVersion: 1,
       dialect: request.dialect,
-      sql: `CREATE TABLE ${quoteIdentifier(tableName.value, request.dialect)} (\n${lines.join(",\n")}\n);\n`,
+      sql: `CREATE TABLE ${quoteDatabaseIdentifier(tableName.value, request.dialect)} (\n${lines.join(",\n")}\n);\n`,
       columnCount: normalizedColumns.length,
       primaryKeyColumnCount: primaryKeys.length,
     },

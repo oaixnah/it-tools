@@ -81,6 +81,11 @@ describe("searchTools", () => {
     expect(searchTools("复合主键", "zh")[0]?.slug).toBe("sql-ddl-generator");
   });
 
+  it("finds Data to SQL by localized conversion concepts", () => {
+    expect(searchTools("CSV to SQL", "en")[0]?.slug).toBe("data-to-sql");
+    expect(searchTools("批量插入", "zh")[0]?.slug).toBe("data-to-sql");
+  });
+
   it("finds Prompt Variable Template by localized template concepts", () => {
     expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
       "prompt-variable-template",

@@ -68,7 +68,7 @@ describe("PWA configuration", () => {
     const offlineToolCount = toolRegistry.filter((tool) =>
       hasToolCapability(tool, "offline"),
     ).length;
-    expect(offlineToolCount).toBe(86);
+    expect(offlineToolCount).toBe(94);
     expect(entries).toHaveLength(1 + locales.length * 2);
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
@@ -139,7 +139,6 @@ describe("PWA configuration", () => {
       "/workers/regex.worker.js",
       "/workers/schema.worker.js",
       "/workers/serialization.worker.js",
-      "/workers/tabular.worker.js",
       "/workers/text-generator.worker.js",
       "/workers/text-diff.worker.js",
       "/workers/unicode.worker.js",
