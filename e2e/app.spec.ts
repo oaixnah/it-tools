@@ -1,7 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { unzipSync } from "fflate";
-import { degrees, PDFDocument, PDFName } from "pdf-lib";
+import {
+  decodePDFRawStream,
+  degrees,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFNumber,
+  PDFRawStream,
+} from "pdf-lib";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
@@ -9,6 +18,23 @@ import { createJpeg, createTransparentPng } from "./image-fixture";
 
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
+}
+
+function decodedPdfPageContents(document: PDFDocument, pageIndex: number) {
+  const contents = document.getPage(pageIndex).node.Contents();
+  const streams =
+    contents instanceof PDFArray
+      ? Array.from({ length: contents.size() }, (_, index) =>
+          contents.lookup(index, PDFRawStream),
+        )
+      : contents instanceof PDFRawStream
+        ? [contents]
+        : [];
+  return streams
+    .map((stream) =>
+      new TextDecoder("latin1").decode(decodePDFRawStream(stream).decode()),
+    )
+    .join("\n");
 }
 
 async function expectEditorValue(editor: Locator, expected: string | RegExp) {
@@ -5845,6 +5871,95 @@ test("removes private PDF metadata locally without persistence", async ({
   await expect(page).toHaveURL("/zh/tools/pdf-metadata-remover");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "PDF 元数据清除器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("adds a private text watermark to every PDF page locally", async ({
+  page,
+}) => {
+  const marker = "PRIVATE WATERMARK 6A91";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([300, 400]);
+  source.addPage([600, 300]);
+  await page.goto("/en/tools/pdf-text-watermark");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Text Watermark",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "private-source.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Watermark text").fill(marker);
+  await page.getByLabel("Font size").selectOption("72");
+  await page.getByLabel("Opacity").selectOption("0.3");
+  await page.getByLabel("Color (six-digit HEX)").fill("#112233");
+  await page.getByLabel("Rotation").selectOption("45");
+  await page.getByRole("button", { name: "Add text watermark" }).click();
+  const result = page.getByTestId("pdf-text-watermark-result");
+  await expect(result).toContainText("2 pages");
+  await expect(result).toContainText("watermarked.pdf");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download watermarked PDF" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("watermarked.pdf");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = await PDFDocument.load(Buffer.concat(chunks), {
+    updateMetadata: false,
+  });
+  expect(output.getPageCount()).toBe(2);
+  const encodedMarker = Buffer.from(marker, "ascii")
+    .toString("hex")
+    .toUpperCase();
+  for (let index = 0; index < output.getPageCount(); index += 1) {
+    const outputPage = output.getPage(index);
+    const content = decodedPdfPageContents(output, index);
+    expect(content).toContain(encodedMarker);
+    expect(content).toContain("0.06666666666666667 0.13333333333333333 0.2 rg");
+    expect(content).toContain("0.7071067811865476 0.7071067811865475");
+    const states = outputPage.node
+      .Resources()
+      ?.lookup(PDFName.of("ExtGState"), PDFDict);
+    const stateName = states?.keys()[0];
+    const state =
+      stateName && states ? states.lookup(stateName, PDFDict) : null;
+    expect(state?.lookup(PDFName.of("ca"), PDFNumber).asNumber()).toBeCloseTo(
+      0.3,
+    );
+  }
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-text-watermark");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 文字水印",
   );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>

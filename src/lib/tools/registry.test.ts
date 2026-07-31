@@ -109,6 +109,7 @@ describe("toolRegistry icons", () => {
       "pdf-page-organizer": "file-plus-2",
       "pdf-metadata-inspector": "scan-search",
       "pdf-metadata-remover": "shield-check",
+      "pdf-text-watermark": "file-plus-2",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -908,6 +909,7 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: [
         "pdf-metadata-remover",
+        "pdf-text-watermark",
         "pdf-page-organizer",
         "pdf-page-extractor",
         "pdf-merger",
@@ -929,9 +931,31 @@ describe("toolRegistry icons", () => {
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: [
+        "pdf-text-watermark",
         "pdf-metadata-inspector",
         "pdf-page-organizer",
         "pdf-page-extractor",
+        "pdf-merger",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers PDF Text Watermark with secret zero persistence", () => {
+    const tool = getTool("pdf-text-watermark")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: [
+        "pdf-metadata-remover",
+        "pdf-metadata-inspector",
+        "pdf-page-organizer",
         "pdf-merger",
       ],
       workspace: { ports: [], persistence: "disabled" },
@@ -1912,6 +1936,7 @@ describe("toolRegistry icons", () => {
                 "pdf-page-organizer",
                 "pdf-metadata-inspector",
                 "pdf-metadata-remover",
+                "pdf-text-watermark",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1957,6 +1982,7 @@ describe("toolRegistry icons", () => {
           "pdf-page-organizer",
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
+          "pdf-text-watermark",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -2012,6 +2038,7 @@ describe("toolRegistry icons", () => {
           "pdf-page-organizer",
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
+          "pdf-text-watermark",
         ].includes(tool.slug)
           ? []
           : [

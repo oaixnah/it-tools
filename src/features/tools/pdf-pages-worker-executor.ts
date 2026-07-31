@@ -11,6 +11,8 @@ import {
   type PdfMetadataRemoveWorkerRequest,
   type PdfOrganizeResult,
   type PdfOrganizeWorkerRequest,
+  type PdfTextWatermarkResult,
+  type PdfTextWatermarkWorkerRequest,
 } from "@/lib/tools/pdf-pages/types";
 import { createWorkerToolExecutor } from "./worker-tool-executor";
 
@@ -57,4 +59,13 @@ export const pdfMetadataRemoveWorkerExecutor = createWorkerToolExecutor<
   workerUrl: pdfPagesWorkerUrl,
   timeoutMs: pdfPagesWorkerTimeoutMs,
   label: "PDF metadata removal",
+});
+
+export const pdfTextWatermarkWorkerExecutor = createWorkerToolExecutor<
+  PdfTextWatermarkWorkerRequest,
+  PdfTextWatermarkResult
+>({
+  workerUrl: pdfPagesWorkerUrl,
+  timeoutMs: pdfPagesWorkerTimeoutMs,
+  label: "PDF text watermarking",
 });

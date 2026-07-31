@@ -925,6 +925,35 @@ test("runs the PDF Metadata Remover from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs PDF Text Watermark from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([300, 400]);
+  const input = Buffer.from(await source.save());
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-text-watermark");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-text-watermark",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "offline-watermark.pdf",
+    mimeType: "application/pdf",
+    buffer: input,
+  });
+  await page.getByLabel("Watermark text").fill("OFFLINE DRAFT");
+  await page.getByRole("button", { name: "Add text watermark" }).click();
+  await expect(
+    page
+      .getByTestId("pdf-text-watermark-result")
+      .getByText("watermarked.pdf", { exact: true }),
+  ).toBeVisible();
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

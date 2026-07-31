@@ -76,6 +76,7 @@ import { PdfMetadataInspector } from "./pdf-metadata-inspector/pdf-metadata-insp
 import { PdfMetadataRemover } from "./pdf-metadata-remover/pdf-metadata-remover";
 import { PdfPageExtractor } from "./pdf-page-extractor/pdf-page-extractor";
 import { PdfPageOrganizer } from "./pdf-page-organizer/pdf-page-organizer";
+import { PdfTextWatermark } from "./pdf-text-watermark/pdf-text-watermark";
 import { PemDerConverter } from "./pem-der-converter/pem-der-converter";
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
@@ -280,6 +281,7 @@ export const toolRenderers = {
   "pdf-metadata-remover": (locale) => <PdfMetadataRemover locale={locale} />,
   "pdf-page-extractor": (locale) => <PdfPageExtractor locale={locale} />,
   "pdf-page-organizer": (locale) => <PdfPageOrganizer locale={locale} />,
+  "pdf-text-watermark": (locale) => <PdfTextWatermark locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />

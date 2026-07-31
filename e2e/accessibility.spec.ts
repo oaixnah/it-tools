@@ -1283,6 +1283,27 @@ test("keeps PDF metadata removal keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PDF text watermarking keyboard accessible", async ({ page }) => {
+  const source = await PDFDocument.create({ updateMetadata: false });
+  source.addPage([300, 400]);
+  await page.goto("/en/tools/pdf-text-watermark");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "accessible-watermark.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Watermark text").fill("ACCESSIBLE DRAFT");
+  const add = page.getByRole("button", { name: "Add text watermark" });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("watermarked.pdf", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download watermarked PDF" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

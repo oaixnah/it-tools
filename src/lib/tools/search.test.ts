@@ -114,6 +114,12 @@ describe("searchTools", () => {
     expect(searchTools("PDF 元数据清除", "zh")[0]?.slug).toBe(
       "pdf-metadata-remover",
     );
+    expect(searchTools("PDF text watermark", "en")[0]?.slug).toBe(
+      "pdf-text-watermark",
+    );
+    expect(searchTools("PDF 文字水印", "zh")[0]?.slug).toBe(
+      "pdf-text-watermark",
+    );
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

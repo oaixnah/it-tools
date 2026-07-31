@@ -22,6 +22,10 @@ import {
   browserPdfMetadataRemoveRuntime,
   executePdfMetadataRemove,
 } from "../lib/tools/pdf-pages/metadata-remove";
+import {
+  browserPdfTextWatermarkRuntime,
+  executePdfTextWatermark,
+} from "../lib/tools/pdf-pages/text-watermark";
 import type {
   PdfPagesResult,
   PdfPagesWorkerRequest,
@@ -51,10 +55,22 @@ self.onmessage = async (
                 input.file,
                 browserPdfMetadataInspectRuntime,
               )
-            : await executePdfMetadataRemove(
-                input.file,
-                browserPdfMetadataRemoveRuntime,
-              );
+            : input.task === "remove-metadata"
+              ? await executePdfMetadataRemove(
+                  input.file,
+                  browserPdfMetadataRemoveRuntime,
+                )
+              : await executePdfTextWatermark(
+                  input.file,
+                  {
+                    text: input.text,
+                    fontSize: input.fontSize,
+                    opacity: input.opacity,
+                    color: input.color,
+                    rotation: input.rotation,
+                  },
+                  browserPdfTextWatermarkRuntime,
+                );
   const response: WorkerToolResponse<PdfPagesResult> = {
     id: event.data.id,
     result,

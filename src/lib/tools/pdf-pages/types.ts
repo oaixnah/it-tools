@@ -33,6 +33,28 @@ export interface PdfMetadataRemoveWorkerRequest {
   file: File;
 }
 
+export const pdfTextWatermarkFontSizes = [24, 48, 72, 96] as const;
+export const pdfTextWatermarkOpacities = [0.1, 0.2, 0.3, 0.5] as const;
+export const pdfTextWatermarkRotations = [-45, 0, 45] as const;
+export const maximumPdfWatermarkTextCharacters = 120;
+
+export type PdfTextWatermarkFontSize =
+  (typeof pdfTextWatermarkFontSizes)[number];
+export type PdfTextWatermarkOpacity =
+  (typeof pdfTextWatermarkOpacities)[number];
+export type PdfTextWatermarkRotation =
+  (typeof pdfTextWatermarkRotations)[number];
+
+export interface PdfTextWatermarkWorkerRequest {
+  task: "watermark-text";
+  file: File;
+  text: string;
+  fontSize: PdfTextWatermarkFontSize;
+  opacity: PdfTextWatermarkOpacity;
+  color: string;
+  rotation: PdfTextWatermarkRotation;
+}
+
 export interface PdfMergeResult {
   schemaVersion: 1;
   blob: Blob;
@@ -101,19 +123,29 @@ export interface PdfMetadataRemoveResult {
   fileName: "metadata-cleared.pdf";
 }
 
+export interface PdfTextWatermarkResult {
+  schemaVersion: 1;
+  blob: Blob;
+  pageCount: number;
+  outputBytes: number;
+  fileName: "watermarked.pdf";
+}
+
 export type PdfPagesResult =
   | PdfMergeResult
   | PdfExtractResult
   | PdfOrganizeResult
   | PdfMetadataInspectResult
-  | PdfMetadataRemoveResult;
+  | PdfMetadataRemoveResult
+  | PdfTextWatermarkResult;
 
 export type PdfPagesWorkerRequest =
   | PdfMergeWorkerRequest
   | PdfExtractWorkerRequest
   | PdfOrganizeWorkerRequest
   | PdfMetadataInspectWorkerRequest
-  | PdfMetadataRemoveWorkerRequest;
+  | PdfMetadataRemoveWorkerRequest
+  | PdfTextWatermarkWorkerRequest;
 
 export interface PdfMergeRuntimeResult {
   bytes: Uint8Array;
@@ -168,4 +200,24 @@ export interface PdfMetadataRemoveRuntimeResult {
 
 export interface PdfMetadataRemoveRuntime {
   remove(source: Uint8Array): Promise<PdfMetadataRemoveRuntimeResult>;
+}
+
+export interface PdfTextWatermarkOptions {
+  text: string;
+  fontSize: PdfTextWatermarkFontSize;
+  opacity: PdfTextWatermarkOpacity;
+  color: string;
+  rotation: PdfTextWatermarkRotation;
+}
+
+export interface PdfTextWatermarkRuntimeResult {
+  bytes: Uint8Array;
+  pageCount: number;
+}
+
+export interface PdfTextWatermarkRuntime {
+  watermark(
+    source: Uint8Array,
+    options: PdfTextWatermarkOptions,
+  ): Promise<PdfTextWatermarkRuntimeResult>;
 }
