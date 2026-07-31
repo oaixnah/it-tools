@@ -7,18 +7,18 @@ import {
   type PwaIconPackageResult,
   type PwaIconPackageRuntime,
 } from "./types";
-import { createImagePackageZip, readImagePackageBlob } from "./favicon-package";
+import {
+  createImagePackageArchiveBlob,
+  createImagePackageZip,
+  readImagePackageBlob,
+} from "./image-package";
 import {
   imageTransformationFailure,
   inspectRasterImageFile,
   validateDecodedRasterImage,
 } from "./resize";
 
-export const pwaIconPackageFiles = [
-  "icon-192.png",
-  "icon-512.png",
-  "icon-maskable-512.png",
-] as const;
+export { pwaIconPackageFiles } from "@/lib/tools/web-app-assets/contract";
 
 export const maskableIconSize = 512;
 export const maskableSafeZoneDiameter = Math.round(maskableIconSize * 0.8);
@@ -138,8 +138,6 @@ export async function executePwaIconPackage(
         "output",
       );
 
-    const archiveBuffer = new ArrayBuffer(archive.byteLength);
-    new Uint8Array(archiveBuffer).set(archive);
     const entries: PwaIconPackageEntry[] = [
       {
         fileName: "icon-192.png",
@@ -167,7 +165,7 @@ export async function executePwaIconPackage(
       ok: true,
       value: {
         schemaVersion: 1,
-        blob: new Blob([archiveBuffer], { type: "application/zip" }),
+        blob: createImagePackageArchiveBlob(archive),
         previewBlob: maskable,
         sourceMimeType: sourceMime.value,
         sourceWidth: image.width,

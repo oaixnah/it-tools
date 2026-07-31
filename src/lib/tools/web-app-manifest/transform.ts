@@ -1,4 +1,5 @@
 import type { ToolError, ToolExecutionResult } from "@/lib/tools/types";
+import { webAppManifestStandardIcons } from "@/lib/tools/web-app-assets/contract";
 import type {
   GeneratedWebAppManifest,
   WebAppManifestDirection,
@@ -186,26 +187,7 @@ export function generateWebAppManifest(
     background_color: candidate.backgroundColor.toUpperCase(),
     ...(candidate.includeStandardIcons
       ? {
-          icons: [
-            {
-              src: "/icons/icon-192.png",
-              sizes: "192x192",
-              type: "image/png" as const,
-              purpose: "any" as const,
-            },
-            {
-              src: "/icons/icon-512.png",
-              sizes: "512x512",
-              type: "image/png" as const,
-              purpose: "any" as const,
-            },
-            {
-              src: "/icons/icon-maskable-512.png",
-              sizes: "512x512",
-              type: "image/png" as const,
-              purpose: "maskable" as const,
-            },
-          ],
+          icons: webAppManifestStandardIcons.map((icon) => ({ ...icon })),
         }
       : {}),
   };

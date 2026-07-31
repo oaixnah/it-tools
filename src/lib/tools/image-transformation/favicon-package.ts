@@ -1,5 +1,3 @@
-import { zipSync } from "fflate";
-
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
   maximumImagePackageOutputBytes,
@@ -13,6 +11,11 @@ import {
   inspectRasterImageFile,
   validateDecodedRasterImage,
 } from "./resize";
+import {
+  createImagePackageArchiveBlob,
+  createImagePackageZip,
+  readImagePackageBlob,
+} from "./image-package";
 
 export const faviconPackageFiles = [
   "favicon.ico",
@@ -77,17 +80,6 @@ export function createPngIco(
     dataOffset += image.bytes.length;
   });
   return { ok: true, value: output };
-}
-
-export async function readImagePackageBlob(blob: Blob) {
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-export function createImagePackageZip(files: Record<string, Uint8Array>) {
-  return zipSync(files, {
-    level: 6,
-    mtime: new Date(1980, 0, 1, 0, 0, 0),
-  });
 }
 
 export async function executeFaviconPackage(
@@ -168,9 +160,6 @@ export async function executeFaviconPackage(
         "output",
       );
 
-    const archiveBuffer = new ArrayBuffer(archive.byteLength);
-    new Uint8Array(archiveBuffer).set(archive);
-
     const entries: FaviconPackageEntry[] = [
       {
         fileName: "favicon.ico",
@@ -199,7 +188,7 @@ export async function executeFaviconPackage(
       ok: true,
       value: {
         schemaVersion: 1,
-        blob: new Blob([archiveBuffer], { type: "application/zip" }),
+        blob: createImagePackageArchiveBlob(archive),
         previewBlob: rendered.get(180)!,
         sourceMimeType: sourceMime.value,
         sourceWidth: image.width,
