@@ -236,6 +236,13 @@ describe("searchTools", () => {
     expect(searchTools("图片缩放", "zh")[0]?.slug).toBe("image-resizer");
   });
 
+  it("finds the Image Compressor by localized compression concepts", () => {
+    expect(searchTools("compress image", "en")[0]?.slug).toBe(
+      "image-compressor",
+    );
+    expect(searchTools("图片压缩", "zh")[0]?.slug).toBe("image-compressor");
+  });
+
   it("finds the CSS Gradient Generator by localized gradient concepts", () => {
     expect(searchTools("radial gradient", "en")[0]?.slug).toBe(
       "css-gradient-generator",

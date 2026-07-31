@@ -5,7 +5,7 @@ import pwaBudget from "../config/pwa-budget.json";
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
 import { toolRegistry } from "../src/lib/tools/registry";
-import { createTransparentPng } from "./image-fixture";
+import { createJpeg, createTransparentPng } from "./image-fixture";
 
 const tools = toolRegistry.map((tool) => [tool.slug, tool.name.en] as const);
 const offlineDocumentPaths = [
@@ -725,6 +725,32 @@ test("runs the Image Resizer from a cold offline tool shell", async ({
   await page.getByRole("button", { name: "Resize image" }).click();
   await expect(page.getByText("4 × 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
+});
+
+test("runs the Image Compressor from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/image-compressor");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "image-compressor",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("JPEG / WebP quality").fill("40");
+  await page.getByRole("button", { name: "Compress image" }).click();
+  await expect(page.getByText("8 × 6", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Compressed result" }),
+  ).toBeVisible();
 });
 
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({

@@ -105,6 +105,7 @@ describe("toolRegistry icons", () => {
       "contact-qr-generator": "qr-code",
       "calendar-event-qr-generator": "qr-code",
       "image-resizer": "image",
+      "image-compressor": "image",
       "color-converter": "palette",
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
@@ -604,10 +605,29 @@ describe("toolRegistry icons", () => {
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: [
+        "image-compressor",
         "file-type-inspector",
         "color-converter",
-        "qr-code-generator",
       ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
+  });
+
+  it("registers the Image Compressor with secret file-only boundaries", () => {
+    const tool = getTool("image-compressor")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: ["image-resizer", "file-type-inspector", "color-converter"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
@@ -1528,6 +1548,7 @@ describe("toolRegistry icons", () => {
                 "openai-definition",
                 "token-cost-estimator",
                 "image-resizer",
+                "image-compressor",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1563,6 +1584,7 @@ describe("toolRegistry icons", () => {
           "openai-definition",
           "token-cost-estimator",
           "image-resizer",
+          "image-compressor",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1605,6 +1627,7 @@ describe("toolRegistry icons", () => {
           "openai-definition",
           "token-cost-estimator",
           "image-resizer",
+          "image-compressor",
         ].includes(tool.slug)
           ? []
           : [

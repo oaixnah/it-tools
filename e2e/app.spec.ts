@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
-import { createTransparentPng } from "./image-fixture";
+import { createJpeg, createTransparentPng } from "./image-fixture";
 
 async function getEditorValue(editor: Locator) {
   return (await editor.locator(".cm-line").allTextContents()).join("\n");
@@ -190,6 +190,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["sql-ddl-generator", "SQL DDL Generator"],
     ["data-to-sql", "Data to SQL Generator"],
     ["image-resizer", "Image Resizer"],
+    ["image-compressor", "Image Compressor"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -5022,6 +5023,87 @@ test("resizes private images locally with fixed-name JPEG export and zero persis
   await expect(page).toHaveURL("/zh/tools/image-resizer");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "图片缩放器",
+  );
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("compresses private images locally while preserving dimensions, format, and zero persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_COMPRESS_NAME_4a2d";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/image-compressor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Image Compressor",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("JPEG / WebP quality").fill("35");
+  await page.getByRole("button", { name: "Compress image" }).click();
+
+  await expect(page.getByText("8 × 6", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Input: .* bytes$/)).toBeVisible();
+  await expect(page.getByText(/^Output: .* bytes$/)).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Compressed result" }),
+  ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download compressed image" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("compressed-image.jpg");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = Buffer.concat(chunks);
+  expect([...output.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  if (testInfo.project.name === "chromium") {
+    const decoded = await page.evaluate(
+      async (bytes) => {
+        const bitmap = await createImageBitmap(
+          new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }),
+        );
+        const dimensions = { width: bitmap.width, height: bitmap.height };
+        bitmap.close();
+        return dimensions;
+      },
+      [...output],
+    );
+    expect(decoded).toEqual({ width: 8, height: 6 });
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/image-compressor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "图片压缩器",
   );
 
   const externalized = `${requests.join("\n")} ${await page.evaluate(

@@ -28,13 +28,13 @@ const mimeByOutputFormat = {
   webp: "image/webp",
 } as const;
 
-const extensionByMime: Record<RasterImageMimeType, string> = {
+export const rasterImageExtensionByMime: Record<RasterImageMimeType, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
 };
 
-function failure<T>(
+export function imageTransformationFailure<T>(
   code: ToolError["code"],
   message: string,
   path?: string,
@@ -50,50 +50,66 @@ function validDimension(value: number) {
   );
 }
 
-export function resolveImageResizePlan(
-  source: RasterImageDimensions,
-  options: ImageResizeOptions,
-): ToolExecutionResult<ImageResizePlan> {
-  if (!validDimension(options.width))
-    return failure(
-      "INVALID_INPUT",
-      `Width must be an integer from 1 to ${maximumRasterImageDimension}.`,
-      "width",
-    );
-  if (!validDimension(options.height))
-    return failure(
-      "INVALID_INPUT",
-      `Height must be an integer from 1 to ${maximumRasterImageDimension}.`,
-      "height",
-    );
-  if (options.mode !== "exact" && options.mode !== "contain")
-    return failure("UNSUPPORTED_VALUE", "Select a resize mode.", "mode");
-  if (!imageOutputFormats.includes(options.outputFormat))
-    return failure(
-      "UNSUPPORTED_VALUE",
-      "Select source, PNG, JPEG, or WebP output.",
-      "outputFormat",
-    );
-  if (
-    !Number.isInteger(options.quality) ||
-    options.quality < 1 ||
-    options.quality > 100
-  )
-    return failure(
+export function validateImageQuality(
+  quality: number,
+): ToolExecutionResult<number> {
+  if (!Number.isInteger(quality) || quality < 1 || quality > 100)
+    return imageTransformationFailure(
       "INVALID_INPUT",
       "Quality must be an integer from 1 to 100.",
       "quality",
     );
+  return { ok: true, value: quality };
+}
+
+export function validateDecodedRasterImage(
+  source: RasterImageDimensions,
+): ToolExecutionResult<RasterImageDimensions> {
   if (
     !validDimension(source.width) ||
     !validDimension(source.height) ||
     source.width * source.height > maximumRasterImagePixels
   )
-    return failure(
+    return imageTransformationFailure(
       "LIMIT_EXCEEDED",
       `Decoded images are limited to ${maximumRasterImageDimension} pixels per side and ${maximumRasterImagePixels} total pixels.`,
       "file",
     );
+  return { ok: true, value: source };
+}
+
+export function resolveImageResizePlan(
+  source: RasterImageDimensions,
+  options: ImageResizeOptions,
+): ToolExecutionResult<ImageResizePlan> {
+  if (!validDimension(options.width))
+    return imageTransformationFailure(
+      "INVALID_INPUT",
+      `Width must be an integer from 1 to ${maximumRasterImageDimension}.`,
+      "width",
+    );
+  if (!validDimension(options.height))
+    return imageTransformationFailure(
+      "INVALID_INPUT",
+      `Height must be an integer from 1 to ${maximumRasterImageDimension}.`,
+      "height",
+    );
+  if (options.mode !== "exact" && options.mode !== "contain")
+    return imageTransformationFailure(
+      "UNSUPPORTED_VALUE",
+      "Select a resize mode.",
+      "mode",
+    );
+  if (!imageOutputFormats.includes(options.outputFormat))
+    return imageTransformationFailure(
+      "UNSUPPORTED_VALUE",
+      "Select source, PNG, JPEG, or WebP output.",
+      "outputFormat",
+    );
+  const quality = validateImageQuality(options.quality);
+  if (!quality.ok) return quality;
+  const dimensions = validateDecodedRasterImage(source);
+  if (!dimensions.ok) return dimensions;
 
   if (options.mode === "exact")
     return {
@@ -127,7 +143,7 @@ function detectSourceMime(
     ),
   ];
   if (matches.length !== 1)
-    return failure(
+    return imageTransformationFailure(
       "UNSUPPORTED_VALUE",
       "The file must contain a recognizable PNG, JPEG, or WebP image.",
       "file",
@@ -135,31 +151,43 @@ function detectSourceMime(
   return { ok: true, value: matches[0] };
 }
 
+export async function inspectRasterImageFile(
+  file: File,
+): Promise<ToolExecutionResult<RasterImageMimeType>> {
+  if (!(file instanceof Blob) || typeof file.name !== "string")
+    return imageTransformationFailure(
+      "INVALID_INPUT",
+      "Choose an image file.",
+      "file",
+    );
+  if (file.size === 0)
+    return imageTransformationFailure(
+      "EMPTY_INPUT",
+      "The image file is empty.",
+      "file",
+    );
+  if (file.size > maximumRasterImageInputBytes)
+    return imageTransformationFailure(
+      "LIMIT_EXCEEDED",
+      "The image file exceeds the 25 MiB input limit.",
+      "file",
+    );
+  return detectSourceMime(await executeFileTypeInspection(file));
+}
+
 export async function executeImageResize(
   file: File,
   options: ImageResizeOptions,
   runtime: ImageResizeRuntime,
 ): Promise<ToolExecutionResult<ImageResizeResult>> {
-  if (!(file instanceof Blob) || typeof file.name !== "string")
-    return failure("INVALID_INPUT", "Choose an image file.", "file");
-  if (file.size === 0)
-    return failure("EMPTY_INPUT", "The image file is empty.", "file");
-  if (file.size > maximumRasterImageInputBytes)
-    return failure(
-      "LIMIT_EXCEEDED",
-      "The image file exceeds the 25 MiB input limit.",
-      "file",
-    );
-
-  const inspection = await executeFileTypeInspection(file);
-  const sourceMime = detectSourceMime(inspection);
+  const sourceMime = await inspectRasterImageFile(file);
   if (!sourceMime.ok) return sourceMime;
 
   let image: DecodedRasterImage;
   try {
     image = await runtime.decode(file);
   } catch {
-    return failure(
+    return imageTransformationFailure(
       "INVALID_INPUT",
       "The image could not be decoded safely.",
       "file",
@@ -182,20 +210,20 @@ export async function executeImageResize(
         options.quality,
       );
     } catch {
-      return failure(
+      return imageTransformationFailure(
         "INTERNAL_ERROR",
         "The browser could not encode the resized image.",
         "worker",
       );
     }
     if (blob.size === 0 || blob.type !== outputMimeType)
-      return failure(
+      return imageTransformationFailure(
         "UNSUPPORTED_VALUE",
         "The browser did not produce the requested image format.",
         "outputFormat",
       );
     if (blob.size > maximumRasterImageOutputBytes)
-      return failure(
+      return imageTransformationFailure(
         "LIMIT_EXCEEDED",
         "The resized image exceeds the 25 MiB output limit.",
         "output",
@@ -212,7 +240,7 @@ export async function executeImageResize(
         outputWidth: plan.value.width,
         outputHeight: plan.value.height,
         outputBytes: blob.size,
-        fileName: `resized-image.${extensionByMime[outputMimeType]}`,
+        fileName: `resized-image.${rasterImageExtensionByMime[outputMimeType]}`,
       },
     };
   } finally {

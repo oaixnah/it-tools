@@ -72,6 +72,8 @@ SQL DDL Generator 与 Data→SQL Generator 已依序完成当前范围。DDL 生
 
 Image Resizer 已完成当前范围：三格式 Magic 内容识别、精确/等比尺寸、三格式原生编码、透明 JPEG 白底、固定名下载、取消和全部资源上限均通过桌面、Pixel 7、键盘/axe 与生产冷启动离线验收。共享图片 Worker 为 11,629 字节；PWA 实测 33 条、12,353,738 字节，保持目标档且后续工具不再增加 Worker。下一任务纵向交付 Image Compressor。
 
+Image Compressor 已完成当前范围：三格式保持源尺寸与源格式重新编码，JPEG/WebP 质量、PNG 不保证变小说明、实测字节变化、固定名下载、取消和全部资源上限均通过桌面、Pixel 7、键盘/axe 与生产冷启动离线验收。共享图片 Worker 增至 12,732 字节但 PWA 仍为 33 条、12,380,674 字节并保持目标档。下一任务纵向交付 Image Format Converter。
+
 用户已于 2026-07-30 批准 OpenAI 首发、未知模型明确拒绝、版本化离线模型/价格快照及五工具模块，并允许接入 OpenAI 官方只读文档源。数据契约使用 `schemaVersion: 1`、USD/百万 Token、官方来源 URL 和 `asOf`，固定 GPT-5.6 Sol、Terra、Luna 三个具体模型；不使用会自动漂移的模型别名。
 
 Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base` 编码，只承诺纯文本本地计数。OpenAI 官方[Token 计数指南](https://developers.openai.com/api/docs/guides/token-counting)明确说明，图片、文件、工具 Schema、消息边界和其他完整请求结构需要 Input Token Count API 才能精确计算；本模块不调用 API，也不把本地纯文本结果表述为完整请求精确计数。未知模型必须返回稳定错误，不静默回退到编码器。

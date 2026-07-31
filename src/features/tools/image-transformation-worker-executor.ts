@@ -1,6 +1,7 @@
 import {
   imageTransformationWorkerTimeoutMs,
   imageTransformationWorkerUrl,
+  type ImageCompressionResult,
   type ImageResizeResult,
   type ImageTransformationWorkerRequest,
 } from "@/lib/tools/image-transformation/types";
@@ -89,3 +90,6 @@ export class ImageTransformationWorkerExecutor<Output> implements ToolExecutor<
 
 export const imageTransformationWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageResizeResult>();
+
+export const imageCompressionWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageCompressionResult>();

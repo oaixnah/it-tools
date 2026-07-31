@@ -32,7 +32,18 @@ export interface ImageResizeWorkerRequest {
   options: ImageResizeOptions;
 }
 
-export type ImageTransformationWorkerRequest = ImageResizeWorkerRequest;
+export interface ImageCompressionOptions {
+  quality: number;
+}
+
+export interface ImageCompressionWorkerRequest {
+  task: "compress";
+  file: File;
+  options: ImageCompressionOptions;
+}
+
+export type ImageTransformationWorkerRequest =
+  ImageResizeWorkerRequest | ImageCompressionWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -55,6 +66,22 @@ export interface ImageResizeResult {
   outputBytes: number;
   fileName: string;
 }
+
+export interface ImageCompressionResult {
+  schemaVersion: 1;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+  width: number;
+  height: number;
+  inputBytes: number;
+  outputBytes: number;
+  sizeChangeBytes: number;
+  sizeChangePercent: number;
+  fileName: string;
+}
+
+export type ImageTransformationResult =
+  ImageResizeResult | ImageCompressionResult;
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;

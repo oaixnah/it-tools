@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { createTransparentPng } from "./image-fixture";
+import { createJpeg, createTransparentPng } from "./image-fixture";
 
 async function expectNoSeriousViolations(page: Page, include?: string) {
   const builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]);
@@ -573,6 +573,25 @@ test("keeps image resizing keyboard accessible", async ({ page }) => {
   await resize.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps image compression keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/image-compressor");
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("JPEG / WebP quality").focus();
+  await page.getByLabel("JPEG / WebP quality").fill("50");
+  const compress = page.getByRole("button", { name: "Compress image" });
+  await compress.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("img", { name: "Compressed result" }),
+  ).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 
