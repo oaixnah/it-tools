@@ -5660,6 +5660,55 @@ test("generates deterministic Prettier JSON and ESM locally", async ({
   expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
 });
 
+test("generates a deterministic ESLint Flat Config locally", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await page.goto("/en/tools/eslint-config-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "ESLint Config Generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate ESLint config" }).click();
+  const output = page.getByTestId("eslint-config-output");
+  await expect(output).toContainText("tseslint.configs.strict");
+  await expect(output).toContainText('react.configs.flat["jsx-runtime"]');
+  await expect(output).toContainText("coverage/**");
+  await expect(
+    page.getByText("Required development packages").locator(".."),
+  ).toContainText("typescript-eslint");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("eslint.config.mjs");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Send text result", { exact: true }),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/eslint-config-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "ESLint 配置生成器",
+  );
+  expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

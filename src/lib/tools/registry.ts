@@ -4314,6 +4314,7 @@ export const toolRegistry = [
     relatedTools: [
       "editorconfig-generator",
       "prettier-config-generator",
+      "eslint-config-generator",
       "env-inspector",
     ],
     workspace: {
@@ -4380,6 +4381,7 @@ export const toolRegistry = [
     relatedTools: [
       "gitignore-generator",
       "prettier-config-generator",
+      "eslint-config-generator",
       "code-formatter",
     ],
     workspace: {
@@ -4425,6 +4427,7 @@ export const toolRegistry = [
     relatedTools: [
       "editorconfig-generator",
       "gitignore-generator",
+      "eslint-config-generator",
       "code-formatter",
     ],
     workspace: {
@@ -4435,6 +4438,65 @@ export const toolRegistry = [
           kind: "text",
           format: "prettier config",
           label: { zh: "Prettier 配置输出", en: "Prettier config output" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "eslint-config-generator",
+    icon: "file-cog",
+    category: "database-devops",
+    name: { zh: "ESLint 配置生成器", en: "ESLint Config Generator" },
+    description: {
+      zh: "在浏览器本地生成 JavaScript、TypeScript 与 React 组合的 ESLint Flat Config 和依赖提示。",
+      en: "Generate an ESLint Flat Config and dependency hint for JavaScript, TypeScript, and React combinations locally in your browser.",
+    },
+    formatLabel: { zh: "ESLint Flat Config", en: "ESLint Flat Config" },
+    keywords: {
+      zh: [
+        "ESLint",
+        "Flat Config",
+        "静态检查",
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "项目配置",
+      ],
+      en: [
+        "ESLint config",
+        "Flat Config",
+        "lint config",
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "project config",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "prettier-config-generator",
+      "editorconfig-generator",
+      "gitignore-generator",
+      "code-formatter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "eslint flat config",
+          label: {
+            zh: "ESLint Flat Config 输出",
+            en: "ESLint Flat Config output",
+          },
           primary: true,
         },
       ],

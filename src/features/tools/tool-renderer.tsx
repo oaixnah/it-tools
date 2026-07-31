@@ -37,6 +37,7 @@ import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EditorConfigGenerator } from "./editorconfig-generator/editorconfig-generator";
 import { EnvInspector } from "./env-inspector/env-inspector";
+import { EslintConfigGenerator } from "./eslint-config-generator/eslint-config-generator";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
 import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
 import { GitignoreGenerator } from "./gitignore-generator/gitignore-generator";
@@ -185,6 +186,9 @@ export const toolRenderers = {
   ),
   "prettier-config-generator": (locale) => (
     <PrettierConfigGenerator locale={locale} />
+  ),
+  "eslint-config-generator": (locale) => (
+    <EslintConfigGenerator locale={locale} />
   ),
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,

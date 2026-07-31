@@ -95,6 +95,7 @@ describe("toolRegistry icons", () => {
       "gitignore-generator": "file-code",
       "editorconfig-generator": "file-cog",
       "prettier-config-generator": "file-cog",
+      "eslint-config-generator": "file-cog",
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
@@ -895,6 +896,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "editorconfig-generator",
         "prettier-config-generator",
+        "eslint-config-generator",
         "env-inspector",
       ],
     });
@@ -920,6 +922,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "gitignore-generator",
         "prettier-config-generator",
+        "eslint-config-generator",
         "code-formatter",
       ],
     });
@@ -939,6 +942,7 @@ describe("toolRegistry icons", () => {
       relatedTools: [
         "editorconfig-generator",
         "gitignore-generator",
+        "eslint-config-generator",
         "code-formatter",
       ],
     });
@@ -946,6 +950,29 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "prettier config",
+      }),
+    ]);
+  });
+
+  it("registers the ESLint Config Generator with structured history", () => {
+    const tool = getTool("eslint-config-generator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "prettier-config-generator",
+        "editorconfig-generator",
+        "gitignore-generator",
+        "code-formatter",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "output",
+        format: "eslint flat config",
       }),
     ]);
   });
@@ -1892,6 +1919,7 @@ describe("toolRegistry icons", () => {
             "token-cost-estimator",
             "editorconfig-generator",
             "prettier-config-generator",
+            "eslint-config-generator",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({

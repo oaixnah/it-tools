@@ -4,20 +4,20 @@
 
 ## 项目快照
 
-| 项目     | 当前值                    |
-| -------- | ------------------------- |
-| 最近更新 | 2026-07-31                |
-| 发布阶段 | 尚未公开发布              |
-| 当前主线 | 项目配置生成基础          |
-| 最近完成 | Prettier Config Generator |
-| 下一交付 | ESLint Config Generator   |
+| 项目     | 当前值                  |
+| -------- | ----------------------- |
+| 最近更新 | 2026-07-31              |
+| 发布阶段 | 尚未公开发布            |
+| 当前主线 | 项目配置生成基础        |
+| 最近完成 | ESLint Config Generator |
+| 下一交付 | 项目配置模块治理        |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
 | 维度 | 当前判定                            |
 | ---- | ----------------------------------- |
-| 实现 | 项目配置三工具完成；注册 107 个工具 |
-| 验证 | Prettier 纵向工程基线通过（本地）   |
+| 实现 | 项目配置四工具完成；注册 108 个工具 |
+| 验证 | ESLint 纵向工程基线通过（本地）     |
 | 发布 | 候选；尚未形成 Go/No-Go 结论        |
 | 产品 | 未验证；目前只有假设与内部证据      |
 
@@ -45,7 +45,7 @@
 | PDF、文档与文件  | 当前模块完成；蓝图部分覆盖     | 本地 PDF 合并、提取、编排；文件类型、编码、Hex 及 ZIP/TAR/Gzip 只读检查         | 假设与内部验证 |
 | AI 开发辅助      | 当前模块完成；蓝图部分覆盖     | 三模型目录、Token/上下文、Diff、变量模板、严格定义及版本化成本估算              | 假设与内部验证 |
 
-当前注册 107 个本地工具，全部已有生产冷启动离线证据。项目配置生成基础已完成 Gitignore、EditorConfig 与 Prettier Config Generator：依次覆盖忽略模板、编辑器约定，以及稳定 JSON/ESM 格式化配置与 Markdown、JSON/JSONC、YAML overrides；三者均确定性输出、显式历史且不扫描项目或联网。下一步纵向交付 ESLint Config Generator。
+当前注册 108 个本地工具，全部已有生产冷启动离线证据。项目配置生成基础已完成 Gitignore、EditorConfig、Prettier 与 ESLint Config Generator：依次覆盖忽略模板、编辑器约定、格式化配置，以及 JavaScript/TypeScript/React Flat Config 与依赖提示；四者均确定性输出、显式历史且不扫描项目或联网。下一步执行四工具模块治理。
 
 ### 关键行为与隐私边界
 
@@ -297,6 +297,8 @@ Gitignore Generator 已纵向交付：版本 1 固定 Node、Python、Java、Go�
 EditorConfig Generator 已纵向交付：版本 1 以固定键序生成 root、五类字符集、三类换行符、末尾换行、尾随空白、Tab/空格和 2/4/8 缩进宽度，并按规范顺序去重输出 Markdown、Makefile、YAML、JSON、Python 与 Go 六类覆盖段。双语示例、重置、复制、显式历史、完整结构化安全预设、内存文本输出、Chromium、Pixel 7、键盘/axe、网络哨兵和生产冷启动离线均通过；核心及下载锚点固定 `.editorconfig`，UI 提示浏览器可能净化前导点。生产构建 223 页；PWA 34 条、13,133,382 字节，最大块 2,692,963 字节，全部目标档且未增加条目。下一任务纵向交付 Prettier Config Generator。
 
 Prettier Config Generator 已纵向交付：版本 1 以同一稳定选项模型生成固定名 `.prettierrc.json` 或 `prettier.config.mjs`，支持打印宽度、缩进、分号、引号、尾随逗号、括号、箭头参数和换行符，并按固定顺序去重输出 Markdown、JSON/JSONC 与 YAML overrides。双语示例、重置、复制、下载、显式历史、完整结构化安全预设、内存文本输出、Chromium、Pixel 7、键盘/axe、网络哨兵和生产冷启动离线均通过；不扫描依赖、不下载插件、不执行格式化。生产构建 225 页；PWA 34 条、13,164,989 字节，最大块 2,702,151 字节，全部目标档且未增加条目。下一任务纵向交付 ESLint Config Generator。
+
+ESLint Config Generator 已纵向交付：版本 1 生成固定名 `eslint.config.mjs`，按确定性顺序组合 JavaScript/TypeScript、Browser/Node、React automatic/classic JSX runtime、依赖/构建/覆盖率/生成文件忽略组及 recommended/strict 策略；同时返回所需包名和 pnpm 安装提示，但不扫描、下载、执行 lint 或加载生成配置。双语示例、重置、复制、下载、显式历史、完整结构化安全预设、内存文本输出、Chromium、Pixel 7、键盘/axe、无 POST 与生产冷启动离线均通过。生产构建 227 页；PWA 34 条、13,199,356 字节，最大块 2,712,646 字节，全部目标档且模块仅增加 131,857 字节。下一任务执行项目配置四工具模块治理。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

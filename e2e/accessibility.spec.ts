@@ -1228,6 +1228,23 @@ test("keeps Prettier config generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps ESLint config generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/eslint-config-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Project language").selectOption("typescript");
+  await page.getByLabel("Enable React").click();
+  const generate = page.getByRole("button", {
+    name: "Generate ESLint config",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("eslint-config-output")).toContainText(
+    "typescript-eslint",
+  );
+  await page.getByRole("button", { name: "Download" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

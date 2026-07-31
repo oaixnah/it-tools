@@ -115,6 +115,12 @@ describe("searchTools", () => {
     expect(searchTools("print width", "en")[0]?.slug).toBe(
       "prettier-config-generator",
     );
+    expect(searchTools("lint config", "en")[0]?.slug).toBe(
+      "eslint-config-generator",
+    );
+    expect(searchTools("静态检查", "zh")[0]?.slug).toBe(
+      "eslint-config-generator",
+    );
   });
 
   it("finds Prompt Variable Template by localized template concepts", () => {

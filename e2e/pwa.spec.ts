@@ -851,6 +851,25 @@ test("runs the Prettier Config Generator from a cold offline tool shell", async 
   );
 });
 
+test("runs the ESLint Config Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/eslint-config-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "eslint-config-generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate ESLint config" }).click();
+  await expect(page.getByTestId("eslint-config-output")).toContainText(
+    "tseslint.configs.strict",
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,
