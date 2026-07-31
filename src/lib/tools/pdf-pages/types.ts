@@ -11,7 +11,14 @@ export interface PdfMergeWorkerRequest {
   files: File[];
 }
 
-export type PdfPagesWorkerRequest = PdfMergeWorkerRequest;
+export interface PdfExtractWorkerRequest {
+  task: "extract";
+  file: File;
+  selection: string;
+}
+
+export type PdfPagesWorkerRequest =
+  PdfMergeWorkerRequest | PdfExtractWorkerRequest;
 
 export interface PdfMergeResult {
   schemaVersion: 1;
@@ -22,7 +29,17 @@ export interface PdfMergeResult {
   fileName: "merged.pdf";
 }
 
-export type PdfPagesResult = PdfMergeResult;
+export interface PdfExtractResult {
+  schemaVersion: 1;
+  blob: Blob;
+  sourcePageCount: number;
+  extractedPageCount: number;
+  selectedPages: number[];
+  outputBytes: number;
+  fileName: "extracted-pages.pdf";
+}
+
+export type PdfPagesResult = PdfMergeResult | PdfExtractResult;
 
 export interface PdfMergeRuntimeResult {
   bytes: Uint8Array;
@@ -34,4 +51,18 @@ export interface PdfMergeRuntime {
     sources: readonly Uint8Array[],
     maximumPages: number,
   ): Promise<PdfMergeRuntimeResult>;
+}
+
+export interface PdfExtractRuntimeResult {
+  bytes: Uint8Array;
+  sourcePageCount: number;
+  selectedPages: number[];
+}
+
+export interface PdfExtractRuntime {
+  extract(
+    source: Uint8Array,
+    selection: string,
+    maximumPages: number,
+  ): Promise<PdfExtractRuntimeResult>;
 }

@@ -735,6 +735,35 @@ test("runs the PDF Merger from a cold offline tool shell", async ({
   await expect(page.getByText("merged.pdf", { exact: true })).toBeVisible();
 });
 
+test("runs the PDF Page Extractor from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  const source = await PDFDocument.create();
+  source.addPage([200, 300]);
+  source.addPage([300, 400]);
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pdf-page-extractor");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pdf-page-extractor",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "offline.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Pages and ranges").fill("2-1");
+  await page.getByRole("button", { name: "Extract pages" }).click();
+  await expect(page.getByText("2, 1")).toBeVisible();
+  await expect(
+    page.getByText("extracted-pages.pdf", { exact: true }),
+  ).toBeVisible();
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

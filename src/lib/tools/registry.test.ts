@@ -101,6 +101,7 @@ describe("toolRegistry icons", () => {
       "favicon-package-generator": "image",
       "pwa-icon-package-generator": "image",
       "pdf-merger": "file-plus-2",
+      "pdf-page-extractor": "file-plus-2",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -822,7 +823,33 @@ describe("toolRegistry icons", () => {
         "progress",
         "cancel",
       ],
-      relatedTools: ["file-type-inspector", "archive-inspector"],
+      relatedTools: [
+        "pdf-page-extractor",
+        "file-type-inspector",
+        "archive-inspector",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the PDF Page Extractor with secret zero-persistence boundaries", () => {
+    const tool = getTool("pdf-page-extractor")!;
+    expect(tool).toMatchObject({
+      category: "pdf-documents-files",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: ["pdf-merger", "file-type-inspector"],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
@@ -1703,6 +1730,7 @@ describe("toolRegistry icons", () => {
                 "favicon-package-generator",
                 "pwa-icon-package-generator",
                 "pdf-merger",
+                "pdf-page-extractor",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1744,6 +1772,7 @@ describe("toolRegistry icons", () => {
           "favicon-package-generator",
           "pwa-icon-package-generator",
           "pdf-merger",
+          "pdf-page-extractor",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1792,6 +1821,7 @@ describe("toolRegistry icons", () => {
           "favicon-package-generator",
           "pwa-icon-package-generator",
           "pdf-merger",
+          "pdf-page-extractor",
         ].includes(tool.slug)
           ? []
           : [

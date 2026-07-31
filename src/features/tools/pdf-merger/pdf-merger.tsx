@@ -34,6 +34,7 @@ import {
 } from "@/lib/tools/pdf-pages/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { pdfMergeWorkerExecutor } from "../pdf-pages-worker-executor";
+import { downloadPdfBlob } from "../pdf-workbench-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -86,15 +87,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "files")
     return "请检查 PDF 数量、格式、加密状态或文件结构。";
   return "无法合并所选 PDF。";
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function PdfMerger({
@@ -335,7 +327,7 @@ export function PdfMerger({
               <Button
                 variant="outline"
                 onClick={() => {
-                  downloadBlob(result.blob, result.fileName);
+                  downloadPdfBlob(result.blob, result.fileName);
                   toast.success(copy.downloaded);
                 }}
               >

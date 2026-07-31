@@ -1144,6 +1144,26 @@ test("keeps PDF merging keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PDF page extraction keyboard accessible", async ({ page }) => {
+  const source = await PDFDocument.create();
+  source.addPage([200, 300]);
+  source.addPage([300, 400]);
+  await page.goto("/en/tools/pdf-page-extractor");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: "accessible.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Pages and ranges").fill("2-1");
+  const extract = page.getByRole("button", { name: "Extract pages" });
+  await extract.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("2, 1")).toBeVisible();
+  await page.getByRole("button", { name: "Download extracted PDF" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

@@ -5368,6 +5368,80 @@ test("merges private PDFs locally in user order with fixed output and zero persi
   expect(externalized).not.toContain(marker);
 });
 
+test("extracts private PDF ranges locally in declared order with zero persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_PDF_EXTRACT_8e23";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  const source = await PDFDocument.create();
+  for (let index = 1; index <= 5; index += 1)
+    source.addPage([100 + index, 200 + index]);
+
+  await page.goto("/en/tools/pdf-page-extractor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF Page Extractor",
+  );
+  await page.getByLabel("Choose PDF").setInputFiles({
+    name: `${marker}.pdf`,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  await page.getByLabel("Pages and ranges").fill("5-3,1,1");
+  await page.getByRole("button", { name: "Extract pages" }).click();
+
+  await expect(page.getByText("5, 4, 3, 1, 1")).toBeVisible();
+  await expect(
+    page.getByText("extracted-pages.pdf", { exact: true }),
+  ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download extracted PDF" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("extracted-pages.pdf");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = await PDFDocument.load(Buffer.concat(chunks));
+  expect(output.getPages().map((pdfPage) => pdfPage.getSize())).toEqual([
+    { width: 105, height: 205 },
+    { width: 104, height: 204 },
+    { width: 103, height: 203 },
+    { width: 101, height: 201 },
+    { width: 101, height: 201 },
+  ]);
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pdf-page-extractor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PDF 页面提取器",
+  );
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

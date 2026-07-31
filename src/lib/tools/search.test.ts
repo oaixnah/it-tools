@@ -91,6 +91,13 @@ describe("searchTools", () => {
     expect(searchTools("拼接 PDF", "zh")[0]?.slug).toBe("pdf-merger");
   });
 
+  it("finds the PDF Page Extractor by localized range concepts", () => {
+    expect(searchTools("export PDF pages", "en")[0]?.slug).toBe(
+      "pdf-page-extractor",
+    );
+    expect(searchTools("PDF 页范围", "zh")[0]?.slug).toBe("pdf-page-extractor");
+  });
+
   it("finds Prompt Variable Template by localized template concepts", () => {
     expect(searchTools("variable substitution", "en")[0]?.slug).toBe(
       "prompt-variable-template",
