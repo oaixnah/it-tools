@@ -22,7 +22,7 @@ const mimeByTypeId: Partial<Record<FileTypeId, RasterImageMimeType>> = {
   webp: "image/webp",
 };
 
-const mimeByOutputFormat = {
+export const rasterImageMimeByFormat = {
   png: "image/png",
   jpeg: "image/jpeg",
   webp: "image/webp",
@@ -200,7 +200,7 @@ export async function executeImageResize(
     const outputMimeType =
       options.outputFormat === "source"
         ? sourceMime.value
-        : mimeByOutputFormat[options.outputFormat];
+        : rasterImageMimeByFormat[options.outputFormat];
     let blob: Blob;
     try {
       blob = await runtime.render(

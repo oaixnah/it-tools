@@ -106,6 +106,7 @@ describe("toolRegistry icons", () => {
       "calendar-event-qr-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
+      "image-format-converter": "image",
       "color-converter": "palette",
       "contrast-checker": "palette",
       "color-palette-generator": "palette",
@@ -606,8 +607,8 @@ describe("toolRegistry icons", () => {
       capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: [
         "image-compressor",
+        "image-format-converter",
         "file-type-inspector",
-        "color-converter",
       ],
       workspace: { ports: [], persistence: "disabled" },
     });
@@ -627,13 +628,37 @@ describe("toolRegistry icons", () => {
       inputTypes: ["file"],
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output", "cancel"],
-      relatedTools: ["image-resizer", "file-type-inspector", "color-converter"],
+      relatedTools: [
+        "image-resizer",
+        "image-format-converter",
+        "file-type-inspector",
+      ],
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
       "Drafts, presets, and execution history are unavailable",
     );
+  });
+
+  it("registers the Image Format Converter with secret file-only boundaries", () => {
+    const tool = getTool("image-format-converter")!;
+    expect(tool).toMatchObject({
+      category: "image-design",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      relatedTools: [
+        "image-resizer",
+        "image-compressor",
+        "file-type-inspector",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
   });
 
   it("registers the Contrast Checker with local normal boundaries", () => {
@@ -1549,6 +1574,7 @@ describe("toolRegistry icons", () => {
                 "token-cost-estimator",
                 "image-resizer",
                 "image-compressor",
+                "image-format-converter",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1585,6 +1611,7 @@ describe("toolRegistry icons", () => {
           "token-cost-estimator",
           "image-resizer",
           "image-compressor",
+          "image-format-converter",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1628,6 +1655,7 @@ describe("toolRegistry icons", () => {
           "token-cost-estimator",
           "image-resizer",
           "image-compressor",
+          "image-format-converter",
         ].includes(tool.slug)
           ? []
           : [

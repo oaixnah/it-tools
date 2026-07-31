@@ -191,6 +191,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["data-to-sql", "Data to SQL Generator"],
     ["image-resizer", "Image Resizer"],
     ["image-compressor", "Image Compressor"],
+    ["image-format-converter", "Image Format Converter"],
     ["env-inspector", ".env Inspector"],
     ["dockerfile-analyzer", "Dockerfile Analyzer"],
     ["docker-compose-analyzer", "Docker Compose Analyzer"],
@@ -5106,6 +5107,88 @@ test("compresses private images locally while preserving dimensions, format, and
     "图片压缩器",
   );
 
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("converts private image formats locally with fixed dimensions, white JPEG compositing, and zero persistence", async ({
+  page,
+}) => {
+  const marker = "BROWSER_PRIVATE_CONVERT_NAME_82cf";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/image-format-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Image Format Converter",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.png`,
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await page.getByLabel("Output format").click();
+  await page.getByRole("option", { name: "JPEG" }).click();
+  await page.getByLabel("JPEG / WebP quality").fill("90");
+  await page.getByRole("button", { name: "Convert image" }).click();
+
+  await expect(page.getByText("1 × 1", { exact: true })).toBeVisible();
+  await expect(page.getByText("image/png → image/jpeg")).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download converted image" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("converted-image.jpg");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const output = Buffer.concat(chunks);
+  expect([...output.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  const decoded = await page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const pixel = [...context.getImageData(0, 0, 1, 1).data];
+      bitmap.close();
+      return { width: canvas.width, height: canvas.height, pixel };
+    },
+    [...output],
+  );
+  expect(decoded).toMatchObject({ width: 1, height: 1 });
+  expect(decoded.pixel.slice(0, 3).every((value) => value >= 245)).toBe(true);
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/image-format-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "图片格式转换器",
+  );
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>
       `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,

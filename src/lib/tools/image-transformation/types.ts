@@ -5,6 +5,7 @@ export const rasterImageMimeTypes = [
 ] as const;
 
 export const imageOutputFormats = ["source", "png", "jpeg", "webp"] as const;
+export const imageConversionFormats = ["png", "jpeg", "webp"] as const;
 
 export const maximumRasterImageInputBytes = 25 * 1024 * 1024;
 export const maximumRasterImageOutputBytes = 25 * 1024 * 1024;
@@ -16,6 +17,7 @@ export const imageTransformationWorkerUrl =
 
 export type RasterImageMimeType = (typeof rasterImageMimeTypes)[number];
 export type ImageOutputFormat = (typeof imageOutputFormats)[number];
+export type ImageConversionFormat = (typeof imageConversionFormats)[number];
 export type ImageResizeMode = "exact" | "contain";
 
 export interface ImageResizeOptions {
@@ -42,8 +44,21 @@ export interface ImageCompressionWorkerRequest {
   options: ImageCompressionOptions;
 }
 
+export interface ImageConversionOptions {
+  outputFormat: ImageConversionFormat;
+  quality: number;
+}
+
+export interface ImageConversionWorkerRequest {
+  task: "convert";
+  file: File;
+  options: ImageConversionOptions;
+}
+
 export type ImageTransformationWorkerRequest =
-  ImageResizeWorkerRequest | ImageCompressionWorkerRequest;
+  | ImageResizeWorkerRequest
+  | ImageCompressionWorkerRequest
+  | ImageConversionWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -80,8 +95,20 @@ export interface ImageCompressionResult {
   fileName: string;
 }
 
+export interface ImageConversionResult {
+  schemaVersion: 1;
+  blob: Blob;
+  sourceMimeType: RasterImageMimeType;
+  outputMimeType: RasterImageMimeType;
+  width: number;
+  height: number;
+  inputBytes: number;
+  outputBytes: number;
+  fileName: string;
+}
+
 export type ImageTransformationResult =
-  ImageResizeResult | ImageCompressionResult;
+  ImageResizeResult | ImageCompressionResult | ImageConversionResult;
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;

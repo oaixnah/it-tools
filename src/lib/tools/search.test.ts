@@ -243,6 +243,15 @@ describe("searchTools", () => {
     expect(searchTools("图片压缩", "zh")[0]?.slug).toBe("image-compressor");
   });
 
+  it("finds the Image Format Converter by localized format concepts", () => {
+    expect(searchTools("PNG to JPEG", "en")[0]?.slug).toBe(
+      "image-format-converter",
+    );
+    expect(searchTools("图片格式转换", "zh")[0]?.slug).toBe(
+      "image-format-converter",
+    );
+  });
+
   it("finds the CSS Gradient Generator by localized gradient concepts", () => {
     expect(searchTools("radial gradient", "en")[0]?.slug).toBe(
       "css-gradient-generator",

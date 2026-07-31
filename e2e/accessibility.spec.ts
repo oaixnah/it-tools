@@ -595,6 +595,30 @@ test("keeps image compression keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps image format conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/image-format-converter");
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.png",
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await expectNoSeriousViolations(page);
+  const format = page.getByRole("combobox", { name: "Output format" });
+  await format.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "WebP" })).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="listbox"]');
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  const convert = page.getByRole("button", { name: "Convert image" });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("img", { name: "Converted result" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/dockerfile-analyzer");
   await expectNoSeriousViolations(page);

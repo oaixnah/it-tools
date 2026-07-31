@@ -50,6 +50,7 @@ import { HttpRequestBuilder } from "./http-request-builder/http-request-builder"
 import { IpAddressInspector } from "./ip-address-inspector/ip-address-inspector";
 import { IpRangeConverter } from "./ip-range-converter/ip-range-converter";
 import { ImageCompressor } from "./image-compressor/image-compressor";
+import { ImageFormatConverter } from "./image-format-converter/image-format-converter";
 import { ImageResizer } from "./image-resizer/image-resizer";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
@@ -228,6 +229,9 @@ export const toolRenderers = {
   ),
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,
+  "image-format-converter": (locale) => (
+    <ImageFormatConverter locale={locale} />
+  ),
   "color-converter": (locale) => <ColorConverter locale={locale} />,
   "contrast-checker": (locale) => <ContrastChecker locale={locale} />,
   "color-palette-generator": (locale) => (

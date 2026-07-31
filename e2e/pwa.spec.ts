@@ -753,6 +753,31 @@ test("runs the Image Compressor from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the Image Format Converter from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/image-format-converter");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "image-format-converter",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.png",
+    mimeType: "image/png",
+    buffer: await createTransparentPng(page),
+  });
+  await page.getByRole("button", { name: "Convert image" }).click();
+  await expect(page.getByText("1 × 1", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Converted result" }),
+  ).toBeVisible();
+});
+
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
   page,
   context,

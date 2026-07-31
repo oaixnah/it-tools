@@ -7,6 +7,7 @@ import {
   executeImageResize,
 } from "../lib/tools/image-transformation/resize";
 import { executeImageCompression } from "../lib/tools/image-transformation/compress";
+import { executeImageConversion } from "../lib/tools/image-transformation/convert";
 import type {
   ImageTransformationResult,
   ImageTransformationWorkerRequest,
@@ -23,11 +24,17 @@ self.onmessage = async (
           input.options,
           browserImageResizeRuntime,
         )
-      : await executeImageCompression(
-          input.file,
-          input.options,
-          browserImageResizeRuntime,
-        );
+      : input.task === "compress"
+        ? await executeImageCompression(
+            input.file,
+            input.options,
+            browserImageResizeRuntime,
+          )
+        : await executeImageConversion(
+            input.file,
+            input.options,
+            browserImageResizeRuntime,
+          );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,
