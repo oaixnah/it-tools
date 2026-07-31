@@ -821,6 +821,27 @@ test("keeps meta tag generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Web App Manifest generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/web-app-manifest-generator");
+  await expectNoSeriousViolations(page);
+
+  const name = page.getByRole("textbox", { name: "Application name" });
+  await name.focus();
+  await page.keyboard.type("Accessible App");
+  await page.getByRole("textbox", { name: "Short name" }).fill("A11y App");
+  const generate = page.getByRole("button", { name: "Generate manifest" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByTestId("manifest-output")).toContainText(
+    '"name": "Accessible App"',
+  );
+  await page.getByRole("button", { name: "Copy JSON" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps JSON-LD analysis keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/json-ld-workbench");
   await expectNoSeriousViolations(page);

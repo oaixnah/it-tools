@@ -202,6 +202,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["ip-range-converter", "IP Range Converter"],
     ["cidr-matcher", "CIDR Matcher"],
     ["meta-tag-generator", "Meta Tag Generator"],
+    ["web-app-manifest-generator", "Web App Manifest Generator"],
     ["json-ld-workbench", "JSON-LD Workbench"],
     ["robots-txt-workbench", "robots.txt Workbench"],
     ["sitemap-workbench", "Sitemap Workbench"],
@@ -5877,6 +5878,80 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
   await expect(page).toHaveURL("/zh/tools/meta-tag-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Meta 标签生成器",
+  );
+});
+
+test("generates a Web App Manifest locally with history and fixed download", async ({
+  page,
+}) => {
+  const externalRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== "http://127.0.0.1:3000")
+      externalRequests.push(request.url());
+  });
+  await page.goto("/en/tools/web-app-manifest-generator");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  const enableConfirmation = page.getByRole("button", {
+    name: "Enable",
+    exact: true,
+  });
+  if (await enableConfirmation.isVisible()) await enableConfirmation.click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate manifest" }).click();
+  const output = page.getByTestId("manifest-output");
+  await expect(output).toContainText('"name": "Local Developer Tools"');
+  await expect(output).toContainText('"purpose": "maskable"');
+  await expect(page.getByText("Icon declarations: 3")).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download manifest" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("manifest.webmanifest");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(JSON.parse(Buffer.concat(chunks).toString("utf8"))).toMatchObject({
+    id: "/tools/",
+    start_url: "/tools/?source=installed",
+    scope: "/tools/",
+  });
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Application name").fill("Changed");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Application name")).toHaveValue(
+    "Local Developer Tools",
+  );
+  expect(externalRequests).toEqual([]);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/web-app-manifest-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Web App Manifest 生成器",
   );
 });
 

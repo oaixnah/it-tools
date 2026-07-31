@@ -101,6 +101,7 @@ import { TimeZoneConverter } from "./time-zone-converter/time-zone-converter";
 import { XmlFormatter } from "./xml-formatter/xml-formatter";
 import { YamlFormatter } from "./yaml-formatter/yaml-formatter";
 import { WifiQrGenerator } from "./wifi-qr-generator/wifi-qr-generator";
+import { WebAppManifestGenerator } from "./web-app-manifest-generator/web-app-manifest-generator";
 
 type ToolRenderer = (locale: Locale, dictionary: Dictionary) => ReactNode;
 
@@ -219,6 +220,9 @@ export const toolRenderers = {
   "sql-ddl-generator": (locale) => <SqlDdlGenerator locale={locale} />,
   "data-to-sql": (locale) => <DataToSql locale={locale} />,
   "meta-tag-generator": (locale) => <MetaTagGenerator locale={locale} />,
+  "web-app-manifest-generator": (locale) => (
+    <WebAppManifestGenerator locale={locale} />
+  ),
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,
   "sitemap-workbench": (locale) => <SitemapWorkbench locale={locale} />,

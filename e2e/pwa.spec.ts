@@ -1014,6 +1014,32 @@ test("runs the Meta Tag Generator from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the Web App Manifest Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/web-app-manifest-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "web-app-manifest-generator",
+  );
+  await page
+    .getByRole("textbox", { name: "Application name" })
+    .fill("Offline App");
+  await page.getByRole("textbox", { name: "Short name" }).fill("Offline");
+  await page.getByRole("button", { name: "Generate manifest" }).click();
+  await expect(page.getByTestId("manifest-output")).toContainText(
+    '"name": "Offline App"',
+  );
+  await expect(page.getByTestId("manifest-output")).toContainText(
+    '"src": "/icons/icon-maskable-512.png"',
+  );
+});
+
 test("runs the JSON-LD Workbench from a cold offline tool shell", async ({
   page,
   context,

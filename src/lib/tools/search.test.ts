@@ -171,6 +171,12 @@ describe("searchTools", () => {
       "meta-tag-generator",
     );
     expect(searchTools("规范 URL", "zh")[0]?.slug).toBe("meta-tag-generator");
+    expect(searchTools("manifest.webmanifest", "en")[0]?.slug).toBe(
+      "web-app-manifest-generator",
+    );
+    expect(searchTools("渐进式 Web 应用", "zh")[0]?.slug).toBe(
+      "web-app-manifest-generator",
+    );
   });
 
   it("finds the JSON-LD Workbench by localized structured-data concepts", () => {

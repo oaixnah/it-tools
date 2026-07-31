@@ -97,6 +97,7 @@ describe("toolRegistry icons", () => {
       "ip-range-converter": "network",
       "cidr-matcher": "network",
       "meta-tag-generator": "tags",
+      "web-app-manifest-generator": "file-json",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -942,6 +943,31 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "meta tag html",
+      }),
+    ]);
+  });
+
+  it("registers the Web App Manifest Generator with local text boundaries", () => {
+    const tool = getTool("web-app-manifest-generator")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["meta-tag-generator", "image-resizer"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "application name",
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "web app manifest json",
       }),
     ]);
   });
