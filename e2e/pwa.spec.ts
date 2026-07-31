@@ -750,6 +750,30 @@ test("runs the Favicon Package Generator from a cold offline tool shell", async 
   await expect(page.getByText("apple-touch-icon.png")).toBeVisible();
 });
 
+test("runs the PWA Icon Package Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/pwa-icon-package-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "pwa-icon-package-generator",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "offline.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Maskable background color").fill("#336699");
+  await page.getByRole("button", { name: "Generate PWA icon package" }).click();
+  await expect(page.getByText("icon-192.png")).toBeVisible();
+  await expect(page.getByText("icon-maskable-512.png")).toBeVisible();
+});
+
 test("runs the Image Compressor from a cold offline tool shell", async ({
   page,
   context,

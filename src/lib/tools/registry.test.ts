@@ -99,6 +99,7 @@ describe("toolRegistry icons", () => {
       "meta-tag-generator": "tags",
       "web-app-manifest-generator": "file-json",
       "favicon-package-generator": "image",
+      "pwa-icon-package-generator": "image",
       "json-ld-workbench": "braces",
       "robots-txt-workbench": "scan-search",
       "sitemap-workbench": "code-xml",
@@ -959,7 +960,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["meta-tag-generator", "image-resizer"],
+      relatedTools: [
+        "favicon-package-generator",
+        "pwa-icon-package-generator",
+        "meta-tag-generator",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -990,7 +995,37 @@ describe("toolRegistry icons", () => {
         "progress",
         "cancel",
       ],
-      relatedTools: ["web-app-manifest-generator", "image-resizer"],
+      relatedTools: [
+        "web-app-manifest-generator",
+        "pwa-icon-package-generator",
+        "image-resizer",
+      ],
+      workspace: { ports: [], persistence: "disabled" },
+    });
+  });
+
+  it("registers the PWA Icon Package Generator with secret file boundaries", () => {
+    const tool = getTool("pwa-icon-package-generator")!;
+
+    expect(tool).toMatchObject({
+      category: "webmaster-seo",
+      sensitivity: "secret",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["file"],
+      outputTypes: ["file"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
+      relatedTools: [
+        "web-app-manifest-generator",
+        "favicon-package-generator",
+        "image-resizer",
+      ],
       workspace: { ports: [], persistence: "disabled" },
     });
   });
@@ -1643,6 +1678,7 @@ describe("toolRegistry icons", () => {
                 "image-format-converter",
                 "image-crop-rotate",
                 "favicon-package-generator",
+                "pwa-icon-package-generator",
               ].includes(tool.slug)
             ? "secret"
             : "normal",
@@ -1682,6 +1718,7 @@ describe("toolRegistry icons", () => {
           "image-format-converter",
           "image-crop-rotate",
           "favicon-package-generator",
+          "pwa-icon-package-generator",
         ].includes(tool.slug),
       );
       const inputPorts = tool.workspace.ports.filter(
@@ -1728,6 +1765,7 @@ describe("toolRegistry icons", () => {
           "image-format-converter",
           "image-crop-rotate",
           "favicon-package-generator",
+          "pwa-icon-package-generator",
         ].includes(tool.slug)
           ? []
           : [

@@ -79,8 +79,15 @@ export function createPngIco(
   return { ok: true, value: output };
 }
 
-async function bytes(blob: Blob) {
+export async function readImagePackageBlob(blob: Blob) {
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+export function createImagePackageZip(files: Record<string, Uint8Array>) {
+  return zipSync(files, {
+    level: 6,
+    mtime: new Date(1980, 0, 1, 0, 0, 0),
+  });
 }
 
 export async function executeFaviconPackage(
@@ -129,7 +136,7 @@ export async function executeFaviconPackage(
       await Promise.all(
         icoSizes.map(async (size) => ({
           size,
-          bytes: await bytes(rendered.get(size)!),
+          bytes: await readImagePackageBlob(rendered.get(size)!),
         })),
       ),
     );
@@ -137,9 +144,9 @@ export async function executeFaviconPackage(
 
     const files = {
       "favicon.ico": ico.value,
-      "favicon-16x16.png": await bytes(rendered.get(16)!),
-      "favicon-32x32.png": await bytes(rendered.get(32)!),
-      "apple-touch-icon.png": await bytes(rendered.get(180)!),
+      "favicon-16x16.png": await readImagePackageBlob(rendered.get(16)!),
+      "favicon-32x32.png": await readImagePackageBlob(rendered.get(32)!),
+      "apple-touch-icon.png": await readImagePackageBlob(rendered.get(180)!),
     };
     let archive: Uint8Array;
     try {
@@ -238,10 +245,5 @@ export const browserFaviconPackageRuntime: FaviconPackageRuntime = {
     );
     return canvas.convertToBlob({ type: "image/png" });
   },
-  createZip(files) {
-    return zipSync(files, {
-      level: 6,
-      mtime: new Date(1980, 0, 1, 0, 0, 0),
-    });
-  },
+  createZip: createImagePackageZip,
 };

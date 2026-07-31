@@ -4373,7 +4373,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["meta-tag-generator", "image-resizer"],
+    relatedTools: [
+      "favicon-package-generator",
+      "pwa-icon-package-generator",
+      "meta-tag-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -4432,7 +4436,59 @@ export const toolRegistry = [
       "cancel",
     ],
     requiredPlan: "free",
-    relatedTools: ["web-app-manifest-generator", "image-resizer"],
+    relatedTools: [
+      "web-app-manifest-generator",
+      "pwa-icon-package-generator",
+      "image-resizer",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
+  defineTool({
+    slug: "pwa-icon-package-generator",
+    icon: "image",
+    category: "webmaster-seo",
+    name: { zh: "PWA 图标包生成器", en: "PWA Icon Package Generator" },
+    description: {
+      zh: "在浏览器本地生成 192/512 any 图标和带不透明背景、安全区约束的 512 maskable 图标 ZIP。",
+      en: "Generate 192/512 any icons and a 512 maskable icon with an opaque background and constrained safe zone locally.",
+    },
+    formatLabel: { zh: "PWA 图标 ZIP", en: "PWA icon ZIP" },
+    keywords: {
+      zh: [
+        "PWA 图标",
+        "maskable icon",
+        "应用图标",
+        "安全区",
+        "Web App Manifest",
+        "ZIP",
+      ],
+      en: [
+        "PWA icons",
+        "maskable icon",
+        "app icon",
+        "safe zone",
+        "Web App Manifest",
+        "ZIP",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["file"],
+    outputTypes: ["file"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
+    requiredPlan: "free",
+    relatedTools: [
+      "web-app-manifest-generator",
+      "favicon-package-generator",
+      "image-resizer",
+    ],
     workspace: { ports: [], persistence: "disabled" },
   }),
   defineTool({

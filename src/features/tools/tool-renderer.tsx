@@ -73,6 +73,7 @@ import { PropertiesFormatter } from "./properties-formatter/properties-formatter
 import { PromptDiff } from "./prompt-diff/prompt-diff";
 import { PromptVariableTemplate } from "./prompt-variable-template/prompt-variable-template";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
+import { PwaIconPackageGenerator } from "./pwa-icon-package-generator/pwa-icon-package-generator";
 import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { QrCodeGenerator } from "./qr-code-generator/qr-code-generator";
 import { RegexTester } from "./regex-tester/regex-tester";
@@ -226,6 +227,9 @@ export const toolRenderers = {
   ),
   "favicon-package-generator": (locale) => (
     <FaviconPackageGenerator locale={locale} />
+  ),
+  "pwa-icon-package-generator": (locale) => (
+    <PwaIconPackageGenerator locale={locale} />
   ),
   "json-ld-workbench": (locale) => <JsonLdWorkbench locale={locale} />,
   "robots-txt-workbench": (locale) => <RobotsTxtWorkbench locale={locale} />,

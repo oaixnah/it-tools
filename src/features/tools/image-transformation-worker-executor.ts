@@ -5,6 +5,7 @@ import {
   type ImageConversionResult,
   type ImageCropResult,
   type FaviconPackageResult,
+  type PwaIconPackageResult,
   type ImageResizeResult,
   type ImageTransformationWorkerRequest,
 } from "@/lib/tools/image-transformation/types";
@@ -105,3 +106,6 @@ export const imageCropWorkerExecutor =
 
 export const faviconPackageWorkerExecutor =
   new ImageTransformationWorkerExecutor<FaviconPackageResult>();
+
+export const pwaIconPackageWorkerExecutor =
+  new ImageTransformationWorkerExecutor<PwaIconPackageResult>();

@@ -205,6 +205,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["meta-tag-generator", "Meta Tag Generator"],
     ["web-app-manifest-generator", "Web App Manifest Generator"],
     ["favicon-package-generator", "Favicon Package Generator"],
+    ["pwa-icon-package-generator", "PWA Icon Package Generator"],
     ["json-ld-workbench", "JSON-LD Workbench"],
     ["robots-txt-workbench", "robots.txt Workbench"],
     ["sitemap-workbench", "Sitemap Workbench"],
@@ -5380,6 +5381,123 @@ test("generates a private favicon package locally with valid ICO, PNG, and zero 
   await expect(page).toHaveURL("/zh/tools/favicon-package-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Favicon 图标包生成器",
+  );
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+});
+
+test("generates private PWA any and maskable icon packages with safe-zone pixels and zero persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_PWA_ICON_NAME_2b8c";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
+  await page.goto("/en/tools/pwa-icon-package-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PWA Icon Package Generator",
+  );
+  await page.getByLabel("Choose image").setInputFiles({
+    name: `${marker}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Maskable background color").fill("#336699");
+  await page.getByRole("button", { name: "Generate PWA icon package" }).click();
+
+  await expect(page.getByText("icon-192.png")).toBeVisible();
+  await expect(page.getByText("icon-512.png")).toBeVisible();
+  await expect(page.getByText("icon-maskable-512.png")).toBeVisible();
+  await expect(page.getByText(/410px.*289px/u)).toBeVisible();
+  await expect(page.getByTestId("maskable-safe-zone")).toBeVisible();
+
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PWA icon ZIP" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("pwa-icon-package.zip");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const files = unzipSync(Buffer.concat(chunks));
+  expect(Object.keys(files)).toEqual([
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+  ]);
+  for (const bytes of Object.values(files)) {
+    expect([...bytes.subarray(0, 8)]).toEqual([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+  }
+  if (testInfo.project.name === "chromium") {
+    const decoded = await page.evaluate(
+      async ({ anyBytes, maskableBytes }) => {
+        async function inspect(bytes: number[]) {
+          const bitmap = await createImageBitmap(
+            new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+          );
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context = canvas.getContext("2d")!;
+          context.drawImage(bitmap, 0, 0);
+          const corner = [...context.getImageData(0, 0, 1, 1).data];
+          const center = [
+            ...context.getImageData(
+              Math.floor(bitmap.width / 2),
+              Math.floor(bitmap.height / 2),
+              1,
+              1,
+            ).data,
+          ];
+          bitmap.close();
+          return { width: canvas.width, height: canvas.height, corner, center };
+        }
+        return {
+          any: await inspect(anyBytes),
+          maskable: await inspect(maskableBytes),
+        };
+      },
+      {
+        anyBytes: [...files["icon-192.png"]!],
+        maskableBytes: [...files["icon-maskable-512.png"]!],
+      },
+    );
+    expect(decoded.any).toMatchObject({ width: 192, height: 192 });
+    expect(decoded.any.corner[3]).toBe(0);
+    expect(decoded.any.center[3]).toBe(255);
+    expect(decoded.maskable).toMatchObject({ width: 512, height: 512 });
+    expect(decoded.maskable.corner).toEqual([51, 102, 153, 255]);
+    expect(decoded.maskable.center).not.toEqual([51, 102, 153, 255]);
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/pwa-icon-package-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "PWA 图标包生成器",
   );
 
   const externalized = `${requests.join("\n")} ${await page.evaluate(

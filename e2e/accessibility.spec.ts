@@ -1152,6 +1152,27 @@ test("keeps favicon package generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps PWA icon package generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/pwa-icon-package-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose image").setInputFiles({
+    name: "accessible.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createJpeg(page),
+  });
+  await page.getByLabel("Maskable background color").fill("#336699");
+  const generate = page.getByRole("button", {
+    name: "Generate PWA icon package",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("icon-maskable-512.png")).toBeVisible();
+  await page.getByRole("button", { name: "Download PWA icon ZIP" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps text encoding inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/text-encoding-inspector");
   await expectNoSeriousViolations(page);

@@ -873,3 +873,4 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 | 2026-07-31 | 复评锁定 Manifest、Favicon 与 PWA 图标包三工具 Web 应用资产基础模块                |
 | 2026-07-31 | 完成受约束 Web App Manifest、标准图标声明、移动端、无障碍与冷启动离线纵向验收      |
 | 2026-07-31 | 完成多尺寸 PNG 压缩 ICO、Apple Touch PNG、固定 ZIP 与机密离线纵向验收              |
+| 2026-07-31 | 完成 192/512 any、中心安全区 maskable 图标包与真实像素离线纵向验收                 |

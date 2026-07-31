@@ -183,6 +183,12 @@ describe("searchTools", () => {
     expect(searchTools("网站图标", "zh")[0]?.slug).toBe(
       "favicon-package-generator",
     );
+    expect(searchTools("maskable icon", "en")[0]?.slug).toBe(
+      "pwa-icon-package-generator",
+    );
+    expect(searchTools("安全区", "zh")[0]?.slug).toBe(
+      "pwa-icon-package-generator",
+    );
   });
 
   it("finds the JSON-LD Workbench by localized structured-data concepts", () => {

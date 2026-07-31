@@ -78,12 +78,23 @@ export interface FaviconPackageWorkerRequest {
   file: File;
 }
 
+export interface PwaIconPackageOptions {
+  backgroundColor: string;
+}
+
+export interface PwaIconPackageWorkerRequest {
+  task: "pwa-icon-package";
+  file: File;
+  options: PwaIconPackageOptions;
+}
+
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
   | ImageCompressionWorkerRequest
   | ImageConversionWorkerRequest
   | ImageCropWorkerRequest
-  | FaviconPackageWorkerRequest;
+  | FaviconPackageWorkerRequest
+  | PwaIconPackageWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -177,12 +188,36 @@ export interface FaviconPackageResult {
   fileName: "favicon-package.zip";
 }
 
+export interface PwaIconPackageEntry {
+  fileName: "icon-192.png" | "icon-512.png" | "icon-maskable-512.png";
+  width: 192 | 512;
+  height: 192 | 512;
+  purpose: "any" | "maskable";
+  bytes: number;
+}
+
+export interface PwaIconPackageResult {
+  schemaVersion: 1;
+  blob: Blob;
+  previewBlob: Blob;
+  sourceMimeType: RasterImageMimeType;
+  sourceWidth: number;
+  sourceHeight: number;
+  backgroundColor: string;
+  maskableSafeZoneDiameter: number;
+  maskableArtworkBox: number;
+  entries: PwaIconPackageEntry[];
+  outputBytes: number;
+  fileName: "pwa-icon-package.zip";
+}
+
 export type ImageTransformationResult =
   | ImageResizeResult
   | ImageCompressionResult
   | ImageConversionResult
   | ImageCropResult
-  | FaviconPackageResult;
+  | FaviconPackageResult
+  | PwaIconPackageResult;
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;
@@ -212,5 +247,17 @@ export interface ImageCropRuntime {
 export interface FaviconPackageRuntime {
   decode(file: File): Promise<DecodedRasterImage>;
   renderSquare(image: DecodedRasterImage, size: number): Promise<Blob>;
+  createZip(files: Record<string, Uint8Array>): Uint8Array;
+}
+
+export interface PwaIconPackageRuntime {
+  decode(file: File): Promise<DecodedRasterImage>;
+  render(
+    image: DecodedRasterImage,
+    size: 192 | 512,
+    purpose: "any" | "maskable",
+    backgroundColor: string,
+    artworkBox: number,
+  ): Promise<Blob>;
   createZip(files: Record<string, Uint8Array>): Uint8Array;
 }

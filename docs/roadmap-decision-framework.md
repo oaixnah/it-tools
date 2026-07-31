@@ -90,6 +90,8 @@ Web App Manifest Generator 已完成当前范围：确定性 JSON、固定图标
 
 Favicon Package Generator 已完成当前范围：三格式内容识别、等比透明居中、16/32/48 PNG 压缩 ICO、16/32 PNG、180 Apple Touch PNG 和固定 ZIP 通过桌面、Pixel 7、键盘/axe、零持久化与生产冷启动离线验收。复用的图片 Worker 增至 28,903 字节；PWA 仍为 33 条、12,515,965 字节并保持目标档。下一任务纵向交付 PWA Icon Package Generator。
 
+PWA Icon Package Generator 已完成当前范围：固定 192/512 any PNG 与 512 maskable PNG、六位不透明背景、410px 中心安全圆和 289px 内接图形边界通过真实像素、桌面、Pixel 7、键盘/axe、零持久化与生产冷启动离线验收。共享图片 Worker 为 31,660 字节；PWA 仍为 33 条、12,545,723 字节并保持目标档。三工具纵向交付完成，下一任务执行 Web 应用资产基础模块治理。
+
 用户已于 2026-07-30 批准 OpenAI 首发、未知模型明确拒绝、版本化离线模型/价格快照及五工具模块，并允许接入 OpenAI 官方只读文档源。数据契约使用 `schemaVersion: 1`、USD/百万 Token、官方来源 URL 和 `asOf`，固定 GPT-5.6 Sol、Terra、Luna 三个具体模型；不使用会自动漂移的模型别名。
 
 Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base` 编码，只承诺纯文本本地计数。OpenAI 官方[Token 计数指南](https://developers.openai.com/api/docs/guides/token-counting)明确说明，图片、文件、工具 Schema、消息边界和其他完整请求结构需要 Input Token Count API 才能精确计算；本模块不调用 API，也不把本地纯文本结果表述为完整请求精确计数。未知模型必须返回稳定错误，不静默回退到编码器。

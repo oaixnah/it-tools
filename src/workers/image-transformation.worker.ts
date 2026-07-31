@@ -16,6 +16,10 @@ import {
   browserFaviconPackageRuntime,
   executeFaviconPackage,
 } from "../lib/tools/image-transformation/favicon-package";
+import {
+  browserPwaIconPackageRuntime,
+  executePwaIconPackage,
+} from "../lib/tools/image-transformation/pwa-icon-package";
 import type {
   ImageTransformationResult,
   ImageTransformationWorkerRequest,
@@ -50,10 +54,16 @@ self.onmessage = async (
                 input.options,
                 browserImageCropRuntime,
               )
-            : await executeFaviconPackage(
-                input.file,
-                browserFaviconPackageRuntime,
-              );
+            : input.task === "favicon-package"
+              ? await executeFaviconPackage(
+                  input.file,
+                  browserFaviconPackageRuntime,
+                )
+              : await executePwaIconPackage(
+                  input.file,
+                  input.options,
+                  browserPwaIconPackageRuntime,
+                );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,
