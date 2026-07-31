@@ -5573,6 +5573,57 @@ test("generates a deterministic Gitignore locally with opt-in persistence", asyn
   expect(externalized).not.toContain(marker);
 });
 
+test("generates deterministic EditorConfig locally with safe presets", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await page.goto("/en/tools/editorconfig-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "EditorConfig Generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate .editorconfig" }).click();
+  const output = page.getByTestId("editorconfig-output");
+  await expect(output).toContainText("root = true");
+  await expect(output).toContainText("[*.go]");
+  await expect(output).toContainText("indent_size = 4");
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download .editorconfig" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("editorconfig");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(chunks).toString("utf8")).toContain("[*.{yml,yaml}]");
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Send text result", { exact: true }),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/editorconfig-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "EditorConfig 生成器",
+  );
+  expect(requests.every((request) => !request.startsWith("POST "))).toBe(true);
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

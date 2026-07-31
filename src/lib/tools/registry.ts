@@ -4311,7 +4311,7 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["env-inspector", "code-formatter", "json-formatter"],
+    relatedTools: ["editorconfig-generator", "env-inspector", "code-formatter"],
     workspace: {
       ports: [
         {
@@ -4331,6 +4331,61 @@ export const toolRegistry = [
           kind: "text",
           format: "gitignore",
           label: { zh: ".gitignore 输出", en: ".gitignore output" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "editorconfig-generator",
+    icon: "file-cog",
+    category: "database-devops",
+    name: { zh: "EditorConfig 生成器", en: "EditorConfig Generator" },
+    description: {
+      zh: "在浏览器本地生成通用编辑器约定和常见文件类型覆盖段的确定性 .editorconfig。",
+      en: "Generate deterministic .editorconfig conventions and common file-type override sections locally in your browser.",
+    },
+    formatLabel: { zh: ".editorconfig 文本", en: ".editorconfig text" },
+    keywords: {
+      zh: [
+        "EditorConfig",
+        ".editorconfig",
+        "编辑器配置",
+        "缩进",
+        "换行符",
+        "字符集",
+        "项目配置",
+      ],
+      en: [
+        "EditorConfig generator",
+        ".editorconfig",
+        "editor config",
+        "indentation",
+        "line endings",
+        "charset",
+        "project config",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "normal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "gitignore-generator",
+      "code-formatter",
+      "properties-formatter",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "editorconfig",
+          label: { zh: ".editorconfig 输出", en: ".editorconfig output" },
           primary: true,
         },
       ],

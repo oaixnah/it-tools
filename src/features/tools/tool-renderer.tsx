@@ -35,6 +35,7 @@ import { DatabaseConnectionInspector } from "./database-connection-inspector/dat
 import { DigitalSignatureWorkbench } from "./digital-signature/digital-signature";
 import { DockerComposeAnalyzer } from "./docker-compose-analyzer/docker-compose-analyzer";
 import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
+import { EditorConfigGenerator } from "./editorconfig-generator/editorconfig-generator";
 import { EnvInspector } from "./env-inspector/env-inspector";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
 import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
@@ -178,6 +179,9 @@ export const toolRenderers = {
     <KubernetesManifestAnalyzer locale={locale} />
   ),
   "gitignore-generator": (locale) => <GitignoreGenerator locale={locale} />,
+  "editorconfig-generator": (locale) => (
+    <EditorConfigGenerator locale={locale} />
+  ),
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,
   "csr-generator": (locale) => <CsrGenerator locale={locale} />,

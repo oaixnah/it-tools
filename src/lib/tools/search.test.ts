@@ -106,6 +106,12 @@ describe("searchTools", () => {
       "gitignore-generator",
     );
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
+    expect(searchTools("line endings", "en")[0]?.slug).toBe(
+      "editorconfig-generator",
+    );
+    expect(searchTools("编辑器配置", "zh")[0]?.slug).toBe(
+      "editorconfig-generator",
+    );
   });
 
   it("finds Prompt Variable Template by localized template concepts", () => {

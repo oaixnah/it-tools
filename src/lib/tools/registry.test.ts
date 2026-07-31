@@ -93,6 +93,7 @@ describe("toolRegistry icons", () => {
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
       "gitignore-generator": "file-code",
+      "editorconfig-generator": "file-cog",
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
@@ -890,7 +891,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["env-inspector", "code-formatter", "json-formatter"],
+      relatedTools: [
+        "editorconfig-generator",
+        "env-inspector",
+        "code-formatter",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -898,6 +903,27 @@ describe("toolRegistry icons", () => {
         format: "gitignore custom patterns",
       }),
       expect.objectContaining({ direction: "output", format: "gitignore" }),
+    ]);
+  });
+
+  it("registers the EditorConfig Generator with safe structured history", () => {
+    const tool = getTool("editorconfig-generator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "gitignore-generator",
+        "code-formatter",
+        "properties-formatter",
+      ],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ direction: "output", format: "editorconfig" }),
     ]);
   });
 
@@ -1841,6 +1867,7 @@ describe("toolRegistry icons", () => {
             "prompt-variable-template",
             "openai-definition",
             "token-cost-estimator",
+            "editorconfig-generator",
           ].includes(tool.slug)
           ? [
               expect.objectContaining({

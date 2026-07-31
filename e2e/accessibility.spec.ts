@@ -1196,6 +1196,20 @@ test("keeps Gitignore generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/editorconfig-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Indent style").selectOption("tab");
+  const generate = page.getByRole("button", { name: "Generate .editorconfig" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("editorconfig-output")).toContainText(
+    "tab_width = 2",
+  );
+  await page.getByRole("button", { name: "Download .editorconfig" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);
