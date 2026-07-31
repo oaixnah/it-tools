@@ -59,3 +59,14 @@ export interface PersonalDataScanResult {
   outputBytes: number;
   fileName: "personal-data-scan-report.json";
 }
+
+export interface SensitiveDataRedactionResult {
+  schemaVersion: 1;
+  redactedText: string;
+  findingCount: number;
+  counts: Partial<Record<SensitiveDataKind, number>>;
+  findings: SensitiveDataFinding[];
+  inputBytes: number;
+  outputBytes: number;
+  fileName: "redacted.txt";
+}

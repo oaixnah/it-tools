@@ -6117,6 +6117,76 @@ test("scans personal data candidates locally without exposing matched values", a
   );
 });
 
+test("redacts sensitive text locally without persistence or a reversible map", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_REDACT_49f3";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/text-redactor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Text Redactor",
+  );
+  await page
+    .getByLabel("Source text")
+    .fill(
+      `prefix\nAuthorization: Bearer ${marker}\nowner@example.com\n192.0.2.42\nsuffix`,
+    );
+  await page.getByRole("button", { name: "Redact text" }).click();
+  const result = page.getByTestId("text-redactor-result");
+  const output = result.getByLabel("Redacted text");
+  await expect(output).toHaveValue(
+    "prefix\nAuthorization: Bearer [REDACTED_BEARER_TOKEN]\n[REDACTED_EMAIL]\n[REDACTED_IPV4]\nsuffix",
+  );
+  await expect(result).not.toContainText(marker);
+  await page.getByRole("button", { name: "Copy redacted text" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("[REDACTED_BEARER_TOKEN]");
+  expect(copied).not.toContain(marker);
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download redacted text" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("redacted.txt");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const downloaded = Buffer.concat(chunks).toString("utf8");
+  expect(downloaded).toBe(copied);
+  expect(downloaded).not.toContain(marker);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/text-redactor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "文本脱敏器",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

@@ -103,6 +103,7 @@ import { TextCaseConverter } from "./text-case-converter/text-case-converter";
 import { TextStatisticsTool } from "./text-statistics/text-statistics";
 import { TextGenerator } from "./text-generator/text-generator";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
+import { TextRedactor } from "./text-redactor/text-redactor";
 import { TokenCostEstimator } from "./token-cost-estimator/token-cost-estimator";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 import { UnitConverterWorkbench } from "./unit-converter/unit-converter-workbench";
@@ -286,6 +287,7 @@ export const toolRenderers = {
   "pdf-text-watermark": (locale) => <PdfTextWatermark locale={locale} />,
   "secret-scanner": (locale) => <SecretScanner locale={locale} />,
   "personal-data-scanner": (locale) => <PersonalDataScanner locale={locale} />,
+  "text-redactor": (locale) => <TextRedactor locale={locale} />,
   "file-type-inspector": (locale) => <FileTypeInspector locale={locale} />,
   "text-encoding-inspector": (locale) => (
     <TextEncodingInspector locale={locale} />

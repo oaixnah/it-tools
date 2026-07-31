@@ -130,6 +130,8 @@ describe("searchTools", () => {
     expect(searchTools("个人数据扫描", "zh")[0]?.slug).toBe(
       "personal-data-scanner",
     );
+    expect(searchTools("log redaction", "en")[0]?.slug).toBe("text-redactor");
+    expect(searchTools("文本脱敏", "zh")[0]?.slug).toBe("text-redactor");
     expect(searchTools("ignore files", "en")[0]?.slug).toBe(
       "gitignore-generator",
     );

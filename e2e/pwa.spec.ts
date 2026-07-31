@@ -994,6 +994,25 @@ test("runs Personal Data Scanner from a cold offline tool shell", async ({
   );
 });
 
+test("runs Text Redactor from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/text-redactor");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "text-redactor",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Redact text" }).click();
+  await expect(page.getByLabel("Redacted text")).toHaveValue(
+    /\[REDACTED_BEARER_TOKEN\]/,
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

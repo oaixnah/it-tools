@@ -3,6 +3,7 @@ import {
   maximumSensitiveDataFindings,
   maximumSensitiveDataInputBytes,
   maximumSensitiveDataLines,
+  maximumSensitiveDataOutputBytes,
   maximumSensitiveDataReportBytes,
   type PersonalDataScanResult,
   type SecretScanResult,
@@ -10,6 +11,7 @@ import {
   type SensitiveDataFinding,
   type SensitiveDataKind,
   type SensitiveDataLocation,
+  type SensitiveDataRedactionResult,
 } from "./types";
 
 interface RawFinding {
@@ -236,7 +238,7 @@ function collectPersonalDataFindings(source: string) {
       kind: "email",
       rule: "email-address-candidate",
       confidence: "candidate",
-      priority: 0,
+      priority: 5,
     },
   );
   collectPattern(
@@ -248,7 +250,7 @@ function collectPersonalDataFindings(source: string) {
       kind: "payment-card",
       rule: "luhn-payment-card-candidate",
       confidence: "candidate",
-      priority: 1,
+      priority: 6,
     },
   );
   collectPattern(
@@ -260,7 +262,7 @@ function collectPersonalDataFindings(source: string) {
       kind: "international-phone",
       rule: "explicit-international-phone-candidate",
       confidence: "candidate",
-      priority: 2,
+      priority: 7,
     },
   );
   collectPattern(
@@ -272,7 +274,7 @@ function collectPersonalDataFindings(source: string) {
       kind: "ipv4",
       rule: "strict-ipv4-address",
       confidence: "candidate",
-      priority: 3,
+      priority: 8,
     },
   );
   return findings;
@@ -417,6 +419,82 @@ export function scanPersonalData(
       reportJson,
       outputBytes,
       fileName: "personal-data-scan-report.json",
+    },
+  };
+}
+
+const redactionPlaceholders: Record<SensitiveDataKind, string> = {
+  "private-key": "[REDACTED_PRIVATE_KEY]",
+  "bearer-token": "[REDACTED_BEARER_TOKEN]",
+  "sensitive-assignment": "[REDACTED_SECRET]",
+  "credential-uri": "[REDACTED_URI_PASSWORD]",
+  jwt: "[REDACTED_JWT]",
+  email: "[REDACTED_EMAIL]",
+  "payment-card": "[REDACTED_PAYMENT_CARD]",
+  "international-phone": "[REDACTED_PHONE]",
+  ipv4: "[REDACTED_IPV4]",
+};
+
+export function redactSensitiveData(
+  source: unknown,
+): ToolExecutionResult<SensitiveDataRedactionResult> {
+  if (typeof source !== "string")
+    return fail("INVALID_INPUT", "Text redaction input must be text.");
+  if (source.trim() === "") return fail("EMPTY_INPUT", "Enter text to redact.");
+  if (source.includes("\0"))
+    return fail(
+      "INVALID_INPUT",
+      "Text redaction input cannot contain NUL bytes.",
+    );
+  const inputBytes = new TextEncoder().encode(source).byteLength;
+  if (inputBytes > maximumSensitiveDataInputBytes)
+    return fail("LIMIT_EXCEEDED", "Text redaction input cannot exceed 1 MiB.");
+  if (source.split("\n").length > maximumSensitiveDataLines)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "Text redaction input cannot exceed 100,000 lines.",
+    );
+
+  const normalized = normalizeFindings(source, [
+    ...collectSecretFindings(source),
+    ...collectPersonalDataFindings(source),
+  ]);
+  if (normalized.truncated)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "Text redaction input cannot contain more than 10,000 findings.",
+      "findings",
+    );
+
+  const counts: Partial<Record<SensitiveDataKind, number>> = {};
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const finding of normalized.findings) {
+    chunks.push(source.slice(cursor, finding.startOffset));
+    chunks.push(redactionPlaceholders[finding.kind]);
+    cursor = finding.endOffset;
+    counts[finding.kind] = (counts[finding.kind] ?? 0) + 1;
+  }
+  chunks.push(source.slice(cursor));
+  const redactedText = chunks.join("");
+  const outputBytes = new TextEncoder().encode(redactedText).byteLength;
+  if (outputBytes > maximumSensitiveDataOutputBytes)
+    return fail(
+      "LIMIT_EXCEEDED",
+      "Redacted text cannot exceed the 2 MiB output limit.",
+      "output",
+    );
+  return {
+    ok: true,
+    value: {
+      schemaVersion: 1,
+      redactedText,
+      findingCount: normalized.findings.length,
+      counts,
+      findings: normalized.findings,
+      inputBytes,
+      outputBytes,
+      fileName: "redacted.txt",
     },
   };
 }

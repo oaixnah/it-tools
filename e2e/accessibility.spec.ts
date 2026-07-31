@@ -1330,6 +1330,20 @@ test("keeps personal data scanning keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps text redaction keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/text-redactor");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const redact = page.getByRole("button", { name: "Redact text" });
+  await redact.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Redacted text")).toHaveValue(
+    /\[REDACTED_EMAIL\]/,
+  );
+  await page.getByRole("button", { name: "Copy redacted text" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);
