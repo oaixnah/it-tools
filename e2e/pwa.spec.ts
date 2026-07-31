@@ -872,6 +872,25 @@ test("runs the Git Command Builder from a cold offline tool shell", async ({
   );
 });
 
+test("runs the SVG Sanitizer from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/svg-sanitizer");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "svg-sanitizer",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Sanitize SVG" }).click();
+  await expect(page.getByTestId("svg-sanitizer-result")).toContainText(
+    "No removals were required",
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

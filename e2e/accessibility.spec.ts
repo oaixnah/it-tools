@@ -1244,6 +1244,20 @@ test("keeps Git command generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps SVG sanitization keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/svg-sanitizer");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const sanitize = page.getByRole("button", { name: "Sanitize SVG" });
+  await sanitize.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("svg-sanitizer-result")).toContainText(
+    "No removals were required",
+  );
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

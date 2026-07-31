@@ -153,6 +153,8 @@ describe("searchTools", () => {
     expect(searchTools("Git 命令生成器", "zh")[0]?.slug).toBe(
       "git-command-builder",
     );
+    expect(searchTools("safe svg viewer", "en")[0]?.slug).toBe("svg-sanitizer");
+    expect(searchTools("SVG 净化", "zh")[0]?.slug).toBe("svg-sanitizer");
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

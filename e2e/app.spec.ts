@@ -6399,6 +6399,96 @@ test("redacts sensitive text locally without persistence or a reversible map", a
   );
 });
 
+test("sanitizes and previews SVG locally without persistence", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_SVG_8d31";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/svg-sanitizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG Sanitizer & Viewer",
+  );
+  await page.getByLabel("SVG source")
+    .fill(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <script>${marker}</script>
+  <!-- ${marker} -->
+  <rect width="32" height="32" onload="${marker}" fill="url(https://example.test/${marker})" />
+  <text x="4" y="18">Safe label</text>
+</svg>`);
+  await page.getByRole("button", { name: "Sanitize SVG" }).click();
+
+  const result = page.getByTestId("svg-sanitizer-result");
+  await expect(result).toContainText("Disallowed content was removed");
+  await expect(result.getByLabel("Sanitized SVG")).toContainText("Safe label");
+  await expect(result).not.toContainText(marker);
+  await expect(result.getByRole("img", { name: "Safe preview" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy SVG" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Safe label");
+  expect(copied).not.toContain(marker);
+  expect(copied).not.toContain("script");
+  expect(copied).not.toContain("example.test");
+
+  const svgDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download SVG" }).click();
+  const svgDownload = await svgDownloadEvent;
+  expect(svgDownload.suggestedFilename()).toBe("sanitized.svg");
+  const svgStream = await svgDownload.createReadStream();
+  const svgChunks: Buffer[] = [];
+  for await (const chunk of svgStream) svgChunks.push(Buffer.from(chunk));
+  expect(Buffer.concat(svgChunks).toString("utf8")).toBe(copied);
+
+  const reportDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download report" }).click();
+  const reportDownload = await reportDownloadEvent;
+  expect(reportDownload.suggestedFilename()).toBe(
+    "svg-sanitization-report.json",
+  );
+  const reportStream = await reportDownload.createReadStream();
+  const reportChunks: Buffer[] = [];
+  for await (const chunk of reportStream) reportChunks.push(Buffer.from(chunk));
+  const report = Buffer.concat(reportChunks).toString("utf8");
+  expect(report).toContain("ELEMENT_REMOVED");
+  expect(report).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/svg-sanitizer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG 净化与查看器",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {
