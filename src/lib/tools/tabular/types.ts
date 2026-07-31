@@ -4,6 +4,8 @@ import type {
   GeneratedDataSql,
 } from "@/lib/tools/data-to-sql/types";
 
+export const tabularWorkerUrl = "/workers/tabular.worker.js";
+
 export type TabularFormat =
   "csv" | "tsv" | "json" | "markdown" | "sql" | "xlsx";
 export type TabularCell = string | number | boolean | null;

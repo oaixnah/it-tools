@@ -223,7 +223,9 @@ test("publishes localized install metadata and a complete offline pack", async (
     contentType: "application/json",
   });
 
-  expect(cacheBudget.entries).toBeLessThanOrEqual(31);
+  expect(cacheBudget.entries).toBeLessThanOrEqual(
+    pwaBudget.thresholds.entries.target,
+  );
   expect(
     cacheBudget.bytes,
     `Largest cached responses: ${JSON.stringify(cacheBudget.largest)}`,
@@ -241,7 +243,7 @@ test("publishes localized install metadata and a complete offline pack", async (
     }
   }
   expect(cachedUrls).toContain("/offline");
-  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(6);
+  expect(cachedUrls.filter((url) => url.includes(".worker.")).length).toBe(7);
   for (const asset of onDemandOfflineAssets) {
     expect(cachedUrls).not.toContain(asset);
   }

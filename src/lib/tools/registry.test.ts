@@ -977,7 +977,13 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text", "file"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-input", "file-output", "history"],
-      relatedTools: ["env-inspector", "code-formatter", "csv-viewer"],
+      relatedTools: [
+        "sql-ddl-generator",
+        "data-to-sql",
+        "env-inspector",
+        "code-formatter",
+        "csv-viewer",
+      ],
     });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
@@ -1026,14 +1032,7 @@ describe("toolRegistry icons", () => {
       privacy: { retention: "none" },
       inputTypes: ["text", "file"],
       outputTypes: ["text", "file"],
-      capabilities: [
-        "offline",
-        "file-input",
-        "file-output",
-        "progress",
-        "cancel",
-        "history",
-      ],
+      capabilities: ["offline", "file-input", "file-output", "history"],
       relatedTools: [
         "sql-ddl-generator",
         "database-connection-inspector",
@@ -1041,7 +1040,6 @@ describe("toolRegistry icons", () => {
         "code-formatter",
       ],
     });
-    expect(tool.workspace).toMatchObject({ persistence: "disabled" });
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({
         direction: "input",

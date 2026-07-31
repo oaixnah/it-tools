@@ -29,7 +29,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
-import { databaseDialects } from "@/lib/tools/database/types";
+import {
+  databaseDialectLabels,
+  databaseDialects,
+  type DatabaseDialect,
+} from "@/lib/tools/database/types";
 import {
   defaultRowsPerStatement,
   maximumDataToSqlInputBytes,
@@ -41,7 +45,6 @@ import type {
   DataToSqlTextMode,
   GeneratedDataSql,
 } from "@/lib/tools/data-to-sql/types";
-import type { DatabaseDialect } from "@/lib/tools/database/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { advancedTableWorkerExecutor } from "../delimited-data/advanced-worker-executor";
@@ -101,13 +104,7 @@ function copyFor(locale: Locale) {
         ? "严格识别 null、布尔和数字"
         : "Strict null, boolean, and number recognition",
     } satisfies Record<DataToSqlTextMode, string>,
-    dialects: {
-      postgresql: "PostgreSQL",
-      mysql: "MySQL",
-      mariadb: "MariaDB",
-      sqlite: "SQLite",
-      sqlserver: "SQL Server",
-    } satisfies Record<DatabaseDialect, string>,
+    dialects: databaseDialectLabels,
   };
 }
 

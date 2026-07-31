@@ -4897,6 +4897,27 @@ test("generates dialect-aware SQL INSERT locally with copy, download, and zero p
   await expect(output).toContainText("INSERT INTO [events]");
   await expect(output).toContainText(`(N'${marker}', 1, 98.5)`);
 
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByPlaceholder("Preset name").fill("sql server batches");
+  await workspace
+    .getByRole("button", { name: "Save or update current settings" })
+    .click();
+  await expect(workspace.getByText("sql server batches")).toBeVisible();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await page.getByLabel("Rows per INSERT").fill("100");
+  await page.getByLabel("Database dialect").click();
+  await page.getByRole("option", { name: "PostgreSQL" }).click();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await workspace.getByRole("button", { name: "Apply preset" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByLabel("Rows per INSERT")).toHaveValue("1");
+  await expect(page.getByLabel("Database dialect")).toContainText("SQL Server");
+  await expect(page.getByLabel("Table name")).toHaveValue("events");
+  await expect(
+    page.getByRole("textbox", { name: "CSV, TSV, or JSON data" }),
+  ).toContainText(marker);
+
   await expect
     .poll(() =>
       page.evaluate(

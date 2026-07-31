@@ -3,7 +3,11 @@ import type {
   ToolExecutionResult,
   ToolExecutor,
 } from "@/lib/tools/types";
-import type { TabularTask, TabularTaskOutput } from "@/lib/tools/tabular/types";
+import {
+  tabularWorkerUrl,
+  type TabularTask,
+  type TabularTaskOutput,
+} from "@/lib/tools/tabular/types";
 import type {
   AdvancedTableWorkerRequest,
   AdvancedTableWorkerResponse,
@@ -21,7 +25,7 @@ export class AdvancedTableWorkerExecutor implements ToolExecutor<
   execute(task: TabularTask, options: ToolExecutionOptions = {}) {
     return new Promise<ToolExecutionResult<TabularTaskOutput>>((resolve) => {
       if (options.signal?.aborted) return resolve(cancelled());
-      const worker = new Worker("/workers/tabular.worker.js", {
+      const worker = new Worker(tabularWorkerUrl, {
         type: "module",
       });
       const id = crypto.randomUUID();

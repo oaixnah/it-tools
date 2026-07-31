@@ -33,7 +33,10 @@ import {
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { getCodeLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
-import { databaseDialects } from "@/lib/tools/database/types";
+import {
+  databaseDialectLabels,
+  databaseDialects,
+} from "@/lib/tools/database/types";
 import {
   defaultDecimalPrecision,
   defaultDecimalScale,
@@ -131,13 +134,7 @@ function copyFor(locale: Locale) {
     genericError: zh
       ? "无法生成当前表结构。"
       : "Unable to generate this schema.",
-    dialectNames: {
-      postgresql: "PostgreSQL",
-      mysql: "MySQL",
-      mariadb: "MariaDB",
-      sqlite: "SQLite",
-      sqlserver: "SQL Server",
-    } satisfies Record<DdlDialect, string>,
+    dialectNames: databaseDialectLabels,
     typeNames: {
       text: zh ? "文本" : "Text",
       integer: zh ? "整数" : "Integer",

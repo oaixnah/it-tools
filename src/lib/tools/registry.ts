@@ -3813,7 +3813,13 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-input", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["env-inspector", "code-formatter", "csv-viewer"],
+    relatedTools: [
+      "sql-ddl-generator",
+      "data-to-sql",
+      "env-inspector",
+      "code-formatter",
+      "csv-viewer",
+    ],
     workspace: {
       ports: [
         {
@@ -3961,14 +3967,7 @@ export const toolRegistry = [
     privacy: { retention: "none" },
     inputTypes: ["text", "file"],
     outputTypes: ["text", "file"],
-    capabilities: [
-      "offline",
-      "file-input",
-      "file-output",
-      "progress",
-      "cancel",
-      "history",
-    ],
+    capabilities: ["offline", "file-input", "file-output", "history"],
     requiredPlan: "free",
     relatedTools: [
       "sql-ddl-generator",
@@ -3977,7 +3976,6 @@ export const toolRegistry = [
       "code-formatter",
     ],
     workspace: {
-      persistence: "disabled",
       ports: [
         {
           id: "primary-text",

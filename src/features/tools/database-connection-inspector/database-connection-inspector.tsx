@@ -27,6 +27,10 @@ import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import {
+  databaseDialectLabels,
+  databaseDialects,
+} from "@/lib/tools/database/types";
+import {
   inspectConnectionString,
   maximumConnectionStringInputBytes,
   redactConnectionStringInspection,
@@ -38,14 +42,6 @@ import type {
 } from "@/lib/tools/database-connection/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
-
-const dialects: DatabaseDialect[] = [
-  "postgresql",
-  "mysql",
-  "mariadb",
-  "sqlite",
-  "sqlserver",
-];
 
 const samples: Record<DatabaseDialect, string> = {
   postgresql:
@@ -173,13 +169,7 @@ function copyFor(locale: Locale) {
     invalidInput: zh
       ? "数据库连接串输入无效。"
       : "Invalid database connection input.",
-    dialectNames: {
-      postgresql: "PostgreSQL",
-      mysql: "MySQL",
-      mariadb: "MariaDB",
-      sqlite: "SQLite",
-      sqlserver: "SQL Server",
-    } satisfies Record<DatabaseDialect, string>,
+    dialectNames: databaseDialectLabels,
     categoryNames: {
       endpoint: zh ? "端点" : "endpoint",
       database: zh ? "数据库" : "database",
@@ -202,7 +192,7 @@ function isRedactedInspection(
   const inspection = value as Partial<RedactedConnectionStringInspection>;
   return (
     inspection.schemaVersion === 1 &&
-    dialects.includes(inspection.dialect as DatabaseDialect) &&
+    databaseDialects.includes(inspection.dialect as DatabaseDialect) &&
     Array.isArray(inspection.components) &&
     inspection.components.every(
       (component) =>
@@ -415,7 +405,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {dialects.map((item) => (
+                  {databaseDialects.map((item) => (
                     <SelectItem key={item} value={item}>
                       {copy.dialectNames[item]}
                     </SelectItem>

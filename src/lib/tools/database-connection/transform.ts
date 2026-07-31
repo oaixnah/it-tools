@@ -4,6 +4,7 @@ import {
   summarizeConfigDiagnostics,
 } from "@/lib/tools/config-diagnostics/report";
 import type { ConfigDiagnostic } from "@/lib/tools/config-diagnostics/types";
+import { databaseDialects } from "@/lib/tools/database/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 
 import type {
@@ -17,14 +18,6 @@ import type {
 } from "./types";
 
 export const maximumConnectionStringInputBytes = maximumConfigInputBytes;
-
-const databaseDialects = new Set<DatabaseDialect>([
-  "postgresql",
-  "mysql",
-  "mariadb",
-  "sqlite",
-  "sqlserver",
-]);
 
 const postgresKnownOptions = new Set([
   "application_name",
@@ -1009,7 +1002,7 @@ export function inspectConnectionString(
   if (
     !request ||
     typeof request !== "object" ||
-    !databaseDialects.has(request.dialect) ||
+    !databaseDialects.includes(request.dialect) ||
     typeof request.source !== "string"
   ) {
     return failure(
