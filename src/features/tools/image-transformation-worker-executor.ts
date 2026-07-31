@@ -7,6 +7,7 @@ import {
   type FaviconPackageResult,
   type PwaIconPackageResult,
   type ImageResizeResult,
+  type SvgPngResult,
   type ImageTransformationWorkerRequest,
 } from "@/lib/tools/image-transformation/types";
 import type {
@@ -87,7 +88,8 @@ export class ImageTransformationWorkerExecutor<Output> implements ToolExecutor<
         id,
         input,
       };
-      worker.postMessage(message);
+      if (input.task === "svg-png") worker.postMessage(message, [input.bitmap]);
+      else worker.postMessage(message);
     });
   }
 }
@@ -109,3 +111,6 @@ export const faviconPackageWorkerExecutor =
 
 export const pwaIconPackageWorkerExecutor =
   new ImageTransformationWorkerExecutor<PwaIconPackageResult>();
+
+export const svgPngWorkerExecutor =
+  new ImageTransformationWorkerExecutor<SvgPngResult>();

@@ -4407,6 +4407,42 @@ export const toolRegistry = [
     },
   }),
   defineTool({
+    slug: "svg-converter",
+    icon: "image",
+    category: "image-design",
+    name: { zh: "SVG 转换器", en: "SVG Converter" },
+    description: {
+      zh: "先严格净化 SVG，再在浏览器本地转换为 UTF-8 Base64 Data URI 或受控尺寸 PNG。",
+      en: "Strictly sanitize SVG first, then convert it locally to a UTF-8 Base64 Data URI or controlled-size PNG.",
+    },
+    formatLabel: { zh: "SVG / PNG / Data URI", en: "SVG / PNG / Data URI" },
+    keywords: {
+      zh: ["SVG 转 PNG", "SVG Data URI", "SVG 转换", "Base64", "矢量图", "PNG"],
+      en: [
+        "SVG to PNG",
+        "SVG Data URI",
+        "convert SVG",
+        "Base64",
+        "vector image",
+        "PNG",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text", "file"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-input", "file-output", "cancel"],
+    requiredPlan: "free",
+    relatedTools: [
+      "svg-sanitizer",
+      "svg-formatter-minifier",
+      "image-format-converter",
+      "image-resizer",
+    ],
+    workspace: { ports: [], persistence: "disabled" },
+  }),
+  defineTool({
     slug: "svg-formatter-minifier",
     icon: "file-code",
     category: "image-design",
@@ -4439,6 +4475,7 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "svg-sanitizer",
+      "svg-converter",
       "xml-formatter",
       "image-format-converter",
       "image-resizer",
@@ -4478,6 +4515,7 @@ export const toolRegistry = [
     requiredPlan: "free",
     relatedTools: [
       "svg-formatter-minifier",
+      "svg-converter",
       "xml-formatter",
       "image-format-converter",
       "image-resizer",

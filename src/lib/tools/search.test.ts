@@ -161,6 +161,8 @@ describe("searchTools", () => {
     expect(searchTools("SVG 格式化", "zh")[0]?.slug).toBe(
       "svg-formatter-minifier",
     );
+    expect(searchTools("SVG to PNG", "en")[0]?.slug).toBe("svg-converter");
+    expect(searchTools("SVG Data URI", "zh")[0]?.slug).toBe("svg-converter");
     expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
     expect(searchTools("line endings", "en")[0]?.slug).toBe(
       "editorconfig-generator",

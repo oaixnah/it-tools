@@ -20,6 +20,10 @@ import {
   browserPwaIconPackageRuntime,
   executePwaIconPackage,
 } from "../lib/tools/image-transformation/pwa-icon-package";
+import {
+  browserSvgPngRuntime,
+  executeSvgPng,
+} from "../lib/tools/image-transformation/svg-png";
 import type {
   ImageTransformationResult,
   ImageTransformationWorkerRequest,
@@ -59,11 +63,18 @@ self.onmessage = async (
                   input.file,
                   browserFaviconPackageRuntime,
                 )
-              : await executePwaIconPackage(
-                  input.file,
-                  input.options,
-                  browserPwaIconPackageRuntime,
-                );
+              : input.task === "pwa-icon-package"
+                ? await executePwaIconPackage(
+                    input.file,
+                    input.options,
+                    browserPwaIconPackageRuntime,
+                  )
+                : await executeSvgPng(
+                    input.bitmap,
+                    input.width,
+                    input.height,
+                    browserSvgPngRuntime,
+                  );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,

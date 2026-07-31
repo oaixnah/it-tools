@@ -911,6 +911,29 @@ test("runs the SVG Formatter from a cold offline tool shell", async ({
   );
 });
 
+test("runs the SVG Converter PNG worker from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/svg-converter");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "svg-converter",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "PNG" }).click();
+  await page.getByLabel("PNG width").fill("128");
+  await page.getByLabel("PNG height").fill("96");
+  await page.getByRole("button", { name: "Convert SVG" }).click();
+  await expect(page.getByTestId("svg-converter-result")).toContainText(
+    "128 × 96",
+    { timeout: 15_000 },
+  );
+});
+
 test("runs the EditorConfig Generator from a cold offline tool shell", async ({
   page,
   context,

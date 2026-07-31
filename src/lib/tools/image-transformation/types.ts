@@ -88,13 +88,21 @@ export interface PwaIconPackageWorkerRequest {
   options: PwaIconPackageOptions;
 }
 
+export interface SvgPngWorkerRequest {
+  task: "svg-png";
+  bitmap: ImageBitmap;
+  width: number;
+  height: number;
+}
+
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
   | ImageCompressionWorkerRequest
   | ImageConversionWorkerRequest
   | ImageCropWorkerRequest
   | FaviconPackageWorkerRequest
-  | PwaIconPackageWorkerRequest;
+  | PwaIconPackageWorkerRequest
+  | SvgPngWorkerRequest;
 
 export interface RasterImageDimensions {
   width: number;
@@ -211,13 +219,28 @@ export interface PwaIconPackageResult {
   fileName: "pwa-icon-package.zip";
 }
 
+export interface SvgPngResult {
+  schemaVersion: 1;
+  blob: Blob;
+  outputMimeType: "image/png";
+  outputWidth: number;
+  outputHeight: number;
+  outputBytes: number;
+  fileName: "converted-svg.png";
+}
+
 export type ImageTransformationResult =
   | ImageResizeResult
   | ImageCompressionResult
   | ImageConversionResult
   | ImageCropResult
   | FaviconPackageResult
-  | PwaIconPackageResult;
+  | PwaIconPackageResult
+  | SvgPngResult;
+
+export interface SvgPngRuntime {
+  render(bitmap: ImageBitmap, width: number, height: number): Promise<Blob>;
+}
 
 export interface DecodedRasterImage extends RasterImageDimensions {
   source: CanvasImageSource;

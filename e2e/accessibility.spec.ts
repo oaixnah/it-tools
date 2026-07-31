@@ -1274,6 +1274,25 @@ test("keeps SVG formatting keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps SVG conversion keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/svg-converter");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "PNG" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("PNG width").fill("128");
+  await page.getByLabel("PNG height").fill("96");
+  const convert = page.getByRole("button", { name: "Convert SVG" });
+  await convert.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("svg-converter-result")).toContainText(
+    "128 × 96",
+    { timeout: 15_000 },
+  );
+  await page.getByRole("button", { name: "Download result" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);

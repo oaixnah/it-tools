@@ -189,3 +189,5 @@ Git 工作流模块退出候选池后的复评结果：SVG 安全查看与转换
 SVG Sanitizer & Viewer 已完成当前范围：严格 XML 与共享 allowlist 重新构建安全制品，稳定无源值诊断、双语预览、固定 SVG/JSON 下载、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PWA 为 34 条、13,702,040 字节，模块累计增加 208,811 字节并保持目标档。下一任务纵向交付 SVG Formatter & Minifier。
 
 SVG Formatter & Minifier 已完成当前范围：pretty/minified 均强制消费共享净化制品，确定性缩进或删除元素间空白而逐字保留文本分支；固定双文件名、双语、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PWA 为 34 条、13,735,648 字节，模块累计增加 242,419 字节并保持目标档。下一任务纵向交付 SVG Converter。
+
+SVG Converter 已完成当前范围：净化 SVG 可导出 UTF-8 Base64 Data URI 或受控尺寸 PNG；PNG 只将净化制品解码出的 transferable `ImageBitmap` 交给现有图片 Worker。固定文件名、真实 PNG 尺寸回读、双语、取消、零持久化、桌面、Pixel 7、键盘/axe 和生产冷启动离线均通过。PWA 为 34 条、13,771,814 字节，模块累计增加 278,585 字节并保持目标档。下一任务执行三工具模块治理。

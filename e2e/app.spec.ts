@@ -6570,6 +6570,97 @@ test("formats and minifies only sanitized SVG without persistence", async ({
   );
 });
 
+test("converts only sanitized SVG to Data URI and PNG without persistence", async ({
+  page,
+  context,
+}) => {
+  const marker = "BROWSER_PRIVATE_SVG_CONVERT_1f92";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/tools/svg-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG Converter",
+  );
+  await page.getByLabel("SVG source")
+    .fill(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <script>${marker}</script>
+  <rect width="16" height="16" onclick="${marker}" fill="#2563eb" />
+</svg>`);
+  await page.getByRole("button", { name: "Convert SVG" }).click();
+  const result = page.getByTestId("svg-converter-result");
+  await expect(result).toContainText("Disallowed content was removed");
+  await expect(result).not.toContainText(marker);
+  await page.getByRole("button", { name: "Copy Data URI" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^data:image\/svg\+xml;base64,/u);
+  const decoded = Buffer.from(copied.split(",")[1]!, "base64").toString("utf8");
+  expect(decoded).toContain("<rect");
+  expect(decoded).not.toContain(marker);
+  const dataDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download result" }).click();
+  expect((await dataDownloadEvent).suggestedFilename()).toBe(
+    "svg-data-uri.txt",
+  );
+
+  await page.getByRole("button", { name: "PNG" }).click();
+  await page.getByLabel("PNG width").fill("320");
+  await page.getByLabel("PNG height").fill("240");
+  await page.getByRole("button", { name: "Convert SVG" }).click();
+  await expect(result).toContainText("320 × 240", { timeout: 15_000 });
+  await expect(
+    result.getByRole("img", { name: "Result preview" }),
+  ).toBeVisible();
+  const pngDownloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download result" }).click();
+  const pngDownload = await pngDownloadEvent;
+  expect(pngDownload.suggestedFilename()).toBe("converted-svg.png");
+  const pngStream = await pngDownload.createReadStream();
+  const pngChunks: Buffer[] = [];
+  for await (const chunk of pngStream) pngChunks.push(Buffer.from(chunk));
+  const dimensions = await page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(
+      new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+    );
+    const value = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return value;
+  }, Buffer.concat(pngChunks).toJSON().data);
+  expect(dimensions).toEqual({ width: 320, height: 240 });
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/svg-converter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "SVG 转换器",
+  );
+});
+
 test("generates a private favicon package locally with valid ICO, PNG, and zero persistence", async ({
   page,
 }, testInfo) => {

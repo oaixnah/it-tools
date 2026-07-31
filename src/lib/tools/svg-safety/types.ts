@@ -59,3 +59,25 @@ export interface FormattedSvg {
   analysis: SvgAnalysis;
   diagnostics: SvgSafetyDiagnostic[];
 }
+
+export type SvgConversionMode = "data-uri" | "png";
+
+export interface SvgDataUriResult {
+  schemaVersion: 1;
+  mode: "data-uri";
+  changedBySanitization: boolean;
+  artifact: SvgTextArtifact;
+  analysis: SvgAnalysis;
+  diagnostics: SvgSafetyDiagnostic[];
+}
+
+export interface SvgPngPlan {
+  schemaVersion: 1;
+  mode: "png";
+  svg: string;
+  width: number;
+  height: number;
+  changedBySanitization: boolean;
+  analysis: SvgAnalysis;
+  diagnostics: SvgSafetyDiagnostic[];
+}
