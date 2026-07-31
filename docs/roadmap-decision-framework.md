@@ -159,3 +159,15 @@ PDF 隐私模块退出候选池后的复评结果：
 敏感数据扫描与脱敏基础以 4.25 分成为最高成熟本地候选。模块锁定 Secret Scanner、Personal Data Scanner 与 Text Redactor；三工具共享版本 1 finding（kind/rule/confidence、UTF-16 offset、行列范围）和无值 JSON 报告，不包含匹配值或上下文。Secret 首版只覆盖私钥 PEM、Authorization Bearer、敏感名称赋值、带密码连接 URI 与紧凑 JWT 候选；Personal Data 只覆盖邮箱、Luhn 有效支付卡候选、显式 `+` 国际号码与严格 IPv4，所有命中只表述为格式候选。
 
 Text Redactor 复用同一检测器，以左侧优先、长匹配优先和固定规则优先级解决重叠，写入不可逆类型占位符并逐字保留其余内容。三工具限制 1 MiB UTF-8、100,000 行、10,000 findings、4 MiB Scanner 报告、2 MiB 脱敏输出并拒绝 NUL；均为 `secret`、`retention: none`，无历史、预设或工作区端口。不新增依赖、Worker、网络或服务端能力。目录/二进制/压缩包、熵、OCR、NER、国家证件库、实时插件、提交拦截和服务端 DLP 后置。三工具及模块治理均已完成，共享 Scanner 工作台、输入校验、九类占位符、互相关联与完整 PWA 证据已锁定。最终 PWA 为 34 条、13,369,472 字节，模块增加 86,348 字节并保持目标档，该模块退出候选池。下一任务复评剩余成熟本地候选。
+
+敏感数据模块退出候选池后的复评结果：
+
+| 候选项              | 用户任务 30% | 跨工具 25% | 隐私离线 15% | 风险架构 15% | 成本与证据速度 15% | 加权分 | 证据等级 |
+| ------------------- | -----------: | ---------: | -----------: | -----------: | -----------------: | -----: | -------- |
+| Git 工作流文本辅助  |            4 |          4 |            3 |            4 |                  5 |   4.00 | 假设     |
+| SVG 安全查看与转换  |            4 |          4 |            4 |            2 |                  3 |   3.55 | 假设     |
+| 多制式一维/二维条码 |            3 |          3 |            4 |            3 |                  2 |   3.05 | 假设     |
+
+Git 工作流文本辅助成为最高成熟本地候选。模块锁定 Conventional Commit Validator、Commit Message Builder 与 Git Command Builder；共享版本 1 文本制品、稳定字段诊断、64 KiB UTF-8、1,000 行、单行 512 字节、128 KiB 输出和纯 TypeScript 主线程契约。Validator 解析标准 header、正文与 footer 并区分错误/警告；Builder 复用同一解析器并自校验输出；命令生成器只覆盖新建分支、暂存并提交、从远端基线更新和发布分支，不输出 destructive/force 操作。
+
+三工具为 `normal`、`retention: none`，历史只在用户启用后持久化，安全预设排除 message、body、footer、branch、remote 和 pathspec 文本，工作区只做内存文本输入输出。首版不扫描仓库、不读 `.git`、不调用 Git、不执行命令、不连接远端，也不支持自定义 Conventional 类型、多行 footer continuation、仓库状态推断、交互式 rebase、签名、hooks 或托管平台 API。PWA 以 34 条、13,369,472 字节为基线，预留 0 条和 256 KiB，预计不超过 13,631,616 字节。下一任务纵向交付 Conventional Commit Validator。
