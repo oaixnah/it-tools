@@ -38,6 +38,7 @@ import { DockerfileAnalyzer } from "./dockerfile-analyzer/dockerfile-analyzer";
 import { EnvInspector } from "./env-inspector/env-inspector";
 import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
 import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
+import { GitignoreGenerator } from "./gitignore-generator/gitignore-generator";
 import { HexViewer } from "./hex-viewer/hex-viewer";
 import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
@@ -176,6 +177,7 @@ export const toolRenderers = {
   "kubernetes-manifest-analyzer": (locale) => (
     <KubernetesManifestAnalyzer locale={locale} />
   ),
+  "gitignore-generator": (locale) => <GitignoreGenerator locale={locale} />,
   "certificate-inspector": (locale) => <CertificateInspector locale={locale} />,
   "csr-inspector": (locale) => <CsrInspector locale={locale} />,
   "csr-generator": (locale) => <CsrGenerator locale={locale} />,

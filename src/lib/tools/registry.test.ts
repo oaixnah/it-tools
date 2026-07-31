@@ -92,6 +92,7 @@ describe("toolRegistry icons", () => {
       "dockerfile-analyzer": "package-search",
       "docker-compose-analyzer": "package-search",
       "kubernetes-manifest-analyzer": "package-search",
+      "gitignore-generator": "file-code",
       "ip-address-inspector": "network",
       "cidr-subnet-calculator": "network",
       "ip-range-converter": "network",
@@ -877,6 +878,27 @@ describe("toolRegistry icons", () => {
       workspace: { ports: [], persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
+  });
+
+  it("registers the Gitignore Generator with local history and text ports", () => {
+    const tool = getTool("gitignore-generator")!;
+    expect(tool).toMatchObject({
+      category: "database-devops",
+      sensitivity: "normal",
+      executionMode: "local",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: ["env-inspector", "code-formatter", "json-formatter"],
+    });
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "gitignore custom patterns",
+      }),
+      expect.objectContaining({ direction: "output", format: "gitignore" }),
+    ]);
   });
 
   it("registers the IP address inspector with personal local boundaries", () => {

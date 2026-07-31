@@ -1184,6 +1184,18 @@ test("keeps PDF page organization keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Gitignore generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/gitignore-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Custom patterns").fill(".env\nprivate/");
+  const generate = page.getByRole("button", { name: "Generate .gitignore" });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("gitignore-output")).toContainText("private/");
+  await page.getByRole("button", { name: "Download .gitignore" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps file type inspection keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/file-type-inspector");
   await expectNoSeriousViolations(page);

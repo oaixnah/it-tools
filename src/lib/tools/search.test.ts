@@ -102,6 +102,10 @@ describe("searchTools", () => {
     expect(searchTools("PDF 页面旋转", "zh")[0]?.slug).toBe(
       "pdf-page-organizer",
     );
+    expect(searchTools("ignore files", "en")[0]?.slug).toBe(
+      "gitignore-generator",
+    );
+    expect(searchTools("忽略文件", "zh")[0]?.slug).toBe("gitignore-generator");
   });
 
   it("finds Prompt Variable Template by localized template concepts", () => {

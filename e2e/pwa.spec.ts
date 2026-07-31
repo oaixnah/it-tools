@@ -793,6 +793,28 @@ test("runs the PDF Page Organizer from a cold offline tool shell", async ({
   ).toBeVisible();
 });
 
+test("runs the Gitignore Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/gitignore-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "gitignore-generator",
+  );
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Generate .gitignore" }).click();
+  await expect(page.getByTestId("gitignore-output")).toContainText(
+    "node_modules/",
+  );
+  await expect(page.getByTestId("gitignore-output")).toContainText(
+    "!.vscode/settings.json",
+  );
+});
+
 test("runs the Image Resizer from a cold offline tool shell", async ({
   page,
   context,

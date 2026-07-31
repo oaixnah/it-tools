@@ -102,6 +102,14 @@ PDF Merger 已完成当前范围：2–20 文件的顺序调整、真实 PDF 加
 
 PDF Page Extractor 已完成当前范围：单页、升降序范围与重复页按声明顺序展开，空 token、非法整数、源页越界和 2,000 页输出上限具有稳定字段诊断；真实输出回读确认页序与尺寸。工具复用同一 PDF Worker 且未增加 PWA 条目；Worker 为 441,237 字节，PWA 实测 34 条、13,038,957 字节并保持目标档。下一任务纵向交付 PDF Page Organizer。
 
+PDF Page Organizer 与本地 PDF 页面基础模块治理已完成。三工具共享严格 PDF 输入、确定性输出、稳定资源诊断和单 Worker；注册关系、`secret` 零持久化、桌面、Pixel 7、键盘/axe 及 104 工具完整生产离线均通过。治理后 PWA 为 34 条、13,067,499 字节并保持目标档，该模块退出候选池。
+
+新一轮复评中，项目配置生成基础以 3.95 分和“假设”证据等级成为最高成熟候选：用户任务 4、跨工具复用 5、隐私离线 3、风险架构 3、成本与证据速度 4。SVG 工具仍受不可信渲染与净化边界影响；多制式条码需要新增编码核心及较大兼容矩阵；Secret/PII 扫描需要先锁定误报模型和脱敏证据。模块依次交付 Gitignore Generator、EditorConfig Generator、Prettier Config Generator 与 ESLint Config Generator，第四个工具后独立治理。
+
+四工具共享 `ProjectConfigKind` 与版本化文本制品契约，均为 `normal`、本地处理、无服务器保留；历史只在用户启用后保存，安全预设只保存非文本选项，工作区提供内存文本输入/输出。首版输入文本 64 KiB、最多 500 条自定义规则、单行 512 字节，输出 256 KiB；不新增依赖、Worker、网络或服务端路由。远程模板服务、项目目录扫描、依赖自动检测、插件下载、执行格式化/检查、迁移旧配置、完整语言/框架矩阵和 monorepo 自动编排后置。PWA 以 34 条、13,067,499 字节为基线，模块不增加条目并预留 512 KiB，预计不超过 13,591,787 字节并保持目标档。下一任务纵向交付 Gitignore Generator。
+
+Gitignore Generator 已完成当前范围：九类内置模板、规范顺序、逐字自定义规则、跨来源去重和全部资源上限通过核心、组件、桌面、Pixel 7、键盘/axe、默认不持久化及生产冷启动离线验收。核心文件名固定 `.gitignore`；Chromium 会将隐藏下载名净化为 `gitignore`，UI 明确提示重命名。PWA 为 34 条、13,099,255 字节，未增加条目并保持目标档。下一任务纵向交付 EditorConfig Generator。
+
 用户已于 2026-07-30 批准 OpenAI 首发、未知模型明确拒绝、版本化离线模型/价格快照及五工具模块，并允许接入 OpenAI 官方只读文档源。数据契约使用 `schemaVersion: 1`、USD/百万 Token、官方来源 URL 和 `asOf`，固定 GPT-5.6 Sol、Terra、Luna 三个具体模型；不使用会自动漂移的模型别名。
 
 Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base` 编码，只承诺纯文本本地计数。OpenAI 官方[Token 计数指南](https://developers.openai.com/api/docs/guides/token-counting)明确说明，图片、文件、工具 Schema、消息边界和其他完整请求结构需要 Input Token Count API 才能精确计算；本模块不调用 API，也不把本地纯文本结果表述为完整请求精确计数。未知模型必须返回稳定错误，不静默回退到编码器。
