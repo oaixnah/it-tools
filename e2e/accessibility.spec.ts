@@ -1557,6 +1557,26 @@ test("keeps archive inspection keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps archive creation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/archive-creator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Add files").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sample"),
+  });
+  await page.getByRole("button", { name: "TAR.GZ" }).focus();
+  await page.keyboard.press("Enter");
+  const create = page.getByRole("button", { name: "Create archive" });
+  await create.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("archive.tar.gz")).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Download archive" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps LLM token counting keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/llm-tokenizer");
   await expectNoSeriousViolations(page);

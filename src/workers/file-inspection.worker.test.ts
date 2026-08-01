@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({
+  createArchive: vi.fn(),
   fileType: vi.fn(),
   textEncoding: vi.fn(),
   hexPage: vi.fn(),
   archive: vi.fn(),
+}));
+
+vi.mock("../lib/tools/archive-workflows/create", () => ({
+  createArchive: hooks.createArchive,
 }));
 
 vi.mock("../lib/tools/file-inspection/execute", () => ({
@@ -26,6 +31,7 @@ vi.mock("../lib/tools/file-inspection/archive", () => ({
 describe("file inspection worker routing", () => {
   beforeEach(async () => {
     vi.resetModules();
+    hooks.createArchive.mockReset();
     hooks.fileType.mockReset();
     hooks.textEncoding.mockReset();
     hooks.hexPage.mockReset();
@@ -36,6 +42,23 @@ describe("file inspection worker routing", () => {
 
   it("routes all file inspection tasks without reading on the main thread", async () => {
     const file = new File(["x"], "x.txt");
+    const creation = {
+      task: "archive-create" as const,
+      format: "zip" as const,
+      files: [{ path: "x.txt", file }],
+    };
+    hooks.createArchive.mockResolvedValueOnce({
+      ok: true,
+      value: { schemaVersion: 1, fileName: "archive.zip" },
+    });
+    await self.onmessage?.({
+      data: { id: "create", input: creation },
+    } as MessageEvent);
+    expect(hooks.createArchive).toHaveBeenCalledWith(creation);
+    expect(self.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "create" }),
+    );
+
     hooks.fileType.mockResolvedValueOnce({
       ok: true,
       value: { report: {}, reportJson: "{}" },

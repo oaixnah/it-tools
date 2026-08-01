@@ -248,6 +248,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["text-encoding-inspector", "Text Encoding Inspector"],
     ["hex-viewer", "Hex Viewer"],
     ["archive-inspector", "Archive Inspector"],
+    ["archive-creator", "Archive Creator"],
     ["llm-tokenizer", "LLM Tokenizer"],
     ["prompt-diff", "Prompt Diff"],
     ["prompt-variable-template", "Prompt Variable Template"],
@@ -9380,6 +9381,89 @@ test("lists Gzip metadata without extracting archive content", async ({
   await page.getByRole("combobox").fill("压缩包浏览");
   await page.getByRole("option", { name: /归档检查器/u }).click();
   await expect(page).toHaveURL("/zh/tools/archive-inspector");
+});
+
+test("creates a deterministic local archive without persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_ARCHIVE_CREATE_4d21";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  await page.goto("/en/tools/archive-creator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Archive Creator",
+  );
+  await page.getByLabel("Add files").setInputFiles([
+    {
+      name: "private-marker.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(marker),
+    },
+    {
+      name: "readme.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("safe readme"),
+    },
+  ]);
+  await page.getByLabel("Archive path: private-marker.txt").fill("data.txt");
+  await page.getByLabel("Archive path: readme.txt").fill("docs/readme.txt");
+  await page.getByRole("button", { name: "Create archive" }).click();
+  await expect(page.getByText("archive.zip")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText("2 files")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download archive" }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe("archive.zip");
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const extracted = unzipSync(Buffer.concat(chunks));
+    expect(Object.keys(extracted)).toEqual(["data.txt", "docs/readme.txt"]);
+    expect(Buffer.from(extracted["data.txt"]!).toString("utf8")).toBe(marker);
+    expect(Buffer.from(extracted["docs/readme.txt"]!).toString("utf8")).toBe(
+      "safe readme",
+    );
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/archive-creator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "归档创建器",
+  );
 });
 
 test("counts OpenAI plain-text tokens without persisting the prompt", async ({

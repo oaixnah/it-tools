@@ -2037,6 +2037,30 @@ test("runs the Archive Inspector from a cold offline tool shell", async ({
   await expect(page.getByText("gzip", { exact: true }).first()).toBeVisible();
 });
 
+test("runs the Archive Creator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/archive-creator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "archive-creator",
+  );
+  await page.getByLabel("Add files").setInputFiles({
+    name: "offline.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("offline archive"),
+  });
+  await page.getByRole("button", { name: "Create archive" }).click();
+  await expect(page.getByText("archive.zip")).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
 test("runs the LLM Tokenizer from a cold offline tool shell", async ({
   page,
   context,

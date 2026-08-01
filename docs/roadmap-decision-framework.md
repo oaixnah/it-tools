@@ -209,3 +209,5 @@ Archive Creator 的版本 1 公共契约锁定 `ArchiveCreationFormat`、`Archiv
 Archive Entry Extractor 的版本 1 公共契约锁定 `ArchiveExtractionFormat`、`ArchiveExtractionRequest` 与 `ExtractedArchiveEntry`，支持 ZIP、TAR、Gzip 与 TAR.GZ 中单个普通文件的选择性提取，固定输出 `extracted-entry.bin`。归档最多 100 MiB、10,000 条目，单次解压输出最多 50 MiB、执行上限 60 秒；预检声明大小和路径，再校验实际输出。加密、ZIP64、多磁盘、路径穿越、绝对路径、链接、设备、稀疏/扩展归档、递归解包、密码、批量落盘和不可信原文件名下载后置或拒绝。
 
 三工具均为 `secret`、`retention: none`，无草稿、历史、预设或工作区端口；文件名、路径、字节、选择和结果只存在当前浏览器内存。PWA 以 34 条、13,772,029 字节为基线，模块预留 0 条和 512 KiB，预计不超过 14,296,317 字节并保持目标档。下一任务纵向交付 Archive Creator。
+
+Archive Creator 已完成当前范围：1–100 个普通文件经严格相对路径、重复项与资源校验后按路径排序，确定性创建固定元数据 ZIP、USTAR TAR 或 TAR.GZ；固定下载名、取消、双语、零持久化、桌面、Pixel 7、键盘/axe、真实 ZIP 回读和生产冷启动离线均通过。生产构建 253 页、121 个工具；文件检查 Worker 81,124 字节，PWA 为 34 条、13,813,679 字节，模块累计增加 41,650 字节并保持目标档。下一任务纵向交付 Archive Entry Extractor。
