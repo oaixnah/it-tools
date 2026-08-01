@@ -9,6 +9,7 @@ import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
 
 import { OfflineLink } from "@/components/layout/offline-link";
+import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Badge } from "@/components/ui/badge";
 import { isLocale } from "@/lib/i18n/config";
 
@@ -26,8 +27,8 @@ function helpCopy(locale: "zh" | "en") {
       : "Start from a task card on the home page or use the search field in the header. Search matches names, descriptions, and keywords in both languages.",
     privacyTitle: zh ? "本地、离线与隐私" : "Local, offline, and private",
     privacyBody: zh
-      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。已缓存的工具可离线使用；网络功能会明确标注。"
-      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Cached tools remain available offline; network features are explicitly identified.",
+      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。除你主动提交的反馈外，工具内容不会发送到服务器。反馈经 Resend 发给维护邮箱，Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
+      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Tool content is never sent to a server unless you actively submit feedback. Resend delivers feedback to the maintainer, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
     historyTitle: zh ? "历史、草稿与预设" : "History, drafts, and presets",
     historyBody: zh
       ? "这些功能默认不保存工具输入。你可以按工具开启草稿或历史；机密工具只允许当前会话存储。预设仅包含工具声明为安全的配置字段。"
@@ -62,6 +63,17 @@ export default async function HelpPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = helpCopy(locale);
+  const feedbackEnabled = Boolean(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
+    process.env.TURNSTILE_SECRET_KEY &&
+    process.env.TURNSTILE_ALLOWED_HOSTNAMES &&
+    process.env.RESEND_API_KEY &&
+    process.env.FEEDBACK_FROM_EMAIL &&
+    process.env.FEEDBACK_TO_EMAIL &&
+    process.env.UPSTASH_REDIS_REST_URL &&
+    process.env.UPSTASH_REDIS_REST_TOKEN &&
+    process.env.FEEDBACK_RATE_LIMIT_SECRET,
+  );
   const sections = [
     [Search, copy.quickTitle, copy.quickBody],
     [ShieldCheck, copy.privacyTitle, copy.privacyBody],
@@ -108,6 +120,12 @@ export default async function HelpPage({
           {copy.limitsBody}
         </p>
       </section>
+      <FeedbackForm
+        locale={locale}
+        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
+        enabled={feedbackEnabled}
+        appRevision={process.env.NEXT_PUBLIC_PWA_REVISION ?? "development"}
+      />
     </div>
   );
 }
