@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
 import pwaBudget from "../config/pwa-budget.json";
@@ -2059,6 +2060,37 @@ test("runs the Archive Creator from a cold offline tool shell", async ({
   await expect(page.getByText("archive.zip")).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test("runs the Archive Entry Extractor from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/archive-entry-extractor");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "archive-entry-extractor",
+  );
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "offline.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      zipSync({ "offline.txt": Buffer.from("offline entry") }),
+    ),
+  });
+  await page.getByRole("button", { name: "List extractable files" }).click();
+  await expect(page.getByLabel(/offline\.txt/u)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Extract selected file" }).click();
+  await expect(page.getByTestId("archive-extraction-result")).toContainText(
+    "extracted-entry.bin",
+    { timeout: 15_000 },
+  );
 });
 
 test("runs the LLM Tokenizer from a cold offline tool shell", async ({

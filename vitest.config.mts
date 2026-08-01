@@ -22,7 +22,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/lib/**/*.test.ts"],
+          include: ["src/lib/**/*.test.ts", "src/workers/**/*.test.ts"],
           exclude: ["src/lib/tools/code-format/transform.test.ts"],
           environment: "node",
           setupFiles: [],

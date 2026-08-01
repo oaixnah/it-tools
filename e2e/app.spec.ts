@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import {
   decodePDFRawStream,
   degrees,
@@ -249,6 +249,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["hex-viewer", "Hex Viewer"],
     ["archive-inspector", "Archive Inspector"],
     ["archive-creator", "Archive Creator"],
+    ["archive-entry-extractor", "Archive Entry Extractor"],
     ["llm-tokenizer", "LLM Tokenizer"],
     ["prompt-diff", "Prompt Diff"],
     ["prompt-variable-template", "Prompt Variable Template"],
@@ -9463,6 +9464,89 @@ test("creates a deterministic local archive without persistence", async ({
   await expect(page).toHaveURL("/zh/tools/archive-creator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "归档创建器",
+  );
+});
+
+test("selectively extracts a validated local archive entry without persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "BROWSER_PRIVATE_ARCHIVE_EXTRACT_a931";
+  const requests: string[] = [];
+  page.on("request", (request) =>
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    ),
+  );
+  const archive = zipSync(
+    {
+      "docs/data.txt": Buffer.from(marker),
+      "safe.txt": Buffer.from("safe value"),
+    },
+    { level: 6 },
+  );
+  await page.goto("/en/tools/archive-entry-extractor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Archive Entry Extractor",
+  );
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "private-input.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(archive),
+  });
+  await page.getByRole("button", { name: "List extractable files" }).click();
+  const entries = page.getByRole("region", {
+    name: "Extractable regular files",
+  });
+  await expect(entries).toContainText("docs/data.txt", { timeout: 15_000 });
+  await expect(entries).toContainText("safe.txt");
+  await page.getByLabel(/docs\/data\.txt/u).click();
+  await page.getByRole("button", { name: "Extract selected file" }).click();
+  const result = page.getByTestId("archive-extraction-result");
+  await expect(result).toContainText("extracted-entry.bin", {
+    timeout: 15_000,
+  });
+  await expect(result).toContainText("docs/data.txt");
+  await expect(
+    page.getByRole("button", { name: "Open execution history" }),
+  ).toHaveCount(0);
+
+  if (testInfo.project.name === "chromium") {
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download extracted file" }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe("extracted-entry.bin");
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks).toString("utf8")).toBe(marker);
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(workspace).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/archive-entry-extractor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "归档条目提取器",
   );
 });
 

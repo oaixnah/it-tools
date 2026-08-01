@@ -129,4 +129,5 @@ export type FileInspectionWorkerRequest =
   | import("./text-encoding-types").TextEncodingWorkerRequest
   | import("./hex-types").HexPageWorkerRequest
   | import("./archive-types").ArchiveWorkerRequest
-  | import("../archive-workflows/types").ArchiveCreationRequest;
+  | import("../archive-workflows/types").ArchiveCreationRequest
+  | import("../archive-workflows/types").ArchiveExtractionRequest;

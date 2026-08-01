@@ -1,12 +1,12 @@
 import { gzipSync, zipSync, type Zippable } from "fflate";
 
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import { archivePathProblem, canonicalArchivePath } from "./path";
 import {
   maximumArchiveCreationFileBytes,
   maximumArchiveCreationFiles,
   maximumArchiveCreationInputBytes,
   maximumArchiveCreationOutputBytes,
-  maximumArchivePathBytes,
   type ArchiveCreationFormat,
   type ArchiveCreationRequest,
   type ArchiveCreationSource,
@@ -43,40 +43,22 @@ function archiveMetadata(format: ArchiveCreationFormat) {
 
 function validatePath(path: unknown, index: number) {
   const field = `files.${index}.path`;
-  if (typeof path !== "string" || path === "")
+  const problem = archivePathProblem(path);
+  if (problem === "empty")
     return fail("INVALID_INPUT", "Every file needs a non-empty path.", field);
-  if (textEncoder.encode(path).byteLength > maximumArchivePathBytes)
+  if (problem === "limit")
     return fail(
       "LIMIT_EXCEEDED",
       "Archive paths cannot exceed 1,024 UTF-8 bytes.",
       field,
     );
-  if (
-    path.startsWith("/") ||
-    /^[A-Za-z]:/.test(path) ||
-    path.includes("\\") ||
-    [...path].some((character) => {
-      const point = character.codePointAt(0)!;
-      return point <= 0x1f || point === 0x7f;
-    })
-  )
+  if (problem)
     return fail(
       "INVALID_INPUT",
       "Archive paths must be relative and cannot contain control characters or backslashes.",
       field,
     );
-  const segments = path.split("/");
-  if (
-    segments.some(
-      (segment) => segment === "" || segment === "." || segment === "..",
-    )
-  )
-    return fail(
-      "INVALID_INPUT",
-      "Archive paths cannot contain empty, current-directory, or parent-directory segments.",
-      field,
-    );
-  return { ok: true as const, value: path };
+  return { ok: true as const, value: canonicalArchivePath(path as string) };
 }
 
 function splitUstarPath(path: string) {

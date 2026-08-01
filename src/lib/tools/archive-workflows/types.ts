@@ -3,6 +3,10 @@ export const maximumArchiveCreationFileBytes = 25 * 1024 * 1024;
 export const maximumArchiveCreationInputBytes = 100 * 1024 * 1024;
 export const maximumArchiveCreationOutputBytes = 100 * 1024 * 1024;
 export const maximumArchivePathBytes = 1024;
+export const maximumArchiveExtractionInputBytes = 100 * 1024 * 1024;
+export const maximumArchiveExtractionOutputBytes = 50 * 1024 * 1024;
+export const maximumArchiveExpandedBytes = 100 * 1024 * 1024;
+export const maximumArchiveExtractionEntries = 10_000;
 export const archiveWorkflowWorkerTimeoutMs = 60_000;
 export const archiveWorkflowWorkerUrl = "/workers/file-inspection.worker.js";
 
@@ -35,3 +39,49 @@ export interface CreatedArchive {
   outputBytes: number;
   entries: CreatedArchiveEntry[];
 }
+
+export type ArchiveExtractionFormat = "zip" | "tar" | "gzip" | "tar-gzip";
+
+export type ArchiveExtractionRequest =
+  | {
+      task: "archive-extract";
+      action: "list";
+      file: File;
+    }
+  | {
+      task: "archive-extract";
+      action: "extract";
+      file: File;
+      entryIndex: number;
+    };
+
+export interface ArchiveExtractionEntry {
+  index: number;
+  path: string | null;
+  bytes: number;
+}
+
+export interface ArchiveExtractionListing {
+  schemaVersion: 1;
+  kind: "listing";
+  format: ArchiveExtractionFormat;
+  archiveBytes: number;
+  entryCount: number;
+  entries: ArchiveExtractionEntry[];
+}
+
+export interface ExtractedArchiveEntry {
+  schemaVersion: 1;
+  kind: "extracted";
+  format: ArchiveExtractionFormat;
+  entryIndex: number;
+  sourcePath: string | null;
+  blob: Blob;
+  fileName: "extracted-entry.bin";
+  mimeType: "application/octet-stream";
+  archiveBytes: number;
+  outputBytes: number;
+}
+
+export type ArchiveExtractionResult =
+  ArchiveExtractionListing | ExtractedArchiveEntry;

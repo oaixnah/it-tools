@@ -6,6 +6,7 @@ import type { ToolSlug } from "@/lib/tools/registry";
 import { AesGcmWorkbench } from "./aes-gcm/aes-gcm-workbench";
 import { ArchiveInspector } from "./archive-inspector/archive-inspector";
 import { ArchiveCreator } from "./archive-creator/archive-creator";
+import { ArchiveEntryExtractor } from "./archive-entry-extractor/archive-entry-extractor";
 import { CsvViewer } from "./csv-viewer/csv-viewer";
 import { CodeFormatter } from "./code-formatter/code-formatter";
 import { BaseEncoder } from "./base-encoder/base-encoder";
@@ -314,6 +315,9 @@ export const toolRenderers = {
   "hex-viewer": (locale) => <HexViewer locale={locale} />,
   "archive-inspector": (locale) => <ArchiveInspector locale={locale} />,
   "archive-creator": (locale) => <ArchiveCreator locale={locale} />,
+  "archive-entry-extractor": (locale) => (
+    <ArchiveEntryExtractor locale={locale} />
+  ),
   "llm-tokenizer": (locale) => <LlmTokenizer locale={locale} />,
   "prompt-diff": (locale) => <PromptDiff locale={locale} />,
   "prompt-variable-template": (locale) => (

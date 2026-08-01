@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({
   createArchive: vi.fn(),
+  extractArchive: vi.fn(),
   fileType: vi.fn(),
   textEncoding: vi.fn(),
   hexPage: vi.fn(),
@@ -10,6 +11,10 @@ const hooks = vi.hoisted(() => ({
 
 vi.mock("../lib/tools/archive-workflows/create", () => ({
   createArchive: hooks.createArchive,
+}));
+
+vi.mock("../lib/tools/archive-workflows/extract", () => ({
+  executeArchiveExtraction: hooks.extractArchive,
 }));
 
 vi.mock("../lib/tools/file-inspection/execute", () => ({
@@ -32,6 +37,7 @@ describe("file inspection worker routing", () => {
   beforeEach(async () => {
     vi.resetModules();
     hooks.createArchive.mockReset();
+    hooks.extractArchive.mockReset();
     hooks.fileType.mockReset();
     hooks.textEncoding.mockReset();
     hooks.hexPage.mockReset();
@@ -57,6 +63,23 @@ describe("file inspection worker routing", () => {
     expect(hooks.createArchive).toHaveBeenCalledWith(creation);
     expect(self.postMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: "create" }),
+    );
+
+    const extraction = {
+      task: "archive-extract" as const,
+      action: "list" as const,
+      file,
+    };
+    hooks.extractArchive.mockResolvedValueOnce({
+      ok: true,
+      value: { schemaVersion: 1, kind: "listing", entries: [] },
+    });
+    await self.onmessage?.({
+      data: { id: "extract", input: extraction },
+    } as MessageEvent);
+    expect(hooks.extractArchive).toHaveBeenCalledWith(extraction);
+    expect(self.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "extract" }),
     );
 
     hooks.fileType.mockResolvedValueOnce({

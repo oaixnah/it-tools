@@ -3,7 +3,11 @@ import type {
   WorkerToolResponse,
 } from "../features/tools/worker-tool-executor";
 import { createArchive } from "../lib/tools/archive-workflows/create";
-import type { CreatedArchive } from "../lib/tools/archive-workflows/types";
+import { executeArchiveExtraction } from "../lib/tools/archive-workflows/extract";
+import type {
+  ArchiveExtractionResult,
+  CreatedArchive,
+} from "../lib/tools/archive-workflows/types";
 import { executeArchiveInspection } from "../lib/tools/file-inspection/archive";
 import type { ArchiveInspectionResult } from "../lib/tools/file-inspection/archive-types";
 import { executeFileTypeInspection } from "../lib/tools/file-inspection/execute";
@@ -23,19 +27,22 @@ self.onmessage = async (
   const result =
     input.task === "archive-create"
       ? await createArchive(input)
-      : input.task === "file-type"
-        ? await executeFileTypeInspection(input.file)
-        : input.task === "text-encoding"
-          ? await executeTextEncodingInspection(input.file)
-          : input.task === "hex-page"
-            ? await executeHexPage(input.file, input.offset)
-            : await executeArchiveInspection(input.file);
+      : input.task === "archive-extract"
+        ? await executeArchiveExtraction(input)
+        : input.task === "file-type"
+          ? await executeFileTypeInspection(input.file)
+          : input.task === "text-encoding"
+            ? await executeTextEncodingInspection(input.file)
+            : input.task === "hex-page"
+              ? await executeHexPage(input.file, input.offset)
+              : await executeArchiveInspection(input.file);
   const response: WorkerToolResponse<
     | FileTypeInspectionResult
     | TextEncodingInspectionResult
     | HexPageResult
     | ArchiveInspectionResult
     | CreatedArchive
+    | ArchiveExtractionResult
   > = {
     id: event.data.id,
     result,

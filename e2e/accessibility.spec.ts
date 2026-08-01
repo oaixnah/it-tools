@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
 import { createJpeg, createTransparentPng } from "./image-fixture";
@@ -1574,6 +1575,31 @@ test("keeps archive creation keyboard accessible", async ({ page }) => {
     timeout: 15_000,
   });
   await page.getByRole("button", { name: "Download archive" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
+test("keeps archive entry extraction keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/archive-entry-extractor");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Choose archive").setInputFiles({
+    name: "sample.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync({ "sample.txt": Buffer.from("sample") })),
+  });
+  const list = page.getByRole("button", { name: "List extractable files" });
+  await list.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel(/sample\.txt/u)).toBeVisible({
+    timeout: 15_000,
+  });
+  const extract = page.getByRole("button", { name: "Extract selected file" });
+  await extract.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("archive-extraction-result")).toContainText(
+    "extracted-entry.bin",
+    { timeout: 15_000 },
+  );
+  await page.getByRole("button", { name: "Download extracted file" }).focus();
   await expectNoSeriousViolations(page);
 });
 
