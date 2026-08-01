@@ -88,6 +88,7 @@ import { PersonalDataScanner } from "./personal-data-scanner/personal-data-scann
 import { PropertiesFormatter } from "./properties-formatter/properties-formatter";
 import { PromptDiff } from "./prompt-diff/prompt-diff";
 import { PromptVariableTemplate } from "./prompt-variable-template/prompt-variable-template";
+import { PhoneQrGenerator } from "./phone-qr-generator/phone-qr-generator";
 import { PrettierConfigGenerator } from "./prettier-config-generator/prettier-config-generator";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 import { PwaIconPackageGenerator } from "./pwa-icon-package-generator/pwa-icon-package-generator";
@@ -273,6 +274,7 @@ export const toolRenderers = {
     <CalendarEventQrGenerator locale={locale} />
   ),
   "email-qr-generator": (locale) => <EmailQrGenerator locale={locale} />,
+  "phone-qr-generator": (locale) => <PhoneQrGenerator locale={locale} />,
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,
   "image-format-converter": (locale) => (

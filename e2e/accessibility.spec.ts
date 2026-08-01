@@ -1081,6 +1081,20 @@ test("keeps email QR generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps phone QR generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/phone-qr-generator");
+  await expectNoSeriousViolations(page);
+  const phone = page.getByLabel("Global phone number");
+  await phone.focus();
+  await page.keyboard.type("+1 (212) 555-0187");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByAltText("Generated phone QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

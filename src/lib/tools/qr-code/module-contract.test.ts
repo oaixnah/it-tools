@@ -66,6 +66,7 @@ describe("structured QR content module contracts", () => {
       "contact-qr-generator",
       "calendar-event-qr-generator",
       "email-qr-generator",
+      "phone-qr-generator",
       "otp-workbench",
     ]);
   });
@@ -123,6 +124,7 @@ describe("structured QR content module contracts", () => {
         "wifi-qr-generator",
         "calendar-event-qr-generator",
         "email-qr-generator",
+        "phone-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -201,6 +203,7 @@ describe("structured QR content module contracts", () => {
         "qr-code-generator",
         "contact-qr-generator",
         "calendar-event-qr-generator",
+        "phone-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -220,5 +223,40 @@ describe("structured QR content module contracts", () => {
     ]);
     expect(searchTools("mailto", "en")[0]?.slug).toBe("email-qr-generator");
     expect(searchTools("邮件二维码", "zh")[0]?.slug).toBe("email-qr-generator");
+  });
+
+  it("keeps the phone generator local, personal, opt-in, and workspace compatible", () => {
+    const tool = getTool("phone-qr-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "personal",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "qr-code-generator",
+        "contact-qr-generator",
+        "email-qr-generator",
+      ],
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Phone QR Generator");
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "global phone number",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "tel uri payload",
+        primary: true,
+      }),
+    ]);
+    expect(searchTools("E.164", "en")[0]?.slug).toBe("phone-qr-generator");
+    expect(searchTools("电话二维码", "zh")[0]?.slug).toBe("phone-qr-generator");
   });
 });

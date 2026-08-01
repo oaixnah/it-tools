@@ -241,6 +241,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["contact-qr-generator", "Contact QR Generator"],
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
     ["email-qr-generator", "Email QR Generator"],
+    ["phone-qr-generator", "Phone QR Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
@@ -8880,6 +8881,90 @@ test("generates a personal email QR code with opt-in history", async ({
   await expect(page).toHaveURL("/zh/tools/email-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "邮件二维码生成器",
+  );
+});
+
+test("generates a normalized personal phone QR code with opt-in history", async ({
+  page,
+}, testInfo) => {
+  const phoneNumber = "+1 (212) 555-0187";
+  const normalizedPhoneNumber = "+12125550187";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if ((request.postData() ?? "").includes(normalizedPhoneNumber))
+      remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/phone-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Phone QR Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Confirm history access" })
+    .getByRole("button", { name: "Enable", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Global phone number").fill(phoneNumber);
+  await page.getByRole("button", { name: "Generate phone QR code" }).click();
+  await expect(
+    page.getByAltText("Generated phone QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText(normalizedPhoneNumber)).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("phone-qr-code.svg");
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("phone-qr-code.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Global phone number").fill("+442079460958");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText(normalizedPhoneNumber)).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Global phone number")).toHaveValue(
+    normalizedPhoneNumber,
+  );
+  await expect(
+    page.getByAltText("Generated phone QR code preview"),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/phone-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "电话二维码生成器",
   );
 });
 

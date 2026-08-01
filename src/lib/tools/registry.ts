@@ -5447,6 +5447,7 @@ export const toolRegistry = [
       "contact-qr-generator",
       "calendar-event-qr-generator",
       "email-qr-generator",
+      "phone-qr-generator",
       "otp-workbench",
     ],
     workspace: {
@@ -5588,6 +5589,7 @@ export const toolRegistry = [
       "wifi-qr-generator",
       "calendar-event-qr-generator",
       "email-qr-generator",
+      "phone-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5718,6 +5720,7 @@ export const toolRegistry = [
       "qr-code-generator",
       "contact-qr-generator",
       "calendar-event-qr-generator",
+      "phone-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5735,6 +5738,69 @@ export const toolRegistry = [
           kind: "text",
           format: "mailto uri payload",
           label: { zh: "mailto URI 载荷", en: "mailto URI payload" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "phone-qr-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: { zh: "电话二维码生成器", en: "Phone QR Generator" },
+    description: {
+      zh: "在浏览器本地将全局 E.164 电话号码规范化并生成标准 tel 二维码，再导出 SVG 或 PNG。",
+      en: "Normalize a global E.164 phone number and generate a standard tel QR code locally, then export SVG or PNG.",
+    },
+    formatLabel: { zh: "电话二维码", en: "Phone QR code" },
+    keywords: {
+      zh: [
+        "电话",
+        "电话号码",
+        "tel",
+        "E.164",
+        "电话二维码",
+        "国际号码",
+        "离线",
+      ],
+      en: [
+        "phone",
+        "phone QR",
+        "telephone",
+        "tel URI",
+        "E.164",
+        "global number",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "qr-code-generator",
+      "contact-qr-generator",
+      "email-qr-generator",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "global phone number",
+          label: { zh: "全局电话号码", en: "Global phone number" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "tel uri payload",
+          label: { zh: "tel URI 载荷", en: "tel URI payload" },
           primary: true,
         },
       ],

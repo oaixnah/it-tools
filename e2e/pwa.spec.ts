@@ -1863,6 +1863,35 @@ test("runs the Email QR Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Phone QR Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/phone-qr-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "phone-qr-generator",
+  );
+  await page.getByLabel("Global phone number").fill("+1 (212) 555-0187");
+  await page.getByRole("button", { name: "Generate phone QR code" }).click();
+  await expect(
+    page.getByAltText("Generated phone QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText("+12125550187")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("runs the Color Converter from a cold offline tool shell", async ({
   page,
   context,
