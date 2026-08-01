@@ -50,38 +50,39 @@
 
 版本 1 只声明 `encrypted-workflow-sync` 一项权益，不能提前暴露自动化或团队能力为已实现：
 
-| 计划/账单状态                  | 读取 | 写入 |
-| ------------------------------ | ---- | ---- |
-| Free / none                    | 否   | 否   |
-| Pro 或 Team / trialing、active | 是   | 是   |
-| Pro 或 Team / past_due         | 是   | 否   |
-| Pro 或 Team / canceled         | 否   | 否   |
+| 计划/账单状态                        | 读取 | 写入 |
+| ------------------------------------ | ---- | ---- |
+| Free / none                          | 否   | 否   |
+| Pro 或 Team / trialing、active       | 是   | 是   |
+| Pro 或 Team / past_due（7 天内）     | 是   | 否   |
+| Pro 或 Team / canceled（退出窗口内） | 是   | 否   |
+| Pro 或 Team / canceled（窗口结束）   | 否   | 否   |
 
-- 权益快照最长 15 分钟，客户端声明不能授予权益。
+- 权益快照升级为版本 2，最长 15 分钟并显式携带 `none/read/write` 和只读结束时间；客户端声明不能授予权益。
 - Pro 同步上限：50 条工作流、每条密文 24 KiB、账户密文总量 2 MiB、每小时 120 次写入。
 - 本地工作流仍保持每设备 50 条、每条/导入制品 16 KiB，且不需要登录或付费。
-- 未来账单供应商通过签名、幂等的服务端 webhook 成为账单状态来源；退款、宽限期和重订阅规则必须在接入前锁定。
+- 账单投影推荐采用 Stripe：签名、去重 webhook 是账单状态来源，事件乱序时重新读取当前 Subscription；欠费 7 天和取消后 30 天只读出口期由服务端投影产生。
 
 ## 服务端与会话边界
 
 后续 API 最小面为权益快照、同步列表、条件 PUT 和写墓碑的 DELETE。同步记录是不可解释的密文；日志、错误和指标禁止包含恢复码、明文工作流或密文正文。
 
-- 登录会话使用 `Secure`、`HttpOnly`、合适 `SameSite` 的 Cookie，不把会话令牌写入 Local Storage。
+- 登录会话推荐使用同源 Better Auth 和 `Secure`、`HttpOnly`、`SameSite=Lax` Cookie，不把会话令牌写入 Local Storage；Supabase 只作为 PostgreSQL，不使用其需要浏览器访问刷新令牌的标准 Auth SSR 流程。
 - 写请求限制同站来源并包含 CSRF 防护；所有输入继续使用精确字段和大小校验。
 - `/api` 与认证响应不进入 Service Worker 缓存；断网时本地工作流继续可用，同步显示暂停而不阻断编辑。
-- 供应商选择前保持适配器边界：身份、Postgres/对象存储和账单不得渗入加密资源模型。
+- 身份、PostgreSQL、邮件和账单保持适配器边界，供应商 ID 不得渗入客户端权益或加密资源模型；推荐组合和待确认商业参数见[Pro 供应商决策](pro-provider-decision.md)。
 
 统一错误码为 `INVALID_REQUEST`、`UNAUTHENTICATED`、`ENTITLEMENT_REQUIRED`、`PRECONDITION_REQUIRED`、`SYNC_CONFLICT`、`QUOTA_EXCEEDED`、`RATE_LIMITED` 和 `UNAVAILABLE`。服务端内部错误不得暴露供应商响应或用户数据。
 
 ## 下一决策门
 
-开始真实服务实现前，产品负责人需要锁定：
+开始真实服务实现前，产品负责人需要确认：
 
-1. 身份供应商与登录方式首版范围；
-2. 权益/账单供应商和试用、取消、宽限规则；
-3. 密文存储位置、区域、备份、30 天墓碑和账号删除时限；
-4. 恢复码 UX、设备撤销和密钥重置的不可恢复提示；
-5. Pro 价格与 50 条/2 MiB/120 次写入额度是否作为首发商业承诺。
+1. Better Auth + Supabase PostgreSQL + Resend + Stripe 的推荐组合；
+2. 新加坡主区域、7 天日备份、在线删除 24 小时和正常备份 8 天的边界；
+3. 14 天无卡试用、7 天欠费只读和 30 天取消后只读出口期；
+4. 恢复码完整重新输入、设备撤销和不可恢复的密钥重置流程；
+5. Pro 月付 5 美元、年付 48 美元及现有同步额度是否作为首发承诺。
 
 在这些选择完成前，可以继续实现 provider-neutral 的会话、权益和同步适配器测试替身，但不得接真实账号、支付或云存储。
 

@@ -1,4 +1,5 @@
 export const proContractSchemaVersion = 1 as const;
+export const proEntitlementSchemaVersion = 2 as const;
 export const workflowSyncContentVersion = 1 as const;
 export const workflowSyncAlgorithm = "A256GCM" as const;
 export const workflowSyncFeature = "encrypted-workflow-sync" as const;
@@ -9,16 +10,22 @@ export const workflowSyncMaximumAccountBytes = 2 * 1024 * 1024;
 export const workflowSyncMaximumWritesPerHour = 120;
 export const workflowSyncTombstoneRetentionDays = 30;
 
+export type WorkflowSyncEntitlementAccess = "none" | "read" | "write";
+
 export type ProPlan = "free" | "pro" | "team";
 export type BillingState =
   "none" | "trialing" | "active" | "past_due" | "canceled";
 
 export interface ProEntitlementSnapshot {
-  schemaVersion: typeof proContractSchemaVersion;
+  schemaVersion: typeof proEntitlementSchemaVersion;
   accountId: string;
   plan: ProPlan;
   billingState: BillingState;
   features: Array<typeof workflowSyncFeature>;
+  access: {
+    workflowSync: WorkflowSyncEntitlementAccess;
+    workflowSyncEndsAt: number | null;
+  };
   limits: {
     workflowSyncRecords: number;
     workflowSyncBytes: number;
@@ -148,12 +155,13 @@ export function isProEntitlementSnapshot(
       "plan",
       "billingState",
       "features",
+      "access",
       "limits",
       "revision",
       "issuedAt",
       "expiresAt",
     ]) ||
-    value.schemaVersion !== proContractSchemaVersion ||
+    value.schemaVersion !== proEntitlementSchemaVersion ||
     !isUuid(value.accountId) ||
     !["free", "pro", "team"].includes(String(value.plan)) ||
     !["none", "trialing", "active", "past_due", "canceled"].includes(
@@ -162,6 +170,11 @@ export function isProEntitlementSnapshot(
     !Array.isArray(value.features) ||
     value.features.some((feature) => feature !== workflowSyncFeature) ||
     new Set(value.features).size !== value.features.length ||
+    !isRecord(value.access) ||
+    !hasExactKeys(value.access, ["workflowSync", "workflowSyncEndsAt"]) ||
+    !["none", "read", "write"].includes(String(value.access.workflowSync)) ||
+    (value.access.workflowSyncEndsAt !== null &&
+      !isSafeTimestamp(value.access.workflowSyncEndsAt)) ||
     !isRecord(value.limits) ||
     !hasExactKeys(value.limits, [
       "workflowSyncRecords",
@@ -182,21 +195,35 @@ export function isProEntitlementSnapshot(
   const plan = value.plan as ProPlan;
   const billingState = value.billingState as BillingState;
   const hasSync = value.features.includes(workflowSyncFeature);
-  const expectedSync =
-    (plan === "pro" || plan === "team") &&
-    (billingState === "trialing" ||
-      billingState === "active" ||
-      billingState === "past_due");
+  const access = value.access.workflowSync as WorkflowSyncEntitlementAccess;
+  const accessEndsAt = value.access.workflowSyncEndsAt;
+  const hasAccountPlan = plan === "pro" || plan === "team";
+  const stateMatchesAccess =
+    (access === "none" &&
+      !hasSync &&
+      accessEndsAt === null &&
+      ((plan === "free" && billingState === "none") ||
+        (hasAccountPlan && billingState === "canceled"))) ||
+    (access === "write" &&
+      hasSync &&
+      accessEndsAt === null &&
+      hasAccountPlan &&
+      (billingState === "trialing" || billingState === "active")) ||
+    (access === "read" &&
+      hasSync &&
+      typeof accessEndsAt === "number" &&
+      accessEndsAt > Number(value.issuedAt) &&
+      hasAccountPlan &&
+      (billingState === "past_due" || billingState === "canceled"));
   const limits = value.limits;
   return (
-    hasSync === expectedSync &&
+    stateMatchesAccess &&
     Number(limits.workflowSyncRecords) ===
-      (hasSync ? workflowSyncMaximumRecords : 0) &&
+      (access === "none" ? 0 : workflowSyncMaximumRecords) &&
     Number(limits.workflowSyncBytes) ===
-      (hasSync ? workflowSyncMaximumAccountBytes : 0) &&
+      (access === "none" ? 0 : workflowSyncMaximumAccountBytes) &&
     Number(limits.workflowSyncWritesPerHour) ===
-      (hasSync ? workflowSyncMaximumWritesPerHour : 0) &&
-    (plan === "free" ? billingState === "none" : billingState !== "none")
+      (access === "write" ? workflowSyncMaximumWritesPerHour : 0)
   );
 }
 
@@ -208,15 +235,16 @@ export function getWorkflowSyncAccess(
     !isProEntitlementSnapshot(snapshot) ||
     now < snapshot.issuedAt ||
     now >= snapshot.expiresAt ||
-    !snapshot.features.includes(workflowSyncFeature)
+    !snapshot.features.includes(workflowSyncFeature) ||
+    snapshot.access.workflowSync === "none" ||
+    (snapshot.access.workflowSyncEndsAt !== null &&
+      now >= snapshot.access.workflowSyncEndsAt)
   ) {
     return { read: false, write: false } as const;
   }
   return {
     read: true,
-    write:
-      snapshot.billingState === "active" ||
-      snapshot.billingState === "trialing",
+    write: snapshot.access.workflowSync === "write",
   } as const;
 }
 

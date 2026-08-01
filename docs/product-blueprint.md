@@ -219,6 +219,7 @@
 - 邮箱、OAuth、Passkey 登录及设备和会话管理。
 - 个人资料、语言、主题、隐私和通知设置。
 - 月付、年付、试用、优惠码、账单、发票、取消和退款流程。
+- 首个 Pro 商业方案已形成待确认推荐：同源 Better Auth、Supabase PostgreSQL、Resend 与 Stripe，14 天无卡试用、欠费 7 天只读、取消后 30 天只读出口；真实供应商尚未连接，详见[供应商决策](pro-provider-decision.md)。
 - 用量、额度、超额提示和套餐变更。
 - 团队空间、邀请、Owner/Admin/Member/Viewer 权限。
 - 共享预设、工作流、监控任务和 API Key。

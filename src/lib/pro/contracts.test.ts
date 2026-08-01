@@ -19,11 +19,12 @@ const deviceId = "00000000-0000-4000-8000-000000000003";
 
 function entitlement(overrides: Record<string, unknown> = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     accountId,
     plan: "pro",
     billingState: "active",
     features: ["encrypted-workflow-sync"],
+    access: { workflowSync: "write", workflowSyncEndsAt: null },
     limits: {
       workflowSyncRecords: workflowSyncMaximumRecords,
       workflowSyncBytes: workflowSyncMaximumAccountBytes,
@@ -62,11 +63,20 @@ function access(value: unknown, now: number) {
 describe("Pro entitlement contract", () => {
   it("accepts exact active, past-due, and free snapshots", () => {
     const active = entitlement();
-    const pastDue = entitlement({ billingState: "past_due" });
+    const pastDue = entitlement({
+      billingState: "past_due",
+      access: { workflowSync: "read", workflowSyncEndsAt: 500_000 },
+      limits: {
+        workflowSyncRecords: workflowSyncMaximumRecords,
+        workflowSyncBytes: workflowSyncMaximumAccountBytes,
+        workflowSyncWritesPerHour: 0,
+      },
+    });
     const free = entitlement({
       plan: "free",
       billingState: "none",
       features: [],
+      access: { workflowSync: "none", workflowSyncEndsAt: null },
       limits: {
         workflowSyncRecords: 0,
         workflowSyncBytes: 0,
@@ -84,6 +94,10 @@ describe("Pro entitlement contract", () => {
       read: true,
       write: false,
     });
+    expect(access(pastDue, 500_000)).toEqual({
+      read: false,
+      write: false,
+    });
     expect(access(free, 2_000)).toEqual({
       read: false,
       write: false,
@@ -91,10 +105,21 @@ describe("Pro entitlement contract", () => {
   });
 
   it("rejects stale, contradictory, duplicate, and widened snapshots", () => {
+    expect(isProEntitlementSnapshot(entitlement({ schemaVersion: 1 }))).toBe(
+      false,
+    );
     expect(isProEntitlementSnapshot(entitlement({ expiresAt: 901_001 }))).toBe(
       false,
     );
     expect(isProEntitlementSnapshot(entitlement({ plan: "free" }))).toBe(false);
+    expect(
+      isProEntitlementSnapshot(
+        entitlement({
+          billingState: "past_due",
+          access: { workflowSync: "read", workflowSyncEndsAt: 500_000 },
+        }),
+      ),
+    ).toBe(false);
     expect(
       isProEntitlementSnapshot(
         entitlement({

@@ -823,6 +823,12 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 
 新增 provider-neutral 的权益、密文、墓碑、强 ETag、列表和统一错误 wire contract，并锁定 15 分钟权益快照、50 条、单条 24 KiB、账户 2 MiB、每小时 120 写入和 30 天墓碑。浏览器端使用随机 256 位账户同步密钥、AES-256-GCM、随机 96 位 IV、128 位标签和确定性 AAD；一次性 Base64URL 恢复码可导入不可导出 `CryptoKey`，服务端不托管密钥。密文往返、规范编码、错误密钥及元数据/密文篡改失败关闭已有定向 Unit 证据；生产构建 272 页通过，PWA 保持 43 条、11,304,301 字节目标档。账号、支付、同步 API 和云存储仍未实现，下一步停在身份、账单、存储、删除 SLA、恢复 UX 与价格额度供应商决策点。
 
+### 里程碑 CQ：Pro 供应商、会话与商业状态契约
+
+官方能力比较后推荐同源 Better Auth + Supabase PostgreSQL + Resend + Stripe：Better Auth 的生产会话 Cookie 可保持 `HttpOnly`/`Secure` 并支持登录后 Passkey，而 Supabase Auth 标准 SSR 刷新流程需要浏览器读取刷新令牌，和既定威胁边界冲突。Supabase 只承担新加坡区标准 PostgreSQL 与 7 天日备份，Resend 只发事务邮件，Stripe 通过验签、去重且不依赖事件顺序的 webhook 成为账单事实来源。真实供应商尚未连接，推荐组合仍需产品负责人确认。
+
+新增严格会话和账单投影契约：客户端只接收内部账号/会话 UUID、认证方法和短期权益，不含邮箱、令牌或 Stripe ID；会话最长 30 天，删除、密钥重置等动作要求 10 分钟内重新验证。权益快照以版本 2 显式区分 `none/read/write`，拒绝旧形状静默兼容；试用/正常状态可写，欠费 7 天和取消后 30 天只读，写入额度在只读状态归零。商业提案为 14 天无卡试用、USD 5 月付/48 年付；在线账号/密文删除 24 小时、正常备份轮换最多 8 天。Pro/缓存 Unit 5 文件 25 项、相关回归共 6 文件 31 项与生产构建 272 页通过；PWA 保持 43 条、11,304,301 字节目标档。账号、支付、同步 API 和云数据库仍未实现。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1007,3 +1013,4 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-01 | 完成本地线性工作流的严格契约、独立存储、双语管理、导入导出与生产离线验收           |
 | 2026-08-01 | 完成当前页面工作流步骤进度、显式下一步传输、移动端、axe 与断网引导运行验收         |
 | 2026-08-02 | 锁定 Pro 加密工作流同步的权益、密钥、冲突、删除与额度契约并验证客户端密码学基础    |
+| 2026-08-02 | 推荐 Better Auth、Supabase PostgreSQL、Resend 与 Stripe 并锁定会话和账单投影契约   |
