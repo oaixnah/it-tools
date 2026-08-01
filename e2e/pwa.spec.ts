@@ -14,9 +14,11 @@ const offlineDocumentPaths = [
   "/offline",
   "/zh",
   "/zh/help",
+  "/zh/workflows",
   "/zh/offline-tools",
   "/en",
   "/en/help",
+  "/en/workflows",
   "/en/offline-tools",
 ] as const;
 
@@ -623,6 +625,36 @@ test("keeps localized help readable offline", async ({
   );
   await expect(
     page.getByRole("heading", { name: "Local, offline, and private" }),
+  ).toBeVisible();
+});
+
+test("creates and reloads a saved workflow offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/workflows");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Saved workflows",
+  );
+  await page.getByLabel("Workflow name").fill("Offline JSON path");
+  await page.getByRole("combobox").click();
+  await page
+    .getByRole("option", { name: "JSON Formatter", exact: true })
+    .click();
+  await page.getByRole("combobox").click();
+  await page
+    .getByRole("option", { name: "YAML Formatter", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Save workflow" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Offline JSON path", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Offline JSON path", exact: true }),
   ).toBeVisible();
 });
 

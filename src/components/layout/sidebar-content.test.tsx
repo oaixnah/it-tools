@@ -64,4 +64,13 @@ describe("SidebarContent", () => {
     expect(screen.getAllByRole("link")).toHaveLength(4);
     expect(screen.queryByText("YAML Formatter")).not.toBeInTheDocument();
   });
+
+  it("links the expanded navigation to workflows and marks the route active", () => {
+    pathname.value = "/en/workflows";
+    render(<SidebarContent locale="en" dictionary={getDictionary("en")} />);
+
+    const workflows = screen.getByRole("link", { name: "Saved workflows" });
+    expect(workflows).toHaveAttribute("href", "/en/workflows");
+    expect(workflows).toHaveClass("bg-sidebar-accent");
+  });
 });

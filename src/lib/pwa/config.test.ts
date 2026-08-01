@@ -10,6 +10,7 @@ import {
 import {
   getPwaManifest,
   getPwaHelpUrl,
+  getPwaWorkflowsUrl,
   getPwaOfflineToolsUrl,
   getPwaPrecacheEntries,
   pwaIcons,
@@ -52,6 +53,7 @@ describe("PWA configuration", () => {
     for (const locale of locales) {
       expect(urls).toContain(`/${locale}`);
       expect(urls).toContain(getPwaHelpUrl(locale));
+      expect(urls).toContain(getPwaWorkflowsUrl(locale));
       expect(urls).toContain(getPwaOfflineToolsUrl(locale));
       expect(urls).not.toContain(`/${locale}/manifest.webmanifest`);
 
@@ -71,7 +73,7 @@ describe("PWA configuration", () => {
       hasToolCapability(tool, "offline"),
     ).length;
     expect(offlineToolCount).toBe(128);
-    expect(entries).toHaveLength(1 + locales.length * 3);
+    expect(entries).toHaveLength(1 + locales.length * 4);
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
     );

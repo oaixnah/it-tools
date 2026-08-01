@@ -4,6 +4,7 @@ import {
   History,
   Search,
   ShieldCheck,
+  Workflow,
 } from "lucide-react";
 import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
@@ -37,6 +38,10 @@ function helpCopy(locale: "zh" | "en") {
     workspaceBody: zh
       ? "生成文本或受支持的文件结果后，打开连续工作区，搜索兼容工具并发送。传递内容仅保留在当前应用内存中，文件 10 分钟后失效且不写入本地存储；目标已有输入时会先请求确认。"
       : "After generating text or a supported file result, open the continuous workspace, search for a compatible tool, and send it. Handoffs stay only in current app memory; files expire after 10 minutes and are never written to local storage. Existing target input is replaced only after confirmation.",
+    workflowsTitle: zh ? "已保存工作流" : "Saved workflows",
+    workflowsBody: zh
+      ? "工作流页可以保存 2–8 个兼容文本工具的顺序。它只记录名称、工具和端口连接，不保存或自动运行输入、结果、文件、密钥、草稿、预设或历史。"
+      : "The workflows page saves an ordered path through 2–8 compatible text tools. It records only the name, tools, and port connections; it never saves or automatically runs inputs, results, files, keys, drafts, presets, or history.",
     limitsTitle: zh ? "工具限制" : "Tool limits",
     limitsBody: zh
       ? "文件大小、文本长度、浏览器能力和下载格式因工具而异。具体限制会在对应工具界面中说明；不会在后台上传过大输入。"
@@ -79,6 +84,7 @@ export default async function HelpPage({
     [ShieldCheck, copy.privacyTitle, copy.privacyBody],
     [History, copy.historyTitle, copy.historyBody],
     [BriefcaseBusiness, copy.workspaceTitle, copy.workspaceBody],
+    [Workflow, copy.workflowsTitle, copy.workflowsBody],
   ] as const;
 
   return (

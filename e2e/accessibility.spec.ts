@@ -44,6 +44,32 @@ test("keeps help and the continuous workspace accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps saved workflow creation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/workflows");
+  await expectNoSeriousViolations(page);
+
+  await page.getByLabel("Workflow name").fill("Accessible workflow");
+  const picker = page.getByRole("combobox");
+  await picker.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "JSON Formatter", exact: true }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await page
+    .getByRole("option", { name: "JSON Formatter", exact: true })
+    .click();
+  await page.getByRole("combobox").click();
+  await page
+    .getByRole("option", { name: "YAML Formatter", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Save workflow" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Accessible workflow", exact: true }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps privacy, history, and a representative tool accessible", async ({
   page,
 }) => {
