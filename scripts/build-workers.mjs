@@ -15,6 +15,7 @@ await build({
   absWorkingDir: root,
   entryPoints: {
     "ai-development.worker": "src/workers/ai-development.worker.ts",
+    "barcode.worker": "src/workers/barcode.worker.ts",
     "certificate.worker": "src/workers/certificate.worker.ts",
     "code-format.worker": "src/workers/code-format.worker.ts",
     "codegen.worker": "src/workers/codegen.worker.ts",

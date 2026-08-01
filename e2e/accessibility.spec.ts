@@ -1110,6 +1110,22 @@ test("keeps geo QR generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps linear barcode generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/linear-barcode-generator");
+  await expectNoSeriousViolations(page);
+  const value = page.getByLabel("Barcode value");
+  await value.focus();
+  await page.keyboard.type("KEYBOARD-128");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByAltText("Generated linear barcode preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

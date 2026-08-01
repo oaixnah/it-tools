@@ -243,6 +243,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["email-qr-generator", "Email QR Generator"],
     ["phone-qr-generator", "Phone QR Generator"],
     ["geo-qr-generator", "Geo QR Generator"],
+    ["linear-barcode-generator", "Linear Barcode Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
@@ -9105,6 +9106,64 @@ test("keeps communication and location QR data off the network and out of storag
   expect(externalized).not.toContain(emailMarker);
   expect(externalized).not.toContain(phoneMarker);
   expect(externalized).not.toContain(geoMarker);
+});
+
+test("generates local linear barcodes with memory-only workspace boundaries", async ({
+  page,
+}, testInfo) => {
+  const marker = "BARCODE-PRIVATE-8A2C";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(`${request.url()} ${request.postData() ?? ""}`);
+  });
+  await page.goto("/en/tools/linear-barcode-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Linear Barcode Generator",
+  );
+  await page.getByLabel("Barcode value").fill(marker);
+  await page.getByRole("button", { name: "Generate linear barcode" }).click();
+  await expect(
+    page.getByAltText("Generated linear barcode preview"),
+  ).toBeVisible();
+  await expect(page.getByTestId("linear-barcode-result")).toContainText(
+    "Code 128",
+  );
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("linear-barcode.svg");
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("linear-barcode.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(workspace.getByText("Safe presets")).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/linear-barcode-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "线性条码生成器",
+  );
 });
 
 test("converts colors locally with alpha, strict gamut errors, exports, history, and localization", async ({

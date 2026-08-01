@@ -1925,6 +1925,33 @@ test("runs the Geo QR Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Linear Barcode Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/linear-barcode-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "linear-barcode-generator",
+  );
+  await page.getByLabel("Barcode value").fill("OFFLINE-128");
+  await page.getByRole("button", { name: "Generate linear barcode" }).click();
+  await expect(
+    page.getByAltText("Generated linear barcode preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(workspace.getByText("Safe presets")).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("runs the Color Converter from a cold offline tool shell", async ({
   page,
   context,

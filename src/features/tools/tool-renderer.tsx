@@ -67,6 +67,7 @@ import { ImageResizer } from "./image-resizer/image-resizer";
 import { JoseInspector } from "./jose-inspector/jose-inspector";
 import { KeyPairWorkbench } from "./key-pair-workbench/key-pair-workbench";
 import { LineProcessor } from "./line-processor/line-processor";
+import { LinearBarcodeGenerator } from "./linear-barcode-generator/linear-barcode-generator";
 import { LlmTokenizer } from "./llm-tokenizer/llm-tokenizer";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
@@ -277,6 +278,9 @@ export const toolRenderers = {
   "email-qr-generator": (locale) => <EmailQrGenerator locale={locale} />,
   "phone-qr-generator": (locale) => <PhoneQrGenerator locale={locale} />,
   "geo-qr-generator": (locale) => <GeoQrGenerator locale={locale} />,
+  "linear-barcode-generator": (locale) => (
+    <LinearBarcodeGenerator locale={locale} />
+  ),
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,
   "image-format-converter": (locale) => (

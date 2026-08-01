@@ -6,12 +6,12 @@
 
 | 项目     | 当前值                             |
 | -------- | ---------------------------------- |
-| 状态     | 多制式本地条码模块已锁定           |
+| 状态     | Linear Barcode 已纵向交付          |
 | 当前模块 | Linear / Retail / Matrix Barcode   |
-| 当前任务 | 纵向交付 Linear Barcode Generator  |
-| 当前目标 | 生成严格 Code 128 与 Code 39 制品  |
-| PWA 累计 | 34 条、13,969,173 字节；全部目标档 |
-| 基线提交 | `32792d6`（通信与位置 QR 治理）    |
+| 当前任务 | 纵向交付 Retail Barcode Generator  |
+| 当前目标 | 生成严格 EAN-13/8 与 UPC-A 制品    |
+| PWA 累计 | 35 条、14,132,363 字节；全部目标档 |
+| 基线提交 | `34b73d7`（条码模块范围锁定）      |
 | 开始日期 | 2026-08-01                         |
 
 ## 已完成
@@ -24,15 +24,21 @@
 - 总输入 2 KiB；Linear 128 字节、Matrix 1,500 字节；SVG 2 MiB、PNG 8 MiB、最长边 4,096、30 秒。
 - PWA 以当前 34 条、13,969,173 字节为基线，预留最多 1 条和 1.5 MiB，预计低于 warning。
 - 未跟踪的 `ravel-api-example.txt` 保持未读取、未修改、未暂存。
+- Linear Barcode 已接入零依赖 `@bwip-js/generic@4.11.2` 的具名 Code 128/39 编码器和共享条码 Worker。
+- 纯核心严格校验可打印 ASCII、Code 39 字符集、128 字节输入、外观、内部 SVG 安全、输出与尺寸上限。
+- 双语工作台提供示例、重置、制式和外观设置、取消、预览及固定名 `linear-barcode.svg/.png` 导出。
+- 注册为 `secret`、零留存、禁用历史/草稿/预设；内存工作区输入条码值并输出 SVG。
+- 核心/组件/平台注册 6 文件 172 项通过；lint、格式、桌面/Pixel 7、键盘/axe、网络/存储哨兵通过。
+- 生产构建 263 页；冷启动离线 1 项通过；PWA 35 条、14,132,363 字节，最大块 2,993,554 字节，目标档。
 
-## Linear Barcode 锁定边界
+## Retail Barcode 锁定边界
 
-- 公共契约为 `LinearBarcodeSymbology`、`LinearBarcodeRequest`、共享 `BarcodeAppearance` 与 `GeneratedBarcode`。
-- Code 128 接受 1–128 个可打印 ASCII 字节；Code 39 只接受大写 `A-Z`、数字、空格及 `-. $/+%`，不自动改写。
-- 外观固定 scale 1–6、padding 0–32、六位不同前景/背景色、可选人类可读文本；固定 SVG/PNG 下载名。
-- Worker 严格返回内部生成的 SVG 与尺寸，PNG 在浏览器从该 SVG 生成；超时、容量、输出和尺寸失败关闭。
-- GS1-128、Code 39 扩展模式、控制字符、二进制、旋转、字体、任意高度/宽度和扫描识别后置。
+- 公共契约新增 `RetailBarcodeSymbology`、`RetailBarcodeRequest`，继续复用共享外观、制品、Worker 和导出实现。
+- 首版只支持 EAN-13、EAN-8 与 UPC-A；接受纯数字，允许省略校验位并确定性计算，显式校验位必须正确。
+- 返回规范化完整数字和校验位来源；输入不得自动修剪、删除空格或改写分隔符。
+- 固定 SVG/PNG 文件名并保持相同输出、尺寸与 30 秒上限；注册仍为 `secret` 零留存和内存文本端口。
+- UPC-E、ISBN/ISSN、GS1 附加码、价格扩展、任意尺寸、批量标签、打印排版和扫描识别后置。
 
 ## 下一任务目标
 
-完成 Linear Barcode Generator 的依赖接入、纯核心、共享 Worker、双语 UI、注册、定向测试、桌面/Pixel 7、键盘/axe、生产构建、冷启动离线、文档和单一提交。未经新授权不推送、不创建 PR、不部署。
+完成 Retail Barcode Generator 的纯核心、共享 Worker 扩展、双语 UI、注册、定向测试、桌面/Pixel 7、键盘/axe、生产构建、冷启动离线、文档和单一提交。未经新授权不推送、不创建 PR、不部署。

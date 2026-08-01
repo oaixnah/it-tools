@@ -129,6 +129,7 @@ describe("toolRegistry icons", () => {
       "email-qr-generator": "qr-code",
       "phone-qr-generator": "qr-code",
       "geo-qr-generator": "qr-code",
+      "linear-barcode-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
@@ -692,6 +693,34 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "geo uri payload",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Linear Barcode generator with secret memory-only boundaries", () => {
+    const tool = getTool("linear-barcode-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: ["qr-code-generator"],
+      privacy: { retention: "none" },
+      workspace: { persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "linear barcode value",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "linear barcode svg",
         primary: true,
       }),
     ]);
@@ -2265,6 +2294,7 @@ describe("toolRegistry icons", () => {
                 "request-code-generator",
                 "qr-code-generator",
                 "wifi-qr-generator",
+                "linear-barcode-generator",
                 "file-type-inspector",
                 "text-encoding-inspector",
                 "hex-viewer",
@@ -2312,6 +2342,7 @@ describe("toolRegistry icons", () => {
           "otp-workbench",
           "qr-code-generator",
           "wifi-qr-generator",
+          "linear-barcode-generator",
           "password-strength",
           "key-pair-workbench",
           "digital-signature",

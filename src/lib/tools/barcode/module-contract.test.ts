@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  getRelatedTools,
+  getTool,
+  getToolPrivacyCopy,
+  hasToolCapability,
+} from "../registry";
+import { searchTools } from "../search";
+
+describe("multi-format barcode module contracts", () => {
+  it("keeps the linear generator local, secret, non-persistent, and workspace compatible", () => {
+    const tool = getTool("linear-barcode-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "secret",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      workspace: { persistence: "disabled" },
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Linear Barcode Generator");
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
+      "Drafts, presets, and execution history are unavailable",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        kind: "text",
+        format: "linear barcode value",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        kind: "text",
+        format: "linear barcode svg",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("keeps Code 128 and Code 39 discoverable beside the generic QR workflow", () => {
+    expect(searchTools("Code 128", "en")[0]?.slug).toBe(
+      "linear-barcode-generator",
+    );
+    expect(searchTools("一维码", "zh")[0]?.slug).toBe(
+      "linear-barcode-generator",
+    );
+    const tool = getTool("linear-barcode-generator");
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Linear Barcode Generator");
+    expect(getRelatedTools(tool).map((related) => related.slug)).toEqual([
+      "qr-code-generator",
+    ]);
+  });
+});
