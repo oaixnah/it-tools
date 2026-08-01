@@ -75,13 +75,42 @@ describe("file inspection foundations module contracts", () => {
           "progress",
           "cancel",
         ],
-        workspace: { ports: [], persistence: "disabled" },
+        workspace: { persistence: "disabled" },
       });
       expect(tool).toBeDefined();
       if (!tool) throw new Error(`Missing registered tool: ${slug}`);
       expect(hasToolCapability(tool, "history")).toBe(false);
       expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
         "Drafts, presets, and execution history are unavailable",
+      );
+      expect(tool.workspace.ports).toEqual(
+        slug === "archive-inspector"
+          ? [
+              {
+                id: "primary-file",
+                direction: "input",
+                kind: "file",
+                mediaTypes: [
+                  "application/zip",
+                  "application/x-tar",
+                  "application/gzip",
+                ],
+                maxBytes: 100 * 1024 * 1024,
+                label: { zh: "源归档", en: "Source archive" },
+                primary: true,
+              },
+            ]
+          : [
+              {
+                id: "primary-file",
+                direction: "input",
+                kind: "file",
+                mediaTypes: ["*/*"],
+                maxBytes: 100 * 1024 * 1024,
+                label: { zh: "待检查文件", en: "File to inspect" },
+                primary: true,
+              },
+            ],
       );
     },
   );
@@ -93,6 +122,9 @@ describe("file inspection foundations module contracts", () => {
       if (!tool) throw new Error(`Missing registered tool: ${slug}`);
       const related = getRelatedTools(tool).map((item) => item.slug);
       expect(related).toEqual([
+        ...(slug === "archive-inspector"
+          ? ["archive-creator", "archive-entry-extractor"]
+          : []),
         ...fileInspectionSlugs.filter((item) => item !== slug),
         adjacent,
       ]);

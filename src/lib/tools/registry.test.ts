@@ -189,9 +189,7 @@ describe("toolRegistry icons", () => {
         ],
         workspace: { persistence: "disabled" },
       });
-      expect(tool.workspace.ports).toHaveLength(
-        slug === "archive-inspector" ? 1 : 0,
-      );
+      expect(tool.workspace.ports).toHaveLength(1);
       expect(tool.capabilities).not.toContain("history");
     }
   });
@@ -1016,8 +1014,19 @@ describe("toolRegistry icons", () => {
         "hash-hmac",
       ],
       privacy: { retention: "none" },
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: { persistence: "disabled" },
     });
+    expect(tool.workspace.ports).toEqual([
+      {
+        id: "primary-file",
+        direction: "input",
+        kind: "file",
+        mediaTypes: ["*/*"],
+        maxBytes: 100 * 1024 * 1024,
+        label: { zh: "待检查文件", en: "File to inspect" },
+        primary: true,
+      },
+    ]);
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
       "execution history are unavailable",
@@ -2510,6 +2519,9 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
           "pdf-text-watermark",
+          "file-type-inspector",
+          "text-encoding-inspector",
+          "hex-viewer",
           "archive-inspector",
           "archive-creator",
           "archive-entry-extractor",

@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingEvidence,
@@ -50,8 +51,8 @@ function copyFor(locale: Locale) {
       ? "最多读取文件开头 256 KiB；预览最多使用 16 KiB。"
       : "Reads at most the first 256 KiB; the preview uses at most 16 KiB.",
     privacy: zh
-      ? "文件仅在此浏览器内存中检查；报告不含文件名、原始字节或预览文本。"
-      : "The file is inspected only in browser memory; the report excludes its name, raw bytes, and preview text.",
+      ? "文件可从兼容工具在当前应用内存中接收；文件名、原始字节和预览文本不上传、不记录、不持久化，报告仍不含这些内容。"
+      : "A file can arrive from a compatible tool through current app memory. Its name, raw bytes, and preview text are never uploaded, logged, or persisted, and remain excluded from the report.",
     empty: zh ? "选择文件后开始检查。" : "Choose a file to begin.",
     resultTitle: zh ? "文本编码报告" : "Text encoding report",
     resultDescription: zh
@@ -165,14 +166,20 @@ export function TextEncodingInspector({
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  useToolFileInput(file, selectFile);
+
+  function selectFile(next: File) {
     controllerRef.current?.abort();
     setRunning(false);
     setFile(next);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function inspect() {

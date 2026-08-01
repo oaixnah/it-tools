@@ -1720,6 +1720,18 @@ test("keeps archive entry extraction keyboard accessible", async ({ page }) => {
     { timeout: 15_000 },
   );
   await page.getByRole("button", { name: "Download extracted file" }).focus();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("button", { name: /All compatible tools/ }).click();
+  await expect(
+    workspace.getByRole("button", { name: "File Type Inspector" }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByRole("button", { name: "Text Encoding Inspector" }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByRole("button", { name: "Hex Viewer" }),
+  ).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 

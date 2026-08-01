@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   FileTypeDiagnosticCode,
@@ -48,8 +49,8 @@ function copyFor(locale: Locale) {
       ? "选择一个文件；只读取最多 64 KiB 文件头。"
       : "Choose one file; only up to 64 KiB of its header is read.",
     privacy: zh
-      ? "文件仅在此浏览器中检查，不保存文件名、原始字节、预览或报告。"
-      : "The file is inspected only in this browser. Its name, bytes, preview, and report are not stored.",
+      ? "文件可从兼容工具在当前应用内存中接收；文件名、原始字节、预览和报告不上传、不记录、不持久化。"
+      : "A file can arrive from a compatible tool through current app memory. Its name, raw bytes, preview, and report are never uploaded, logged, or persisted.",
     empty: zh ? "选择文件后开始检查。" : "Choose a file to begin.",
     resultTitle: zh ? "文件类型报告" : "File type report",
     resultDescription: zh
@@ -171,14 +172,20 @@ export function FileTypeInspector({
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  useToolFileInput(file, selectFile);
+
+  function selectFile(next: File) {
     controllerRef.current?.abort();
     setRunning(false);
     setFile(next);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function inspect() {

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("continues a created archive into entry extraction in memory", async ({
+test("continues a created archive through extraction into binary inspection", async ({
   page,
 }) => {
   const marker = "PRIVATE_ARCHIVE_HANDOFF_91a7";
@@ -45,12 +45,39 @@ test("continues a created archive into entry extraction in memory", async ({
     { timeout: 15_000 },
   );
 
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const extractedWorkspace = page.getByRole("dialog", {
+    name: "Continuous workspace",
+  });
+  await extractedWorkspace
+    .getByRole("button", { name: /All compatible tools/ })
+    .click();
+  await expect(
+    extractedWorkspace.getByRole("button", { name: "File Type Inspector" }),
+  ).toBeVisible();
+  await expect(
+    extractedWorkspace.getByRole("button", {
+      name: "Text Encoding Inspector",
+    }),
+  ).toBeVisible();
+  await extractedWorkspace.getByRole("button", { name: "Hex Viewer" }).click();
+
+  await expect(page).toHaveURL("/en/tools/hex-viewer");
+  await expect(
+    page.getByText("extracted-entry.bin", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View page" }).click();
+  await expect(page.getByTestId("hex-row").first()).toContainText(
+    "50 52 49 56 41 54 45 5F 41 52 43 48 49 56 45 5F",
+  );
+
   const externalized = `${requests.join("\n")} ${await page.evaluate(
     () =>
       `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
   )}`;
   expect(externalized).not.toContain(marker);
   expect(externalized).not.toContain("archive.zip");
+  expect(externalized).not.toContain("extracted-entry.bin");
   await expect
     .poll(() =>
       page.evaluate(

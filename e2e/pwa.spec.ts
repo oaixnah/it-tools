@@ -2287,6 +2287,22 @@ test("runs the Archive Creator from a cold offline tool shell", async ({
     "extracted-entry.bin",
     { timeout: 15_000 },
   );
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const extractedWorkspace = page.getByRole("dialog", {
+    name: "Continuous workspace",
+  });
+  await extractedWorkspace
+    .getByRole("button", { name: /All compatible tools/ })
+    .click();
+  await extractedWorkspace.getByRole("button", { name: "Hex Viewer" }).click();
+  await expect(page).toHaveURL("/en/tools/hex-viewer");
+  await expect(
+    page.getByText("extracted-entry.bin", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View page" }).click();
+  await expect(page.getByTestId("hex-row").first()).toContainText(
+    "6F 66 66 6C 69 6E 65 20 61 72 63 68 69 76 65",
+  );
 });
 
 test("runs the Archive Entry Extractor from a cold offline tool shell", async ({

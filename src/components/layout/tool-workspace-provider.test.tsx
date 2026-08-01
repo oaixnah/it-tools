@@ -150,6 +150,9 @@ function FileToolHarness({
     | "pdf-metadata-inspector"
     | "pdf-metadata-remover"
     | "pdf-text-watermark"
+    | "file-type-inspector"
+    | "text-encoding-inspector"
+    | "hex-viewer"
     | "archive-inspector"
     | "archive-creator"
     | "archive-entry-extractor";
@@ -569,7 +572,7 @@ describe("ToolWorkspaceProvider", () => {
     ).toBeNull();
     expect(
       screen.getByRole("button", { name: /All compatible tools/ }),
-    ).toHaveTextContent("0");
+    ).toHaveTextContent("3");
   });
 
   it("offers Archive Creator as a cross-format destination", async () => {
@@ -633,5 +636,44 @@ describe("ToolWorkspaceProvider", () => {
       </ToolHandoffProvider>,
     );
     expect(await screen.findByText("Selected file: archive.zip")).toBeVisible();
+  });
+
+  it("offers an extracted binary to all three file inspectors", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["private extracted bytes"], {
+        type: "application/octet-stream",
+      }),
+      fileName: "extracted-entry.bin",
+      mediaType: "application/octet-stream",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="archive-entry-extractor" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /All compatible tools/ }),
+    );
+    expect(
+      screen.getByRole("button", { name: "File Type Inspector" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Text Encoding Inspector" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Hex Viewer" }));
+    expect(push).toHaveBeenCalledWith("/en/tools/hex-viewer");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="hex-viewer" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByText("Selected file: extracted-entry.bin"),
+    ).toBeVisible();
   });
 });

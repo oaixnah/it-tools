@@ -177,6 +177,21 @@ const archiveMediaTypes = [
   "application/gzip",
 ] as const;
 
+const genericFileInspectionInputPort = {
+  id: "primary-file",
+  direction: "input" as const,
+  kind: "file" as const,
+  mediaTypes: ["*/*"],
+  maxBytes: 100 * 1024 * 1024,
+  label: { zh: "待检查文件", en: "File to inspect" },
+  primary: true,
+};
+
+const genericFileInspectionWorkspace = {
+  persistence: "disabled" as const,
+  ports: [genericFileInspectionInputPort],
+};
+
 const archiveFileInputPort = {
   id: "primary-file",
   direction: "input" as const,
@@ -6963,7 +6978,7 @@ export const toolRegistry = [
       "archive-inspector",
       "hash-hmac",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: genericFileInspectionWorkspace,
   }),
   defineTool({
     slug: "text-encoding-inspector",
@@ -7016,7 +7031,7 @@ export const toolRegistry = [
       "archive-inspector",
       "unicode-inspector",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: genericFileInspectionWorkspace,
   }),
   defineTool({
     slug: "hex-viewer",
@@ -7067,7 +7082,7 @@ export const toolRegistry = [
       "archive-inspector",
       "binary-serialization",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: genericFileInspectionWorkspace,
   }),
   defineTool({
     slug: "archive-inspector",

@@ -773,6 +773,12 @@ Archive Inspector 与 Archive Entry Extractor 注册 ZIP/TAR/Gzip、100 MiB 主�
 
 真实 `archive.zip` 在 Chromium、Pixel 7 和生产冷启动离线壳中从 Creator 直接发送到 Entry Extractor，完成条目列举和固定名二进制提取；图片输出也可作为单文件发送到 Creator。文件名、路径和字节仍不进入网络请求、草稿、预设、历史或 Web Storage。Unit/组件 6 文件 130 项、浏览器主流程/交接 8 项、axe 和生产离线各 1 项通过；生产构建 270 页，PWA 40 条、14,090,570 字节并保持 target 档。
 
+### 里程碑 CI：文件检查通用二进制连续工作区
+
+File Type Inspector、Text Encoding Inspector 与 Hex Viewer 统一注册 `*/*`/100 MiB 主输入端口，保持 `secret`、`retention: none` 和持久化禁用。传入文件复用原选择语义，取消当前执行并清除旧结果；工具仍分别只读取 64 KiB 文件头、256 KiB 编码样本或每页 256 字节，不因输入端口扩大实际读取范围。
+
+真实链路在 Chromium、Pixel 7 和生产冷启动离线壳中完成 ZIP 创建、单条目提取、发送到 Hex Viewer 及原始字节回读；三个检查目标在连续工作区中均可见，文件名、字节和预览仍不进入网络请求或 Web Storage。Unit/组件 6 文件 139 项、浏览器主流程/交接 8 项、axe 和生产离线各 1 项通过；生产构建 270 页，PWA 40 条、14,091,658 字节并保持 target 档。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -947,3 +953,4 @@ Archive Inspector 与 Archive Entry Extractor 注册 ZIP/TAR/Gzip、100 MiB 主�
 | 2026-08-01 | 完成四个栅格图片工具的内存文件端口、覆盖确认、过期边界及冷启动离线连续交接         |
 | 2026-08-01 | 完成 PDF 隐私三工具的显式文件端口、实际大小目标过滤与冷启动离线连续交接            |
 | 2026-08-01 | 完成归档三工具的显式文件端口、创建到提取内存交接与冷启动离线连续工作流             |
+| 2026-08-01 | 完成三个文件检查器的通用二进制输入、提取到 Hex 回读与冷启动离线连续交接            |

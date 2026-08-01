@@ -26,6 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import type { Locale } from "@/lib/i18n/config";
 import { parseHexOffset } from "@/lib/tools/file-inspection/hex";
 import type {
@@ -49,8 +50,8 @@ function copyFor(locale: Locale) {
       ? "每次只读取从指定偏移开始的最多 256 字节。"
       : "Reads at most 256 bytes starting at the selected offset.",
     privacy: zh
-      ? "文件和页面内容仅保留在当前浏览器内存中，不进入历史或工作区。"
-      : "The file and page content remain only in current browser memory and never enter history or the workspace.",
+      ? "文件可从兼容工具在当前应用内存中接收；文件和页面内容不上传、不记录、不持久化。"
+      : "A file can arrive from a compatible tool through current app memory. The file and page content are never uploaded, logged, or persisted.",
     empty: zh
       ? "选择文件后查看第一页。"
       : "Choose a file to view its first page.",
@@ -110,15 +111,21 @@ export function HexViewer({
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  useToolFileInput(file, selectFile);
+
+  function selectFile(next: File) {
     controllerRef.current?.abort();
     setRunning(false);
     setFile(next);
     setOffsetText("0");
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function loadPage(offset: number) {
