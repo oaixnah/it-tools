@@ -830,7 +830,7 @@ describe("toolRegistry icons", () => {
         "image-format-converter",
         "image-crop-rotate",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: { persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
@@ -853,7 +853,7 @@ describe("toolRegistry icons", () => {
         "image-format-converter",
         "image-crop-rotate",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: { persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
     expect(getToolPrivacyCopy(tool, "en").workspace).toContain(
@@ -872,7 +872,7 @@ describe("toolRegistry icons", () => {
       outputTypes: ["file"],
       capabilities: ["offline", "file-input", "file-output", "cancel"],
       relatedTools: ["image-resizer", "image-compressor", "image-crop-rotate"],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: { persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
   });
@@ -892,7 +892,7 @@ describe("toolRegistry icons", () => {
         "image-format-converter",
         "image-compressor",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: { persistence: "disabled" },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
   });
@@ -2446,76 +2446,98 @@ describe("toolRegistry icons", () => {
         (port) => port.direction === "output",
       );
       expect(inputPorts).toEqual(
-        (tool.inputTypes as readonly string[]).includes("text") &&
-          ![
-            "key-pair-workbench",
-            "csr-generator",
-            "self-signed-certificate-generator",
-            "sql-ddl-generator",
-            "llm-tokenizer",
-            "prompt-diff",
-            "prompt-variable-template",
-            "openai-definition",
-            "token-cost-estimator",
-            "editorconfig-generator",
-            "prettier-config-generator",
-            "eslint-config-generator",
-            "svg-sanitizer",
-            "svg-formatter-minifier",
-            "svg-converter",
-            "secret-scanner",
-            "personal-data-scanner",
-            "text-redactor",
-          ].includes(tool.slug)
-          ? [
-              expect.objectContaining({
-                id: "primary-text",
-                kind: "text",
-                primary: true,
-              }),
-            ]
-          : [],
-      );
-      expect(outputPorts).toEqual(
         [
-          "file-type-inspector",
-          "text-encoding-inspector",
-          "hex-viewer",
-          "archive-inspector",
-          "archive-creator",
-          "archive-entry-extractor",
-          "llm-tokenizer",
-          "prompt-diff",
-          "prompt-variable-template",
-          "openai-definition",
-          "token-cost-estimator",
           "image-resizer",
           "image-compressor",
           "image-format-converter",
           "image-crop-rotate",
-          "svg-sanitizer",
-          "svg-formatter-minifier",
-          "svg-converter",
-          "favicon-package-generator",
-          "pwa-icon-package-generator",
-          "pdf-merger",
-          "pdf-page-extractor",
-          "pdf-page-organizer",
-          "pdf-metadata-inspector",
-          "pdf-metadata-remover",
-          "pdf-text-watermark",
-          "secret-scanner",
-          "personal-data-scanner",
-          "text-redactor",
         ].includes(tool.slug)
-          ? []
-          : [
+          ? [
               expect.objectContaining({
-                id: "primary-text-output",
-                kind: "text",
+                id: "primary-file",
+                kind: "file",
                 primary: true,
               }),
-            ],
+            ]
+          : (tool.inputTypes as readonly string[]).includes("text") &&
+              ![
+                "key-pair-workbench",
+                "csr-generator",
+                "self-signed-certificate-generator",
+                "sql-ddl-generator",
+                "llm-tokenizer",
+                "prompt-diff",
+                "prompt-variable-template",
+                "openai-definition",
+                "token-cost-estimator",
+                "editorconfig-generator",
+                "prettier-config-generator",
+                "eslint-config-generator",
+                "svg-sanitizer",
+                "svg-formatter-minifier",
+                "svg-converter",
+                "secret-scanner",
+                "personal-data-scanner",
+                "text-redactor",
+              ].includes(tool.slug)
+            ? [
+                expect.objectContaining({
+                  id: "primary-text",
+                  kind: "text",
+                  primary: true,
+                }),
+              ]
+            : [],
+      );
+      expect(outputPorts).toEqual(
+        [
+          "image-resizer",
+          "image-compressor",
+          "image-format-converter",
+          "image-crop-rotate",
+        ].includes(tool.slug)
+          ? [
+              expect.objectContaining({
+                id: "primary-file-output",
+                kind: "file",
+                primary: true,
+              }),
+            ]
+          : [
+                "file-type-inspector",
+                "text-encoding-inspector",
+                "hex-viewer",
+                "archive-inspector",
+                "archive-creator",
+                "archive-entry-extractor",
+                "llm-tokenizer",
+                "prompt-diff",
+                "prompt-variable-template",
+                "openai-definition",
+                "token-cost-estimator",
+                "svg-sanitizer",
+                "svg-formatter-minifier",
+                "svg-converter",
+                "favicon-package-generator",
+                "pwa-icon-package-generator",
+                "pdf-merger",
+                "pdf-page-extractor",
+                "pdf-page-organizer",
+                "pdf-metadata-inspector",
+                "pdf-metadata-remover",
+                "pdf-text-watermark",
+                "secret-scanner",
+                "personal-data-scanner",
+                "text-redactor",
+              ].includes(tool.slug)
+            ? []
+            : [
+                expect.objectContaining({
+                  id: "primary-text-output",
+                  kind: "text",
+                  primary: true,
+                }),
+              ],
       );
       expect(new Set(tool.workspace.ports.map((port) => port.id)).size).toBe(
         tool.workspace.ports.length,

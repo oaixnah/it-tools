@@ -12,6 +12,8 @@ import {
   ToolWorkspaceButton,
   ToolWorkspaceProvider,
   isFreshToolTextHandoff,
+  useToolFileInput,
+  useToolFileOutput,
   useToolPresetAdapter,
   useToolTextOutput,
 } from "./tool-workspace-provider";
@@ -112,6 +114,47 @@ function ToolHarness({
           output={output}
           withPreset={withPreset}
         />
+      </ToolWorkspaceProvider>
+    </WorkspaceProvider>
+  );
+}
+
+function FileHarness({
+  initialFile = null,
+  output = null,
+}: {
+  initialFile?: File | null;
+  output?: { blob: Blob; fileName: string; mediaType: string } | null;
+}) {
+  const [file, setFile] = React.useState<File | null>(initialFile);
+  useToolFileInput(file, setFile);
+  useToolFileOutput(output);
+  return (
+    <>
+      <ToolWorkspaceButton />
+      <p>{file ? `Selected file: ${file.name}` : "No selected file"}</p>
+    </>
+  );
+}
+
+function FileToolHarness({
+  slug,
+  initialFile,
+  output,
+}: {
+  slug:
+    | "image-resizer"
+    | "image-compressor"
+    | "image-format-converter"
+    | "image-crop-rotate";
+  initialFile?: File | null;
+  output?: { blob: Blob; fileName: string; mediaType: string } | null;
+}) {
+  const tool = toolRegistry.find((candidate) => candidate.slug === slug)!;
+  return (
+    <WorkspaceProvider>
+      <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
+        <FileHarness initialFile={initialFile} output={output} />
       </ToolWorkspaceProvider>
     </WorkspaceProvider>
   );
@@ -389,5 +432,71 @@ describe("ToolWorkspaceProvider", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Replace" }));
     expect(screen.getByDisplayValue("replacement")).toBeVisible();
+  });
+
+  it("hands an image file to a compatible empty tool without persistence", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["jpeg-result"], { type: "image/jpeg" }),
+      fileName: "resized-image.jpg",
+      mediaType: "image/jpeg",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="image-resizer" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(screen.getByText("resized-image.jpg")).toBeVisible();
+    expect(screen.getByText(/Current app memory only/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "PDF Merger" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Image Compressor" }));
+    expect(push).toHaveBeenCalledWith("/en/tools/image-compressor");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="image-compressor" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByText("Selected file: resized-image.jpg"),
+    ).toBeVisible();
+  });
+
+  it("requires confirmation before replacing a selected file", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["webp-result"], { type: "image/webp" }),
+      fileName: "converted-image.webp",
+      mediaType: "image/webp",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="image-format-converter" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Image Crop & Rotate" }),
+    );
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness
+          slug="image-crop-rotate"
+          initialFile={new File(["old"], "existing.png", { type: "image/png" })}
+        />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByText(/already has a file.*replaces it in memory/i),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Replace" }));
+    expect(
+      await screen.findByText("Selected file: converted-image.webp"),
+    ).toBeVisible();
   });
 });

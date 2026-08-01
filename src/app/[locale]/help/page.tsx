@@ -35,8 +35,8 @@ function helpCopy(locale: "zh" | "en") {
       : "These features do not save tool input by default. Drafts and history are enabled per tool; secret tools use session-only storage. Presets contain only settings declared safe by the tool.",
     workspaceTitle: zh ? "连续工作区" : "Continuous workspace",
     workspaceBody: zh
-      ? "生成文本结果后，打开连续工作区，搜索兼容工具并发送。传递内容仅保留在当前页面内存中，目标已有输入时会先请求确认。"
-      : "After generating text output, open the continuous workspace, search for a compatible tool, and send it. The handoff remains in page memory and asks before replacing existing target input.",
+      ? "生成文本或受支持的文件结果后，打开连续工作区，搜索兼容工具并发送。传递内容仅保留在当前应用内存中，文件 10 分钟后失效且不写入本地存储；目标已有输入时会先请求确认。"
+      : "After generating text or a supported file result, open the continuous workspace, search for a compatible tool, and send it. Handoffs stay only in current app memory; files expire after 10 minutes and are never written to local storage. Existing target input is replaced only after confirmation.",
     limitsTitle: zh ? "工具限制" : "Tool limits",
     limitsBody: zh
       ? "文件大小、文本长度、浏览器能力和下载格式因工具而异。具体限制会在对应工具界面中说明；不会在后台上传过大输入。"

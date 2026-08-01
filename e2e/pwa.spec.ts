@@ -1177,6 +1177,19 @@ test("runs the Image Resizer from a cold offline tool shell", async ({
   await page.getByRole("button", { name: "Resize image" }).click();
   await expect(page.getByText("4 × 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page
+    .getByRole("dialog", { name: "Continuous workspace" })
+    .getByRole("button", { name: "Image Compressor" })
+    .click();
+  await expect(page).toHaveURL("/en/tools/image-compressor");
+  await expect(
+    page.getByText("resized-image.png", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Compress image" }).click();
+  await expect(
+    page.getByRole("img", { name: "Compressed result" }),
+  ).toBeVisible();
 });
 
 test("runs the Favicon Package Generator from a cold offline tool shell", async ({

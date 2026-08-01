@@ -54,7 +54,13 @@ export function OfflineToolShell({ locale }: { locale: Locale }) {
   const [pathname, setPathname] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    setPathname(window.location.pathname);
+    function syncPathname() {
+      setPathname(window.location.pathname);
+    }
+
+    syncPathname();
+    window.addEventListener("popstate", syncPathname);
+    return () => window.removeEventListener("popstate", syncPathname);
   }, []);
 
   const resolved = pathname ? resolvePwaOfflineToolPath(pathname) : null;
@@ -81,7 +87,7 @@ export function OfflineToolShell({ locale }: { locale: Locale }) {
       data-tool-slug={tool.slug}
       data-tool-locale={locale}
     >
-      <ToolWorkspaceProvider tool={tool} locale={locale}>
+      <ToolWorkspaceProvider key={tool.slug} tool={tool} locale={locale}>
         <ToolHistoryProvider tool={tool} locale={locale}>
           <ToolShell tool={tool} locale={locale}>
             {renderTool(resolved.slug, locale, dictionary)}

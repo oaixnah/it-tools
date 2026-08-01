@@ -587,6 +587,8 @@ test("keeps image resizing keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
   await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expectNoSeriousViolations(page, '[role="dialog"][aria-labelledby]');
 });
 
 test("keeps image compression keyboard accessible", async ({ page }) => {

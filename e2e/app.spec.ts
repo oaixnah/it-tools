@@ -5057,7 +5057,11 @@ test("resizes private images locally with fixed-name JPEG export and zero persis
     workspace.getByText("Safe presets", { exact: true }),
   ).toHaveCount(0);
   await expect(
-    workspace.getByText("Generate a text result before sending it."),
+    workspace.getByText("resized-image.jpg", { exact: true }),
+  ).toBeVisible();
+  await expect(workspace.getByText(/Current app memory only/)).toBeVisible();
+  await expect(
+    workspace.getByRole("button", { name: "Image Compressor" }),
   ).toBeVisible();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect

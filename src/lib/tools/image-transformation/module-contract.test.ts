@@ -46,7 +46,7 @@ describe("local raster image module contract", () => {
     });
   });
 
-  it("keeps every image tool secret, local, file-only, cancellable, and non-persistent", () => {
+  it("keeps every image tool secret, local, file-only, cancellable, and memory-only", () => {
     for (const slug of imageToolSlugs) {
       const tool = getTool(slug)!;
       expect(tool).toMatchObject({
@@ -57,8 +57,26 @@ describe("local raster image module contract", () => {
         inputTypes: ["file"],
         outputTypes: ["file"],
         capabilities: ["offline", "file-input", "file-output", "cancel"],
-        workspace: { ports: [], persistence: "disabled" },
+        workspace: { persistence: "disabled" },
       });
+      expect(tool.workspace.ports).toEqual([
+        expect.objectContaining({
+          id: "primary-file",
+          direction: "input",
+          kind: "file",
+          mediaTypes: ["image/png", "image/jpeg", "image/webp"],
+          maxBytes: maximumRasterImageInputBytes,
+          primary: true,
+        }),
+        expect.objectContaining({
+          id: "primary-file-output",
+          direction: "output",
+          kind: "file",
+          mediaTypes: ["image/png", "image/jpeg", "image/webp"],
+          maxBytes: maximumRasterImageOutputBytes,
+          primary: true,
+        }),
+      ]);
       expect(hasToolCapability(tool, "history")).toBe(false);
     }
   });

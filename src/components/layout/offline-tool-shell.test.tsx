@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,6 +74,26 @@ describe("OfflineToolShell", () => {
     ).toBeVisible();
     expect(screen.getByTestId("tool-renderer")).toHaveTextContent(
       "cors-analyzer",
+    );
+  });
+
+  it("switches tools in place when offline navigation changes the URL", async () => {
+    window.history.replaceState({}, "", "/en/tools/image-resizer");
+    render(<OfflineToolShell locale="en" />);
+    expect(
+      await screen.findByRole("heading", { name: "Image Resizer" }),
+    ).toBeVisible();
+
+    act(() => {
+      window.history.pushState({}, "", "/en/tools/image-compressor");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: "Image Compressor" }),
+    ).toBeVisible();
+    expect(screen.getByTestId("tool-renderer")).toHaveTextContent(
+      "image-compressor",
     );
   });
 

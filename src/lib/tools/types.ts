@@ -19,7 +19,7 @@ export type ToolSensitivity = "normal" | "personal" | "secret";
 export type ToolDataType = "text" | "file";
 export type ToolPlan = "free" | "pro" | "team";
 export type ToolRetention = "none" | "session" | "account";
-export type ToolWorkspaceDataKind = "text";
+export type ToolWorkspaceDataKind = "text" | "file";
 export type ToolWorkspacePortDirection = "input" | "output";
 
 export interface ToolWorkspacePort {
@@ -27,6 +27,8 @@ export interface ToolWorkspacePort {
   direction: ToolWorkspacePortDirection;
   kind: ToolWorkspaceDataKind;
   format?: string;
+  mediaTypes?: readonly string[];
+  maxBytes?: number;
   label: LocalizedText;
   primary?: boolean;
 }

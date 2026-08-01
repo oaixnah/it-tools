@@ -31,6 +31,18 @@ import {
   type ToolSlug,
 } from "@/lib/tools/registry";
 import {
+  areWorkspacePortsCompatible,
+  fileHandoffMatchesPort,
+  getToolHandoffKind,
+  isFreshToolFileHandoff,
+  isFreshToolHandoff,
+  isFreshToolTextHandoff,
+  mediaTypeMatches,
+  type ToolFileHandoff,
+  type ToolHandoff,
+  type ToolTextHandoff,
+} from "@/lib/workspace/handoff";
+import {
   createWorkspaceDataStore,
   getSessionWorkspaceDataStore,
   type WorkspaceDataStore,
@@ -43,39 +55,16 @@ import { useWorkspace } from "./workspace-provider";
 
 const channelName = "it-tools-workspace-data-v1";
 const storageSignalKey = "it-tools-workspace-data-signal-v1";
-const handoffLifetime = 10 * 60 * 1000;
-
-export interface ToolTextHandoff {
-  version: 1;
-  sourceTool: ToolSlug;
-  outputPortId: string;
-  text: string;
-  format?: string;
-  createdAt: number;
-}
-
-export function isFreshToolTextHandoff(
-  value: unknown,
-  now = Date.now(),
-): value is ToolTextHandoff {
-  if (!value || typeof value !== "object") return false;
-  const handoff = value as Partial<ToolTextHandoff>;
-  return (
-    handoff.version === 1 &&
-    toolRegistry.some((tool) => tool.slug === handoff.sourceTool) &&
-    typeof handoff.outputPortId === "string" &&
-    typeof handoff.text === "string" &&
-    (handoff.format === undefined || typeof handoff.format === "string") &&
-    typeof handoff.createdAt === "number" &&
-    Number.isFinite(handoff.createdAt) &&
-    now >= handoff.createdAt &&
-    now - handoff.createdAt <= handoffLifetime
-  );
-}
+export {
+  isFreshToolFileHandoff,
+  isFreshToolTextHandoff,
+  type ToolFileHandoff,
+  type ToolTextHandoff,
+};
 
 interface HandoffContextValue {
-  handoff: ToolTextHandoff | null;
-  setHandoff: (handoff: ToolTextHandoff | null) => void;
+  handoff: ToolHandoff | null;
+  setHandoff: (handoff: ToolHandoff | null) => void;
 }
 
 const HandoffContext = React.createContext<HandoffContextValue | null>(null);
@@ -85,11 +74,9 @@ export function ToolHandoffProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [handoff, setHandoffState] = React.useState<ToolTextHandoff | null>(
-    null,
-  );
-  const setHandoff = React.useCallback((next: ToolTextHandoff | null) => {
-    setHandoffState(isFreshToolTextHandoff(next) ? next : null);
+  const [handoff, setHandoffState] = React.useState<ToolHandoff | null>(null);
+  const setHandoff = React.useCallback((next: ToolHandoff | null) => {
+    setHandoffState(isFreshToolHandoff(next) ? next : null);
   }, []);
   return (
     <HandoffContext.Provider value={{ handoff, setHandoff }}>
@@ -103,6 +90,20 @@ interface RegisteredTextField {
   readOnly: boolean;
   value: string;
   apply: (value: string) => void;
+}
+
+export interface ToolWorkspaceFile {
+  blob: Blob;
+  fileName: string;
+  mediaType: string;
+}
+
+interface RegisteredFileField {
+  id: string;
+  portId: string;
+  readOnly: boolean;
+  value: ToolWorkspaceFile | null;
+  apply: (file: File) => void;
 }
 
 export interface ToolPresetAdapter {
@@ -122,13 +123,15 @@ export interface ToolWorkspaceAdapter {
     state: unknown;
   } | null;
   applyPreset: (preset: WorkspacePreset) => boolean;
-  getTransferOutput: () => ToolTextHandoff | null;
-  applyHandoff: (handoff: ToolTextHandoff) => boolean;
+  getTransferOutput: () => ToolHandoff | null;
+  applyHandoff: (handoff: ToolHandoff) => boolean;
 }
 
 interface ToolWorkspaceContextValue {
   registerTextField: (field: RegisteredTextField) => () => void;
   updateTextField: (id: string, value: string) => void;
+  registerFileField: (field: RegisteredFileField) => () => void;
+  updateFileField: (id: string, value: ToolWorkspaceFile | null) => void;
   registerPresetAdapter: (adapter: ToolPresetAdapter) => () => void;
   openWorkspace: () => void;
   openLabel: string;
@@ -140,6 +143,8 @@ const ToolWorkspaceContext =
 const detachedWorkspaceContext: ToolWorkspaceContextValue = {
   registerTextField: () => () => {},
   updateTextField: () => {},
+  registerFileField: () => () => {},
+  updateFileField: () => {},
   registerPresetAdapter: () => () => {},
   openWorkspace: () => {},
   openLabel: "Open continuous workspace",
@@ -155,11 +160,11 @@ function workspaceCopy(locale: Locale) {
     title: zh ? "连续工作区" : "Continuous workspace",
     open: zh ? "打开连续工作区" : "Open continuous workspace",
     description: zh
-      ? "按工具保存草稿与安全预设，并将文本结果发送到兼容工具。"
-      : "Save per-tool drafts and safe presets, then send text results to compatible tools.",
+      ? "按工具保存草稿与安全预设，并将文本或文件结果发送到兼容工具。"
+      : "Save per-tool drafts and safe presets, then send text or file results to compatible tools.",
     transferDescription: zh
-      ? "仅在当前内存中将文本结果发送到兼容工具。"
-      : "Send in-memory text results to compatible tools.",
+      ? "仅在当前应用内存中将结果发送到兼容工具；文件不会写入本地存储并在 10 分钟后失效。"
+      : "Send results only through current app memory. Files are never written to local storage and expire after 10 minutes.",
     draft: zh ? "自动草稿" : "Automatic draft",
     draftOff: zh
       ? "默认关闭，不保存输入"
@@ -185,6 +190,7 @@ function workspaceCopy(locale: Locale) {
       ? "此工具没有声明安全预设字段。"
       : "This tool declares no safe preset fields.",
     send: zh ? "发送文本结果" : "Send text result",
+    sendFile: zh ? "发送文件结果" : "Send file result",
     continueTab: zh ? "继续使用" : "Continue",
     draftTab: zh ? "草稿" : "Draft",
     presetTab: zh ? "预设" : "Presets",
@@ -194,12 +200,19 @@ function workspaceCopy(locale: Locale) {
     allTargets: zh ? "全部兼容工具" : "All compatible tools",
     noTargets: zh ? "没有找到兼容工具。" : "No compatible tools found.",
     noOutput: zh
-      ? "生成文本结果后即可发送。"
-      : "Generate a text result before sending it.",
+      ? "生成结果后即可发送。"
+      : "Generate a result before sending it.",
     overwriteTitle: zh ? "覆盖目标输入？" : "Replace target input?",
     overwriteDescription: zh
       ? "目标工具已有内容。继续会替换其主文本输入。"
       : "The target tool already has content. Continuing replaces its primary text input.",
+    overwriteFileDescription: zh
+      ? "目标工具已选择文件。继续会在内存中替换该文件，不会上传或持久化。"
+      : "The target tool already has a file. Continuing replaces it in memory without uploading or persisting it.",
+    fileSummary: zh ? "当前文件" : "Current file",
+    fileMemory: zh
+      ? "仅当前应用内存 · 10 分钟后失效"
+      : "Current app memory only · expires after 10 minutes",
     replace: zh ? "覆盖" : "Replace",
     discard: zh ? "放弃传递" : "Discard handoff",
     tooLarge: zh
@@ -233,6 +246,7 @@ export function ToolWorkspaceProvider({
     !("persistence" in tool.workspace) ||
     tool.workspace.persistence !== "disabled";
   const fieldsRef = React.useRef(new Map<string, RegisteredTextField>());
+  const fileFieldsRef = React.useRef(new Map<string, RegisteredFileField>());
   const presetAdapterRef = React.useRef<ToolPresetAdapter | null>(null);
   const storeRef = React.useRef<WorkspaceDataStore | null>(null);
   const channelRef = React.useRef<BroadcastChannel | null>(null);
@@ -258,6 +272,12 @@ export function ToolWorkspaceProvider({
   );
   const primaryOutput = [...fieldsRef.current.values()].find(
     (field) => field.readOnly && field.value.length > 0,
+  );
+  const primaryFileInput = [...fileFieldsRef.current.values()].find(
+    (field) => !field.readOnly,
+  );
+  const primaryFileOutput = [...fileFieldsRef.current.values()].find(
+    (field) => field.readOnly && field.value,
   );
 
   const refresh = React.useCallback(async () => {
@@ -343,6 +363,24 @@ export function ToolWorkspaceProvider({
     setRevision((current) => current + 1);
   }, []);
 
+  const registerFileField = React.useCallback((field: RegisteredFileField) => {
+    fileFieldsRef.current.set(field.id, field);
+    setRevision((value) => value + 1);
+    return () => {
+      fileFieldsRef.current.delete(field.id);
+      setRevision((value) => value + 1);
+    };
+  }, []);
+
+  const updateFileField = React.useCallback(
+    (id: string, value: ToolWorkspaceFile | null) => {
+      const field = fileFieldsRef.current.get(id);
+      if (field) field.value = value;
+      setRevision((current) => current + 1);
+    },
+    [],
+  );
+
   const registerPresetAdapter = React.useCallback(
     (adapter: ToolPresetAdapter) => {
       presetAdapterRef.current = adapter;
@@ -384,26 +422,87 @@ export function ToolWorkspaceProvider({
           current.apply(preset.state),
         );
       },
-      getTransferOutput: () =>
-        primaryOutput
+      getTransferOutput: () => {
+        if (primaryFileOutput?.value) {
+          const value = primaryFileOutput.value;
+          const outputPort = tool.workspace.ports.find(
+            (port) =>
+              port.id === primaryFileOutput.portId &&
+              port.direction === "output" &&
+              port.kind === "file",
+          );
+          if (
+            !outputPort ||
+            (outputPort.maxBytes !== undefined &&
+              value.blob.size > outputPort.maxBytes) ||
+            !(outputPort.mediaTypes ?? []).some((mediaType) =>
+              mediaTypeMatches(mediaType, value.mediaType),
+            )
+          ) {
+            return null;
+          }
+          const file = new File([value.blob], value.fileName, {
+            type: value.mediaType,
+            lastModified: Date.now(),
+          });
+          return {
+            version: 1,
+            kind: "file",
+            sourceTool: tool.slug,
+            outputPortId: outputPort.id,
+            file,
+            mediaType: value.mediaType,
+            createdAt: Date.now(),
+          };
+        }
+        return primaryOutput
           ? {
               version: 1,
               sourceTool: tool.slug,
               outputPortId: "primary-text-output",
               text: primaryOutput.value,
               format: tool.workspace.ports.find(
-                (port) => port.direction === "output",
+                (port) => port.direction === "output" && port.kind === "text",
               )?.format,
               createdAt: Date.now(),
             }
-          : null,
+          : null;
+      },
       applyHandoff: (value) => {
-        if (!primaryInput || !isFreshToolTextHandoff(value)) return false;
-        primaryInput.apply(value.text);
-        return true;
+        if (isFreshToolTextHandoff(value)) {
+          if (!primaryInput) return false;
+          primaryInput.apply(value.text);
+          return true;
+        }
+        if (isFreshToolFileHandoff(value)) {
+          const inputPort = tool.workspace.ports.find(
+            (port) =>
+              port.id === primaryFileInput?.portId &&
+              port.direction === "input" &&
+              port.kind === "file",
+          );
+          if (
+            !primaryFileInput ||
+            !inputPort ||
+            !fileHandoffMatchesPort(value, inputPort)
+          ) {
+            return false;
+          }
+          primaryFileInput.apply(value.file);
+          return true;
+        }
+        return false;
       },
     }),
-    [primaryInput, primaryOutput, revision, tool.slug, tool.workspace.ports],
+    [
+      primaryFileInput,
+      primaryFileOutput,
+      primaryInput,
+      primaryOutput,
+      revision,
+      tool.slug,
+      tool.workspace.ports,
+    ],
   );
 
   React.useEffect(() => {
@@ -456,23 +555,35 @@ export function ToolWorkspaceProvider({
 
   const pendingHandoff = handoffContext.handoff;
   React.useEffect(() => {
-    if (
-      !pendingHandoff ||
-      pendingHandoff.sourceTool === tool.slug ||
-      !primaryInput
-    )
-      return;
-    if (!isFreshToolTextHandoff(pendingHandoff)) {
+    if (!pendingHandoff || pendingHandoff.sourceTool === tool.slug) return;
+    if (!isFreshToolHandoff(pendingHandoff)) {
       handoffContext.setHandoff(null);
       return;
     }
-    if (primaryInput.value.length === 0) {
-      adapter.applyHandoff(pendingHandoff);
+    const kind = getToolHandoffKind(pendingHandoff);
+    const target = kind === "file" ? primaryFileInput : primaryInput;
+    if (!target) return;
+    const occupied =
+      kind === "file"
+        ? Boolean(primaryFileInput?.value)
+        : Boolean(primaryInput?.value.length);
+    if (!occupied) {
+      if (!adapter.applyHandoff(pendingHandoff)) {
+        toast.error(copy.incompatible);
+      }
       handoffContext.setHandoff(null);
     } else {
       setConfirmOverwrite(true);
     }
-  }, [adapter, handoffContext, pendingHandoff, primaryInput, tool.slug]);
+  }, [
+    adapter,
+    copy.incompatible,
+    handoffContext,
+    pendingHandoff,
+    primaryFileInput,
+    primaryInput,
+    tool.slug,
+  ]);
 
   async function setDraftEnabled(enabled: boolean) {
     await storeRef.current?.setSetting({ toolSlug: tool.slug, enabled });
@@ -526,15 +637,35 @@ export function ToolWorkspaceProvider({
     }
     handoffContext!.setHandoff(value);
     setOpen(false);
-    router.push(getToolHref(locale, target));
+    const href = getToolHref(locale, target);
+    if (document.querySelector("[data-offline-tool-shell]")) {
+      window.history.pushState({}, "", href);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      return;
+    }
+    router.push(href);
   }
 
+  const activeOutputPort = primaryFileOutput?.value
+    ? tool.workspace.ports.find(
+        (port) =>
+          port.id === primaryFileOutput.portId &&
+          port.direction === "output" &&
+          port.kind === "file",
+      )
+    : primaryOutput
+      ? tool.workspace.ports.find(
+          (port) => port.direction === "output" && port.kind === "text",
+        )
+      : undefined;
+  const hasTransferOutput = Boolean(activeOutputPort);
   const compatibleTargets = toolRegistry.filter(
     (candidate) =>
       candidate.slug !== tool.slug &&
+      Boolean(activeOutputPort) &&
       candidate.workspace.ports.some(
         (port) =>
-          port.direction === "input" && port.kind === "text" && port.primary,
+          port.primary && areWorkspacePortsCompatible(activeOutputPort!, port),
       ),
   );
   const compatibleSlugs = new Set(
@@ -569,19 +700,32 @@ export function ToolWorkspaceProvider({
     setTargetQuery("");
     setAllTargetsOpen(false);
     setActiveTab(
-      primaryOutput ? "continue" : persistenceEnabled ? "draft" : "continue",
+      hasTransferOutput
+        ? "continue"
+        : persistenceEnabled
+          ? "draft"
+          : "continue",
     );
-  }, [open, persistenceEnabled, primaryOutput]);
+  }, [hasTransferOutput, open, persistenceEnabled]);
 
   const context = React.useMemo(
     () => ({
       registerTextField,
       updateTextField,
+      registerFileField,
+      updateFileField,
       registerPresetAdapter,
       openWorkspace: () => setOpen(true),
       openLabel: copy.open,
     }),
-    [copy.open, registerPresetAdapter, registerTextField, updateTextField],
+    [
+      copy.open,
+      registerFileField,
+      registerPresetAdapter,
+      registerTextField,
+      updateFileField,
+      updateTextField,
+    ],
   );
 
   return (
@@ -736,11 +880,30 @@ export function ToolWorkspaceProvider({
 
           {activeTab === "continue" ? (
             <section className="mt-3 rounded-md border p-3" role="tabpanel">
-              <h3 className="text-sm font-medium">{copy.send}</h3>
-              {!primaryOutput ? (
+              <h3 className="text-sm font-medium">
+                {activeOutputPort?.kind === "file" ? copy.sendFile : copy.send}
+              </h3>
+              {!hasTransferOutput ? (
                 <p className="text-muted-foreground mt-2 text-xs">
                   {copy.noOutput}
                 </p>
+              ) : null}
+              {primaryFileOutput?.value ? (
+                <div className="bg-muted/40 mt-3 rounded-md border px-3 py-2">
+                  <p className="text-muted-foreground text-[10px] font-semibold tracking-wide uppercase">
+                    {copy.fileSummary}
+                  </p>
+                  <p className="mt-1 truncate font-mono text-xs">
+                    {primaryFileOutput.value.fileName}
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-[11px]">
+                    {primaryFileOutput.value.mediaType} ·{" "}
+                    {primaryFileOutput.value.blob.size.toLocaleString(
+                      locale === "zh" ? "zh-CN" : "en",
+                    )}{" "}
+                    bytes · {copy.fileMemory}
+                  </p>
+                </div>
               ) : null}
               <div className="relative mt-3">
                 <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-3.5" />
@@ -761,7 +924,7 @@ export function ToolWorkspaceProvider({
                         key={target.slug}
                         variant="outline"
                         size="sm"
-                        disabled={!primaryOutput}
+                        disabled={!hasTransferOutput}
                         className="justify-between"
                         onClick={() => sendTo(target.slug)}
                       >
@@ -788,7 +951,7 @@ export function ToolWorkspaceProvider({
                             key={target.slug}
                             variant="outline"
                             size="sm"
-                            disabled={!primaryOutput}
+                            disabled={!hasTransferOutput}
                             className="justify-between"
                             onClick={() => sendTo(target.slug)}
                           >
@@ -813,7 +976,7 @@ export function ToolWorkspaceProvider({
                             key={target.slug}
                             variant="outline"
                             size="sm"
-                            disabled={!primaryOutput}
+                            disabled={!hasTransferOutput}
                             className="justify-between"
                             onClick={() => sendTo(target.slug)}
                           >
@@ -864,7 +1027,7 @@ export function ToolWorkspaceProvider({
                                       key={target.slug}
                                       variant="outline"
                                       size="sm"
-                                      disabled={!primaryOutput}
+                                      disabled={!hasTransferOutput}
                                       className="justify-between"
                                       onClick={() => sendTo(target.slug)}
                                     >
@@ -918,7 +1081,10 @@ export function ToolWorkspaceProvider({
         <DialogContent className="p-5">
           <DialogTitle>{copy.overwriteTitle}</DialogTitle>
           <DialogDescription className="mt-2">
-            {copy.overwriteDescription}
+            {handoffContext.handoff &&
+            getToolHandoffKind(handoffContext.handoff) === "file"
+              ? copy.overwriteFileDescription
+              : copy.overwriteDescription}
           </DialogDescription>
           <div className="mt-5 flex justify-end gap-2">
             <Button
@@ -982,6 +1148,19 @@ export function useToolWorkspaceTextField(field: RegisteredTextField) {
   );
 }
 
+function useToolWorkspaceFileField(field: RegisteredFileField) {
+  const context =
+    React.useContext(ToolWorkspaceContext) ?? detachedWorkspaceContext;
+  React.useEffect(
+    () => context.registerFileField(field),
+    [context, field.id, field.portId, field.readOnly, field.apply],
+  );
+  React.useEffect(
+    () => context.updateFileField(field.id, field.value),
+    [context, field.id, field.value],
+  );
+}
+
 export function useToolPresetAdapter(adapter: ToolPresetAdapter) {
   const context =
     React.useContext(ToolWorkspaceContext) ?? detachedWorkspaceContext;
@@ -1003,4 +1182,62 @@ export function useToolTextOutput(value: string) {
   const id = React.useId();
   const apply = React.useCallback(() => {}, []);
   useToolWorkspaceTextField({ id, readOnly: true, value, apply });
+}
+
+export function useToolFileInput(
+  value: File | null,
+  apply: (file: File) => void,
+  portId = "primary-file",
+) {
+  const id = React.useId();
+  const applyRef = React.useRef(apply);
+  applyRef.current = apply;
+  const stableApply = React.useCallback(
+    (file: File) => applyRef.current(file),
+    [],
+  );
+  const workspaceValue = React.useMemo<ToolWorkspaceFile | null>(
+    () =>
+      value
+        ? {
+            blob: value,
+            fileName: value.name,
+            mediaType: value.type || "application/octet-stream",
+          }
+        : null,
+    [value],
+  );
+  useToolWorkspaceFileField({
+    id,
+    portId,
+    readOnly: false,
+    value: workspaceValue,
+    apply: stableApply,
+  });
+}
+
+export function useToolFileOutput(
+  value: ToolWorkspaceFile | null,
+  portId = "primary-file-output",
+) {
+  const id = React.useId();
+  const apply = React.useCallback(() => {}, []);
+  const workspaceValue = React.useMemo<ToolWorkspaceFile | null>(
+    () =>
+      value
+        ? {
+            blob: value.blob,
+            fileName: value.fileName,
+            mediaType: value.mediaType,
+          }
+        : null,
+    [value?.blob, value?.fileName, value?.mediaType],
+  );
+  useToolWorkspaceFileField({
+    id,
+    portId,
+    readOnly: true,
+    value: workspaceValue,
+    apply,
+  });
 }

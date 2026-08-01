@@ -12,6 +12,10 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 
+import {
+  useToolFileInput,
+  useToolFileOutput,
+} from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,6 +138,17 @@ export function ImageResizer({
   const resultUrl = useImageObjectUrl(result?.blob ?? null);
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
 
+  useToolFileInput(file, selectFile);
+  useToolFileOutput(
+    result
+      ? {
+          blob: result.blob,
+          fileName: result.fileName,
+          mediaType: result.outputMimeType,
+        }
+      : null,
+  );
+
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
   const invalidate = React.useCallback(() => {
@@ -146,9 +161,7 @@ export function ImageResizer({
     invalidate();
   }
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  function selectFile(next: File | null) {
     controllerRef.current?.abort();
     setRunning(false);
     if (next && next.size > maximumRasterImageInputBytes) {
@@ -160,6 +173,12 @@ export function ImageResizer({
     setFile(next);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    selectFile(next);
   }
 
   async function resize() {
