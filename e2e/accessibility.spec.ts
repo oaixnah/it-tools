@@ -1126,6 +1126,22 @@ test("keeps linear barcode generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps retail barcode generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/retail-barcode-generator");
+  await expectNoSeriousViolations(page);
+  const value = page.getByLabel("Retail digits");
+  await value.focus();
+  await page.keyboard.type("400638133393");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByAltText("Generated retail barcode preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

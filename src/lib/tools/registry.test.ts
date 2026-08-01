@@ -130,6 +130,7 @@ describe("toolRegistry icons", () => {
       "phone-qr-generator": "qr-code",
       "geo-qr-generator": "qr-code",
       "linear-barcode-generator": "qr-code",
+      "retail-barcode-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
@@ -707,7 +708,7 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["qr-code-generator"],
+      relatedTools: ["retail-barcode-generator", "qr-code-generator"],
       privacy: { retention: "none" },
       workspace: { persistence: "disabled" },
     });
@@ -723,6 +724,26 @@ describe("toolRegistry icons", () => {
         format: "linear barcode svg",
         primary: true,
       }),
+    ]);
+  });
+
+  it("registers the Retail Barcode generator with secret memory-only boundaries", () => {
+    const tool = getTool("retail-barcode-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: ["linear-barcode-generator", "qr-code-generator"],
+      privacy: { retention: "none" },
+      workspace: { persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ format: "retail barcode digits" }),
+      expect.objectContaining({ format: "retail barcode svg" }),
     ]);
   });
 
@@ -2295,6 +2316,7 @@ describe("toolRegistry icons", () => {
                 "qr-code-generator",
                 "wifi-qr-generator",
                 "linear-barcode-generator",
+                "retail-barcode-generator",
                 "file-type-inspector",
                 "text-encoding-inspector",
                 "hex-viewer",
@@ -2343,6 +2365,7 @@ describe("toolRegistry icons", () => {
           "qr-code-generator",
           "wifi-qr-generator",
           "linear-barcode-generator",
+          "retail-barcode-generator",
           "password-strength",
           "key-pair-workbench",
           "digital-signature",

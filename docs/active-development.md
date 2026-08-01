@@ -6,12 +6,12 @@
 
 | 项目     | 当前值                             |
 | -------- | ---------------------------------- |
-| 状态     | Linear Barcode 已纵向交付          |
+| 状态     | Retail Barcode 已纵向交付          |
 | 当前模块 | Linear / Retail / Matrix Barcode   |
-| 当前任务 | 纵向交付 Retail Barcode Generator  |
-| 当前目标 | 生成严格 EAN-13/8 与 UPC-A 制品    |
-| PWA 累计 | 35 条、14,132,363 字节；全部目标档 |
-| 基线提交 | `34b73d7`（条码模块范围锁定）      |
+| 当前任务 | 纵向交付 Matrix Barcode Generator  |
+| 当前目标 | 生成 Data Matrix 与 PDF417 制品    |
+| PWA 累计 | 35 条、14,189,055 字节；全部目标档 |
+| 基线提交 | `e36f273`（Linear Barcode）        |
 | 开始日期 | 2026-08-01                         |
 
 ## 已完成
@@ -30,15 +30,20 @@
 - 注册为 `secret`、零留存、禁用历史/草稿/预设；内存工作区输入条码值并输出 SVG。
 - 核心/组件/平台注册 6 文件 172 项通过；lint、格式、桌面/Pixel 7、键盘/axe、网络/存储哨兵通过。
 - 生产构建 263 页；冷启动离线 1 项通过；PWA 35 条、14,132,363 字节，最大块 2,993,554 字节，目标档。
+- Retail Barcode 已扩展同一 Worker，支持 EAN-13、EAN-8、UPC-A 缺失校验位计算和显式校验位验证。
+- 严格纯数字与固定长度，不修剪或改写输入；返回规范化完整数字和 `calculated`/`validated` 来源。
+- 双语工作台、取消、固定 `retail-barcode.svg/.png`、`secret` 零持久化和内存工作区已完成。
+- 相关 9 文件 195 项、lint、格式、桌面/Pixel 7、键盘/axe、网络/存储哨兵与冷启动离线通过。
+- 生产构建 265 页；Worker 152,593 字节；PWA 35 条、14,189,055 字节，最大块 3,004,375 字节，目标档。
 
-## Retail Barcode 锁定边界
+## Matrix Barcode 锁定边界
 
-- 公共契约新增 `RetailBarcodeSymbology`、`RetailBarcodeRequest`，继续复用共享外观、制品、Worker 和导出实现。
-- 首版只支持 EAN-13、EAN-8 与 UPC-A；接受纯数字，允许省略校验位并确定性计算，显式校验位必须正确。
-- 返回规范化完整数字和校验位来源；输入不得自动修剪、删除空格或改写分隔符。
-- 固定 SVG/PNG 文件名并保持相同输出、尺寸与 30 秒上限；注册仍为 `secret` 零留存和内存文本端口。
-- UPC-E、ISBN/ISSN、GS1 附加码、价格扩展、任意尺寸、批量标签、打印排版和扫描识别后置。
+- 公共契约新增 `MatrixBarcodeSymbology`、`MatrixBarcodeRequest`，继续复用共享外观、制品、Worker 与导出实现。
+- 首版支持 Data Matrix 与 PDF417，接受 1–1,500 UTF-8 字节文本，拒绝 NUL、孤立代理项和超限输入，不修剪内容。
+- Data Matrix 使用库默认 ECC 200；PDF417 使用库默认纠错和列布局，不暴露任意编码器选项。
+- 固定 SVG/PNG 文件名并保持相同 2 MiB/8 MiB、4,096 像素与 30 秒上限；`secret` 零留存和内存文本端口。
+- 二进制、GS1/FNC、ECI/宏、结构追加、MicroPDF417、任意纠错/行列、批量和扫描识别后置。
 
 ## 下一任务目标
 
-完成 Retail Barcode Generator 的纯核心、共享 Worker 扩展、双语 UI、注册、定向测试、桌面/Pixel 7、键盘/axe、生产构建、冷启动离线、文档和单一提交。未经新授权不推送、不创建 PR、不部署。
+完成 Matrix Barcode Generator 的纯核心、共享 Worker 扩展、双语 UI、注册、定向测试、桌面/Pixel 7、键盘/axe、生产构建、冷启动离线、文档和单一提交。未经新授权不推送、不创建 PR、不部署。

@@ -57,8 +57,8 @@ function utf8Bytes(value: string) {
   return new TextEncoder().encode(value).byteLength;
 }
 
-function validateAppearance(
-  request: LinearBarcodeRequest,
+export function validateBarcodeAppearance(
+  request: BarcodeAppearance,
 ): ToolExecutionResult<BarcodeAppearance> {
   if (
     !Number.isInteger(request.scale) ||
@@ -144,12 +144,12 @@ export function validateLinearBarcodeRequest(
       "Code 39 accepts uppercase A-Z, digits, space, and -. $/+% only.",
       "text",
     );
-  const appearance = validateAppearance(request);
+  const appearance = validateBarcodeAppearance(request);
   if (!appearance.ok) return appearance;
   return { ok: true, value: request };
 }
 
-function inspectGeneratedSvg(
+export function inspectGeneratedBarcodeSvg(
   svg: string,
 ): ToolExecutionResult<{ width: number; height: number; bytes: number }> {
   if (typeof svg !== "string" || !svg.startsWith("<svg"))
@@ -214,7 +214,7 @@ export function generateLinearBarcode(
       "text",
     );
   }
-  const inspected = inspectGeneratedSvg(svg);
+  const inspected = inspectGeneratedBarcodeSvg(svg);
   if (!inspected.ok) return inspected;
   return {
     ok: true,

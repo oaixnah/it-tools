@@ -1952,6 +1952,31 @@ test("runs the Linear Barcode Generator from a cold offline tool shell", async (
   ).toHaveCount(0);
 });
 
+test("runs the Retail Barcode Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/retail-barcode-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "retail-barcode-generator",
+  );
+  await page.getByLabel("Retail digits").fill("400638133393");
+  await page.getByRole("button", { name: "Generate retail barcode" }).click();
+  await expect(
+    page.getByAltText("Generated retail barcode preview"),
+  ).toBeVisible();
+  await expect(page.getByText("4006381333931")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(workspace.getByText("Safe presets")).toHaveCount(0);
+});
+
 test("runs the Color Converter from a cold offline tool shell", async ({
   page,
   context,

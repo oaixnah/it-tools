@@ -1,6 +1,9 @@
 export const linearBarcodeSymbologies = ["code128", "code39"] as const;
+export const retailBarcodeSymbologies = ["ean13", "ean8", "upca"] as const;
 
 export type LinearBarcodeSymbology = (typeof linearBarcodeSymbologies)[number];
+export type RetailBarcodeSymbology = (typeof retailBarcodeSymbologies)[number];
+export type BarcodeSymbology = LinearBarcodeSymbology | RetailBarcodeSymbology;
 
 export interface BarcodeAppearance {
   scale: number;
@@ -16,14 +19,30 @@ export interface LinearBarcodeRequest extends BarcodeAppearance {
   text: string;
 }
 
+export interface RetailBarcodeRequest extends BarcodeAppearance {
+  version: 1;
+  symbology: RetailBarcodeSymbology;
+  text: string;
+}
+
 export interface GeneratedBarcode {
   schemaVersion: 1;
-  symbology: LinearBarcodeSymbology;
+  symbology: BarcodeSymbology;
   text: string;
   svg: string;
   width: number;
   height: number;
   svgBytes: number;
-  svgFileName: "linear-barcode.svg";
-  pngFileName: "linear-barcode.png";
+  svgFileName: string;
+  pngFileName: string;
 }
+
+export interface GeneratedRetailBarcode extends GeneratedBarcode {
+  symbology: RetailBarcodeSymbology;
+  normalizedText: string;
+  checkDigitSource: "calculated" | "validated";
+  svgFileName: "retail-barcode.svg";
+  pngFileName: "retail-barcode.png";
+}
+
+export type BarcodeWorkerInput = LinearBarcodeRequest | RetailBarcodeRequest;

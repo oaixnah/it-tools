@@ -98,6 +98,7 @@ import { QueryTransformLab } from "./query-transform-lab/query-transform-lab";
 import { QrCodeGenerator } from "./qr-code-generator/qr-code-generator";
 import { RegexTester } from "./regex-tester/regex-tester";
 import { RequestCodeGenerator } from "./request-code-generator/request-code-generator";
+import { RetailBarcodeGenerator } from "./retail-barcode-generator/retail-barcode-generator";
 import { RobotsTxtWorkbench } from "./robots-txt-workbench/robots-txt-workbench";
 import { SitemapWorkbench } from "./sitemap-workbench/sitemap-workbench";
 import { SqlDdlGenerator } from "./sql-ddl-generator/sql-ddl-generator";
@@ -280,6 +281,9 @@ export const toolRenderers = {
   "geo-qr-generator": (locale) => <GeoQrGenerator locale={locale} />,
   "linear-barcode-generator": (locale) => (
     <LinearBarcodeGenerator locale={locale} />
+  ),
+  "retail-barcode-generator": (locale) => (
+    <RetailBarcodeGenerator locale={locale} />
   ),
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,

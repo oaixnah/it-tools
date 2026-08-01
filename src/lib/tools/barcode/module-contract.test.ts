@@ -54,7 +54,34 @@ describe("multi-format barcode module contracts", () => {
     expect(tool).toBeDefined();
     if (!tool) throw new Error("Missing Linear Barcode Generator");
     expect(getRelatedTools(tool).map((related) => related.slug)).toEqual([
+      "retail-barcode-generator",
       "qr-code-generator",
+    ]);
+  });
+
+  it("keeps the retail generator local, secret, non-persistent, and discoverable", () => {
+    const tool = getTool("retail-barcode-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "secret",
+      privacy: { retention: "none" },
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: ["linear-barcode-generator", "qr-code-generator"],
+      workspace: { persistence: "disabled" },
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Retail Barcode Generator");
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(searchTools("EAN-13", "en")[0]?.slug).toBe(
+      "retail-barcode-generator",
+    );
+    expect(searchTools("商品条码", "zh")[0]?.slug).toBe(
+      "retail-barcode-generator",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ format: "retail barcode digits" }),
+      expect.objectContaining({ format: "retail barcode svg" }),
     ]);
   });
 });
