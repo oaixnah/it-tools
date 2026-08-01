@@ -1062,6 +1062,18 @@ test("runs the PDF Metadata Remover from a cold offline tool shell", async ({
       .getByTestId("pdf-metadata-remove-result")
       .getByText("metadata-cleared.pdf", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page
+    .getByRole("dialog", { name: "Continuous workspace" })
+    .getByRole("button", { name: "PDF Metadata Inspector" })
+    .click();
+  await expect(page).toHaveURL("/en/tools/pdf-metadata-inspector");
+  await expect(
+    page.getByText("metadata-cleared.pdf", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Inspect metadata" }).click();
+  await expect(page.getByText("Offline private metadata")).toHaveCount(0);
+  await expect(page.getByText("Catalog XMP: not found")).toBeVisible();
 });
 
 test("runs PDF Text Watermark from a cold offline tool shell", async ({

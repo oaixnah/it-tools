@@ -1486,6 +1486,13 @@ test("keeps PDF metadata removal keyboard accessible", async ({ page }) => {
   await expect(page.getByText("Info removed")).toBeVisible();
   await page.getByRole("button", { name: "Download cleared PDF" }).focus();
   await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByRole("button", { name: "PDF Metadata Inspector" }),
+  ).toBeVisible();
+  await expectNoSeriousViolations(page);
 });
 
 test("keeps PDF text watermarking keyboard accessible", async ({ page }) => {

@@ -146,7 +146,10 @@ function FileToolHarness({
     | "image-resizer"
     | "image-compressor"
     | "image-format-converter"
-    | "image-crop-rotate";
+    | "image-crop-rotate"
+    | "pdf-metadata-inspector"
+    | "pdf-metadata-remover"
+    | "pdf-text-watermark";
   initialFile?: File | null;
   output?: { blob: Blob; fileName: string; mediaType: string } | null;
 }) {
@@ -498,5 +501,71 @@ describe("ToolWorkspaceProvider", () => {
     expect(
       await screen.findByText("Selected file: converted-image.webp"),
     ).toBeVisible();
+  });
+
+  it("hands a processed PDF to a compatible empty inspector", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["%PDF-cleared"], { type: "application/pdf" }),
+      fileName: "metadata-cleared.pdf",
+      mediaType: "application/pdf",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="pdf-metadata-remover" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(screen.getByText("metadata-cleared.pdf")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Image Compressor" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "PDF Metadata Inspector" }),
+    );
+    expect(push).toHaveBeenCalledWith("/en/tools/pdf-metadata-inspector");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="pdf-metadata-inspector" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByText("Selected file: metadata-cleared.pdf"),
+    ).toBeVisible();
+  });
+
+  it("hides PDF targets that cannot accept the actual result size", async () => {
+    const user = userEvent.setup();
+    const oversized = new Blob(["%PDF-large"], { type: "application/pdf" });
+    Object.defineProperty(oversized, "size", {
+      value: 25 * 1024 * 1024 + 1,
+    });
+    render(
+      <ToolHandoffProvider>
+        <FileToolHarness
+          slug="pdf-text-watermark"
+          output={{
+            blob: oversized,
+            fileName: "watermarked.pdf",
+            mediaType: "application/pdf",
+          }}
+        />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "PDF Metadata Inspector" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "PDF Metadata Remover" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /All compatible tools/ }),
+    ).toHaveTextContent("0");
   });
 });

@@ -36,6 +36,10 @@ import {
   type PdfTextWatermarkWorkerRequest,
 } from "@/lib/tools/pdf-pages/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import {
+  useToolFileInput,
+  useToolFileOutput,
+} from "@/components/layout/tool-workspace-provider";
 import { pdfTextWatermarkWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
 
@@ -73,8 +77,8 @@ function copyFor(locale: Locale) {
       ? "选择一个 PDF 并设置水印。"
       : "Choose one PDF and configure the watermark.",
     privacy: zh
-      ? "文件、文件名、水印文字和结果只保留在当前浏览器内存中，不上传、不记录。"
-      : "The file, file name, watermark text, and result remain only in browser memory and are never uploaded or logged.",
+      ? "PDF、水印文字和结果只保留在当前应用内存中；结果可发送到兼容 PDF 工具，不上传、不记录、不持久化。"
+      : "The PDF, watermark text, and result stay only in current app memory. The result can be sent to compatible PDF tools and is never uploaded, logged, or persisted.",
     limits: zh
       ? "25 MiB、2,000 页、100 MiB 输出和 60 秒；写入会使现有数字签名失效。"
       : "25 MiB, 2,000 pages, 100 MiB output, and 60 seconds. Writing invalidates existing digital signatures.",
@@ -132,6 +136,16 @@ export function PdfTextWatermark({
   const [running, setRunning] = React.useState(false);
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
+  useToolFileInput(file, selectFile);
+  useToolFileOutput(
+    result
+      ? {
+          blob: result.blob,
+          fileName: result.fileName,
+          mediaType: "application/pdf",
+        }
+      : null,
+  );
 
   function cancel() {
     controllerRef.current?.abort();
@@ -156,11 +170,9 @@ export function PdfTextWatermark({
     setError(null);
   }
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  function selectFile(next: File) {
     cancel();
-    if (next && next.size > maximumPdfFileBytes) {
+    if (next.size > maximumPdfFileBytes) {
       setFile(null);
       setResult(null);
       setError(c.fileTooLarge);
@@ -168,6 +180,12 @@ export function PdfTextWatermark({
     }
     setFile(next);
     invalidate();
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function applyWatermark() {

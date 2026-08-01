@@ -761,6 +761,12 @@ Tokenizer 固定 `@dqbd/tiktoken@1.0.22` 的 `o200k_base`，只承诺纯文本�
 
 Image Resizer、Image Compressor、Image Format Converter 与 Image Crop & Rotate 以 PNG/JPEG/WebP、25 MiB 主输入/输出端口接入，输出使用固定净化文件名，不传播源名称或元数据。离线工具壳新增同文档路径切换，保证冷启动离线工具间传递不会因整页导航清空内存。Unit/组件定向 9 文件 134 项、Chromium/Pixel 7 文件与图片主流程 4 项、axe 和生产离线各 1 项通过；生产构建 270 页，PWA 40 条、14,087,246 字节并保持 target 档。
 
+### 里程碑 CG：PDF 单文件连续工作区
+
+PDF Metadata Inspector 注册 `application/pdf`/25 MiB 主输入端口；PDF Metadata Remover 与 PDF Text Watermark 同时注册相同输入端口和 `application/pdf`/100 MiB 固定名结果端口。三工具继续保持 `secret`、无服务器留存、草稿/预设/历史禁用，文件只在当前应用内存中交接。
+
+连续工作区的兼容目标在 MIME 匹配之外增加当前 Blob 实际字节检查，25–100 MiB 的合法 PDF 输出不会显示无法接受它的 25 MiB 目标。真实 `metadata-cleared.pdf` 在 Chromium、Pixel 7 和生产冷启动离线壳中均可直接发送给 Metadata Inspector 并再次检查；Unit/组件 6 文件 124 项、浏览器主流程/交接 8 项和 axe 1 项通过。生产构建 270 页，PWA 40 条、14,088,661 字节并保持 target 档。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -933,3 +939,4 @@ Image Resizer、Image Compressor、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-01 | 完成任务导向首页、折叠导航、可搜索工作区、移动数据面板与离线帮助页                 |
 | 2026-08-01 | 完成严格私密反馈表单、匿名多层限流、Turnstile 验证与 Resend 纯文本投递             |
 | 2026-08-01 | 完成四个栅格图片工具的内存文件端口、覆盖确认、过期边界及冷启动离线连续交接         |
+| 2026-08-01 | 完成 PDF 隐私三工具的显式文件端口、实际大小目标过滤与冷启动离线连续交接            |

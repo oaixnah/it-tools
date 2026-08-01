@@ -1121,7 +1121,20 @@ describe("toolRegistry icons", () => {
         "pdf-merger",
         "file-type-inspector",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: {
+        persistence: "disabled",
+        ports: [
+          {
+            id: "primary-file",
+            direction: "input",
+            kind: "file",
+            mediaTypes: ["application/pdf"],
+            maxBytes: 25 * 1024 * 1024,
+            label: { zh: "源 PDF", en: "Source PDF" },
+            primary: true,
+          },
+        ],
+      },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
   });
@@ -1143,7 +1156,27 @@ describe("toolRegistry icons", () => {
         "pdf-page-extractor",
         "pdf-merger",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: {
+        persistence: "disabled",
+        ports: [
+          expect.objectContaining({
+            id: "primary-file",
+            direction: "input",
+            kind: "file",
+            mediaTypes: ["application/pdf"],
+            maxBytes: 25 * 1024 * 1024,
+            primary: true,
+          }),
+          expect.objectContaining({
+            id: "primary-file-output",
+            direction: "output",
+            kind: "file",
+            mediaTypes: ["application/pdf"],
+            maxBytes: 100 * 1024 * 1024,
+            primary: true,
+          }),
+        ],
+      },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
   });
@@ -1164,7 +1197,27 @@ describe("toolRegistry icons", () => {
         "pdf-page-organizer",
         "pdf-merger",
       ],
-      workspace: { ports: [], persistence: "disabled" },
+      workspace: {
+        persistence: "disabled",
+        ports: [
+          expect.objectContaining({
+            id: "primary-file",
+            direction: "input",
+            kind: "file",
+            mediaTypes: ["application/pdf"],
+            maxBytes: 25 * 1024 * 1024,
+            primary: true,
+          }),
+          expect.objectContaining({
+            id: "primary-file-output",
+            direction: "output",
+            kind: "file",
+            mediaTypes: ["application/pdf"],
+            maxBytes: 100 * 1024 * 1024,
+            primary: true,
+          }),
+        ],
+      },
     });
     expect(hasToolCapability(tool, "history")).toBe(false);
   });
@@ -2451,6 +2504,9 @@ describe("toolRegistry icons", () => {
           "image-compressor",
           "image-format-converter",
           "image-crop-rotate",
+          "pdf-metadata-inspector",
+          "pdf-metadata-remover",
+          "pdf-text-watermark",
         ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2495,6 +2551,8 @@ describe("toolRegistry icons", () => {
           "image-compressor",
           "image-format-converter",
           "image-crop-rotate",
+          "pdf-metadata-remover",
+          "pdf-text-watermark",
         ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2524,8 +2582,6 @@ describe("toolRegistry icons", () => {
                 "pdf-page-extractor",
                 "pdf-page-organizer",
                 "pdf-metadata-inspector",
-                "pdf-metadata-remover",
-                "pdf-text-watermark",
                 "secret-scanner",
                 "personal-data-scanner",
                 "text-redactor",

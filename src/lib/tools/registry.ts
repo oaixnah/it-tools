@@ -141,6 +141,36 @@ const rasterImageWorkspace = {
   ],
 };
 
+const pdfFileInputPort = {
+  id: "primary-file",
+  direction: "input" as const,
+  kind: "file" as const,
+  mediaTypes: ["application/pdf"],
+  maxBytes: 25 * 1024 * 1024,
+  label: { zh: "源 PDF", en: "Source PDF" },
+  primary: true,
+};
+
+const pdfFileOutputPort = {
+  id: "primary-file-output",
+  direction: "output" as const,
+  kind: "file" as const,
+  mediaTypes: ["application/pdf"],
+  maxBytes: 100 * 1024 * 1024,
+  label: { zh: "处理后 PDF", en: "Processed PDF" },
+  primary: true,
+};
+
+const pdfInputWorkspace = {
+  persistence: "disabled" as const,
+  ports: [pdfFileInputPort],
+};
+
+const pdfTransformWorkspace = {
+  persistence: "disabled" as const,
+  ports: [pdfFileInputPort, pdfFileOutputPort],
+};
+
 export const toolRegistry = [
   defineTool({
     slug: "json-formatter",
@@ -6743,7 +6773,7 @@ export const toolRegistry = [
       "pdf-merger",
       "file-type-inspector",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: pdfInputWorkspace,
   }),
   defineTool({
     slug: "pdf-metadata-remover",
@@ -6785,7 +6815,7 @@ export const toolRegistry = [
       "pdf-page-extractor",
       "pdf-merger",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: pdfTransformWorkspace,
   }),
   defineTool({
     slug: "pdf-text-watermark",
@@ -6820,7 +6850,7 @@ export const toolRegistry = [
       "pdf-page-organizer",
       "pdf-merger",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: pdfTransformWorkspace,
   }),
   defineTool({
     slug: "file-type-inspector",

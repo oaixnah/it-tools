@@ -96,9 +96,39 @@ describe("PDF document privacy and publishing module contract", () => {
         outputTypes: ["file"],
         capabilities: ["offline", "file-input", "file-output", "cancel"],
         requiredPlan: "free",
-        workspace: { ports: [], persistence: "disabled" },
+        workspace: { persistence: "disabled" },
       });
       expect(hasToolCapability(tool!, "history")).toBe(false);
+      expect(
+        tool!.workspace.ports.filter((port) => port.direction === "input"),
+      ).toEqual([
+        {
+          id: "primary-file",
+          direction: "input",
+          kind: "file",
+          mediaTypes: ["application/pdf"],
+          maxBytes: 25 * 1024 * 1024,
+          label: { zh: "源 PDF", en: "Source PDF" },
+          primary: true,
+        },
+      ]);
+      expect(
+        tool!.workspace.ports.filter((port) => port.direction === "output"),
+      ).toEqual(
+        slug === "pdf-metadata-inspector"
+          ? []
+          : [
+              {
+                id: "primary-file-output",
+                direction: "output",
+                kind: "file",
+                mediaTypes: ["application/pdf"],
+                maxBytes: 100 * 1024 * 1024,
+                label: { zh: "处理后 PDF", en: "Processed PDF" },
+                primary: true,
+              },
+            ],
+      );
     }
   });
 

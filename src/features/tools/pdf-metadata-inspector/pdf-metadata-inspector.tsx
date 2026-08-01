@@ -29,6 +29,7 @@ import {
   type PdfMetadataInspectWorkerRequest,
 } from "@/lib/tools/pdf-pages/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import { pdfMetadataInspectWorkerExecutor } from "../pdf-pages-worker-executor";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
@@ -51,8 +52,8 @@ function copyFor(locale: Locale) {
       : "Read standard document information and detect catalog XMP metadata without modifying the PDF.",
     empty: zh ? "选择一个 PDF 开始检查。" : "Choose one PDF to inspect.",
     privacy: zh
-      ? "文件、文件名和元数据只保留在当前浏览器内存中，不上传、不记录，也不进入历史或工作区。"
-      : "The file, file name, and metadata remain only in browser memory. They are never uploaded, logged, or written to history or the workspace.",
+      ? "PDF 可从兼容工具在当前应用内存中接收；文件、文件名和元数据不上传、不记录，也不持久化。"
+      : "A PDF can arrive from a compatible tool through current app memory. The file, file name, and metadata are never uploaded, logged, or persisted.",
     limits: zh
       ? "单文件 25 MiB、最多 2,000 页、60 秒；加密或损坏的 PDF 会被拒绝。"
       : "25 MiB, 2,000 pages, and 60 seconds. Encrypted or malformed PDFs are rejected.",
@@ -116,12 +117,12 @@ export function PdfMetadataInspector({
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  useToolFileInput(file, selectFile);
+
+  function selectFile(next: File) {
     controllerRef.current?.abort();
     setRunning(false);
-    if (next && next.size > maximumPdfFileBytes) {
+    if (next.size > maximumPdfFileBytes) {
       setFile(null);
       setResult(null);
       setError(copy.fileTooLarge);
@@ -130,6 +131,12 @@ export function PdfMetadataInspector({
     setFile(next);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function inspect() {

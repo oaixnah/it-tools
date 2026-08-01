@@ -665,7 +665,12 @@ export function ToolWorkspaceProvider({
       Boolean(activeOutputPort) &&
       candidate.workspace.ports.some(
         (port) =>
-          port.primary && areWorkspacePortsCompatible(activeOutputPort!, port),
+          port.primary &&
+          areWorkspacePortsCompatible(activeOutputPort!, port) &&
+          (!primaryFileOutput?.value ||
+            port.kind !== "file" ||
+            port.maxBytes === undefined ||
+            primaryFileOutput.value.blob.size <= port.maxBytes),
       ),
   );
   const compatibleSlugs = new Set(
