@@ -1,23 +1,9 @@
 "use client";
 
-import {
-  Archive,
-  Download,
-  FileImage,
-  FileUp,
-  Play,
-  ShieldCheck,
-  Square,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Download, Play, ShieldCheck, Square, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
-import {
-  useToolFileInput,
-  useToolFileOutput,
-} from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,28 +22,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
-import { createInMemoryFileBatch } from "@/lib/tools/file-batch/queue";
-import type {
-  FileBatchQueue,
-  FileBatchSnapshot,
-} from "@/lib/tools/file-batch/types";
+import type { FileBatchSnapshot } from "@/lib/tools/file-batch/types";
 import {
   imageOutputFormats,
-  maximumRasterImageBatchInputBytes,
-  maximumRasterImageBatchItems,
-  maximumRasterImageBatchOutputBytes,
   maximumRasterImageDimension,
-  maximumRasterImageInputBytes,
-  maximumRasterImageOutputBytes,
-  rasterImageBatchConcurrency,
-  rasterImageMimeTypes,
   type ImageOutputFormat,
   type ImageResizeBatchArchiveResult,
   type ImageResizeBatchArchiveWorkerRequest,
   type ImageResizeMode,
   type ImageResizeResult,
   type ImageResizeWorkerRequest,
-  type RasterImageMimeType,
 } from "@/lib/tools/image-transformation/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import {
@@ -65,9 +39,15 @@ import {
   imageTransformationWorkerExecutor,
 } from "../image-transformation-worker-executor";
 import {
-  downloadImageBlob,
-  useImageObjectUrl,
-} from "../image-workbench-shared";
+  numberedRasterImageOutputName,
+  RasterImageBatchArchiveButton,
+  RasterImageBatchEmpty,
+  RasterImageBatchItem,
+  RasterImageBatchProgress,
+  RasterImageBatchSelection,
+  useRasterImageBatchWorkbench,
+} from "../image-batch-workbench";
+import { downloadImageBlob } from "../image-workbench-shared";
 
 const modes: ImageResizeMode[] = ["contain", "exact"];
 
@@ -187,14 +167,6 @@ function localizedError(error: ToolError, locale: Locale) {
   return "当前浏览器无法完成图片缩放。";
 }
 
-function numberedOutputName(fileName: string, ordinal: number) {
-  const dot = fileName.lastIndexOf(".");
-  const suffix = `-${String(ordinal).padStart(3, "0")}`;
-  return dot > 0
-    ? `${fileName.slice(0, dot)}${suffix}${fileName.slice(dot)}`
-    : `${fileName}${suffix}`;
-}
-
 export function ImageResizer({
   locale,
   executor = imageTransformationWorkerExecutor,
@@ -208,102 +180,41 @@ export function ImageResizer({
   >;
 }) {
   const copy = copyFor(locale);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const batchRef = React.useRef<FileBatchQueue | null>(null);
-  const unsubscribeRef = React.useRef<(() => void) | null>(null);
-  const archiveControllerRef = React.useRef<AbortController | null>(null);
-  const detailsRef = React.useRef(new Map<File, ImageResizeResult>());
-  const [files, setFiles] = React.useState<File[]>([]);
   const [width, setWidth] = React.useState("800");
   const [height, setHeight] = React.useState("600");
   const [mode, setMode] = React.useState<ImageResizeMode>("contain");
   const [outputFormat, setOutputFormat] =
     React.useState<ImageOutputFormat>("source");
   const [quality, setQuality] = React.useState("85");
-  const [snapshot, setSnapshot] = React.useState<FileBatchSnapshot | null>(
-    null,
-  );
-  const [error, setError] = React.useState<string | null>(null);
-  const [packaging, setPackaging] = React.useState(false);
-  const sourceUrl = useImageObjectUrl(files.length === 1 ? files[0]! : null);
-  const singleOutput =
-    snapshot?.items.length === 1 ? snapshot.items[0]?.output : null;
-  const singleResultUrl = useImageObjectUrl(singleOutput?.blob ?? null);
-  const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
-  const running = snapshot?.status === "running";
-
-  function disposeBatch() {
-    unsubscribeRef.current?.();
-    unsubscribeRef.current = null;
-    batchRef.current?.dispose();
-    batchRef.current = null;
-    archiveControllerRef.current?.abort();
-    archiveControllerRef.current = null;
-    detailsRef.current.clear();
-  }
-
-  React.useEffect(
-    () => () => {
-      unsubscribeRef.current?.();
-      batchRef.current?.dispose();
-      archiveControllerRef.current?.abort();
-    },
-    [],
-  );
-
-  function resetBatchState() {
-    disposeBatch();
-    setSnapshot(null);
-    setPackaging(false);
-    setError(null);
-  }
-
-  function selectFiles(next: readonly File[]) {
-    resetBatchState();
-    if (next.length > maximumRasterImageBatchItems) {
-      setFiles([]);
-      setError(copy.tooMany);
-      return;
-    }
-    if (next.some((file) => file.size > maximumRasterImageInputBytes)) {
-      setFiles([]);
-      setError(copy.fileTooLarge);
-      return;
-    }
-    const totalBytes = next.reduce((total, file) => total + file.size, 0);
-    if (totalBytes > maximumRasterImageBatchInputBytes) {
-      setFiles([]);
-      setError(copy.batchTooLarge);
-      return;
-    }
-    setFiles([...next]);
-  }
-
-  useToolFileInput(files[0] ?? null, (next) => selectFiles(next ? [next] : []));
-  useToolFileOutput(
-    snapshot?.items.length === 1 && singleOutput
-      ? {
-          blob: singleOutput.blob,
-          fileName: singleOutput.fileName,
-          mediaType: singleOutput.mediaType,
-        }
-      : null,
-  );
-
-  function chooseFiles(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    selectFiles(next);
-  }
-
-  function removeFile(index: number) {
-    selectFiles(files.filter((_, candidate) => candidate !== index));
-  }
-
-  function changeOption(change: () => void) {
-    resetBatchState();
-    change();
-  }
+  const workbench = useRasterImageBatchWorkbench<ImageResizeResult>({
+    locale,
+    validationCopy: copy,
+  });
+  const {
+    changeOption,
+    chooseFiles,
+    clear,
+    detailsRef,
+    downloadArchive,
+    error,
+    fileInputRef,
+    files,
+    number,
+    packaging,
+    progressPercent,
+    queueRef,
+    releaseResult,
+    removeFile,
+    retainedSucceeded,
+    running,
+    setError,
+    singleOutput,
+    singleResultUrl,
+    snapshot,
+    sourceUrl,
+    start,
+    totalInputBytes,
+  } = workbench;
 
   function resize() {
     if (!files.length) return;
@@ -329,9 +240,7 @@ export function ImageResizer({
       setError(copy.invalidQuality);
       return;
     }
-    resetBatchState();
-    const batch = createInMemoryFileBatch(
-      files,
+    start(
       async (file, context) => {
         const next = await executor.execute(
           {
@@ -351,92 +260,30 @@ export function ImageResizer({
           },
         );
         if (!next.ok) return next;
-        detailsRef.current.set(file, next.value);
         return {
           ok: true,
           value: {
-            blob: next.value.blob,
-            fileName: next.value.fileName,
-            mediaType: next.value.outputMimeType,
+            details: next.value,
+            output: {
+              blob: next.value.blob,
+              fileName: next.value.fileName,
+              mediaType: next.value.outputMimeType,
+            },
           },
         };
       },
-      {
-        concurrency: rasterImageBatchConcurrency,
-        limits: {
-          maximumItems: maximumRasterImageBatchItems,
-          maximumInputBytesPerItem: maximumRasterImageInputBytes,
-          maximumInputBytesTotal: maximumRasterImageBatchInputBytes,
-          maximumOutputBytesPerItem: maximumRasterImageOutputBytes,
-          maximumRetainedOutputBytes: maximumRasterImageBatchOutputBytes,
-        },
-      },
+      (error) => localizedError(error, locale),
     );
-    if (!batch.ok) {
-      setError(localizedError(batch.error, locale));
-      return;
-    }
-    batchRef.current = batch.value;
-    unsubscribeRef.current = batch.value.subscribe(setSnapshot);
-    void batch.value.run();
-  }
-
-  function cancelAll() {
-    batchRef.current?.cancelAll();
-  }
-
-  function clear() {
-    resetBatchState();
-    setFiles([]);
-  }
-
-  function releaseResult(id: string, file: File | undefined) {
-    if (!batchRef.current?.releaseResult(id)) return;
-    if (file) detailsRef.current.delete(file);
   }
 
   async function downloadAll() {
-    if (!snapshot || packaging) return;
-    const outputs = snapshot.items.flatMap((item, index) => {
-      const mediaType = item.output?.mediaType;
-      if (
-        !item.output ||
-        !rasterImageMimeTypes.includes(mediaType as RasterImageMimeType)
-      )
-        return [];
-      return [
-        {
-          ordinal: index + 1,
-          blob: item.output.blob,
-          mimeType: mediaType as RasterImageMimeType,
-        },
-      ];
-    });
-    if (outputs.length < 2) return;
-    archiveControllerRef.current?.abort();
-    const controller = new AbortController();
-    archiveControllerRef.current = controller;
-    setPackaging(true);
-    setError(null);
-    const result = await archiveExecutor.execute(
-      { task: "resize-batch-archive", outputs },
-      { signal: controller.signal },
+    await downloadArchive(
+      archiveExecutor,
+      (outputs) => ({ task: "resize-batch-archive", outputs }),
+      copy.archiveFailed,
+      copy.downloaded,
     );
-    if (controller.signal.aborted) return;
-    archiveControllerRef.current = null;
-    setPackaging(false);
-    if (!result.ok) {
-      setError(locale === "en" ? result.error.message : copy.archiveFailed);
-      return;
-    }
-    downloadImageBlob(result.value.blob, result.value.fileName);
-    toast.success(copy.downloaded);
   }
-
-  const totalInputBytes = files.reduce((total, file) => total + file.size, 0);
-  const retainedSucceeded =
-    snapshot?.items.filter((item) => item.output !== null).length ?? 0;
-  const progressPercent = Math.round((snapshot?.summary.progress ?? 0) * 100);
 
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
@@ -446,178 +293,118 @@ export function ImageResizer({
           <CardDescription>{copy.inputDescription}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <input
-            ref={fileInputRef}
-            className="sr-only"
-            type="file"
-            multiple
-            accept="image/png,image/jpeg,image/webp"
-            aria-label={copy.choose}
-            onChange={chooseFiles}
-          />
-          <Button
-            className="w-full"
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
+          <RasterImageBatchSelection
+            copy={copy}
+            fileInputRef={fileInputRef}
+            files={files}
+            number={number}
+            onChoose={chooseFiles}
+            onRemove={removeFile}
+            running={running}
+            sourceUrl={sourceUrl}
+            totalInputBytes={totalInputBytes}
           >
-            <FileUp />
-            {files.length ? copy.replace : copy.chooseButton}
-          </Button>
-          {files.length ? (
-            <div className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {copy.selected(files.length, number.format(totalInputBytes))}
-                </Badge>
-                <Badge variant="outline">
-                  {copy.concurrency(rasterImageBatchConcurrency)}
-                </Badge>
-              </div>
-              <ul
-                className="max-h-64 space-y-2 overflow-y-auto rounded-md border p-2"
-                aria-label={copy.inputTitle}
-              >
-                {files.map((file, index) => (
-                  <li
-                    key={`${file.name}:${file.size}:${file.lastModified}:${index}`}
-                    className="bg-muted/35 flex min-w-0 items-center gap-2 rounded-md p-2"
-                  >
-                    <span className="text-muted-foreground w-7 shrink-0 text-right font-mono text-xs">
-                      {index + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className="block truncate font-mono text-sm"
-                        title={file.name}
-                      >
-                        {file.name}
-                      </span>
-                      <span className="text-muted-foreground block text-xs">
-                        {number.format(file.size)} bytes
-                      </span>
-                    </span>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={running}
-                      aria-label={copy.remove(file.name)}
-                      onClick={() => removeFile(index)}
-                    >
-                      <X />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              {sourceUrl ? (
-                // Blob URLs are local and revoked when the selection changes.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={sourceUrl}
-                  alt={copy.inputTitle}
-                  className="bg-checkerboard max-h-56 w-full rounded-md border object-contain"
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-semibold">
+                {copy.width}
+                <Input
+                  controlSize="sm"
+                  type="number"
+                  aria-label={copy.width}
+                  min={1}
+                  max={maximumRasterImageDimension}
+                  value={width}
+                  disabled={running}
+                  onChange={(event) =>
+                    changeOption(() => setWidth(event.target.value))
+                  }
                 />
-              ) : null}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-1 text-xs font-semibold">
-                  {copy.width}
-                  <Input
-                    controlSize="sm"
-                    type="number"
-                    aria-label={copy.width}
-                    min={1}
-                    max={maximumRasterImageDimension}
-                    value={width}
-                    disabled={running}
-                    onChange={(event) =>
-                      changeOption(() => setWidth(event.target.value))
-                    }
-                  />
-                </label>
-                <label className="grid gap-1 text-xs font-semibold">
-                  {copy.height}
-                  <Input
-                    controlSize="sm"
-                    type="number"
-                    aria-label={copy.height}
-                    min={1}
-                    max={maximumRasterImageDimension}
-                    value={height}
-                    disabled={running}
-                    onChange={(event) =>
-                      changeOption(() => setHeight(event.target.value))
-                    }
-                  />
-                </label>
-                <label className="grid gap-1 text-xs font-semibold">
-                  {copy.mode}
-                  <Select
-                    value={mode}
-                    disabled={running}
-                    onValueChange={(value) =>
-                      changeOption(() => setMode(value as ImageResizeMode))
-                    }
-                  >
-                    <SelectTrigger controlSize="sm" aria-label={copy.mode}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {modes.map((item) => (
-                        <SelectItem key={item} value={item}>
-                          {copy.modes[item]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className="grid gap-1 text-xs font-semibold">
-                  {copy.format}
-                  <Select
-                    value={outputFormat}
-                    disabled={running}
-                    onValueChange={(value) =>
-                      changeOption(() =>
-                        setOutputFormat(value as ImageOutputFormat),
-                      )
-                    }
-                  >
-                    <SelectTrigger controlSize="sm" aria-label={copy.format}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {imageOutputFormats.map((item) => (
-                        <SelectItem key={item} value={item}>
-                          {copy.formats[item]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className="grid gap-1 text-xs font-semibold sm:col-span-2">
-                  {copy.quality}
-                  <Input
-                    controlSize="sm"
-                    type="number"
-                    aria-label={copy.quality}
-                    min={1}
-                    max={100}
-                    disabled={running || outputFormat === "png"}
-                    value={quality}
-                    onChange={(event) =>
-                      changeOption(() => setQuality(event.target.value))
-                    }
-                  />
-                  <span className="text-muted-foreground font-normal">
-                    {copy.qualityHint}
-                  </span>
-                </label>
-              </div>
+              </label>
+              <label className="grid gap-1 text-xs font-semibold">
+                {copy.height}
+                <Input
+                  controlSize="sm"
+                  type="number"
+                  aria-label={copy.height}
+                  min={1}
+                  max={maximumRasterImageDimension}
+                  value={height}
+                  disabled={running}
+                  onChange={(event) =>
+                    changeOption(() => setHeight(event.target.value))
+                  }
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-semibold">
+                {copy.mode}
+                <Select
+                  value={mode}
+                  disabled={running}
+                  onValueChange={(value) =>
+                    changeOption(() => setMode(value as ImageResizeMode))
+                  }
+                >
+                  <SelectTrigger controlSize="sm" aria-label={copy.mode}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {modes.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {copy.modes[item]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-1 text-xs font-semibold">
+                {copy.format}
+                <Select
+                  value={outputFormat}
+                  disabled={running}
+                  onValueChange={(value) =>
+                    changeOption(() =>
+                      setOutputFormat(value as ImageOutputFormat),
+                    )
+                  }
+                >
+                  <SelectTrigger controlSize="sm" aria-label={copy.format}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {imageOutputFormats.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {copy.formats[item]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-1 text-xs font-semibold sm:col-span-2">
+                {copy.quality}
+                <Input
+                  controlSize="sm"
+                  type="number"
+                  aria-label={copy.quality}
+                  min={1}
+                  max={100}
+                  disabled={running || outputFormat === "png"}
+                  value={quality}
+                  onChange={(event) =>
+                    changeOption(() => setQuality(event.target.value))
+                  }
+                />
+                <span className="text-muted-foreground font-normal">
+                  {copy.qualityHint}
+                </span>
+              </label>
             </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">{copy.empty}</p>
-          )}
+          </RasterImageBatchSelection>
           <div className="flex flex-wrap gap-2">
             {running ? (
-              <Button variant="destructive" onClick={cancelAll}>
+              <Button
+                variant="destructive"
+                onClick={() => queueRef.current?.cancelAll()}
+              >
                 <Square />
                 {files.length > 1 ? copy.cancelAll : copy.cancel}
               </Button>
@@ -656,26 +443,11 @@ export function ImageResizer({
         <CardContent className="space-y-4">
           {snapshot ? (
             <>
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>
-                    {copy.progress}: {progressPercent}%
-                  </span>
-                  <span className="text-muted-foreground">
-                    {copy.queueSummary(
-                      snapshot.summary.succeeded,
-                      snapshot.summary.failed,
-                      snapshot.summary.cancelled,
-                    )}
-                  </span>
-                </div>
-                <progress
-                  className="accent-primary h-2 w-full"
-                  aria-label={copy.progress}
-                  value={snapshot.summary.progress}
-                  max={1}
-                />
-              </div>
+              <RasterImageBatchProgress
+                copy={copy}
+                progressPercent={progressPercent}
+                snapshot={snapshot}
+              />
 
               {snapshot.items.length === 1 &&
               singleOutput &&
@@ -701,41 +473,24 @@ export function ImageResizer({
                       ? detailsRef.current.get(source)
                       : undefined;
                     const outputName = item.output
-                      ? numberedOutputName(item.output.fileName, index + 1)
+                      ? numberedRasterImageOutputName(
+                          item.output.fileName,
+                          index + 1,
+                        )
                       : null;
                     return (
-                      <li
+                      <RasterImageBatchItem
                         key={item.id}
-                        className="min-w-0 rounded-md border p-3"
+                        copy={copy}
+                        error={
+                          item.error ? localizedError(item.error, locale) : null
+                        }
+                        item={item}
+                        number={number}
+                        onCancel={() => queueRef.current?.cancelItem(item.id)}
+                        onRelease={() => releaseResult(item.id, source)}
+                        outputName={outputName}
                       >
-                        <div className="flex min-w-0 items-start gap-2">
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className="block truncate font-mono text-sm"
-                              title={item.input.fileName}
-                            >
-                              {item.input.fileName}
-                            </span>
-                            <span className="text-muted-foreground block text-xs">
-                              {number.format(item.input.bytes)} bytes
-                            </span>
-                          </span>
-                          <Badge
-                            variant={
-                              item.status === "succeeded" ? "local" : "outline"
-                            }
-                          >
-                            {copy.statuses[item.status]}
-                          </Badge>
-                        </div>
-                        {item.status === "running" ? (
-                          <progress
-                            className="accent-primary mt-2 h-1.5 w-full"
-                            aria-label={`${copy.progress}: ${item.input.fileName}`}
-                            value={item.progress.ratio}
-                            max={1}
-                          />
-                        ) : null}
                         {details && item.output ? (
                           <p className="text-muted-foreground mt-2 text-xs">
                             {copy.sourceSize} {details.sourceWidth} ×{" "}
@@ -745,87 +500,21 @@ export function ImageResizer({
                             {number.format(details.outputBytes)} bytes
                           </p>
                         ) : null}
-                        {item.error && item.status !== "cancelled" ? (
-                          <p className="text-destructive mt-2 text-xs">
-                            {localizedError(item.error, locale)}
-                          </p>
-                        ) : null}
-                        {item.outputReleased ? (
-                          <p className="text-muted-foreground mt-2 text-xs">
-                            {copy.released}
-                          </p>
-                        ) : null}
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {item.status === "queued" ||
-                          item.status === "running" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              aria-label={copy.cancelItem(item.input.fileName)}
-                              onClick={() =>
-                                batchRef.current?.cancelItem(item.id)
-                              }
-                            >
-                              <Square />
-                              {copy.cancel}
-                            </Button>
-                          ) : null}
-                          {item.output && outputName ? (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                aria-label={copy.downloadItem(
-                                  item.input.fileName,
-                                )}
-                                onClick={() => {
-                                  downloadImageBlob(
-                                    item.output!.blob,
-                                    outputName,
-                                  );
-                                  toast.success(copy.downloaded);
-                                }}
-                              >
-                                <Download />
-                                {copy.download}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                aria-label={copy.release(item.input.fileName)}
-                                onClick={() => releaseResult(item.id, source)}
-                              >
-                                <Trash2 />
-                                {copy.releaseAction}
-                              </Button>
-                            </>
-                          ) : null}
-                        </div>
-                      </li>
+                      </RasterImageBatchItem>
                     );
                   })}
                 </ul>
               )}
 
-              {retainedSucceeded >= 2 ? (
-                <Button
-                  className="w-full"
-                  variant="outline"
-                  disabled={packaging}
-                  onClick={() => void downloadAll()}
-                >
-                  <Archive />
-                  {packaging
-                    ? copy.packaging
-                    : copy.downloadAll(retainedSucceeded)}
-                </Button>
-              ) : null}
+              <RasterImageBatchArchiveButton
+                copy={copy}
+                count={retainedSucceeded}
+                onClick={() => void downloadAll()}
+                packaging={packaging}
+              />
             </>
           ) : (
-            <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileImage className="size-8" />
-              {copy.noResult}
-            </div>
+            <RasterImageBatchEmpty message={copy.noResult} />
           )}
         </CardContent>
       </Card>

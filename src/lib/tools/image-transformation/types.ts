@@ -32,6 +32,34 @@ export type ImageConversionFormat = (typeof imageConversionFormats)[number];
 export type ImageResizeMode = "exact" | "contain";
 export type ImageRotation = 0 | 90 | 180 | 270;
 
+export interface RasterImageBatchArchiveInput {
+  ordinal: number;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+}
+
+export interface RasterImageBatchArchiveEntry {
+  ordinal: number;
+  fileName: string;
+  mimeType: RasterImageMimeType;
+  bytes: number;
+}
+
+export interface RasterImageBatchArchiveResult<
+  FileName extends string = string,
+> {
+  schemaVersion: 1;
+  blob: Blob;
+  entries: RasterImageBatchArchiveEntry[];
+  outputBytes: number;
+  fileName: FileName;
+}
+
+export interface RasterImageBatchArchiveRuntime {
+  readBlob(blob: Blob): Promise<Uint8Array>;
+  createZip(files: Record<string, Uint8Array>): Uint8Array;
+}
+
 export interface ImageResizeOptions {
   width: number;
   height: number;
@@ -46,11 +74,7 @@ export interface ImageResizeWorkerRequest {
   options: ImageResizeOptions;
 }
 
-export interface ImageResizeBatchArchiveInput {
-  ordinal: number;
-  blob: Blob;
-  mimeType: RasterImageMimeType;
-}
+export type ImageResizeBatchArchiveInput = RasterImageBatchArchiveInput;
 
 export interface ImageResizeBatchArchiveWorkerRequest {
   task: "resize-batch-archive";
@@ -67,11 +91,7 @@ export interface ImageCompressionWorkerRequest {
   options: ImageCompressionOptions;
 }
 
-export interface ImageCompressionBatchArchiveInput {
-  ordinal: number;
-  blob: Blob;
-  mimeType: RasterImageMimeType;
-}
+export type ImageCompressionBatchArchiveInput = RasterImageBatchArchiveInput;
 
 export interface ImageCompressionBatchArchiveWorkerRequest {
   task: "compression-batch-archive";
@@ -89,11 +109,7 @@ export interface ImageConversionWorkerRequest {
   options: ImageConversionOptions;
 }
 
-export interface ImageConversionBatchArchiveInput {
-  ordinal: number;
-  blob: Blob;
-  mimeType: RasterImageMimeType;
-}
+export type ImageConversionBatchArchiveInput = RasterImageBatchArchiveInput;
 
 export interface ImageConversionBatchArchiveWorkerRequest {
   task: "conversion-batch-archive";
@@ -116,11 +132,7 @@ export interface ImageCropWorkerRequest {
   options: ImageCropOptions;
 }
 
-export interface ImageCropBatchArchiveInput {
-  ordinal: number;
-  blob: Blob;
-  mimeType: RasterImageMimeType;
-}
+export type ImageCropBatchArchiveInput = RasterImageBatchArchiveInput;
 
 export interface ImageCropBatchArchiveWorkerRequest {
   task: "crop-batch-archive";
@@ -184,20 +196,9 @@ export interface ImageResizeResult {
   fileName: string;
 }
 
-export interface ImageResizeBatchArchiveEntry {
-  ordinal: number;
-  fileName: string;
-  mimeType: RasterImageMimeType;
-  bytes: number;
-}
-
-export interface ImageResizeBatchArchiveResult {
-  schemaVersion: 1;
-  blob: Blob;
-  entries: ImageResizeBatchArchiveEntry[];
-  outputBytes: number;
-  fileName: "resized-images.zip";
-}
+export type ImageResizeBatchArchiveEntry = RasterImageBatchArchiveEntry;
+export type ImageResizeBatchArchiveResult =
+  RasterImageBatchArchiveResult<"resized-images.zip">;
 
 export interface ImageCompressionResult {
   schemaVersion: 1;
@@ -212,20 +213,9 @@ export interface ImageCompressionResult {
   fileName: string;
 }
 
-export interface ImageCompressionBatchArchiveEntry {
-  ordinal: number;
-  fileName: string;
-  mimeType: RasterImageMimeType;
-  bytes: number;
-}
-
-export interface ImageCompressionBatchArchiveResult {
-  schemaVersion: 1;
-  blob: Blob;
-  entries: ImageCompressionBatchArchiveEntry[];
-  outputBytes: number;
-  fileName: "compressed-images.zip";
-}
+export type ImageCompressionBatchArchiveEntry = RasterImageBatchArchiveEntry;
+export type ImageCompressionBatchArchiveResult =
+  RasterImageBatchArchiveResult<"compressed-images.zip">;
 
 export interface ImageConversionResult {
   schemaVersion: 1;
@@ -239,20 +229,9 @@ export interface ImageConversionResult {
   fileName: string;
 }
 
-export interface ImageConversionBatchArchiveEntry {
-  ordinal: number;
-  fileName: string;
-  mimeType: RasterImageMimeType;
-  bytes: number;
-}
-
-export interface ImageConversionBatchArchiveResult {
-  schemaVersion: 1;
-  blob: Blob;
-  entries: ImageConversionBatchArchiveEntry[];
-  outputBytes: number;
-  fileName: "converted-images.zip";
-}
+export type ImageConversionBatchArchiveEntry = RasterImageBatchArchiveEntry;
+export type ImageConversionBatchArchiveResult =
+  RasterImageBatchArchiveResult<"converted-images.zip">;
 
 export interface ImageCropPlan {
   x: number;
@@ -279,20 +258,9 @@ export interface ImageCropResult {
   fileName: string;
 }
 
-export interface ImageCropBatchArchiveEntry {
-  ordinal: number;
-  fileName: string;
-  mimeType: RasterImageMimeType;
-  bytes: number;
-}
-
-export interface ImageCropBatchArchiveResult {
-  schemaVersion: 1;
-  blob: Blob;
-  entries: ImageCropBatchArchiveEntry[];
-  outputBytes: number;
-  fileName: "cropped-images.zip";
-}
+export type ImageCropBatchArchiveEntry = RasterImageBatchArchiveEntry;
+export type ImageCropBatchArchiveResult =
+  RasterImageBatchArchiveResult<"cropped-images.zip">;
 
 export interface FaviconPackageEntry {
   fileName: string;
@@ -407,15 +375,8 @@ export interface PwaIconPackageRuntime {
   createZip(files: Record<string, Uint8Array>): Uint8Array;
 }
 
-export interface ImageCompressionBatchArchiveRuntime {
-  readBlob(blob: Blob): Promise<Uint8Array>;
-  createZip(files: Record<string, Uint8Array>): Uint8Array;
-}
-
-export type ImageResizeBatchArchiveRuntime =
-  ImageCompressionBatchArchiveRuntime;
-
-export type ImageConversionBatchArchiveRuntime =
-  ImageCompressionBatchArchiveRuntime;
-
-export type ImageCropBatchArchiveRuntime = ImageCompressionBatchArchiveRuntime;
+export type ImageCompressionBatchArchiveRuntime =
+  RasterImageBatchArchiveRuntime;
+export type ImageResizeBatchArchiveRuntime = RasterImageBatchArchiveRuntime;
+export type ImageConversionBatchArchiveRuntime = RasterImageBatchArchiveRuntime;
+export type ImageCropBatchArchiveRuntime = RasterImageBatchArchiveRuntime;

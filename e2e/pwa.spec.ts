@@ -1548,7 +1548,9 @@ test("runs the IP range converter from a cold offline tool shell", async ({
   await page.getByRole("textbox", { name: "Last address" }).fill("192.0.2.14");
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(page.getByText("192.0.2.8/30")).toBeVisible();
-  await expect(page.getByText("5", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("5", { exact: true }),
+  ).toBeVisible();
 });
 
 test("runs the CIDR matcher from a cold offline tool shell", async ({
@@ -1909,6 +1911,7 @@ test("runs the Contact QR Generator from a cold offline tool shell", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("tab", { name: "Draft" }).click();
   await expect(
     workspace.getByText("Automatic draft", { exact: true }),
   ).toBeVisible();
@@ -1941,6 +1944,7 @@ test("runs the Calendar Event QR Generator from a cold offline tool shell", asyn
   ).toBeVisible();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("tab", { name: "Draft" }).click();
   await expect(
     workspace.getByText("Automatic draft", { exact: true }),
   ).toBeVisible();
@@ -1970,6 +1974,7 @@ test("runs the Email QR Generator from a cold offline tool shell", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("tab", { name: "Draft" }).click();
   await expect(
     workspace.getByText("Automatic draft", { exact: true }),
   ).toBeVisible();
@@ -1999,6 +2004,7 @@ test("runs the Phone QR Generator from a cold offline tool shell", async ({
   await expect(page.getByText("+12125550187")).toBeVisible();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("tab", { name: "Draft" }).click();
   await expect(
     workspace.getByText("Automatic draft", { exact: true }),
   ).toBeVisible();
@@ -2030,6 +2036,7 @@ test("runs the Geo QR Generator from a cold offline tool shell", async ({
   await expect(page.getByText("31.2304, 121.4737")).toBeVisible();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace.getByRole("tab", { name: "Draft" }).click();
   await expect(
     workspace.getByText("Automatic draft", { exact: true }),
   ).toBeVisible();
