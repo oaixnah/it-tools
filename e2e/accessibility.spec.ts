@@ -1064,6 +1064,23 @@ test("keeps calendar event QR generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps email QR generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/email-qr-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Load sample" }).focus();
+  await page.keyboard.press("Enter");
+  const generate = page.getByRole("button", {
+    name: "Generate email QR code",
+  });
+  await generate.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByAltText("Generated email QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

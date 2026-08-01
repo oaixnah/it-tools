@@ -126,6 +126,7 @@ describe("toolRegistry icons", () => {
       "wifi-qr-generator": "qr-code",
       "contact-qr-generator": "qr-code",
       "calendar-event-qr-generator": "qr-code",
+      "email-qr-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
@@ -465,6 +466,7 @@ describe("toolRegistry icons", () => {
         "wifi-qr-generator",
         "contact-qr-generator",
         "calendar-event-qr-generator",
+        "email-qr-generator",
         "otp-workbench",
       ],
     });
@@ -538,6 +540,7 @@ describe("toolRegistry icons", () => {
         "qr-code-generator",
         "wifi-qr-generator",
         "calendar-event-qr-generator",
+        "email-qr-generator",
       ],
       privacy: { retention: "none" },
     });
@@ -567,7 +570,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "history"],
-      relatedTools: ["qr-code-generator", "contact-qr-generator"],
+      relatedTools: [
+        "qr-code-generator",
+        "contact-qr-generator",
+        "email-qr-generator",
+      ],
       privacy: { retention: "none" },
     });
     expect(hasToolCapability(tool, "history")).toBe(true);
@@ -580,6 +587,37 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "icalendar 2.0 event payload",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Email QR generator with opt-in personal boundaries", () => {
+    const tool = getTool("email-qr-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "qr-code-generator",
+        "contact-qr-generator",
+        "calendar-event-qr-generator",
+      ],
+      privacy: { retention: "none" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "email recipient",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "mailto uri payload",
         primary: true,
       }),
     ]);
@@ -2120,6 +2158,7 @@ describe("toolRegistry icons", () => {
           "cidr-matcher",
           "contact-qr-generator",
           "calendar-event-qr-generator",
+          "email-qr-generator",
         ].includes(tool.slug)
           ? "personal"
           : [

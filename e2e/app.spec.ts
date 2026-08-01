@@ -240,6 +240,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["wifi-qr-generator", "Wi-Fi QR Generator"],
     ["contact-qr-generator", "Contact QR Generator"],
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
+    ["email-qr-generator", "Email QR Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
@@ -8786,6 +8787,99 @@ test("generates a personal calendar event QR code with opt-in history", async ({
   await expect(page).toHaveURL("/zh/tools/calendar-event-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "日历事件二维码生成器",
+  );
+});
+
+test("generates a personal email QR code with opt-in history", async ({
+  page,
+}, testInfo) => {
+  const marker = "EMAIL_PERSONAL_5bd7";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes(marker) ||
+      (request.postData() ?? "").includes(marker)
+    )
+      remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/email-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Email QR Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await expect(
+    history.getByText("Stored locally in this browser"),
+  ).toBeVisible();
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Confirm history access" })
+    .getByRole("button", { name: "Enable", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Recipient email").fill("ada@example.com");
+  await page.getByLabel("Subject (optional)").fill(`Project ${marker}`);
+  await page.getByLabel("Body (optional)").fill("Please review section 2.");
+  await page.getByRole("button", { name: "Generate email QR code" }).click();
+  await expect(
+    page.getByAltText("Generated email QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText(/mailto URI UTF-8 bytes/u)).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("email-qr-code.svg");
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("email-qr-code.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Subject (optional)").fill("Replacement");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(
+    history.getByText(`ada@example.com`, { exact: false }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Subject (optional)")).toHaveValue(
+    `Project ${marker}`,
+  );
+  await expect(
+    page.getByAltText("Generated email QR code preview"),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/email-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "邮件二维码生成器",
   );
 });
 

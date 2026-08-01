@@ -1834,6 +1834,35 @@ test("runs the Calendar Event QR Generator from a cold offline tool shell", asyn
   ).toHaveCount(0);
 });
 
+test("runs the Email QR Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/email-qr-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "email-qr-generator",
+  );
+  await page.getByLabel("Recipient email").fill("offline@example.com");
+  await page.getByLabel("Subject (optional)").fill("Offline message");
+  await page.getByRole("button", { name: "Generate email QR code" }).click();
+  await expect(
+    page.getByAltText("Generated email QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("runs the Color Converter from a cold offline tool shell", async ({
   page,
   context,

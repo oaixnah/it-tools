@@ -33,6 +33,7 @@ import { CronWorkbench } from "./cron/cron-workbench";
 import { CurlRequestConverter } from "./curl-request-converter/curl-request-converter";
 import { DataDiffTool } from "./data-diff/data-diff-tool";
 import { DataStructureGenerator } from "./data-structure-generator/data-structure-generator";
+import { EmailQrGenerator } from "./email-qr-generator/email-qr-generator";
 import { DataToSql } from "./data-to-sql/data-to-sql";
 import { DateDifferenceWorkbench } from "./date-difference/date-difference-workbench";
 import { DatabaseConnectionInspector } from "./database-connection-inspector/database-connection-inspector";
@@ -271,6 +272,7 @@ export const toolRenderers = {
   "calendar-event-qr-generator": (locale) => (
     <CalendarEventQrGenerator locale={locale} />
   ),
+  "email-qr-generator": (locale) => <EmailQrGenerator locale={locale} />,
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,
   "image-format-converter": (locale) => (

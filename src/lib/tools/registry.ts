@@ -5446,6 +5446,7 @@ export const toolRegistry = [
       "wifi-qr-generator",
       "contact-qr-generator",
       "calendar-event-qr-generator",
+      "email-qr-generator",
       "otp-workbench",
     ],
     workspace: {
@@ -5586,6 +5587,7 @@ export const toolRegistry = [
       "qr-code-generator",
       "wifi-qr-generator",
       "calendar-event-qr-generator",
+      "email-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5654,7 +5656,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "history"],
     requiredPlan: "free",
-    relatedTools: ["qr-code-generator", "contact-qr-generator"],
+    relatedTools: [
+      "qr-code-generator",
+      "contact-qr-generator",
+      "email-qr-generator",
+    ],
     workspace: {
       ports: [
         {
@@ -5674,6 +5680,61 @@ export const toolRegistry = [
             zh: "iCalendar 2.0 事件载荷",
             en: "iCalendar 2.0 event payload",
           },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "email-qr-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: { zh: "邮件二维码生成器", en: "Email QR Generator" },
+    description: {
+      zh: "在浏览器本地将单个收件人、可选主题和正文生成标准 mailto 二维码，并导出 SVG 或 PNG。",
+      en: "Generate a standard mailto QR code locally from one recipient and optional subject and body, then export SVG or PNG.",
+    },
+    formatLabel: { zh: "邮件二维码", en: "Email QR code" },
+    keywords: {
+      zh: ["邮件", "邮箱", "mailto", "邮件二维码", "收件人", "主题", "离线"],
+      en: [
+        "email",
+        "email QR",
+        "mailto",
+        "recipient",
+        "subject",
+        "QR code",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "qr-code-generator",
+      "contact-qr-generator",
+      "calendar-event-qr-generator",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "email recipient",
+          label: { zh: "收件人邮箱", en: "Recipient email" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "mailto uri payload",
+          label: { zh: "mailto URI 载荷", en: "mailto URI payload" },
           primary: true,
         },
       ],
