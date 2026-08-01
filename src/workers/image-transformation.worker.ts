@@ -17,6 +17,10 @@ import {
 } from "../lib/tools/image-transformation/compression-batch";
 import { executeImageConversion } from "../lib/tools/image-transformation/convert";
 import {
+  browserImageConversionBatchArchiveRuntime,
+  executeImageConversionBatchArchive,
+} from "../lib/tools/image-transformation/conversion-batch";
+import {
   browserImageCropRuntime,
   executeImageCrop,
 } from "../lib/tools/image-transformation/crop";
@@ -70,29 +74,34 @@ self.onmessage = async (
                   input.options,
                   browserImageResizeRuntime,
                 )
-              : input.task === "crop"
-                ? await executeImageCrop(
-                    input.file,
-                    input.options,
-                    browserImageCropRuntime,
+              : input.task === "conversion-batch-archive"
+                ? await executeImageConversionBatchArchive(
+                    input.outputs,
+                    browserImageConversionBatchArchiveRuntime,
                   )
-                : input.task === "favicon-package"
-                  ? await executeFaviconPackage(
+                : input.task === "crop"
+                  ? await executeImageCrop(
                       input.file,
-                      browserFaviconPackageRuntime,
+                      input.options,
+                      browserImageCropRuntime,
                     )
-                  : input.task === "pwa-icon-package"
-                    ? await executePwaIconPackage(
+                  : input.task === "favicon-package"
+                    ? await executeFaviconPackage(
                         input.file,
-                        input.options,
-                        browserPwaIconPackageRuntime,
+                        browserFaviconPackageRuntime,
                       )
-                    : await executeSvgPng(
-                        input.bitmap,
-                        input.width,
-                        input.height,
-                        browserSvgPngRuntime,
-                      );
+                    : input.task === "pwa-icon-package"
+                      ? await executePwaIconPackage(
+                          input.file,
+                          input.options,
+                          browserPwaIconPackageRuntime,
+                        )
+                      : await executeSvgPng(
+                          input.bitmap,
+                          input.width,
+                          input.height,
+                          browserSvgPngRuntime,
+                        );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,

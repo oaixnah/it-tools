@@ -1335,16 +1335,27 @@ test("runs the Image Format Converter from a cold offline tool shell", async ({
     "data-tool-slug",
     "image-format-converter",
   );
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "offline.png",
-    mimeType: "image/png",
-    buffer: await createTransparentPng(page),
-  });
-  await page.getByRole("button", { name: "Convert image" }).click();
-  await expect(page.getByText("1 × 1", { exact: true })).toBeVisible();
+  const png = await createTransparentPng(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "offline-first.png", mimeType: "image/png", buffer: png },
+    { name: "offline-second.png", mimeType: "image/png", buffer: png },
+  ]);
+  await page.getByRole("button", { name: "Convert 2 images" }).click();
   await expect(
-    page.getByRole("img", { name: "Converted result" }),
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
   ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download 2 successful results (ZIP)" })
+    .click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("converted-images.zip");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Object.keys(unzipSync(new Uint8Array(Buffer.concat(chunks))))).toEqual(
+    ["converted-image-001.webp", "converted-image-002.webp"],
+  );
 });
 
 test("runs Image Crop & Rotate from a cold offline tool shell", async ({

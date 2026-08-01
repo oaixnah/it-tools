@@ -628,11 +628,11 @@ test("keeps image compression keyboard accessible", async ({ page }) => {
 
 test("keeps image format conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/image-format-converter");
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "accessible.png",
-    mimeType: "image/png",
-    buffer: await createTransparentPng(page),
-  });
+  const png = await createTransparentPng(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "accessible-first.png", mimeType: "image/png", buffer: png },
+    { name: "accessible-second.png", mimeType: "image/png", buffer: png },
+  ]);
   await expectNoSeriousViolations(page);
   const format = page.getByRole("combobox", { name: "Output format" });
   await format.focus();
@@ -641,11 +641,14 @@ test("keeps image format conversion keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page, '[role="listbox"]');
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  const convert = page.getByRole("button", { name: "Convert image" });
+  const convert = page.getByRole("button", { name: "Convert 2 images" });
   await convert.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("img", { name: "Converted result" }),
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download 2 successful results (ZIP)" }),
   ).toBeVisible();
   await expectNoSeriousViolations(page);
 });

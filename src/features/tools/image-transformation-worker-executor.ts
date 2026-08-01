@@ -3,6 +3,7 @@ import {
   imageTransformationWorkerUrl,
   type ImageCompressionBatchArchiveResult,
   type ImageCompressionResult,
+  type ImageConversionBatchArchiveResult,
   type ImageConversionResult,
   type ImageCropResult,
   type FaviconPackageResult,
@@ -110,6 +111,9 @@ export const imageCompressionBatchArchiveWorkerExecutor =
 
 export const imageConversionWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageConversionResult>();
+
+export const imageConversionBatchArchiveWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageConversionBatchArchiveResult>();
 
 export const imageCropWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageCropResult>();

@@ -89,6 +89,17 @@ export interface ImageConversionWorkerRequest {
   options: ImageConversionOptions;
 }
 
+export interface ImageConversionBatchArchiveInput {
+  ordinal: number;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+}
+
+export interface ImageConversionBatchArchiveWorkerRequest {
+  task: "conversion-batch-archive";
+  outputs: ImageConversionBatchArchiveInput[];
+}
+
 export interface ImageCropOptions {
   x: number;
   y: number;
@@ -133,6 +144,7 @@ export type ImageTransformationWorkerRequest =
   | ImageCompressionWorkerRequest
   | ImageCompressionBatchArchiveWorkerRequest
   | ImageConversionWorkerRequest
+  | ImageConversionBatchArchiveWorkerRequest
   | ImageCropWorkerRequest
   | FaviconPackageWorkerRequest
   | PwaIconPackageWorkerRequest
@@ -213,6 +225,21 @@ export interface ImageConversionResult {
   inputBytes: number;
   outputBytes: number;
   fileName: string;
+}
+
+export interface ImageConversionBatchArchiveEntry {
+  ordinal: number;
+  fileName: string;
+  mimeType: RasterImageMimeType;
+  bytes: number;
+}
+
+export interface ImageConversionBatchArchiveResult {
+  schemaVersion: 1;
+  blob: Blob;
+  entries: ImageConversionBatchArchiveEntry[];
+  outputBytes: number;
+  fileName: "converted-images.zip";
 }
 
 export interface ImageCropPlan {
@@ -299,6 +326,7 @@ export type ImageTransformationResult =
   | ImageCompressionResult
   | ImageCompressionBatchArchiveResult
   | ImageConversionResult
+  | ImageConversionBatchArchiveResult
   | ImageCropResult
   | FaviconPackageResult
   | PwaIconPackageResult
@@ -357,4 +385,7 @@ export interface ImageCompressionBatchArchiveRuntime {
 }
 
 export type ImageResizeBatchArchiveRuntime =
+  ImageCompressionBatchArchiveRuntime;
+
+export type ImageConversionBatchArchiveRuntime =
   ImageCompressionBatchArchiveRuntime;

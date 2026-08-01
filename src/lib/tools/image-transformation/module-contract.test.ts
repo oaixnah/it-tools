@@ -81,7 +81,9 @@ describe("local raster image module contract", () => {
         inputTypes: ["file"],
         outputTypes: ["file"],
         capabilities:
-          slug === "image-compressor" || slug === "image-resizer"
+          slug === "image-compressor" ||
+          slug === "image-resizer" ||
+          slug === "image-format-converter"
             ? ["offline", "file-input", "file-output", "progress", "cancel"]
             : ["offline", "file-input", "file-output", "cancel"],
         workspace: { persistence: "disabled" },

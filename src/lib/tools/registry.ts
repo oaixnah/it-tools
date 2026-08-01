@@ -6324,8 +6324,8 @@ export const toolRegistry = [
     category: "image-design",
     name: { zh: "图片格式转换器", en: "Image Format Converter" },
     description: {
-      zh: "在浏览器本地保留尺寸并转换 PNG、JPEG 与 WebP，透明内容转 JPEG 时使用白底。",
-      en: "Convert PNG, JPEG, and WebP locally while preserving dimensions, with white compositing for transparent JPEG output.",
+      zh: "在浏览器本地批量转换 PNG、JPEG 与 WebP，保留尺寸，并下载单项结果或固定编号 ZIP。",
+      en: "Batch convert PNG, JPEG, and WebP locally while preserving dimensions, then download individual results or a numbered ZIP.",
     },
     formatLabel: { zh: "栅格图片", en: "Raster image" },
     keywords: {
@@ -6335,6 +6335,8 @@ export const toolRegistry = [
         "PNG 转 JPEG",
         "JPEG 转 WebP",
         "WebP 转 PNG",
+        "批量图片转换",
+        "批处理",
         "离线图片",
       ],
       en: [
@@ -6343,6 +6345,8 @@ export const toolRegistry = [
         "PNG to JPEG",
         "JPEG to WebP",
         "WebP to PNG",
+        "batch image conversion",
+        "batch processing",
         "offline image",
       ],
     },
@@ -6351,7 +6355,13 @@ export const toolRegistry = [
     privacy: { retention: "none" },
     inputTypes: ["file"],
     outputTypes: ["file"],
-    capabilities: ["offline", "file-input", "file-output", "cancel"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
     requiredPlan: "free",
     relatedTools: ["image-resizer", "image-compressor", "image-crop-rotate"],
     workspace: rasterImageWorkspace,
