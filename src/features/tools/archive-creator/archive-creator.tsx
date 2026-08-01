@@ -34,6 +34,7 @@ import {
   type CreatedArchive,
 } from "@/lib/tools/archive-workflows/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveCreationWorkerExecutor } from "../archive-workflow-worker-executor";
 
 interface SelectedFile {
@@ -98,15 +99,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path?.endsWith(".path"))
     return "归档路径必须唯一、相对且不含穿越、反斜杠或控制字符。";
   return "无法安全创建归档，请检查文件数量、大小和路径。";
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function ArchiveCreator({
@@ -368,7 +360,7 @@ export function ArchiveCreator({
               <Button
                 variant="outline"
                 onClick={() => {
-                  downloadBlob(result.blob, result.fileName);
+                  downloadArchiveBlob(result.blob, result.fileName);
                   toast.success(copy.downloaded);
                 }}
               >

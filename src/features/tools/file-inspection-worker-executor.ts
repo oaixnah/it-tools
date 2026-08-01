@@ -1,5 +1,8 @@
 import type { FileInspectionWorkerRequest } from "@/lib/tools/file-inspection/types";
-import { fileInspectionWorkerTimeoutMs } from "@/lib/tools/file-inspection/types";
+import {
+  fileInspectionWorkerTimeoutMs,
+  fileInspectionWorkerUrl,
+} from "@/lib/tools/file-inspection/types";
 import type {
   ToolExecutionOptions,
   ToolExecutionResult,
@@ -26,7 +29,7 @@ export class FileInspectionWorkerExecutor<
         });
         return;
       }
-      const worker = new Worker("/workers/file-inspection.worker.js", {
+      const worker = new Worker(fileInspectionWorkerUrl, {
         type: "module",
       });
       const id = crypto.randomUUID();

@@ -31,6 +31,7 @@ import {
   type ExtractedArchiveEntry,
 } from "@/lib/tools/archive-workflows/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveExtractionWorkerExecutor } from "../archive-workflow-worker-executor";
 
 function copyFor(locale: Locale) {
@@ -85,15 +86,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "format")
     return "仅支持无加密的 ZIP、TAR、Gzip 或 TAR.GZ，且不支持 ZIP64 或多磁盘归档。";
   return "无法安全读取所选归档文件。";
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function ArchiveEntryExtractor({
@@ -346,7 +338,7 @@ export function ArchiveEntryExtractor({
               <Button
                 variant="outline"
                 onClick={() => {
-                  downloadBlob(result.blob, result.fileName);
+                  downloadArchiveBlob(result.blob, result.fileName);
                   toast.success(copy.downloaded);
                 }}
               >

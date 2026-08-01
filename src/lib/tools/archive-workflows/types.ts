@@ -1,3 +1,5 @@
+import { fileInspectionWorkerUrl } from "../file-inspection/types";
+
 export const maximumArchiveCreationFiles = 100;
 export const maximumArchiveCreationFileBytes = 25 * 1024 * 1024;
 export const maximumArchiveCreationInputBytes = 100 * 1024 * 1024;
@@ -8,7 +10,7 @@ export const maximumArchiveExtractionOutputBytes = 50 * 1024 * 1024;
 export const maximumArchiveExpandedBytes = 100 * 1024 * 1024;
 export const maximumArchiveExtractionEntries = 10_000;
 export const archiveWorkflowWorkerTimeoutMs = 60_000;
-export const archiveWorkflowWorkerUrl = "/workers/file-inspection.worker.js";
+export const archiveWorkflowWorkerUrl = fileInspectionWorkerUrl;
 
 export type ArchiveCreationFormat = "zip" | "tar" | "tar-gzip";
 
