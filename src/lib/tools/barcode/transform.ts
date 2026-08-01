@@ -7,6 +7,7 @@ import type {
   LinearBarcodeSymbology,
 } from "./types";
 import { linearBarcodeSymbologies } from "./types";
+import { barcodeFailure as failure, barcodeUtf8Bytes } from "./shared";
 
 export const maximumBarcodeInputBytes = 2 * 1024;
 export const maximumLinearBarcodeInputBytes = 128;
@@ -38,23 +39,6 @@ export interface LinearBarcodeSvgRenderer {
     symbology: LinearBarcodeSymbology,
     request: LinearBarcodeRequest,
   ): string;
-}
-
-function failure<Output = never>(
-  code:
-    | "EMPTY_INPUT"
-    | "INVALID_INPUT"
-    | "LIMIT_EXCEEDED"
-    | "UNSUPPORTED_VALUE"
-    | "INTERNAL_ERROR",
-  message: string,
-  path: string,
-): ToolExecutionResult<Output> {
-  return { ok: false, error: { code, message, path } };
-}
-
-function utf8Bytes(value: string) {
-  return new TextEncoder().encode(value).byteLength;
 }
 
 export function validateBarcodeAppearance(
@@ -125,7 +109,7 @@ export function validateLinearBarcodeRequest(
     return failure("INVALID_INPUT", "Barcode value must be text.", "text");
   if (!request.text)
     return failure("EMPTY_INPUT", "Enter a barcode value.", "text");
-  const bytes = utf8Bytes(request.text);
+  const bytes = barcodeUtf8Bytes(request.text);
   if (bytes > maximumLinearBarcodeInputBytes)
     return failure(
       "LIMIT_EXCEEDED",
@@ -166,7 +150,7 @@ export function inspectGeneratedBarcodeSvg(
       "Barcode renderer returned unsafe SVG.",
       "output",
     );
-  const bytes = utf8Bytes(svg);
+  const bytes = barcodeUtf8Bytes(svg);
   if (bytes > maximumBarcodeSvgBytes)
     return failure(
       "LIMIT_EXCEEDED",

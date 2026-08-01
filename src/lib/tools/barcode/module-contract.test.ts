@@ -7,8 +7,97 @@ import {
   hasToolCapability,
 } from "../registry";
 import { searchTools } from "../search";
+import { maximumMatrixBarcodeInputBytes } from "./matrix-transform";
+import {
+  bwipLinearBarcodeRenderer,
+  bwipMatrixBarcodeRenderer,
+  bwipRetailBarcodeRenderer,
+} from "./render";
+import { generateMatrixBarcode } from "./matrix-transform";
+import { generateRetailBarcode } from "./retail-transform";
+import {
+  barcodeWorkerTimeoutMs,
+  barcodeWorkerUrl,
+  defaultBarcodeAppearance,
+  generateLinearBarcode,
+  maximumBarcodeDimension,
+  maximumBarcodeInputBytes,
+  maximumBarcodePngBytes,
+  maximumBarcodeSvgBytes,
+  maximumLinearBarcodeInputBytes,
+} from "./transform";
 
 describe("multi-format barcode module contracts", () => {
+  it("shares one bounded worker, appearance contract, and distinct fixed artifacts", () => {
+    expect({
+      barcodeWorkerUrl,
+      barcodeWorkerTimeoutMs,
+      maximumBarcodeInputBytes,
+      maximumLinearBarcodeInputBytes,
+      maximumMatrixBarcodeInputBytes,
+      maximumBarcodeSvgBytes,
+      maximumBarcodePngBytes,
+      maximumBarcodeDimension,
+      defaultBarcodeAppearance,
+    }).toEqual({
+      barcodeWorkerUrl: "/workers/barcode.worker.js",
+      barcodeWorkerTimeoutMs: 30_000,
+      maximumBarcodeInputBytes: 2_048,
+      maximumLinearBarcodeInputBytes: 128,
+      maximumMatrixBarcodeInputBytes: 1_500,
+      maximumBarcodeSvgBytes: 2 * 1_024 * 1_024,
+      maximumBarcodePngBytes: 8 * 1_024 * 1_024,
+      maximumBarcodeDimension: 4_096,
+      defaultBarcodeAppearance: {
+        scale: 3,
+        padding: 10,
+        foreground: "#000000",
+        background: "#FFFFFF",
+        includeText: true,
+      },
+    });
+
+    const linear = generateLinearBarcode(
+      {
+        version: 1,
+        symbology: "code128",
+        text: "MODULE-128",
+        ...defaultBarcodeAppearance,
+      },
+      bwipLinearBarcodeRenderer,
+    );
+    const retail = generateRetailBarcode(
+      {
+        version: 1,
+        symbology: "ean13",
+        text: "400638133393",
+        ...defaultBarcodeAppearance,
+      },
+      bwipRetailBarcodeRenderer,
+    );
+    const matrix = generateMatrixBarcode(
+      {
+        version: 1,
+        symbology: "datamatrix",
+        text: "Module 条码",
+        ...defaultBarcodeAppearance,
+        includeText: false,
+      },
+      bwipMatrixBarcodeRenderer,
+    );
+    expect(linear).toMatchObject({
+      ok: true,
+      value: { svgFileName: "linear-barcode.svg" },
+    });
+    expect(retail).toMatchObject({
+      ok: true,
+      value: { svgFileName: "retail-barcode.svg" },
+    });
+    expect(matrix).toMatchObject({
+      ok: true,
+      value: { svgFileName: "matrix-barcode.svg" },
+    });
+  });
   it("keeps the linear generator local, secret, non-persistent, and workspace compatible", () => {
     const tool = getTool("linear-barcode-generator");
     expect(tool).toMatchObject({

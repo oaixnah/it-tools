@@ -10,6 +10,7 @@ import type {
   RetailBarcodeSymbology,
 } from "./types";
 import { retailBarcodeSymbologies } from "./types";
+import { barcodeFailure as failure } from "./shared";
 
 const digitsPattern = /^\d+$/u;
 const retailLengths = {
@@ -23,15 +24,6 @@ export interface RetailBarcodeSvgRenderer {
     symbology: RetailBarcodeSymbology,
     request: RetailBarcodeRequest,
   ): string;
-}
-
-function failure<Output = never>(
-  code:
-    "EMPTY_INPUT" | "INVALID_INPUT" | "UNSUPPORTED_VALUE" | "INTERNAL_ERROR",
-  message: string,
-  path: string,
-): ToolExecutionResult<Output> {
-  return { ok: false, error: { code, message, path } };
 }
 
 export function calculateRetailCheckDigit(payload: string) {

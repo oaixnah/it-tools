@@ -11,6 +11,7 @@ import type {
   MatrixBarcodeSymbology,
 } from "./types";
 import { matrixBarcodeSymbologies } from "./types";
+import { barcodeFailure as failure, barcodeUtf8Bytes } from "./shared";
 
 export const maximumMatrixBarcodeInputBytes = 1_500;
 
@@ -19,15 +20,6 @@ export interface MatrixBarcodeSvgRenderer {
     symbology: MatrixBarcodeSymbology,
     request: MatrixBarcodeRequest,
   ): string;
-}
-
-function failure<Output = never>(
-  code:
-    "EMPTY_INPUT" | "INVALID_INPUT" | "LIMIT_EXCEEDED" | "UNSUPPORTED_VALUE",
-  message: string,
-  path: string,
-): ToolExecutionResult<Output> {
-  return { ok: false, error: { code, message, path } };
 }
 
 function hasUnpairedSurrogate(value: string) {
@@ -79,7 +71,7 @@ export function validateMatrixBarcodeRequest(
       "Matrix barcode text must contain valid Unicode scalar values.",
       "text",
     );
-  const utf8Bytes = new TextEncoder().encode(request.text).byteLength;
+  const utf8Bytes = barcodeUtf8Bytes(request.text);
   if (
     utf8Bytes > maximumMatrixBarcodeInputBytes ||
     utf8Bytes > maximumBarcodeInputBytes
