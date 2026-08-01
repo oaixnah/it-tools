@@ -131,6 +131,7 @@ describe("toolRegistry icons", () => {
       "geo-qr-generator": "qr-code",
       "linear-barcode-generator": "qr-code",
       "retail-barcode-generator": "qr-code",
+      "matrix-barcode-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
@@ -708,7 +709,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["retail-barcode-generator", "qr-code-generator"],
+      relatedTools: [
+        "retail-barcode-generator",
+        "matrix-barcode-generator",
+        "qr-code-generator",
+      ],
       privacy: { retention: "none" },
       workspace: { persistence: "disabled" },
     });
@@ -736,7 +741,11 @@ describe("toolRegistry icons", () => {
       inputTypes: ["text"],
       outputTypes: ["text", "file"],
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["linear-barcode-generator", "qr-code-generator"],
+      relatedTools: [
+        "linear-barcode-generator",
+        "matrix-barcode-generator",
+        "qr-code-generator",
+      ],
       privacy: { retention: "none" },
       workspace: { persistence: "disabled" },
     });
@@ -744,6 +753,30 @@ describe("toolRegistry icons", () => {
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({ format: "retail barcode digits" }),
       expect.objectContaining({ format: "retail barcode svg" }),
+    ]);
+  });
+
+  it("registers the Matrix Barcode generator with secret memory-only boundaries", () => {
+    const tool = getTool("matrix-barcode-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "secret",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: [
+        "linear-barcode-generator",
+        "retail-barcode-generator",
+        "qr-code-generator",
+      ],
+      privacy: { retention: "none" },
+      workspace: { persistence: "disabled" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ format: "matrix barcode text" }),
+      expect.objectContaining({ format: "matrix barcode svg" }),
     ]);
   });
 
@@ -2317,6 +2350,7 @@ describe("toolRegistry icons", () => {
                 "wifi-qr-generator",
                 "linear-barcode-generator",
                 "retail-barcode-generator",
+                "matrix-barcode-generator",
                 "file-type-inspector",
                 "text-encoding-inspector",
                 "hex-viewer",
@@ -2366,6 +2400,7 @@ describe("toolRegistry icons", () => {
           "wifi-qr-generator",
           "linear-barcode-generator",
           "retail-barcode-generator",
+          "matrix-barcode-generator",
           "password-strength",
           "key-pair-workbench",
           "digital-signature",

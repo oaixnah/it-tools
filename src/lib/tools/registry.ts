@@ -5917,7 +5917,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "progress", "cancel"],
     requiredPlan: "free",
-    relatedTools: ["retail-barcode-generator", "qr-code-generator"],
+    relatedTools: [
+      "retail-barcode-generator",
+      "matrix-barcode-generator",
+      "qr-code-generator",
+    ],
     workspace: {
       persistence: "disabled",
       ports: [
@@ -5981,7 +5985,11 @@ export const toolRegistry = [
     outputTypes: ["text", "file"],
     capabilities: ["offline", "file-output", "progress", "cancel"],
     requiredPlan: "free",
-    relatedTools: ["linear-barcode-generator", "qr-code-generator"],
+    relatedTools: [
+      "linear-barcode-generator",
+      "matrix-barcode-generator",
+      "qr-code-generator",
+    ],
     workspace: {
       persistence: "disabled",
       ports: [
@@ -5999,6 +6007,72 @@ export const toolRegistry = [
           kind: "text",
           format: "retail barcode svg",
           label: { zh: "零售条码 SVG", en: "Retail barcode SVG" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "matrix-barcode-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: { zh: "矩阵条码生成器", en: "Matrix Barcode Generator" },
+    description: {
+      zh: "在浏览器本地将 UTF-8 文本生成 Data Matrix 或 PDF417 条码，并导出固定名 SVG 或 PNG。",
+      en: "Generate Data Matrix or PDF417 barcodes locally from UTF-8 text, then export fixed-name SVG or PNG files.",
+    },
+    formatLabel: { zh: "矩阵条码", en: "Matrix barcode" },
+    keywords: {
+      zh: [
+        "矩阵条码",
+        "二维条码",
+        "Data Matrix",
+        "PDF417",
+        "UTF-8",
+        "SVG",
+        "PNG",
+        "离线",
+      ],
+      en: [
+        "matrix barcode",
+        "2D barcode",
+        "Data Matrix",
+        "PDF417",
+        "UTF-8",
+        "SVG",
+        "PNG",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "secret",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "progress", "cancel"],
+    requiredPlan: "free",
+    relatedTools: [
+      "linear-barcode-generator",
+      "retail-barcode-generator",
+      "qr-code-generator",
+    ],
+    workspace: {
+      persistence: "disabled",
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "matrix barcode text",
+          label: { zh: "矩阵条码文本", en: "Matrix barcode text" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "matrix barcode svg",
+          label: { zh: "矩阵条码 SVG", en: "Matrix barcode SVG" },
           primary: true,
         },
       ],

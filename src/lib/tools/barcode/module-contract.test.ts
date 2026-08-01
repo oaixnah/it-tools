@@ -55,6 +55,7 @@ describe("multi-format barcode module contracts", () => {
     if (!tool) throw new Error("Missing Linear Barcode Generator");
     expect(getRelatedTools(tool).map((related) => related.slug)).toEqual([
       "retail-barcode-generator",
+      "matrix-barcode-generator",
       "qr-code-generator",
     ]);
   });
@@ -67,7 +68,11 @@ describe("multi-format barcode module contracts", () => {
       sensitivity: "secret",
       privacy: { retention: "none" },
       capabilities: ["offline", "file-output", "progress", "cancel"],
-      relatedTools: ["linear-barcode-generator", "qr-code-generator"],
+      relatedTools: [
+        "linear-barcode-generator",
+        "matrix-barcode-generator",
+        "qr-code-generator",
+      ],
       workspace: { persistence: "disabled" },
     });
     expect(tool).toBeDefined();
@@ -82,6 +87,36 @@ describe("multi-format barcode module contracts", () => {
     expect(tool.workspace.ports).toEqual([
       expect.objectContaining({ format: "retail barcode digits" }),
       expect.objectContaining({ format: "retail barcode svg" }),
+    ]);
+  });
+
+  it("keeps the matrix generator local, secret, non-persistent, and discoverable", () => {
+    const tool = getTool("matrix-barcode-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "secret",
+      privacy: { retention: "none" },
+      capabilities: ["offline", "file-output", "progress", "cancel"],
+      relatedTools: [
+        "linear-barcode-generator",
+        "retail-barcode-generator",
+        "qr-code-generator",
+      ],
+      workspace: { persistence: "disabled" },
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Matrix Barcode Generator");
+    expect(hasToolCapability(tool, "history")).toBe(false);
+    expect(searchTools("Data Matrix", "en")[0]?.slug).toBe(
+      "matrix-barcode-generator",
+    );
+    expect(searchTools("二维条码", "zh")[0]?.slug).toBe(
+      "matrix-barcode-generator",
+    );
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({ format: "matrix barcode text" }),
+      expect.objectContaining({ format: "matrix barcode svg" }),
     ]);
   });
 });

@@ -1142,6 +1142,22 @@ test("keeps retail barcode generation keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps matrix barcode generation keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/matrix-barcode-generator");
+  await expectNoSeriousViolations(page);
+  const value = page.getByLabel("Barcode text");
+  await value.focus();
+  await page.keyboard.type("Keyboard matrix payload");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByAltText("Generated matrix barcode preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

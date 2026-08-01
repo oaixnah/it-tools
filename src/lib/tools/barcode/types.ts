@@ -1,9 +1,12 @@
 export const linearBarcodeSymbologies = ["code128", "code39"] as const;
 export const retailBarcodeSymbologies = ["ean13", "ean8", "upca"] as const;
+export const matrixBarcodeSymbologies = ["datamatrix", "pdf417"] as const;
 
 export type LinearBarcodeSymbology = (typeof linearBarcodeSymbologies)[number];
 export type RetailBarcodeSymbology = (typeof retailBarcodeSymbologies)[number];
-export type BarcodeSymbology = LinearBarcodeSymbology | RetailBarcodeSymbology;
+export type MatrixBarcodeSymbology = (typeof matrixBarcodeSymbologies)[number];
+export type BarcodeSymbology =
+  LinearBarcodeSymbology | RetailBarcodeSymbology | MatrixBarcodeSymbology;
 
 export interface BarcodeAppearance {
   scale: number;
@@ -22,6 +25,12 @@ export interface LinearBarcodeRequest extends BarcodeAppearance {
 export interface RetailBarcodeRequest extends BarcodeAppearance {
   version: 1;
   symbology: RetailBarcodeSymbology;
+  text: string;
+}
+
+export interface MatrixBarcodeRequest extends BarcodeAppearance {
+  version: 1;
+  symbology: MatrixBarcodeSymbology;
   text: string;
 }
 
@@ -45,4 +54,12 @@ export interface GeneratedRetailBarcode extends GeneratedBarcode {
   pngFileName: "retail-barcode.png";
 }
 
-export type BarcodeWorkerInput = LinearBarcodeRequest | RetailBarcodeRequest;
+export interface GeneratedMatrixBarcode extends GeneratedBarcode {
+  symbology: MatrixBarcodeSymbology;
+  utf8Bytes: number;
+  svgFileName: "matrix-barcode.svg";
+  pngFileName: "matrix-barcode.png";
+}
+
+export type BarcodeWorkerInput =
+  LinearBarcodeRequest | RetailBarcodeRequest | MatrixBarcodeRequest;

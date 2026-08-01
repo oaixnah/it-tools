@@ -71,6 +71,7 @@ import { LinearBarcodeGenerator } from "./linear-barcode-generator/linear-barcod
 import { LlmTokenizer } from "./llm-tokenizer/llm-tokenizer";
 import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { MarkdownWorkbench } from "./markdown-workbench/markdown-workbench";
+import { MatrixBarcodeGenerator } from "./matrix-barcode-generator/matrix-barcode-generator";
 import { MetaTagGenerator } from "./meta-tag-generator/meta-tag-generator";
 import { MathCalculatorWorkbench } from "./math-calculator/math-calculator-workbench";
 import { MergeConflictResolver } from "./merge-conflict-resolver/merge-conflict-resolver";
@@ -284,6 +285,9 @@ export const toolRenderers = {
   ),
   "retail-barcode-generator": (locale) => (
     <RetailBarcodeGenerator locale={locale} />
+  ),
+  "matrix-barcode-generator": (locale) => (
+    <MatrixBarcodeGenerator locale={locale} />
   ),
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,

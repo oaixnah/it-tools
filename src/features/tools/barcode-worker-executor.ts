@@ -1,7 +1,9 @@
 import type {
   GeneratedBarcode,
+  GeneratedMatrixBarcode,
   GeneratedRetailBarcode,
   LinearBarcodeRequest,
+  MatrixBarcodeRequest,
   RetailBarcodeRequest,
 } from "@/lib/tools/barcode/types";
 import {
@@ -26,4 +28,13 @@ export const retailBarcodeWorkerExecutor = createWorkerToolExecutor<
   workerUrl: barcodeWorkerUrl,
   timeoutMs: barcodeWorkerTimeoutMs,
   label: "Retail barcode generation",
+});
+
+export const matrixBarcodeWorkerExecutor = createWorkerToolExecutor<
+  MatrixBarcodeRequest,
+  GeneratedMatrixBarcode
+>({
+  workerUrl: barcodeWorkerUrl,
+  timeoutMs: barcodeWorkerTimeoutMs,
+  label: "Matrix barcode generation",
 });

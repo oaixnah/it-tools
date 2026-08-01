@@ -245,6 +245,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["geo-qr-generator", "Geo QR Generator"],
     ["linear-barcode-generator", "Linear Barcode Generator"],
     ["retail-barcode-generator", "Retail Barcode Generator"],
+    ["matrix-barcode-generator", "Matrix Barcode Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
@@ -9221,6 +9222,64 @@ test("generates and validates local retail barcode check digits", async ({
   await expect(page).toHaveURL("/zh/tools/retail-barcode-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "零售条码生成器",
+  );
+});
+
+test("generates local matrix barcodes with Unicode memory-only content", async ({
+  page,
+}, testInfo) => {
+  const marker = "MATRIX_PRIVATE_8A2C_上海";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(`${request.url()} ${request.postData() ?? ""}`);
+  });
+  await page.goto("/en/tools/matrix-barcode-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Matrix Barcode Generator",
+  );
+  await page.getByLabel("Barcode text").fill(`${marker}\nline 2`);
+  await page.getByRole("button", { name: "Generate matrix barcode" }).click();
+  await expect(
+    page.getByAltText("Generated matrix barcode preview"),
+  ).toBeVisible();
+  await expect(page.getByTestId("matrix-barcode-result")).toContainText(
+    "Data Matrix",
+  );
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("matrix-barcode.svg");
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("matrix-barcode.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(workspace.getByText("Automatic draft")).toHaveCount(0);
+  await expect(workspace.getByText("Safe presets")).toHaveCount(0);
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(marker);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/matrix-barcode-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "矩阵条码生成器",
   );
 });
 
