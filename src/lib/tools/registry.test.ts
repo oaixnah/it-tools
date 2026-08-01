@@ -848,7 +848,13 @@ describe("toolRegistry icons", () => {
       privacy: { retention: "none" },
       inputTypes: ["file"],
       outputTypes: ["file"],
-      capabilities: ["offline", "file-input", "file-output", "cancel"],
+      capabilities: [
+        "offline",
+        "file-input",
+        "file-output",
+        "progress",
+        "cancel",
+      ],
       relatedTools: [
         "image-resizer",
         "image-format-converter",

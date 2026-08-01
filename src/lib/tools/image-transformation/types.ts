@@ -12,6 +12,10 @@ export const maximumRasterImageOutputBytes = 25 * 1024 * 1024;
 export const maximumRasterImagePixels = 40_000_000;
 export const maximumRasterImageDimension = 8192;
 export const maximumImagePackageOutputBytes = 32 * 1024 * 1024;
+export const maximumImageCompressionBatchItems = 100;
+export const maximumImageCompressionBatchInputBytes = 100 * 1024 * 1024;
+export const maximumImageCompressionBatchOutputBytes = 100 * 1024 * 1024;
+export const imageCompressionBatchConcurrency = 2;
 export const imageTransformationWorkerTimeoutMs = 30_000;
 export const imageTransformationWorkerUrl =
   "/workers/image-transformation.worker.js";
@@ -44,6 +48,17 @@ export interface ImageCompressionWorkerRequest {
   task: "compress";
   file: File;
   options: ImageCompressionOptions;
+}
+
+export interface ImageCompressionBatchArchiveInput {
+  ordinal: number;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+}
+
+export interface ImageCompressionBatchArchiveWorkerRequest {
+  task: "compression-batch-archive";
+  outputs: ImageCompressionBatchArchiveInput[];
 }
 
 export interface ImageConversionOptions {
@@ -98,6 +113,7 @@ export interface SvgPngWorkerRequest {
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
   | ImageCompressionWorkerRequest
+  | ImageCompressionBatchArchiveWorkerRequest
   | ImageConversionWorkerRequest
   | ImageCropWorkerRequest
   | FaviconPackageWorkerRequest
@@ -137,6 +153,21 @@ export interface ImageCompressionResult {
   sizeChangeBytes: number;
   sizeChangePercent: number;
   fileName: string;
+}
+
+export interface ImageCompressionBatchArchiveEntry {
+  ordinal: number;
+  fileName: string;
+  mimeType: RasterImageMimeType;
+  bytes: number;
+}
+
+export interface ImageCompressionBatchArchiveResult {
+  schemaVersion: 1;
+  blob: Blob;
+  entries: ImageCompressionBatchArchiveEntry[];
+  outputBytes: number;
+  fileName: "compressed-images.zip";
 }
 
 export interface ImageConversionResult {
@@ -232,6 +263,7 @@ export interface SvgPngResult {
 export type ImageTransformationResult =
   | ImageResizeResult
   | ImageCompressionResult
+  | ImageCompressionBatchArchiveResult
   | ImageConversionResult
   | ImageCropResult
   | FaviconPackageResult
@@ -282,5 +314,10 @@ export interface PwaIconPackageRuntime {
     backgroundColor: string,
     artworkBox: number,
   ): Promise<Blob>;
+  createZip(files: Record<string, Uint8Array>): Uint8Array;
+}
+
+export interface ImageCompressionBatchArchiveRuntime {
+  readBlob(blob: Blob): Promise<Uint8Array>;
   createZip(files: Record<string, Uint8Array>): Uint8Array;
 }

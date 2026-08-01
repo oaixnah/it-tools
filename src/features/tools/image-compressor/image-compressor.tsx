@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Archive,
   Download,
   FileImage,
   FileUp,
@@ -8,6 +9,7 @@ import {
   ShieldCheck,
   Square,
   Trash2,
+  X,
 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -27,13 +29,30 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
+import { createInMemoryFileBatch } from "@/lib/tools/file-batch/queue";
+import type {
+  FileBatchQueue,
+  FileBatchSnapshot,
+} from "@/lib/tools/file-batch/types";
 import {
+  imageCompressionBatchConcurrency,
+  maximumImageCompressionBatchInputBytes,
+  maximumImageCompressionBatchItems,
+  maximumImageCompressionBatchOutputBytes,
   maximumRasterImageInputBytes,
+  maximumRasterImageOutputBytes,
+  rasterImageMimeTypes,
+  type ImageCompressionBatchArchiveResult,
+  type ImageCompressionBatchArchiveWorkerRequest,
   type ImageCompressionResult,
   type ImageCompressionWorkerRequest,
+  type RasterImageMimeType,
 } from "@/lib/tools/image-transformation/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
-import { imageCompressionWorkerExecutor } from "../image-transformation-worker-executor";
+import {
+  imageCompressionBatchArchiveWorkerExecutor,
+  imageCompressionWorkerExecutor,
+} from "../image-transformation-worker-executor";
 import {
   downloadImageBlob,
   useImageObjectUrl,
@@ -43,39 +62,85 @@ function copyFor(locale: Locale) {
   const zh = locale === "zh";
   return {
     choose: zh ? "选择图片" : "Choose image",
-    replace: zh ? "更换图片" : "Replace image",
+    chooseButton: zh ? "选择一张或多张图片" : "Choose one or more images",
+    replace: zh ? "更换所选图片" : "Replace selected images",
     compress: zh ? "压缩图片" : "Compress image",
+    compressMany: (count: number) =>
+      zh ? `压缩 ${count} 张图片` : `Compress ${count} images`,
+    cancelAll: zh ? "全部取消" : "Cancel all",
     cancel: zh ? "取消" : "Cancel",
+    cancelItem: (name: string) => (zh ? `取消 ${name}` : `Cancel ${name}`),
     clear: zh ? "清空" : "Clear",
+    remove: (name: string) => (zh ? `移除 ${name}` : `Remove ${name}`),
     download: zh ? "下载压缩图片" : "Download compressed image",
+    downloadItem: (name: string) =>
+      zh ? `下载 ${name} 的结果` : `Download result for ${name}`,
+    release: (name: string) =>
+      zh ? `释放 ${name} 的结果` : `Release result for ${name}`,
+    releaseAction: zh ? "释放结果" : "Release result",
+    downloadAll: (count: number) =>
+      zh
+        ? `下载 ${count} 个成功结果（ZIP）`
+        : `Download ${count} successful results (ZIP)`,
+    packaging: zh ? "正在创建 ZIP…" : "Creating ZIP…",
     downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "原始图片" : "Source image",
+    inputTitle: zh ? "原始图片" : "Source images",
     inputDescription: zh
-      ? "支持 PNG、JPEG 和 WebP；保留源尺寸与格式，单文件不超过 25 MiB。"
-      : "Supports PNG, JPEG, and WebP up to 25 MiB while preserving source dimensions and format.",
-    outputTitle: zh ? "压缩结果" : "Compressed result",
+      ? "支持 PNG、JPEG 和 WebP；最多 100 张，单张 25 MiB、总计 100 MiB，保持各自尺寸与格式。"
+      : "Supports up to 100 PNG, JPEG, or WebP images, 25 MiB each and 100 MiB total, while preserving each image's dimensions and format.",
+    outputTitle: zh ? "压缩队列" : "Compression queue",
+    singleResultAlt: zh ? "压缩结果" : "Compressed result",
     outputDescription: zh
-      ? "结果以实测字节为准；PNG 原生无损重新编码不保证体积变小。"
-      : "Results use measured bytes. Native lossless PNG re-encoding is not guaranteed to reduce size.",
+      ? "并发处理 2 张；失败不会丢弃其他结果。PNG 无损重新编码不保证体积变小。"
+      : "Processes two images concurrently. Failures do not discard other results, and lossless PNG re-encoding is not guaranteed to reduce size.",
     quality: zh ? "JPEG / WebP 质量" : "JPEG / WebP quality",
     qualityHint: zh ? "1–100；PNG 会忽略此设置。" : "1–100; ignored for PNG.",
     empty: zh
-      ? "选择图片后配置压缩。"
-      : "Choose an image to configure compression.",
+      ? "选择一张图片可使用原有预览流程；选择多张即可批量处理。"
+      : "Choose one image for the familiar preview flow, or select multiple images for batch processing.",
     noResult: zh
-      ? "运行压缩后在此预览实测结果。"
-      : "Run compression to preview the measured result here.",
+      ? "运行压缩后在此查看逐项进度和结果。"
+      : "Run compression to see per-item progress and results here.",
     privacy: zh
-      ? "图片仅在此浏览器的可取消 Worker 中处理，不上传、不记录，也不写入草稿、预设或历史。"
-      : "The image is processed only in a cancellable browser Worker. It is never uploaded, logged, or written to drafts, presets, or history.",
+      ? "图片仅在此浏览器的可取消 Worker 中处理，不上传、不记录，也不写入草稿、预设、历史或本地存储。"
+      : "Images are processed only in cancellable browser Workers. They are never uploaded, logged, or written to drafts, presets, history, or local storage.",
     fileTooLarge: zh
-      ? "图片不能超过 25 MiB。"
-      : "The image must not exceed 25 MiB.",
+      ? "每张图片不能超过 25 MiB。"
+      : "Each image must not exceed 25 MiB.",
+    batchTooLarge: zh
+      ? "所选图片总计不能超过 100 MiB。"
+      : "Selected images must not exceed 100 MiB in total.",
+    tooMany: zh ? "一次最多选择 100 张图片。" : "Select at most 100 images.",
+    invalidQuality: zh
+      ? "质量必须为 1–100 的整数。"
+      : "Quality must be an integer from 1 to 100.",
+    archiveFailed: zh
+      ? "无法创建批量 ZIP，请释放部分结果后重试。"
+      : "The batch ZIP could not be created. Release some results and try again.",
+    selected: (count: number, bytes: string) =>
+      zh
+        ? `已选 ${count} 张，共 ${bytes} 字节`
+        : `${count} selected · ${bytes} bytes`,
+    concurrency: (count: number) =>
+      zh ? `并发 ${count}` : `${count} concurrent`,
+    queueSummary: (succeeded: number, failed: number, cancelled: number) =>
+      zh
+        ? `${succeeded} 成功 · ${failed} 失败 · ${cancelled} 已取消`
+        : `${succeeded} succeeded · ${failed} failed · ${cancelled} cancelled`,
+    progress: zh ? "整体进度" : "Overall progress",
     inputBytes: zh ? "输入" : "Input",
     outputBytes: zh ? "输出" : "Output",
     saved: zh ? "减少" : "Reduced",
     increased: zh ? "增加" : "Increased",
     unchanged: zh ? "大小未变" : "Size unchanged",
+    released: zh ? "结果已释放" : "Result released",
+    statuses: {
+      queued: zh ? "排队中" : "Queued",
+      running: zh ? "处理中" : "Running",
+      succeeded: zh ? "成功" : "Succeeded",
+      failed: zh ? "失败" : "Failed",
+      cancelled: zh ? "已取消" : "Cancelled",
+    },
   };
 }
 
@@ -84,121 +149,251 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.code === "CANCELLED") return "图片压缩已取消。";
   if (error.path === "timeout") return "图片压缩超过 30 秒安全时限。";
   if (error.path === "quality") return "质量必须为 1–100 的整数。";
-  if (error.path === "output")
-    return "浏览器无法保留源格式，或结果超过 25 MiB。";
+  if (error.path === "output" || error.path === "output.blob")
+    return "浏览器无法保留源格式，或结果超过资源上限。";
   if (error.path === "file")
     return "请选择有效且在资源上限内的 PNG、JPEG 或 WebP 图片。";
   return "当前浏览器无法完成图片压缩。";
 }
 
+function numberedOutputName(fileName: string, ordinal: number) {
+  const dot = fileName.lastIndexOf(".");
+  const suffix = `-${String(ordinal).padStart(3, "0")}`;
+  return dot > 0
+    ? `${fileName.slice(0, dot)}${suffix}${fileName.slice(dot)}`
+    : `${fileName}${suffix}`;
+}
+
 export function ImageCompressor({
   locale,
   executor = imageCompressionWorkerExecutor,
+  archiveExecutor = imageCompressionBatchArchiveWorkerExecutor,
 }: {
   locale: Locale;
   executor?: ToolExecutor<
     ImageCompressionWorkerRequest,
     ImageCompressionResult
   >;
+  archiveExecutor?: ToolExecutor<
+    ImageCompressionBatchArchiveWorkerRequest,
+    ImageCompressionBatchArchiveResult
+  >;
 }) {
   const copy = copyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const controllerRef = React.useRef<AbortController | null>(null);
-  const [file, setFile] = React.useState<File | null>(null);
+  const batchRef = React.useRef<FileBatchQueue | null>(null);
+  const unsubscribeRef = React.useRef<(() => void) | null>(null);
+  const archiveControllerRef = React.useRef<AbortController | null>(null);
+  const detailsRef = React.useRef(new Map<File, ImageCompressionResult>());
+  const [files, setFiles] = React.useState<File[]>([]);
   const [quality, setQuality] = React.useState("80");
-  const [result, setResult] = React.useState<ImageCompressionResult | null>(
+  const [snapshot, setSnapshot] = React.useState<FileBatchSnapshot | null>(
     null,
   );
   const [error, setError] = React.useState<string | null>(null);
-  const [running, setRunning] = React.useState(false);
-  const sourceUrl = useImageObjectUrl(file);
-  const resultUrl = useImageObjectUrl(result?.blob ?? null);
+  const [packaging, setPackaging] = React.useState(false);
+  const sourceUrl = useImageObjectUrl(files.length === 1 ? files[0]! : null);
+  const singleOutput =
+    snapshot?.items.length === 1 ? snapshot.items[0]?.output : null;
+  const singleResultUrl = useImageObjectUrl(singleOutput?.blob ?? null);
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
+  const running = snapshot?.status === "running";
 
-  useToolFileInput(file, selectFile);
+  function disposeBatch() {
+    unsubscribeRef.current?.();
+    unsubscribeRef.current = null;
+    batchRef.current?.dispose();
+    batchRef.current = null;
+    archiveControllerRef.current?.abort();
+    archiveControllerRef.current = null;
+    detailsRef.current.clear();
+  }
+
+  React.useEffect(
+    () => () => {
+      unsubscribeRef.current?.();
+      batchRef.current?.dispose();
+      archiveControllerRef.current?.abort();
+    },
+    [],
+  );
+
+  function selectFiles(next: readonly File[]) {
+    disposeBatch();
+    setSnapshot(null);
+    setPackaging(false);
+    if (next.length > maximumImageCompressionBatchItems) {
+      setFiles([]);
+      setError(copy.tooMany);
+      return;
+    }
+    if (next.some((file) => file.size > maximumRasterImageInputBytes)) {
+      setFiles([]);
+      setError(copy.fileTooLarge);
+      return;
+    }
+    const totalBytes = next.reduce((total, file) => total + file.size, 0);
+    if (totalBytes > maximumImageCompressionBatchInputBytes) {
+      setFiles([]);
+      setError(copy.batchTooLarge);
+      return;
+    }
+    setFiles([...next]);
+    setError(null);
+  }
+
+  useToolFileInput(files[0] ?? null, (next) => selectFiles(next ? [next] : []));
   useToolFileOutput(
-    result
+    snapshot?.items.length === 1 && singleOutput
       ? {
-          blob: result.blob,
-          fileName: result.fileName,
-          mediaType: result.mimeType,
+          blob: singleOutput.blob,
+          fileName: singleOutput.fileName,
+          mediaType: singleOutput.mediaType,
         }
       : null,
   );
 
-  React.useEffect(() => () => controllerRef.current?.abort(), []);
-
-  function selectFile(next: File | null) {
-    controllerRef.current?.abort();
-    setRunning(false);
-    if (next && next.size > maximumRasterImageInputBytes) {
-      setFile(null);
-      setResult(null);
-      setError(copy.fileTooLarge);
-      return;
-    }
-    setFile(next);
-    setResult(null);
-    setError(null);
-  }
-
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
+  function chooseFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = Array.from(event.target.files ?? []);
     event.target.value = "";
-    selectFile(next);
+    selectFiles(next);
   }
 
-  async function compress() {
-    if (!file) return;
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setRunning(true);
+  function removeFile(index: number) {
+    selectFiles(files.filter((_, candidate) => candidate !== index));
+  }
+
+  function changeQuality(value: string) {
+    disposeBatch();
+    setSnapshot(null);
+    setPackaging(false);
+    setQuality(value);
     setError(null);
-    const next = await executor.execute(
-      {
-        task: "compress",
-        file,
-        options: { quality: Number(quality) },
-      },
-      { signal: controller.signal },
-    );
-    if (controller.signal.aborted) return;
-    controllerRef.current = null;
-    setRunning(false);
-    if (!next.ok) {
-      setResult(null);
-      if (next.error.code !== "CANCELLED")
-        setError(localizedError(next.error, locale));
+  }
+
+  function compress() {
+    if (!files.length) return;
+    const numericQuality = Number(quality);
+    if (
+      !Number.isInteger(numericQuality) ||
+      numericQuality < 1 ||
+      numericQuality > 100
+    ) {
+      setError(copy.invalidQuality);
       return;
     }
-    setResult(next.value);
+    disposeBatch();
+    setSnapshot(null);
+    setPackaging(false);
+    setError(null);
+    const batch = createInMemoryFileBatch(
+      files,
+      async (file, context) => {
+        const next = await executor.execute(
+          {
+            task: "compress",
+            file,
+            options: { quality: numericQuality },
+          },
+          {
+            signal: context.signal,
+            onProgress: context.reportProgress,
+          },
+        );
+        if (!next.ok) return next;
+        detailsRef.current.set(file, next.value);
+        return {
+          ok: true,
+          value: {
+            blob: next.value.blob,
+            fileName: next.value.fileName,
+            mediaType: next.value.mimeType,
+          },
+        };
+      },
+      {
+        concurrency: imageCompressionBatchConcurrency,
+        limits: {
+          maximumItems: maximumImageCompressionBatchItems,
+          maximumInputBytesPerItem: maximumRasterImageInputBytes,
+          maximumInputBytesTotal: maximumImageCompressionBatchInputBytes,
+          maximumOutputBytesPerItem: maximumRasterImageOutputBytes,
+          maximumRetainedOutputBytes: maximumImageCompressionBatchOutputBytes,
+        },
+      },
+    );
+    if (!batch.ok) {
+      setError(localizedError(batch.error, locale));
+      return;
+    }
+    batchRef.current = batch.value;
+    unsubscribeRef.current = batch.value.subscribe(setSnapshot);
+    void batch.value.run();
   }
 
-  function cancel() {
-    controllerRef.current?.abort();
-    controllerRef.current = null;
-    setRunning(false);
+  function cancelAll() {
+    batchRef.current?.cancelAll();
   }
 
   function clear() {
-    cancel();
-    setFile(null);
-    setResult(null);
+    disposeBatch();
+    setFiles([]);
+    setSnapshot(null);
+    setPackaging(false);
     setError(null);
   }
 
-  const change = result
-    ? result.sizeChangeBytes < 0
-      ? `${copy.saved} ${number.format(-result.sizeChangeBytes)} bytes (${number.format(-result.sizeChangePercent)}%)`
-      : result.sizeChangeBytes > 0
-        ? `${copy.increased} ${number.format(result.sizeChangeBytes)} bytes (+${number.format(result.sizeChangePercent)}%)`
-        : copy.unchanged
-    : null;
+  function releaseResult(id: string, file: File | undefined) {
+    if (!batchRef.current?.releaseResult(id)) return;
+    if (file) detailsRef.current.delete(file);
+  }
+
+  async function downloadAll() {
+    if (!snapshot || packaging) return;
+    const outputs = snapshot.items.flatMap((item, index) => {
+      const mediaType = item.output?.mediaType;
+      if (
+        !item.output ||
+        !rasterImageMimeTypes.includes(mediaType as RasterImageMimeType)
+      )
+        return [];
+      return [
+        {
+          ordinal: index + 1,
+          blob: item.output.blob,
+          mimeType: mediaType as RasterImageMimeType,
+        },
+      ];
+    });
+    if (outputs.length < 2) return;
+    archiveControllerRef.current?.abort();
+    const controller = new AbortController();
+    archiveControllerRef.current = controller;
+    setPackaging(true);
+    setError(null);
+    const result = await archiveExecutor.execute(
+      { task: "compression-batch-archive", outputs },
+      { signal: controller.signal },
+    );
+    if (controller.signal.aborted) return;
+    archiveControllerRef.current = null;
+    setPackaging(false);
+    if (!result.ok) {
+      setError(locale === "en" ? result.error.message : copy.archiveFailed);
+      return;
+    }
+    downloadImageBlob(result.value.blob, result.value.fileName);
+    toast.success(copy.downloaded);
+  }
+
+  const totalInputBytes = files.reduce((total, file) => total + file.size, 0);
+  const retainedSucceeded =
+    snapshot?.items.filter((item) => item.output !== null).length ?? 0;
+  const progressPercent = Math.round((snapshot?.summary.progress ?? 0) * 100);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>{copy.inputTitle}</CardTitle>
           <CardDescription>{copy.inputDescription}</CardDescription>
@@ -208,9 +403,10 @@ export function ImageCompressor({
             ref={fileInputRef}
             className="sr-only"
             type="file"
+            multiple
             accept="image/png,image/jpeg,image/webp"
             aria-label={copy.choose}
-            onChange={chooseFile}
+            onChange={chooseFiles}
           />
           <Button
             className="w-full"
@@ -218,23 +414,60 @@ export function ImageCompressor({
             onClick={() => fileInputRef.current?.click()}
           >
             <FileUp />
-            {file ? copy.replace : copy.choose}
+            {files.length ? copy.replace : copy.chooseButton}
           </Button>
-          {file ? (
+          {files.length ? (
             <div className="space-y-3">
-              <div className="bg-muted/35 rounded-md border p-3">
-                <p className="font-mono text-sm break-all">{file.name}</p>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {number.format(file.size)} bytes
-                </p>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="local">
+                  {copy.selected(files.length, number.format(totalInputBytes))}
+                </Badge>
+                <Badge variant="outline">
+                  {copy.concurrency(imageCompressionBatchConcurrency)}
+                </Badge>
               </div>
+              <ul
+                className="max-h-64 space-y-2 overflow-y-auto rounded-md border p-2"
+                aria-label={copy.inputTitle}
+              >
+                {files.map((file, index) => (
+                  <li
+                    key={`${file.name}:${file.size}:${file.lastModified}:${index}`}
+                    className="bg-muted/35 flex min-w-0 items-center gap-2 rounded-md p-2"
+                  >
+                    <span className="text-muted-foreground w-7 shrink-0 text-right font-mono text-xs">
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block truncate font-mono text-sm"
+                        title={file.name}
+                      >
+                        {file.name}
+                      </span>
+                      <span className="text-muted-foreground block text-xs">
+                        {number.format(file.size)} bytes
+                      </span>
+                    </span>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={running}
+                      aria-label={copy.remove(file.name)}
+                      onClick={() => removeFile(index)}
+                    >
+                      <X />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
               {sourceUrl ? (
-                // Blob URLs are local and are revoked whenever the file changes.
+                // Blob URLs are local and revoked when the selection changes.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={sourceUrl}
                   alt={copy.inputTitle}
-                  className="bg-checkerboard max-h-72 w-full rounded-md border object-contain"
+                  className="bg-checkerboard max-h-56 w-full rounded-md border object-contain"
                 />
               ) : null}
               <label className="grid gap-1 text-xs font-semibold">
@@ -246,11 +479,8 @@ export function ImageCompressor({
                   min={1}
                   max={100}
                   value={quality}
-                  onChange={(event) => {
-                    setQuality(event.target.value);
-                    setResult(null);
-                    setError(null);
-                  }}
+                  disabled={running}
+                  onChange={(event) => changeQuality(event.target.value)}
                 />
                 <span className="text-muted-foreground font-normal">
                   {copy.qualityHint}
@@ -262,17 +492,23 @@ export function ImageCompressor({
           )}
           <div className="flex flex-wrap gap-2">
             {running ? (
-              <Button variant="destructive" onClick={cancel}>
+              <Button variant="destructive" onClick={cancelAll}>
                 <Square />
-                {copy.cancel}
+                {copy.cancelAll}
               </Button>
             ) : (
-              <Button disabled={!file} onClick={() => void compress()}>
+              <Button disabled={!files.length} onClick={compress}>
                 <Play />
-                {copy.compress}
+                {files.length > 1
+                  ? copy.compressMany(files.length)
+                  : copy.compress}
               </Button>
             )}
-            <Button variant="ghost" disabled={!file && !result} onClick={clear}>
+            <Button
+              variant="ghost"
+              disabled={!files.length && !snapshot}
+              onClick={clear}
+            >
               <Trash2 />
               {copy.clear}
             </Button>
@@ -289,57 +525,267 @@ export function ImageCompressor({
         </CardContent>
       </Card>
 
-      <Card aria-live="polite">
+      <Card className="min-w-0" aria-live="polite">
         <CardHeader>
           <CardTitle>{copy.outputTitle}</CardTitle>
           <CardDescription>{copy.outputDescription}</CardDescription>
         </CardHeader>
-        <CardContent>
-          {!result || !resultUrl ? (
+        <CardContent className="space-y-4">
+          {snapshot ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>
+                    {copy.progress}: {progressPercent}%
+                  </span>
+                  <span className="text-muted-foreground">
+                    {copy.queueSummary(
+                      snapshot.summary.succeeded,
+                      snapshot.summary.failed,
+                      snapshot.summary.cancelled,
+                    )}
+                  </span>
+                </div>
+                <progress
+                  className="accent-primary h-2 w-full"
+                  aria-label={copy.progress}
+                  value={snapshot.summary.progress}
+                  max={1}
+                />
+              </div>
+
+              {snapshot.items.length === 1 &&
+              singleOutput &&
+              singleResultUrl ? (
+                <SingleResult
+                  copy={copy}
+                  file={files[0]}
+                  item={snapshot.items[0]!}
+                  result={detailsRef.current.get(files[0]!)}
+                  resultUrl={singleResultUrl}
+                  number={number}
+                  onRelease={() =>
+                    releaseResult(snapshot.items[0]!.id, files[0])
+                  }
+                />
+              ) : (
+                <ul
+                  className="max-h-[34rem] space-y-2 overflow-y-auto"
+                  aria-label={copy.outputTitle}
+                >
+                  {snapshot.items.map((item, index) => {
+                    const source = files[index];
+                    const details = source
+                      ? detailsRef.current.get(source)
+                      : undefined;
+                    const outputName = item.output
+                      ? numberedOutputName(item.output.fileName, index + 1)
+                      : null;
+                    return (
+                      <li
+                        key={item.id}
+                        className="min-w-0 rounded-md border p-3"
+                      >
+                        <div className="flex min-w-0 items-start gap-2">
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className="block truncate font-mono text-sm"
+                              title={item.input.fileName}
+                            >
+                              {item.input.fileName}
+                            </span>
+                            <span className="text-muted-foreground block text-xs">
+                              {number.format(item.input.bytes)} bytes
+                            </span>
+                          </span>
+                          <Badge
+                            variant={
+                              item.status === "succeeded" ? "local" : "outline"
+                            }
+                          >
+                            {copy.statuses[item.status]}
+                          </Badge>
+                        </div>
+                        {item.status === "running" ? (
+                          <progress
+                            className="accent-primary mt-2 h-1.5 w-full"
+                            aria-label={`${copy.progress}: ${item.input.fileName}`}
+                            value={item.progress.ratio}
+                            max={1}
+                          />
+                        ) : null}
+                        {details && item.output ? (
+                          <p className="text-muted-foreground mt-2 text-xs">
+                            {details.width} × {details.height} ·{" "}
+                            {copy.inputBytes}{" "}
+                            {number.format(details.inputBytes)} →{" "}
+                            {copy.outputBytes}{" "}
+                            {number.format(details.outputBytes)} bytes ·{" "}
+                            {formatChange(details, copy, number)}
+                          </p>
+                        ) : null}
+                        {item.error && item.status !== "cancelled" ? (
+                          <p className="text-destructive mt-2 text-xs">
+                            {localizedError(item.error, locale)}
+                          </p>
+                        ) : null}
+                        {item.outputReleased ? (
+                          <p className="text-muted-foreground mt-2 text-xs">
+                            {copy.released}
+                          </p>
+                        ) : null}
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {item.status === "queued" ||
+                          item.status === "running" ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              aria-label={copy.cancelItem(item.input.fileName)}
+                              onClick={() =>
+                                batchRef.current?.cancelItem(item.id)
+                              }
+                            >
+                              <Square />
+                              {copy.cancel}
+                            </Button>
+                          ) : null}
+                          {item.output && outputName ? (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label={copy.downloadItem(
+                                  item.input.fileName,
+                                )}
+                                onClick={() => {
+                                  downloadImageBlob(
+                                    item.output!.blob,
+                                    outputName,
+                                  );
+                                  toast.success(copy.downloaded);
+                                }}
+                              >
+                                <Download />
+                                {copy.download}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={copy.release(item.input.fileName)}
+                                onClick={() => releaseResult(item.id, source)}
+                              >
+                                <Trash2 />
+                                {copy.releaseAction}
+                              </Button>
+                            </>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {retainedSucceeded >= 2 ? (
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  disabled={packaging}
+                  onClick={() => void downloadAll()}
+                >
+                  <Archive />
+                  {packaging
+                    ? copy.packaging
+                    : copy.downloadAll(retainedSucceeded)}
+                </Button>
+              ) : null}
+            </>
+          ) : (
             <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
               <FileImage className="size-8" />
               {copy.noResult}
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.width} × {result.height}
-                </Badge>
-                <Badge variant="outline">{result.mimeType}</Badge>
-                <Badge variant="outline">
-                  {copy.inputBytes}: {number.format(result.inputBytes)} bytes
-                </Badge>
-                <Badge variant="outline">
-                  {copy.outputBytes}: {number.format(result.outputBytes)} bytes
-                </Badge>
-                <Badge
-                  variant={result.sizeChangeBytes <= 0 ? "local" : "outline"}
-                >
-                  {change}
-                </Badge>
-              </div>
-              {/* Blob URLs are local and are revoked whenever the result changes. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resultUrl}
-                alt={copy.outputTitle}
-                className="bg-checkerboard max-h-[32rem] w-full rounded-md border object-contain"
-              />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadImageBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
-            </div>
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function formatChange(
+  result: ImageCompressionResult,
+  copy: ReturnType<typeof copyFor>,
+  number: Intl.NumberFormat,
+) {
+  return result.sizeChangeBytes < 0
+    ? `${copy.saved} ${number.format(-result.sizeChangeBytes)} bytes (${number.format(-result.sizeChangePercent)}%)`
+    : result.sizeChangeBytes > 0
+      ? `${copy.increased} ${number.format(result.sizeChangeBytes)} bytes (+${number.format(result.sizeChangePercent)}%)`
+      : copy.unchanged;
+}
+
+function SingleResult({
+  copy,
+  file,
+  item,
+  result,
+  resultUrl,
+  number,
+  onRelease,
+}: {
+  copy: ReturnType<typeof copyFor>;
+  file: File | undefined;
+  item: FileBatchSnapshot["items"][number];
+  result: ImageCompressionResult | undefined;
+  resultUrl: string;
+  number: Intl.NumberFormat;
+  onRelease(): void;
+}) {
+  if (!item.output || !result) return null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Badge variant="local">
+          {result.width} × {result.height}
+        </Badge>
+        <Badge variant="outline">{result.mimeType}</Badge>
+        <Badge variant="outline">
+          {copy.inputBytes}: {number.format(result.inputBytes)} bytes
+        </Badge>
+        <Badge variant="outline">
+          {copy.outputBytes}: {number.format(result.outputBytes)} bytes
+        </Badge>
+        <Badge variant={result.sizeChangeBytes <= 0 ? "local" : "outline"}>
+          {formatChange(result, copy, number)}
+        </Badge>
+      </div>
+      {/* Blob URLs are local and revoked whenever the result changes. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={resultUrl}
+        alt={copy.singleResultAlt}
+        className="bg-checkerboard max-h-[32rem] w-full rounded-md border object-contain"
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            downloadImageBlob(item.output!.blob, item.output!.fileName);
+            toast.success(copy.downloaded);
+          }}
+        >
+          <Download />
+          {copy.download}
+        </Button>
+        <Button
+          variant="ghost"
+          aria-label={copy.release(file?.name ?? item.input.fileName)}
+          onClick={onRelease}
+        >
+          <Trash2 />
+          {copy.releaseAction}
+        </Button>
+      </div>
     </div>
   );
 }

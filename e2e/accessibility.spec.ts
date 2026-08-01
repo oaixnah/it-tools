@@ -593,19 +593,30 @@ test("keeps image resizing keyboard accessible", async ({ page }) => {
 
 test("keeps image compression keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/image-compressor");
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "accessible.jpg",
-    mimeType: "image/jpeg",
-    buffer: await createJpeg(page),
-  });
+  const jpeg = await createJpeg(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    {
+      name: "accessible-first.jpg",
+      mimeType: "image/jpeg",
+      buffer: jpeg,
+    },
+    {
+      name: "accessible-second.jpg",
+      mimeType: "image/jpeg",
+      buffer: jpeg,
+    },
+  ]);
   await expectNoSeriousViolations(page);
   await page.getByLabel("JPEG / WebP quality").focus();
   await page.getByLabel("JPEG / WebP quality").fill("50");
-  const compress = page.getByRole("button", { name: "Compress image" });
+  const compress = page.getByRole("button", { name: "Compress 2 images" });
   await compress.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("img", { name: "Compressed result" }),
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download 2 successful results (ZIP)" }),
   ).toBeVisible();
   await expectNoSeriousViolations(page);
 });

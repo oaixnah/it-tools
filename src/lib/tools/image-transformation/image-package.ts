@@ -11,6 +11,13 @@ export function createImagePackageZip(files: Record<string, Uint8Array>) {
   });
 }
 
+export function createStoredImagePackageZip(files: Record<string, Uint8Array>) {
+  return zipSync(files, {
+    level: 0,
+    mtime: new Date(1980, 0, 1, 0, 0, 0),
+  });
+}
+
 export function createImagePackageArchiveBlob(archive: Uint8Array) {
   const buffer = new ArrayBuffer(archive.byteLength);
   new Uint8Array(buffer).set(archive);

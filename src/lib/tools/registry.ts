@@ -6260,8 +6260,8 @@ export const toolRegistry = [
     category: "image-design",
     name: { zh: "图片压缩器", en: "Image Compressor" },
     description: {
-      zh: "在浏览器本地重新编码 PNG、JPEG 或 WebP，保留源尺寸和格式并报告实测体积变化。",
-      en: "Re-encode PNG, JPEG, or WebP locally while preserving source dimensions and format, with measured size changes.",
+      zh: "在浏览器本地批量重新编码 PNG、JPEG 或 WebP，保留各自尺寸和格式并报告实测体积变化。",
+      en: "Batch re-encode PNG, JPEG, or WebP locally while preserving each image's dimensions and format, with measured size changes.",
     },
     formatLabel: { zh: "栅格图片", en: "Raster image" },
     keywords: {
@@ -6273,6 +6273,7 @@ export const toolRegistry = [
         "JPEG",
         "WebP",
         "图片质量",
+        "批量图片压缩",
         "离线图片",
       ],
       en: [
@@ -6283,6 +6284,7 @@ export const toolRegistry = [
         "JPEG",
         "WebP",
         "image quality",
+        "batch image compression",
         "offline image",
       ],
     },
@@ -6291,7 +6293,13 @@ export const toolRegistry = [
     privacy: { retention: "none" },
     inputTypes: ["file"],
     outputTypes: ["file"],
-    capabilities: ["offline", "file-input", "file-output", "cancel"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
     requiredPlan: "free",
     relatedTools: [
       "image-resizer",

@@ -1,6 +1,7 @@
 import {
   imageTransformationWorkerTimeoutMs,
   imageTransformationWorkerUrl,
+  type ImageCompressionBatchArchiveResult,
   type ImageCompressionResult,
   type ImageConversionResult,
   type ImageCropResult,
@@ -99,6 +100,9 @@ export const imageTransformationWorkerExecutor =
 
 export const imageCompressionWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageCompressionResult>();
+
+export const imageCompressionBatchArchiveWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageCompressionBatchArchiveResult>();
 
 export const imageConversionWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageConversionResult>();

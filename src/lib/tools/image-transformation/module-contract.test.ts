@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import { getTool, hasToolCapability } from "../registry";
 import {
   imageConversionFormats,
+  imageCompressionBatchConcurrency,
   imageOutputFormats,
   imageTransformationWorkerTimeoutMs,
   imageTransformationWorkerUrl,
   maximumRasterImageDimension,
+  maximumImageCompressionBatchInputBytes,
+  maximumImageCompressionBatchItems,
+  maximumImageCompressionBatchOutputBytes,
   maximumRasterImageInputBytes,
   maximumRasterImageOutputBytes,
   maximumRasterImagePixels,
@@ -36,6 +40,10 @@ describe("local raster image module contract", () => {
       dimension: maximumRasterImageDimension,
       timeout: imageTransformationWorkerTimeoutMs,
       worker: imageTransformationWorkerUrl,
+      batchItems: maximumImageCompressionBatchItems,
+      batchInput: maximumImageCompressionBatchInputBytes,
+      batchOutput: maximumImageCompressionBatchOutputBytes,
+      batchConcurrency: imageCompressionBatchConcurrency,
     }).toEqual({
       input: 25 * 1024 * 1024,
       output: 25 * 1024 * 1024,
@@ -43,6 +51,10 @@ describe("local raster image module contract", () => {
       dimension: 8192,
       timeout: 30_000,
       worker: "/workers/image-transformation.worker.js",
+      batchItems: 100,
+      batchInput: 100 * 1024 * 1024,
+      batchOutput: 100 * 1024 * 1024,
+      batchConcurrency: 2,
     });
   });
 
@@ -56,7 +68,10 @@ describe("local raster image module contract", () => {
         privacy: { retention: "none" },
         inputTypes: ["file"],
         outputTypes: ["file"],
-        capabilities: ["offline", "file-input", "file-output", "cancel"],
+        capabilities:
+          slug === "image-compressor"
+            ? ["offline", "file-input", "file-output", "progress", "cancel"]
+            : ["offline", "file-input", "file-output", "cancel"],
         workspace: { persistence: "disabled" },
       });
       expect(tool.workspace.ports).toEqual([

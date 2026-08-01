@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
 import pwaBudget from "../config/pwa-budget.json";
@@ -1264,17 +1264,26 @@ test("runs the Image Compressor from a cold offline tool shell", async ({
     "data-tool-slug",
     "image-compressor",
   );
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "offline.jpg",
-    mimeType: "image/jpeg",
-    buffer: await createJpeg(page),
-  });
+  const jpeg = await createJpeg(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "offline-first.jpg", mimeType: "image/jpeg", buffer: jpeg },
+    { name: "offline-second.jpg", mimeType: "image/jpeg", buffer: jpeg },
+  ]);
   await page.getByLabel("JPEG / WebP quality").fill("40");
-  await page.getByRole("button", { name: "Compress image" }).click();
-  await expect(page.getByText("8 × 6", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Compress 2 images" }).click();
   await expect(
-    page.getByRole("img", { name: "Compressed result" }),
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
   ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download 2 successful results (ZIP)" })
+    .click();
+  const stream = await (await downloadEvent).createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Object.keys(unzipSync(new Uint8Array(Buffer.concat(chunks))))).toEqual(
+    ["compressed-image-001.jpg", "compressed-image-002.jpg"],
+  );
 });
 
 test("runs the Image Format Converter from a cold offline tool shell", async ({
