@@ -2271,6 +2271,22 @@ test("runs the Archive Creator from a cold offline tool shell", async ({
   await expect(page.getByText("archive.zip")).toBeVisible({
     timeout: 15_000,
   });
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await page
+    .getByRole("dialog", { name: "Continuous workspace" })
+    .getByRole("button", { name: "Archive Entry Extractor" })
+    .click();
+  await expect(page).toHaveURL("/en/tools/archive-entry-extractor");
+  await expect(page.getByText("archive.zip", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "List extractable files" }).click();
+  await expect(page.getByLabel(/offline\.txt/u)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Extract selected file" }).click();
+  await expect(page.getByTestId("archive-extraction-result")).toContainText(
+    "extracted-entry.bin",
+    { timeout: 15_000 },
+  );
 });
 
 test("runs the Archive Entry Extractor from a cold offline tool shell", async ({

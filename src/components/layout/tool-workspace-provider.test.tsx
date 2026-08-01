@@ -149,7 +149,10 @@ function FileToolHarness({
     | "image-crop-rotate"
     | "pdf-metadata-inspector"
     | "pdf-metadata-remover"
-    | "pdf-text-watermark";
+    | "pdf-text-watermark"
+    | "archive-inspector"
+    | "archive-creator"
+    | "archive-entry-extractor";
   initialFile?: File | null;
   output?: { blob: Blob; fileName: string; mediaType: string } | null;
 }) {
@@ -567,5 +570,68 @@ describe("ToolWorkspaceProvider", () => {
     expect(
       screen.getByRole("button", { name: /All compatible tools/ }),
     ).toHaveTextContent("0");
+  });
+
+  it("offers Archive Creator as a cross-format destination", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["jpeg-result"], { type: "image/jpeg" }),
+      fileName: "resized-image.jpg",
+      mediaType: "image/jpeg",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="image-resizer" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Search compatible tools" }),
+      "archive creator",
+    );
+    await user.click(screen.getByRole("button", { name: "Archive Creator" }));
+    expect(push).toHaveBeenCalledWith("/en/tools/archive-creator");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="archive-creator" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByText("Selected file: resized-image.jpg"),
+    ).toBeVisible();
+  });
+
+  it("hands a created archive to the extractor", async () => {
+    const user = userEvent.setup();
+    const output = {
+      blob: new Blob(["zip-result"], { type: "application/zip" }),
+      fileName: "archive.zip",
+      mediaType: "application/zip",
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="archive-creator" output={output} />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Archive Inspector" }),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Archive Entry Extractor" }),
+    );
+    expect(push).toHaveBeenCalledWith("/en/tools/archive-entry-extractor");
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <FileToolHarness slug="archive-entry-extractor" />
+      </ToolHandoffProvider>,
+    );
+    expect(await screen.findByText("Selected file: archive.zip")).toBeVisible();
   });
 });

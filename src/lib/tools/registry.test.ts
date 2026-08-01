@@ -187,8 +187,11 @@ describe("toolRegistry icons", () => {
           "progress",
           "cancel",
         ],
-        workspace: { ports: [], persistence: "disabled" },
+        workspace: { persistence: "disabled" },
       });
+      expect(tool.workspace.ports).toHaveLength(
+        slug === "archive-inspector" ? 1 : 0,
+      );
       expect(tool.capabilities).not.toContain("history");
     }
   });
@@ -2507,6 +2510,9 @@ describe("toolRegistry icons", () => {
           "pdf-metadata-inspector",
           "pdf-metadata-remover",
           "pdf-text-watermark",
+          "archive-inspector",
+          "archive-creator",
+          "archive-entry-extractor",
         ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2553,6 +2559,8 @@ describe("toolRegistry icons", () => {
           "image-crop-rotate",
           "pdf-metadata-remover",
           "pdf-text-watermark",
+          "archive-creator",
+          "archive-entry-extractor",
         ].includes(tool.slug)
           ? [
               expect.objectContaining({
@@ -2566,8 +2574,6 @@ describe("toolRegistry icons", () => {
                 "text-encoding-inspector",
                 "hex-viewer",
                 "archive-inspector",
-                "archive-creator",
-                "archive-entry-extractor",
                 "llm-tokenizer",
                 "prompt-diff",
                 "prompt-variable-template",

@@ -31,6 +31,10 @@ import {
   type ExtractedArchiveEntry,
 } from "@/lib/tools/archive-workflows/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import {
+  useToolFileInput,
+  useToolFileOutput,
+} from "@/components/layout/tool-workspace-provider";
 import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveExtractionWorkerExecutor } from "../archive-workflow-worker-executor";
 
@@ -49,8 +53,8 @@ function copyFor(locale: Locale) {
       ? "安全列出 ZIP、TAR、Gzip 或 TAR.GZ 中的普通文件，再选择一个条目提取。"
       : "Safely list regular files in ZIP, TAR, Gzip, or TAR.GZ, then select one entry to extract.",
     privacy: zh
-      ? "归档、路径和提取字节只存在当前浏览器内存与可取消 Worker；不上传、不记录，也不进入历史或工作区。"
-      : "The archive, paths, and extracted bytes stay only in current browser memory and a cancellable Worker. Nothing is uploaded, logged, or written to history or the workspace.",
+      ? "归档可从兼容工具在当前应用内存中接收；路径和提取字节不上传、不记录、不持久化，提取结果可继续发送。"
+      : "An archive can arrive from a compatible tool through current app memory. Paths and extracted bytes are never uploaded, logged, or persisted, and the extracted result can be sent onward.",
     limits: zh
       ? "归档 100 MiB、10,000 条目、展开总量 100 MiB、单次输出 50 MiB；链接、加密、ZIP64 与危险路径会被拒绝。"
       : "100 MiB archive, 10,000 entries, 100 MiB expanded total, and 50 MiB per output. Links, encryption, ZIP64, and unsafe paths are rejected.",
@@ -111,6 +115,16 @@ export function ArchiveEntryExtractor({
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
+  useToolFileInput(file, selectFile);
+  useToolFileOutput(
+    result
+      ? {
+          blob: result.blob,
+          fileName: result.fileName,
+          mediaType: result.mimeType,
+        }
+      : null,
+  );
 
   function cancel() {
     controllerRef.current?.abort();
@@ -118,10 +132,7 @@ export function ArchiveEntryExtractor({
     setRunning(null);
   }
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
-    if (!next) return;
+  function selectFile(next: File) {
     if (next.size > maximumArchiveExtractionInputBytes) {
       setError(copy.fileTooLarge);
       return;
@@ -132,6 +143,12 @@ export function ArchiveEntryExtractor({
     setSelectedIndex(null);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   function clear() {

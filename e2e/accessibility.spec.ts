@@ -1689,6 +1689,12 @@ test("keeps archive creation keyboard accessible", async ({ page }) => {
     timeout: 15_000,
   });
   await page.getByRole("button", { name: "Download archive" }).focus();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Continuous workspace" })
+      .getByRole("button", { name: "Archive Entry Extractor" }),
+  ).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 

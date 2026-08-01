@@ -149,9 +149,72 @@ describe("local archive workflows module contract", () => {
           "cancel",
         ],
         requiredPlan: "free",
-        workspace: { ports: [], persistence: "disabled" },
+        workspace: { persistence: "disabled" },
       });
       expect(hasToolCapability(tool, "history")).toBe(false);
+      const inputPort = tool.workspace.ports.find(
+        (port) => port.direction === "input",
+      );
+      expect(inputPort).toEqual(
+        slug === "archive-creator"
+          ? {
+              id: "primary-file",
+              direction: "input",
+              kind: "file",
+              mediaTypes: ["*/*"],
+              maxBytes: 25 * 1024 * 1024,
+              label: { zh: "待打包文件", en: "File to package" },
+              primary: true,
+            }
+          : {
+              id: "primary-file",
+              direction: "input",
+              kind: "file",
+              mediaTypes: [
+                "application/zip",
+                "application/x-tar",
+                "application/gzip",
+              ],
+              maxBytes: 100 * 1024 * 1024,
+              label: { zh: "源归档", en: "Source archive" },
+              primary: true,
+            },
+      );
+      const outputPorts = tool.workspace.ports.filter(
+        (port) => port.direction === "output",
+      );
+      expect(outputPorts).toEqual(
+        slug === "archive-inspector"
+          ? []
+          : [
+              slug === "archive-creator"
+                ? {
+                    id: "primary-file-output",
+                    direction: "output",
+                    kind: "file",
+                    mediaTypes: [
+                      "application/zip",
+                      "application/x-tar",
+                      "application/gzip",
+                    ],
+                    maxBytes: 100 * 1024 * 1024,
+                    label: { zh: "创建的归档", en: "Created archive" },
+                    primary: true,
+                  }
+                : {
+                    id: "primary-file-output",
+                    direction: "output",
+                    kind: "file",
+                    mediaTypes: ["application/octet-stream"],
+                    maxBytes: 50 * 1024 * 1024,
+                    label: {
+                      zh: "提取的二进制文件",
+                      en: "Extracted binary file",
+                    },
+                    primary: true,
+                  },
+            ],
+      );
       for (const candidate of archiveToolSlugs)
         if (candidate !== slug) expect(tool.relatedTools).toContain(candidate);
     }

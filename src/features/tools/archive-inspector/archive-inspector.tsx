@@ -29,6 +29,7 @@ import type {
   ArchiveWorkerRequest,
 } from "@/lib/tools/file-inspection/archive-types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { archiveInspectionWorkerExecutor } from "./worker-executor";
 
@@ -48,8 +49,8 @@ function copyFor(locale: Locale) {
       ? "只读检查 ZIP、TAR 或 Gzip 的结构元数据，不解压内容。"
       : "Read ZIP, TAR, or Gzip structure metadata without extracting content.",
     privacy: zh
-      ? "归档、条目名称和报告仅保留在当前浏览器内存中，不进入历史或工作区。"
-      : "The archive, entry names, and report remain only in current browser memory and never enter history or the workspace.",
+      ? "归档可从兼容工具在当前应用内存中接收；归档、条目名称和报告不上传、不记录、不持久化。"
+      : "An archive can arrive from a compatible tool through current app memory. The archive, entry names, and report are never uploaded, logged, or persisted.",
     limits: zh
       ? "最多列出 10,000 个条目并读取 8 MiB 目录或头部数据。"
       : "Lists at most 10,000 entries and reads at most 8 MiB of directory or header data.",
@@ -144,14 +145,20 @@ export function ArchiveInspector({
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
+  useToolFileInput(file, selectFile);
+
+  function selectFile(next: File) {
     controllerRef.current?.abort();
     setRunning(false);
     setFile(next);
     setResult(null);
     setError(null);
+  }
+
+  function chooseFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (next) selectFile(next);
   }
 
   async function inspect() {

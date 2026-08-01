@@ -34,6 +34,10 @@ import {
   type CreatedArchive,
 } from "@/lib/tools/archive-workflows/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import {
+  useToolFileInput,
+  useToolFileOutput,
+} from "@/components/layout/tool-workspace-provider";
 import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveCreationWorkerExecutor } from "../archive-workflow-worker-executor";
 
@@ -67,8 +71,8 @@ function copyFor(locale: Locale) {
       : "Package 1–100 regular files deterministically as ZIP, TAR, or TAR.GZ.",
     empty: zh ? "添加至少一个文件。" : "Add at least one file.",
     privacy: zh
-      ? "文件、路径和结果只在当前浏览器内存与可取消 Worker 中处理，不上传、不记录，也不进入历史或工作区。"
-      : "Files, paths, and results stay only in current browser memory and a cancellable Worker. Nothing is uploaded, logged, or written to history or the workspace.",
+      ? "文件可从兼容工具在当前应用内存中接收；文件、路径和结果不上传、不记录、不持久化，归档结果可继续发送。"
+      : "A file can arrive from a compatible tool through current app memory. Files, paths, and results are never uploaded, logged, or persisted, and created archives can be sent onward.",
     limits: zh
       ? "最多 100 个文件；单文件 25 MiB、输入与输出各 100 MiB。源时间、权限和所有者不会写入归档。"
       : "Up to 100 files; 25 MiB per file and 100 MiB total input/output. Source timestamps, permissions, and ownership are not stored.",
@@ -120,6 +124,34 @@ export function ArchiveCreator({
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
 
   React.useEffect(() => () => controllerRef.current?.abort(), []);
+  useToolFileInput(files[0]?.file ?? null, selectTransferredFile);
+  useToolFileOutput(
+    result
+      ? {
+          blob: result.blob,
+          fileName: result.fileName,
+          mediaType: result.mimeType,
+        }
+      : null,
+  );
+
+  function selectTransferredFile(file: File) {
+    controllerRef.current?.abort();
+    setRunning(false);
+    if (file.size > maximumArchiveCreationFileBytes) {
+      setError(copy.fileTooLarge);
+      return;
+    }
+    setFiles([
+      {
+        id: nextId.current++,
+        file,
+        path: file.name,
+      },
+    ]);
+    setResult(null);
+    setError(null);
+  }
 
   function chooseFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const added = Array.from(event.target.files ?? []);

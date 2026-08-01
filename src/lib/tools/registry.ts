@@ -171,6 +171,67 @@ const pdfTransformWorkspace = {
   ports: [pdfFileInputPort, pdfFileOutputPort],
 };
 
+const archiveMediaTypes = [
+  "application/zip",
+  "application/x-tar",
+  "application/gzip",
+] as const;
+
+const archiveFileInputPort = {
+  id: "primary-file",
+  direction: "input" as const,
+  kind: "file" as const,
+  mediaTypes: archiveMediaTypes,
+  maxBytes: 100 * 1024 * 1024,
+  label: { zh: "源归档", en: "Source archive" },
+  primary: true,
+};
+
+const archiveInspectorWorkspace = {
+  persistence: "disabled" as const,
+  ports: [archiveFileInputPort],
+};
+
+const archiveCreatorWorkspace = {
+  persistence: "disabled" as const,
+  ports: [
+    {
+      id: "primary-file",
+      direction: "input" as const,
+      kind: "file" as const,
+      mediaTypes: ["*/*"],
+      maxBytes: 25 * 1024 * 1024,
+      label: { zh: "待打包文件", en: "File to package" },
+      primary: true,
+    },
+    {
+      id: "primary-file-output",
+      direction: "output" as const,
+      kind: "file" as const,
+      mediaTypes: archiveMediaTypes,
+      maxBytes: 100 * 1024 * 1024,
+      label: { zh: "创建的归档", en: "Created archive" },
+      primary: true,
+    },
+  ],
+};
+
+const archiveExtractorWorkspace = {
+  persistence: "disabled" as const,
+  ports: [
+    archiveFileInputPort,
+    {
+      id: "primary-file-output",
+      direction: "output" as const,
+      kind: "file" as const,
+      mediaTypes: ["application/octet-stream"],
+      maxBytes: 50 * 1024 * 1024,
+      label: { zh: "提取的二进制文件", en: "Extracted binary file" },
+      primary: true,
+    },
+  ],
+};
+
 export const toolRegistry = [
   defineTool({
     slug: "json-formatter",
@@ -7059,7 +7120,7 @@ export const toolRegistry = [
       "hex-viewer",
       "compression",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: archiveInspectorWorkspace,
   }),
   defineTool({
     slug: "archive-creator",
@@ -7108,7 +7169,7 @@ export const toolRegistry = [
       "compression",
       "file-type-inspector",
     ],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: archiveCreatorWorkspace,
   }),
   defineTool({
     slug: "archive-entry-extractor",
@@ -7152,7 +7213,7 @@ export const toolRegistry = [
     ],
     requiredPlan: "free",
     relatedTools: ["archive-inspector", "archive-creator", "compression"],
-    workspace: { ports: [], persistence: "disabled" },
+    workspace: archiveExtractorWorkspace,
   }),
   defineTool({
     slug: "llm-tokenizer",

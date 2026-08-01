@@ -767,6 +767,12 @@ PDF Metadata Inspector 注册 `application/pdf`/25 MiB 主输入端口；PDF Met
 
 连续工作区的兼容目标在 MIME 匹配之外增加当前 Blob 实际字节检查，25–100 MiB 的合法 PDF 输出不会显示无法接受它的 25 MiB 目标。真实 `metadata-cleared.pdf` 在 Chromium、Pixel 7 和生产冷启动离线壳中均可直接发送给 Metadata Inspector 并再次检查；Unit/组件 6 文件 124 项、浏览器主流程/交接 8 项和 axe 1 项通过。生产构建 270 页，PWA 40 条、14,088,661 字节并保持 target 档。
 
+### 里程碑 CH：归档单文件连续工作区
+
+Archive Inspector 与 Archive Entry Extractor 注册 ZIP/TAR/Gzip、100 MiB 主输入端口；Archive Creator 注册 25 MiB 任意单文件输入和 100 MiB 归档输出，Entry Extractor 注册 50 MiB `application/octet-stream` 固定名输出。Creator 的传入交接替换当前列表中的文件，但原有手动多文件创建、覆盖确认、10 分钟失效和存储结构保持不变。
+
+真实 `archive.zip` 在 Chromium、Pixel 7 和生产冷启动离线壳中从 Creator 直接发送到 Entry Extractor，完成条目列举和固定名二进制提取；图片输出也可作为单文件发送到 Creator。文件名、路径和字节仍不进入网络请求、草稿、预设、历史或 Web Storage。Unit/组件 6 文件 130 项、浏览器主流程/交接 8 项、axe 和生产离线各 1 项通过；生产构建 270 页，PWA 40 条、14,090,570 字节并保持 target 档。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -940,3 +946,4 @@ PDF Metadata Inspector 注册 `application/pdf`/25 MiB 主输入端口；PDF Met
 | 2026-08-01 | 完成严格私密反馈表单、匿名多层限流、Turnstile 验证与 Resend 纯文本投递             |
 | 2026-08-01 | 完成四个栅格图片工具的内存文件端口、覆盖确认、过期边界及冷启动离线连续交接         |
 | 2026-08-01 | 完成 PDF 隐私三工具的显式文件端口、实际大小目标过滤与冷启动离线连续交接            |
+| 2026-08-01 | 完成归档三工具的显式文件端口、创建到提取内存交接与冷启动离线连续工作流             |
