@@ -5,6 +5,7 @@ import type {
   EmailQrGenerationResult,
 } from "./email-types";
 import {
+  hasQrControlCharacter,
   qrFailure,
   remapQrPayloadCapacityFailure,
   utf8ByteLength,
@@ -17,13 +18,6 @@ export const maximumEmailSubjectBytes = 256;
 export const maximumEmailBodyBytes = 2048;
 
 const emailPattern = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/u;
-
-function hasControlCharacter(value: string) {
-  return [...value].some((character) => {
-    const codePoint = character.codePointAt(0)!;
-    return codePoint <= 0x1f || codePoint === 0x7f;
-  });
-}
 
 function encodeRecipient(value: string) {
   return encodeURIComponent(value).replace(/%40/gu, "@");
@@ -61,7 +55,7 @@ function validateEmailInput(
   ] as const) {
     if (typeof value !== "string")
       return qrFailure("INVALID_INPUT", "Email fields must be text.", path);
-    if (hasControlCharacter(value))
+    if (hasQrControlCharacter(value))
       return qrFailure(
         "INVALID_INPUT",
         "Email fields must not contain control characters.",

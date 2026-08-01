@@ -8622,8 +8622,12 @@ test("generates a personal contact QR code with opt-in history", async ({
   await page.getByLabel("Family name").fill("Lovelace");
   await page.getByLabel("Given name").fill("Ada");
   await page.getByLabel("Organization").fill("Analytical Engines");
-  await page.getByLabel("Phone").fill("+44 20 7946 0958");
-  await page.getByLabel("Email").fill("ada@example.com");
+  await page
+    .getByRole("textbox", { name: "Phone", exact: true })
+    .fill("+44 20 7946 0958");
+  await page
+    .getByRole("textbox", { name: "Email", exact: true })
+    .fill("ada@example.com");
   await page.getByLabel("Street").fill("12 St James's Square");
   await page.getByLabel("City").fill("London");
   await page.getByLabel("Postal code").fill("SW1Y 4LB");
@@ -9057,6 +9061,50 @@ test("generates a normalized personal geo QR code with opt-in history", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "位置二维码生成器",
   );
+});
+
+test("keeps communication and location QR data off the network and out of storage by default", async ({
+  page,
+}) => {
+  const emailMarker = "QR_EMAIL_DEFAULT_8a2c";
+  const phoneMarker = "+12025550199";
+  const geoMarker = "QR_GEO_DEFAULT_3f7d";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(`${request.url()} ${request.postData() ?? ""}`);
+  });
+
+  await page.goto("/en/tools/email-qr-generator");
+  await page.getByLabel("Recipient email").fill("private@example.com");
+  await page.getByLabel("Subject (optional)").fill(emailMarker);
+  await page.getByRole("button", { name: "Generate email QR code" }).click();
+  await expect(
+    page.getByAltText("Generated email QR code preview"),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/phone-qr-generator");
+  await page.getByLabel("Global phone number").fill(phoneMarker);
+  await page.getByRole("button", { name: "Generate phone QR code" }).click();
+  await expect(
+    page.getByAltText("Generated phone QR code preview"),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/geo-qr-generator");
+  await page.getByLabel("Latitude").fill("31.2304");
+  await page.getByLabel("Longitude").fill("121.4737");
+  await page.getByLabel("Location label (optional)").fill(geoMarker);
+  await page.getByRole("button", { name: "Generate geo QR code" }).click();
+  await expect(
+    page.getByAltText("Generated geo QR code preview"),
+  ).toBeVisible();
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain(emailMarker);
+  expect(externalized).not.toContain(phoneMarker);
+  expect(externalized).not.toContain(geoMarker);
 });
 
 test("converts colors locally with alpha, strict gamut errors, exports, history, and localization", async ({

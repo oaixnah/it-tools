@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   foldStructuredContentLine,
+  hasQrControlCharacter,
   normalizeStructuredText,
   qrFailure,
   remapQrPayloadCapacityFailure,
@@ -10,6 +11,14 @@ import {
 } from "./shared";
 
 describe("structured QR content helpers", () => {
+  it("detects ASCII control characters without rejecting Unicode text", () => {
+    expect(hasQrControlCharacter("位置 People's Square")).toBe(false);
+    expect(hasQrControlCharacter("line\nfeed")).toBe(true);
+    expect(hasQrControlCharacter("nul\0byte")).toBe(true);
+    expect(hasQrControlCharacter(`delete${String.fromCharCode(0x7f)}`)).toBe(
+      true,
+    );
+  });
   it("counts UTF-8 bytes and normalizes structured text", () => {
     expect(utf8ByteLength("你好\nQR")).toBe(9);
     expect(normalizeStructuredText("  first\r\nsecond\rthird\n  ")).toBe(

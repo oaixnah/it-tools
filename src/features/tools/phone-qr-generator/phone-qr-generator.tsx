@@ -33,17 +33,14 @@ import {
 import type { QrErrorCorrectionLevel } from "@/lib/tools/qr-code/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
-import { downloadText } from "../text/text-tool-shared";
+import {
+  downloadQrPng,
+  downloadQrSvg,
+  isStructuredQrAppearance,
+  useQrSvgPreviewUrl,
+} from "../structured-qr-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
-const colorPattern = /^#[0-9A-Fa-f]{6}$/u;
-
-interface PhoneQrAppearance {
-  errorCorrectionLevel: QrErrorCorrectionLevel;
-  margin: number;
-  foreground: string;
-  background: string;
-}
 
 function initialState(): PhoneQrGenerationInput {
   return {
@@ -65,24 +62,6 @@ function isPhoneState(value: unknown): value is PhoneQrGenerationInput {
     typeof state.margin === "number" &&
     typeof state.foreground === "string" &&
     typeof state.background === "string"
-  );
-}
-
-function isAppearance(value: unknown): value is PhoneQrAppearance {
-  if (!value || typeof value !== "object") return false;
-  const appearance = value as Partial<PhoneQrAppearance>;
-  return (
-    errorCorrectionLevels.includes(
-      appearance.errorCorrectionLevel as QrErrorCorrectionLevel,
-    ) &&
-    Number.isInteger(appearance.margin) &&
-    Number(appearance.margin) >= minimumQrCodeMargin &&
-    Number(appearance.margin) <= maximumQrCodeMargin &&
-    typeof appearance.foreground === "string" &&
-    colorPattern.test(appearance.foreground) &&
-    typeof appearance.background === "string" &&
-    colorPattern.test(appearance.background) &&
-    appearance.foreground.toLowerCase() !== appearance.background.toLowerCase()
   );
 }
 
@@ -149,13 +128,6 @@ function localizedError(error: ToolError, locale: Locale) {
   return copy.renderFailed;
 }
 
-function startDataUrlDownload(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
-}
-
 export function PhoneQrGenerator({ locale }: { locale: Locale }) {
   const copy = copyFor(locale);
   const [state, setState] =
@@ -163,24 +135,12 @@ export function PhoneQrGenerator({ locale }: { locale: Locale }) {
   const [result, setResult] = React.useState<PhoneQrGenerationResult | null>(
     null,
   );
-  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [generating, setGenerating] = React.useState(false);
   const generationId = React.useRef(0);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   useToolTextOutput(result?.payload ?? "");
-
-  React.useEffect(() => {
-    if (!result) {
-      setPreviewUrl(null);
-      return;
-    }
-    const nextUrl = URL.createObjectURL(
-      new Blob([result.qrCode.svg], { type: "image/svg+xml;charset=utf-8" }),
-    );
-    setPreviewUrl(nextUrl);
-    return () => URL.revokeObjectURL(nextUrl);
-  }, [result]);
+  const previewUrl = useQrSvgPreviewUrl(result?.qrCode.svg);
 
   const update = React.useCallback((next: PhoneQrGenerationInput) => {
     generationId.current += 1;
@@ -236,7 +196,7 @@ export function PhoneQrGenerator({ locale }: { locale: Locale }) {
       background: state.background,
     }),
     apply: (value) => {
-      if (!isAppearance(value)) return false;
+      if (!isStructuredQrAppearance(value)) return false;
       update({ ...state, ...value });
       return true;
     },
@@ -415,11 +375,7 @@ export function PhoneQrGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    downloadText(
-                      result.qrCode.svg,
-                      "phone-qr-code.svg",
-                      "image/svg+xml;charset=utf-8",
-                    );
+                    downloadQrSvg(result.qrCode.svg, "phone-qr-code.svg");
                     toast.success(copy.downloaded);
                   }}
                 >
@@ -431,7 +387,7 @@ export function PhoneQrGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    startDataUrlDownload(
+                    downloadQrPng(
                       result.qrCode.pngDataUrl,
                       "phone-qr-code.png",
                     );

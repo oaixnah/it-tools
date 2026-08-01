@@ -14,6 +14,13 @@ export function utf8ByteLength(value: string) {
   return new TextEncoder().encode(value).byteLength;
 }
 
+export function hasQrControlCharacter(value: string) {
+  return [...value].some((character) => {
+    const codePoint = character.codePointAt(0)!;
+    return codePoint <= 0x1f || codePoint === 0x7f;
+  });
+}
+
 export function normalizeStructuredText(value: string) {
   return value.trim().replace(/\r\n?|\n/gu, "\n");
 }

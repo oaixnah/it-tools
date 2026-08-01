@@ -2,6 +2,7 @@ import type { ToolExecutionResult } from "@/lib/tools/types";
 
 import type { GeoQrGenerationInput, GeoQrGenerationResult } from "./geo-types";
 import {
+  hasQrControlCharacter,
   qrFailure,
   remapQrPayloadCapacityFailure,
   utf8ByteLength,
@@ -14,13 +15,6 @@ export const maximumGeoCoordinateFractionDigits = 6;
 export const maximumGeoLabelBytes = 128;
 
 const coordinatePattern = /^[+-]?(?:0|[1-9]\d*)(?:\.\d{1,6})?$/u;
-
-function hasControlCharacter(value: string) {
-  return [...value].some((character) => {
-    const codePoint = character.codePointAt(0)!;
-    return codePoint <= 0x1f || codePoint === 0x7f;
-  });
-}
 
 function fixedEncodeURIComponent(value: string) {
   return encodeURIComponent(value).replace(
@@ -35,7 +29,7 @@ export function normalizeGeoCoordinate(
 ): ToolExecutionResult<string> {
   if (typeof value !== "string")
     return qrFailure("INVALID_INPUT", "Coordinate must be text.", kind);
-  if (hasControlCharacter(value))
+  if (hasQrControlCharacter(value))
     return qrFailure(
       "INVALID_INPUT",
       "Coordinate must not contain control characters.",
@@ -84,7 +78,7 @@ export function serializeGeoUri(
 function validateGeoLabel(value: unknown): ToolExecutionResult<string> {
   if (typeof value !== "string")
     return qrFailure("INVALID_INPUT", "Label must be text.", "label");
-  if (hasControlCharacter(value))
+  if (hasQrControlCharacter(value))
     return qrFailure(
       "INVALID_INPUT",
       "Label must not contain control characters.",

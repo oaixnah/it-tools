@@ -4,7 +4,11 @@ import type {
   PhoneQrGenerationInput,
   PhoneQrGenerationResult,
 } from "./phone-types";
-import { qrFailure, remapQrPayloadCapacityFailure } from "./shared";
+import {
+  hasQrControlCharacter,
+  qrFailure,
+  remapQrPayloadCapacityFailure,
+} from "./shared";
 import { generateQrCode } from "./transform";
 import type { QrCodeRenderer } from "./types";
 
@@ -15,13 +19,6 @@ export const maximumE164Digits = 15;
 const allowedPhonePattern = /^\+[0-9 ().-]+$/u;
 const visualSeparatorPattern = /[ ().-]/gu;
 
-function hasControlCharacter(value: string) {
-  return [...value].some((character) => {
-    const codePoint = character.codePointAt(0)!;
-    return codePoint <= 0x1f || codePoint === 0x7f;
-  });
-}
-
 export function normalizeGlobalPhoneNumber(
   value: unknown,
 ): ToolExecutionResult<string> {
@@ -31,7 +28,7 @@ export function normalizeGlobalPhoneNumber(
       "Phone number must be text.",
       "phoneNumber",
     );
-  if (hasControlCharacter(value))
+  if (hasQrControlCharacter(value))
     return qrFailure(
       "INVALID_INPUT",
       "Phone number must not contain control characters.",

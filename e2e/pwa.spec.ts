@@ -1787,7 +1787,9 @@ test("runs the Contact QR Generator from a cold offline tool shell", async ({
     "contact-qr-generator",
   );
   await page.getByLabel("Display name").fill("Offline Contact");
-  await page.getByLabel("Email").fill("offline@example.com");
+  await page
+    .getByRole("textbox", { name: "Email", exact: true })
+    .fill("offline@example.com");
   await page.getByRole("button", { name: "Generate contact QR code" }).click();
   await expect(
     page.getByAltText("Generated contact QR code preview"),
