@@ -7,6 +7,7 @@ import {
   type ImageCropResult,
   type FaviconPackageResult,
   type PwaIconPackageResult,
+  type ImageResizeBatchArchiveResult,
   type ImageResizeResult,
   type SvgPngResult,
   type ImageTransformationWorkerRequest,
@@ -97,6 +98,9 @@ export class ImageTransformationWorkerExecutor<Output> implements ToolExecutor<
 
 export const imageTransformationWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageResizeResult>();
+
+export const imageResizeBatchArchiveWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageResizeBatchArchiveResult>();
 
 export const imageCompressionWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageCompressionResult>();

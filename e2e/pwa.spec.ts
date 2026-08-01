@@ -1177,10 +1177,46 @@ test("runs the Image Resizer from a cold offline tool shell", async ({
     "data-tool-slug",
     "image-resizer",
   );
+  const offlinePng = await createTransparentPng(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    {
+      name: "offline-first.png",
+      mimeType: "image/png",
+      buffer: offlinePng,
+    },
+    {
+      name: "offline-second.png",
+      mimeType: "image/png",
+      buffer: offlinePng,
+    },
+  ]);
+  await page.getByLabel("Target width").fill("4");
+  await page.getByLabel("Target height").fill("2");
+  await page.getByLabel("Resize mode").click();
+  await page.getByRole("option", { name: "Stretch to exact size" }).click();
+  await page.getByRole("button", { name: "Resize 2 images" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  const batchDownloadEvent = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download 2 successful results (ZIP)" })
+    .click();
+  const batchDownload = await batchDownloadEvent;
+  expect(batchDownload.suggestedFilename()).toBe("resized-images.zip");
+  const batchStream = await batchDownload.createReadStream();
+  const batchChunks: Buffer[] = [];
+  for await (const chunk of batchStream) batchChunks.push(Buffer.from(chunk));
+  const resizedFiles = unzipSync(new Uint8Array(Buffer.concat(batchChunks)));
+  expect(Object.keys(resizedFiles)).toEqual([
+    "resized-image-001.png",
+    "resized-image-002.png",
+  ]);
+  await page.getByRole("button", { name: "Clear" }).click();
   await page.getByLabel("Choose image").setInputFiles({
     name: "offline.png",
     mimeType: "image/png",
-    buffer: await createTransparentPng(page),
+    buffer: offlinePng,
   });
   await page.getByLabel("Target width").fill("4");
   await page.getByLabel("Target height").fill("2");

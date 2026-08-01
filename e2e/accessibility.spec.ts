@@ -565,11 +565,11 @@ test("keeps Data to SQL generation keyboard accessible", async ({ page }) => {
 
 test("keeps image resizing keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/image-resizer");
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "accessible.png",
-    mimeType: "image/png",
-    buffer: await createTransparentPng(page),
-  });
+  const png = await createTransparentPng(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "accessible-first.png", mimeType: "image/png", buffer: png },
+    { name: "accessible-second.png", mimeType: "image/png", buffer: png },
+  ]);
   await expectNoSeriousViolations(page);
   await page.getByLabel("Target width").focus();
   await page.getByLabel("Target width").fill("4");
@@ -582,10 +582,15 @@ test("keeps image resizing keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page, '[role="listbox"]');
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  const resize = page.getByRole("button", { name: "Resize image" });
+  const resize = page.getByRole("button", { name: "Resize 2 images" });
   await resize.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("img", { name: "Resized result" })).toBeVisible();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download 2 successful results (ZIP)" }),
+  ).toBeVisible();
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await expectNoSeriousViolations(page, '[role="dialog"][aria-labelledby]');

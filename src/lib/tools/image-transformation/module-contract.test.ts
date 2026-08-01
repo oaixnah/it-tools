@@ -11,10 +11,14 @@ import {
   maximumImageCompressionBatchInputBytes,
   maximumImageCompressionBatchItems,
   maximumImageCompressionBatchOutputBytes,
+  maximumRasterImageBatchInputBytes,
+  maximumRasterImageBatchItems,
+  maximumRasterImageBatchOutputBytes,
   maximumRasterImageInputBytes,
   maximumRasterImageOutputBytes,
   maximumRasterImagePixels,
   rasterImageMimeTypes,
+  rasterImageBatchConcurrency,
 } from "./types";
 
 const imageToolSlugs = [
@@ -44,6 +48,10 @@ describe("local raster image module contract", () => {
       batchInput: maximumImageCompressionBatchInputBytes,
       batchOutput: maximumImageCompressionBatchOutputBytes,
       batchConcurrency: imageCompressionBatchConcurrency,
+      sharedBatchItems: maximumRasterImageBatchItems,
+      sharedBatchInput: maximumRasterImageBatchInputBytes,
+      sharedBatchOutput: maximumRasterImageBatchOutputBytes,
+      sharedBatchConcurrency: rasterImageBatchConcurrency,
     }).toEqual({
       input: 25 * 1024 * 1024,
       output: 25 * 1024 * 1024,
@@ -55,6 +63,10 @@ describe("local raster image module contract", () => {
       batchInput: 100 * 1024 * 1024,
       batchOutput: 100 * 1024 * 1024,
       batchConcurrency: 2,
+      sharedBatchItems: 100,
+      sharedBatchInput: 100 * 1024 * 1024,
+      sharedBatchOutput: 100 * 1024 * 1024,
+      sharedBatchConcurrency: 2,
     });
   });
 
@@ -69,7 +81,7 @@ describe("local raster image module contract", () => {
         inputTypes: ["file"],
         outputTypes: ["file"],
         capabilities:
-          slug === "image-compressor"
+          slug === "image-compressor" || slug === "image-resizer"
             ? ["offline", "file-input", "file-output", "progress", "cancel"]
             : ["offline", "file-input", "file-output", "cancel"],
         workspace: { persistence: "disabled" },

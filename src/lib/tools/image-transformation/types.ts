@@ -12,10 +12,16 @@ export const maximumRasterImageOutputBytes = 25 * 1024 * 1024;
 export const maximumRasterImagePixels = 40_000_000;
 export const maximumRasterImageDimension = 8192;
 export const maximumImagePackageOutputBytes = 32 * 1024 * 1024;
-export const maximumImageCompressionBatchItems = 100;
-export const maximumImageCompressionBatchInputBytes = 100 * 1024 * 1024;
-export const maximumImageCompressionBatchOutputBytes = 100 * 1024 * 1024;
-export const imageCompressionBatchConcurrency = 2;
+export const maximumRasterImageBatchItems = 100;
+export const maximumRasterImageBatchInputBytes = 100 * 1024 * 1024;
+export const maximumRasterImageBatchOutputBytes = 100 * 1024 * 1024;
+export const rasterImageBatchConcurrency = 2;
+export const maximumImageCompressionBatchItems = maximumRasterImageBatchItems;
+export const maximumImageCompressionBatchInputBytes =
+  maximumRasterImageBatchInputBytes;
+export const maximumImageCompressionBatchOutputBytes =
+  maximumRasterImageBatchOutputBytes;
+export const imageCompressionBatchConcurrency = rasterImageBatchConcurrency;
 export const imageTransformationWorkerTimeoutMs = 30_000;
 export const imageTransformationWorkerUrl =
   "/workers/image-transformation.worker.js";
@@ -38,6 +44,17 @@ export interface ImageResizeWorkerRequest {
   task: "resize";
   file: File;
   options: ImageResizeOptions;
+}
+
+export interface ImageResizeBatchArchiveInput {
+  ordinal: number;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+}
+
+export interface ImageResizeBatchArchiveWorkerRequest {
+  task: "resize-batch-archive";
+  outputs: ImageResizeBatchArchiveInput[];
 }
 
 export interface ImageCompressionOptions {
@@ -112,6 +129,7 @@ export interface SvgPngWorkerRequest {
 
 export type ImageTransformationWorkerRequest =
   | ImageResizeWorkerRequest
+  | ImageResizeBatchArchiveWorkerRequest
   | ImageCompressionWorkerRequest
   | ImageCompressionBatchArchiveWorkerRequest
   | ImageConversionWorkerRequest
@@ -140,6 +158,21 @@ export interface ImageResizeResult {
   outputHeight: number;
   outputBytes: number;
   fileName: string;
+}
+
+export interface ImageResizeBatchArchiveEntry {
+  ordinal: number;
+  fileName: string;
+  mimeType: RasterImageMimeType;
+  bytes: number;
+}
+
+export interface ImageResizeBatchArchiveResult {
+  schemaVersion: 1;
+  blob: Blob;
+  entries: ImageResizeBatchArchiveEntry[];
+  outputBytes: number;
+  fileName: "resized-images.zip";
 }
 
 export interface ImageCompressionResult {
@@ -262,6 +295,7 @@ export interface SvgPngResult {
 
 export type ImageTransformationResult =
   | ImageResizeResult
+  | ImageResizeBatchArchiveResult
   | ImageCompressionResult
   | ImageCompressionBatchArchiveResult
   | ImageConversionResult
@@ -321,3 +355,6 @@ export interface ImageCompressionBatchArchiveRuntime {
   readBlob(blob: Blob): Promise<Uint8Array>;
   createZip(files: Record<string, Uint8Array>): Uint8Array;
 }
+
+export type ImageResizeBatchArchiveRuntime =
+  ImageCompressionBatchArchiveRuntime;

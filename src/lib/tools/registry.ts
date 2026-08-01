@@ -6214,8 +6214,8 @@ export const toolRegistry = [
     category: "image-design",
     name: { zh: "图片缩放器", en: "Image Resizer" },
     description: {
-      zh: "在浏览器本地把 PNG、JPEG 或 WebP 图片精确缩放或等比适配到目标边界，并导出固定名图片。",
-      en: "Resize PNG, JPEG, or WebP images locally to exact dimensions or aspect-ratio bounds, then export a fixed-name image.",
+      zh: "在浏览器本地批量把 PNG、JPEG 或 WebP 精确缩放或等比适配到统一目标边界，并下载单项或 ZIP。",
+      en: "Batch resize PNG, JPEG, or WebP images locally to exact dimensions or shared aspect-ratio bounds, then download individual results or a ZIP.",
     },
     formatLabel: { zh: "栅格图片", en: "Raster image" },
     keywords: {
@@ -6227,6 +6227,8 @@ export const toolRegistry = [
         "JPEG",
         "WebP",
         "等比缩放",
+        "批量图片缩放",
+        "批处理",
         "离线图片",
       ],
       en: [
@@ -6237,6 +6239,8 @@ export const toolRegistry = [
         "JPEG",
         "WebP",
         "aspect ratio",
+        "batch image resize",
+        "batch processing",
         "offline image",
       ],
     },
@@ -6245,7 +6249,13 @@ export const toolRegistry = [
     privacy: { retention: "none" },
     inputTypes: ["file"],
     outputTypes: ["file"],
-    capabilities: ["offline", "file-input", "file-output", "cancel"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
     requiredPlan: "free",
     relatedTools: [
       "image-compressor",

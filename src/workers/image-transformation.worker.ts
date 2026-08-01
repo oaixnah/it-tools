@@ -6,6 +6,10 @@ import {
   browserImageResizeRuntime,
   executeImageResize,
 } from "../lib/tools/image-transformation/resize";
+import {
+  browserImageResizeBatchArchiveRuntime,
+  executeImageResizeBatchArchive,
+} from "../lib/tools/image-transformation/resize-batch";
 import { executeImageCompression } from "../lib/tools/image-transformation/compress";
 import {
   browserImageCompressionBatchArchiveRuntime,
@@ -44,46 +48,51 @@ self.onmessage = async (
           input.options,
           browserImageResizeRuntime,
         )
-      : input.task === "compress"
-        ? await executeImageCompression(
-            input.file,
-            input.options,
-            browserImageResizeRuntime,
+      : input.task === "resize-batch-archive"
+        ? await executeImageResizeBatchArchive(
+            input.outputs,
+            browserImageResizeBatchArchiveRuntime,
           )
-        : input.task === "compression-batch-archive"
-          ? await executeImageCompressionBatchArchive(
-              input.outputs,
-              browserImageCompressionBatchArchiveRuntime,
+        : input.task === "compress"
+          ? await executeImageCompression(
+              input.file,
+              input.options,
+              browserImageResizeRuntime,
             )
-          : input.task === "convert"
-            ? await executeImageConversion(
-                input.file,
-                input.options,
-                browserImageResizeRuntime,
+          : input.task === "compression-batch-archive"
+            ? await executeImageCompressionBatchArchive(
+                input.outputs,
+                browserImageCompressionBatchArchiveRuntime,
               )
-            : input.task === "crop"
-              ? await executeImageCrop(
+            : input.task === "convert"
+              ? await executeImageConversion(
                   input.file,
                   input.options,
-                  browserImageCropRuntime,
+                  browserImageResizeRuntime,
                 )
-              : input.task === "favicon-package"
-                ? await executeFaviconPackage(
+              : input.task === "crop"
+                ? await executeImageCrop(
                     input.file,
-                    browserFaviconPackageRuntime,
+                    input.options,
+                    browserImageCropRuntime,
                   )
-                : input.task === "pwa-icon-package"
-                  ? await executePwaIconPackage(
+                : input.task === "favicon-package"
+                  ? await executeFaviconPackage(
                       input.file,
-                      input.options,
-                      browserPwaIconPackageRuntime,
+                      browserFaviconPackageRuntime,
                     )
-                  : await executeSvgPng(
-                      input.bitmap,
-                      input.width,
-                      input.height,
-                      browserSvgPngRuntime,
-                    );
+                  : input.task === "pwa-icon-package"
+                    ? await executePwaIconPackage(
+                        input.file,
+                        input.options,
+                        browserPwaIconPackageRuntime,
+                      )
+                    : await executeSvgPng(
+                        input.bitmap,
+                        input.width,
+                        input.height,
+                        browserSvgPngRuntime,
+                      );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,
