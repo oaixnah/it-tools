@@ -54,6 +54,16 @@
 
 ## 当前候选复评（2026-07-31）
 
+### 2026-08-01：多制式本地条码
+
+通信与位置二维码完成并退出候选池后，多制式一维/二维条码成为剩余最高成熟本地候选。官方包与仓库证据确认 `@bwip-js/generic@4.11.2` 是零依赖纯 JavaScript、支持具名编码器 tree-shaking 与 SVG 绘制的本地核心，覆盖 Code 128、Code 39、EAN、UPC、Data Matrix 和 PDF417；因此成本与证据速度由 2 提升到 3、跨工具复用由 3 提升到 4、风险架构由 3 提升到 4。最新评分为用户任务 3、跨工具复用 4、隐私离线 4、风险架构 4、成本与证据速度 3，加权 3.55，证据等级保持“假设”。
+
+模块锁定 Linear Barcode Generator、Retail Barcode Generator 与 Matrix Barcode Generator，依次纵向交付后独立治理。共享版本 1 `BarcodeAppearance`、`GeneratedBarcode`、Worker 请求/响应和稳定错误；Linear 固定 Code 128/Code 39，Retail 固定 EAN-13/EAN-8/UPC-A 并在应用层校验或计算校验位，Matrix 固定 Data Matrix/PDF417。三工具输出安全 SVG 与 PNG，固定名分别为 `linear-barcode.*`、`retail-barcode.*` 和 `matrix-barcode.*`。
+
+三工具均为 `secret`、`retention: none`，禁用草稿、历史和预设；工作区仅允许当前内存文本输入/输出。输入总上限 2 KiB UTF-8，其中 Linear 为 128 字节且 Code 39 使用严格字符集，Retail 使用固定数字长度，Matrix 为 1,500 UTF-8 字节；共享外观限制 scale 1–6、padding 0–32、六位前景/背景色，输出限制 SVG 2 MiB、PNG 8 MiB、最长边 4,096 像素、执行 30 秒。只使用一个按需条码 Worker，不联网、不新增服务端路由。
+
+扫描/识别、摄像头、文件输入、GS1/Application Identifier、ISBN/ISSN、UPC-E、Aztec/MaxiCode、任意 BWIPP 选项、旋转、自定义字体、批量标签、打印版式、PDF 和热敏打印后置。PWA 以 34 条、13,969,173 字节为基线，模块预留最多 1 条和 1.5 MiB，预计不超过 15,542,037 字节并低于 warning；若构建进入 warning，则在模块治理中复核，硬上限仍阻断提交。下一任务纵向交付 Linear Barcode Generator。
+
 ### 2026-08-01：通信与位置二维码
 
 本地归档工作流完成并退出候选池后，通信与位置二维码以 3.85 分成为最高成熟本地候选，高于多制式条码 3.05。评分为用户任务 4、跨工具复用 4、隐私离线 4、风险架构 3、成本与证据速度 4，证据等级保持“假设”；现有 `qrcode`、四类结构化 QR 工具和受测外观/下载/历史契约使首版无需新增运行时依赖或 Worker。
