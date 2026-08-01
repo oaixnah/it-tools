@@ -67,6 +67,7 @@ describe("structured QR content module contracts", () => {
       "calendar-event-qr-generator",
       "email-qr-generator",
       "phone-qr-generator",
+      "geo-qr-generator",
       "otp-workbench",
     ]);
   });
@@ -125,6 +126,7 @@ describe("structured QR content module contracts", () => {
         "calendar-event-qr-generator",
         "email-qr-generator",
         "phone-qr-generator",
+        "geo-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -164,6 +166,7 @@ describe("structured QR content module contracts", () => {
         "qr-code-generator",
         "contact-qr-generator",
         "email-qr-generator",
+        "geo-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -204,6 +207,7 @@ describe("structured QR content module contracts", () => {
         "contact-qr-generator",
         "calendar-event-qr-generator",
         "phone-qr-generator",
+        "geo-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -239,6 +243,7 @@ describe("structured QR content module contracts", () => {
         "qr-code-generator",
         "contact-qr-generator",
         "email-qr-generator",
+        "geo-qr-generator",
       ],
     });
     expect(tool).toBeDefined();
@@ -258,5 +263,42 @@ describe("structured QR content module contracts", () => {
     ]);
     expect(searchTools("E.164", "en")[0]?.slug).toBe("phone-qr-generator");
     expect(searchTools("电话二维码", "zh")[0]?.slug).toBe("phone-qr-generator");
+  });
+
+  it("keeps the geo generator local, personal, opt-in, and workspace compatible", () => {
+    const tool = getTool("geo-qr-generator");
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      executionMode: "local",
+      sensitivity: "personal",
+      privacy: { retention: "none" },
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "qr-code-generator",
+        "contact-qr-generator",
+        "calendar-event-qr-generator",
+        "email-qr-generator",
+        "phone-qr-generator",
+      ],
+    });
+    expect(tool).toBeDefined();
+    if (!tool) throw new Error("Missing Geo QR Generator");
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "decimal latitude",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "geo uri payload",
+        primary: true,
+      }),
+    ]);
+    expect(searchTools("latitude", "en")[0]?.slug).toBe("geo-qr-generator");
+    expect(searchTools("位置二维码", "zh")[0]?.slug).toBe("geo-qr-generator");
   });
 });

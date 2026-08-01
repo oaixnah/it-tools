@@ -1892,6 +1892,37 @@ test("runs the Phone QR Generator from a cold offline tool shell", async ({
   ).toHaveCount(0);
 });
 
+test("runs the Geo QR Generator from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/geo-qr-generator");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "geo-qr-generator",
+  );
+  await page.getByLabel("Latitude").fill("31.230400");
+  await page.getByLabel("Longitude").fill("121.473700");
+  await page.getByLabel("Location label (optional)").fill("Offline location");
+  await page.getByRole("button", { name: "Generate geo QR code" }).click();
+  await expect(
+    page.getByAltText("Generated geo QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText("31.2304, 121.4737")).toBeVisible();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+});
+
 test("runs the Color Converter from a cold offline tool shell", async ({
   page,
   context,

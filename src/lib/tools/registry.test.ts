@@ -128,6 +128,7 @@ describe("toolRegistry icons", () => {
       "calendar-event-qr-generator": "qr-code",
       "email-qr-generator": "qr-code",
       "phone-qr-generator": "qr-code",
+      "geo-qr-generator": "qr-code",
       "image-resizer": "image",
       "image-compressor": "image",
       "image-format-converter": "image",
@@ -469,6 +470,7 @@ describe("toolRegistry icons", () => {
         "calendar-event-qr-generator",
         "email-qr-generator",
         "phone-qr-generator",
+        "geo-qr-generator",
         "otp-workbench",
       ],
     });
@@ -544,6 +546,7 @@ describe("toolRegistry icons", () => {
         "calendar-event-qr-generator",
         "email-qr-generator",
         "phone-qr-generator",
+        "geo-qr-generator",
       ],
       privacy: { retention: "none" },
     });
@@ -577,6 +580,7 @@ describe("toolRegistry icons", () => {
         "qr-code-generator",
         "contact-qr-generator",
         "email-qr-generator",
+        "geo-qr-generator",
       ],
       privacy: { retention: "none" },
     });
@@ -609,6 +613,7 @@ describe("toolRegistry icons", () => {
         "contact-qr-generator",
         "calendar-event-qr-generator",
         "phone-qr-generator",
+        "geo-qr-generator",
       ],
       privacy: { retention: "none" },
     });
@@ -640,6 +645,7 @@ describe("toolRegistry icons", () => {
         "qr-code-generator",
         "contact-qr-generator",
         "email-qr-generator",
+        "geo-qr-generator",
       ],
       privacy: { retention: "none" },
     });
@@ -653,6 +659,39 @@ describe("toolRegistry icons", () => {
       expect.objectContaining({
         direction: "output",
         format: "tel uri payload",
+        primary: true,
+      }),
+    ]);
+  });
+
+  it("registers the Geo QR generator with opt-in personal boundaries", () => {
+    const tool = getTool("geo-qr-generator")!;
+    expect(tool).toMatchObject({
+      category: "qr-barcode",
+      sensitivity: "personal",
+      executionMode: "local",
+      inputTypes: ["text"],
+      outputTypes: ["text", "file"],
+      capabilities: ["offline", "file-output", "history"],
+      relatedTools: [
+        "qr-code-generator",
+        "contact-qr-generator",
+        "calendar-event-qr-generator",
+        "email-qr-generator",
+        "phone-qr-generator",
+      ],
+      privacy: { retention: "none" },
+    });
+    expect(hasToolCapability(tool, "history")).toBe(true);
+    expect(tool.workspace.ports).toEqual([
+      expect.objectContaining({
+        direction: "input",
+        format: "decimal latitude",
+        primary: true,
+      }),
+      expect.objectContaining({
+        direction: "output",
+        format: "geo uri payload",
         primary: true,
       }),
     ]);
@@ -2195,6 +2234,7 @@ describe("toolRegistry icons", () => {
           "calendar-event-qr-generator",
           "email-qr-generator",
           "phone-qr-generator",
+          "geo-qr-generator",
         ].includes(tool.slug)
           ? "personal"
           : [

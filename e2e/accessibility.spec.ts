@@ -1095,6 +1095,21 @@ test("keeps phone QR generation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps geo QR generation keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/geo-qr-generator");
+  await expectNoSeriousViolations(page);
+  await page.getByLabel("Latitude").fill("31.2304");
+  await page.getByLabel("Longitude").fill("121.4737");
+  await page.getByLabel("Location label (optional)").focus();
+  await page.keyboard.type("Keyboard location");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(
+    page.getByAltText("Generated geo QR code preview"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download SVG" }).focus();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps color conversion keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/color-converter");
   await expectNoSeriousViolations(page);

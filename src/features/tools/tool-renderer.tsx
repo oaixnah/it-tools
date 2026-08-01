@@ -47,6 +47,7 @@ import { FileTypeInspector } from "./file-type-inspector/file-type-inspector";
 import { FaviconPackageGenerator } from "./favicon-package-generator/favicon-package-generator";
 import { GitCommandBuilder } from "./git-command-builder/git-command-builder";
 import { GitignoreGenerator } from "./gitignore-generator/gitignore-generator";
+import { GeoQrGenerator } from "./geo-qr-generator/geo-qr-generator";
 import { HexViewer } from "./hex-viewer/hex-viewer";
 import { TextEncodingInspector } from "./text-encoding-inspector/text-encoding-inspector";
 import { KubernetesManifestAnalyzer } from "./kubernetes-manifest-analyzer/kubernetes-manifest-analyzer";
@@ -275,6 +276,7 @@ export const toolRenderers = {
   ),
   "email-qr-generator": (locale) => <EmailQrGenerator locale={locale} />,
   "phone-qr-generator": (locale) => <PhoneQrGenerator locale={locale} />,
+  "geo-qr-generator": (locale) => <GeoQrGenerator locale={locale} />,
   "image-resizer": (locale) => <ImageResizer locale={locale} />,
   "image-compressor": (locale) => <ImageCompressor locale={locale} />,
   "image-format-converter": (locale) => (

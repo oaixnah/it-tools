@@ -242,6 +242,7 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
     ["calendar-event-qr-generator", "Calendar Event QR Generator"],
     ["email-qr-generator", "Email QR Generator"],
     ["phone-qr-generator", "Phone QR Generator"],
+    ["geo-qr-generator", "Geo QR Generator"],
     ["color-converter", "Color Converter"],
     ["contrast-checker", "Contrast Checker"],
     ["color-palette-generator", "Color Palette Generator"],
@@ -8965,6 +8966,96 @@ test("generates a normalized personal phone QR code with opt-in history", async 
   await expect(page).toHaveURL("/zh/tools/phone-qr-generator");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "电话二维码生成器",
+  );
+});
+
+test("generates a normalized personal geo QR code with opt-in history", async ({
+  page,
+}, testInfo) => {
+  const marker = "GEO_PERSONAL_4d91";
+  const remoteRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes(marker) ||
+      (request.postData() ?? "").includes(marker)
+    )
+      remoteRequests.push(request.url());
+  });
+  await page.goto("/en/tools/geo-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Geo QR Generator",
+  );
+
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Confirm history access" })
+    .getByRole("button", { name: "Enable", exact: true })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Latitude").fill("31.230400");
+  await page.getByLabel("Longitude").fill("121.473700");
+  await page.getByLabel("Location label (optional)").fill(marker);
+  await page.getByRole("button", { name: "Generate geo QR code" }).click();
+  await expect(
+    page.getByAltText("Generated geo QR code preview"),
+  ).toBeVisible();
+  await expect(page.getByText("31.2304, 121.4737")).toBeVisible();
+  expect(remoteRequests).toEqual([]);
+
+  if (testInfo.project.name === "chromium") {
+    const svgEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download SVG" }).click();
+    expect((await svgEvent).suggestedFilename()).toBe("geo-qr-code.svg");
+    const pngEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    expect((await pngEvent).suggestedFilename()).toBe("geo-qr-code.png");
+  }
+
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Safe presets", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    workspace.getByText("Generate a text result before sending it."),
+  ).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close" }).click();
+
+  await page.getByLabel("Location label (optional)").fill("Replacement");
+  await page.getByRole("button", { name: "Open execution history" }).click();
+  await expect(history.getByText(marker, { exact: false })).toBeVisible();
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(page.getByLabel("Latitude")).toHaveValue("31.2304");
+  await expect(page.getByLabel("Longitude")).toHaveValue("121.4737");
+  await expect(page.getByLabel("Location label (optional)")).toHaveValue(
+    marker,
+  );
+  await expect(
+    page.getByAltText("Generated geo QR code preview"),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Change language" }).click();
+  await expect(page).toHaveURL("/zh/tools/geo-qr-generator");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "位置二维码生成器",
   );
 });
 

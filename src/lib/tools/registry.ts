@@ -5448,6 +5448,7 @@ export const toolRegistry = [
       "calendar-event-qr-generator",
       "email-qr-generator",
       "phone-qr-generator",
+      "geo-qr-generator",
       "otp-workbench",
     ],
     workspace: {
@@ -5590,6 +5591,7 @@ export const toolRegistry = [
       "calendar-event-qr-generator",
       "email-qr-generator",
       "phone-qr-generator",
+      "geo-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5662,6 +5664,7 @@ export const toolRegistry = [
       "qr-code-generator",
       "contact-qr-generator",
       "email-qr-generator",
+      "geo-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5721,6 +5724,7 @@ export const toolRegistry = [
       "contact-qr-generator",
       "calendar-event-qr-generator",
       "phone-qr-generator",
+      "geo-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5784,6 +5788,7 @@ export const toolRegistry = [
       "qr-code-generator",
       "contact-qr-generator",
       "email-qr-generator",
+      "geo-qr-generator",
     ],
     workspace: {
       ports: [
@@ -5801,6 +5806,73 @@ export const toolRegistry = [
           kind: "text",
           format: "tel uri payload",
           label: { zh: "tel URI 载荷", en: "tel URI payload" },
+          primary: true,
+        },
+      ],
+    },
+  }),
+  defineTool({
+    slug: "geo-qr-generator",
+    icon: "qr-code",
+    category: "qr-barcode",
+    name: { zh: "位置二维码生成器", en: "Geo QR Generator" },
+    description: {
+      zh: "在浏览器本地规范化十进制经纬度和可选位置标签，生成 geo URI 二维码并导出 SVG 或 PNG。",
+      en: "Normalize decimal coordinates and an optional location label locally, then generate a geo URI QR code and export SVG or PNG.",
+    },
+    formatLabel: { zh: "位置二维码", en: "Geo QR code" },
+    keywords: {
+      zh: [
+        "位置",
+        "坐标",
+        "经纬度",
+        "纬度",
+        "经度",
+        "geo URI",
+        "位置二维码",
+        "离线",
+      ],
+      en: [
+        "geo",
+        "geo QR",
+        "location",
+        "coordinates",
+        "latitude",
+        "longitude",
+        "geo URI",
+        "offline",
+      ],
+    },
+    executionMode: "local",
+    sensitivity: "personal",
+    privacy: { retention: "none" },
+    inputTypes: ["text"],
+    outputTypes: ["text", "file"],
+    capabilities: ["offline", "file-output", "history"],
+    requiredPlan: "free",
+    relatedTools: [
+      "qr-code-generator",
+      "contact-qr-generator",
+      "calendar-event-qr-generator",
+      "email-qr-generator",
+      "phone-qr-generator",
+    ],
+    workspace: {
+      ports: [
+        {
+          id: "primary-text",
+          direction: "input",
+          kind: "text",
+          format: "decimal latitude",
+          label: { zh: "十进制纬度", en: "Decimal latitude" },
+          primary: true,
+        },
+        {
+          id: "primary-text-output",
+          direction: "output",
+          kind: "text",
+          format: "geo uri payload",
+          label: { zh: "geo URI 载荷", en: "geo URI payload" },
           primary: true,
         },
       ],
