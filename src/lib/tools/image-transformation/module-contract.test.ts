@@ -80,12 +80,13 @@ describe("local raster image module contract", () => {
         privacy: { retention: "none" },
         inputTypes: ["file"],
         outputTypes: ["file"],
-        capabilities:
-          slug === "image-compressor" ||
-          slug === "image-resizer" ||
-          slug === "image-format-converter"
-            ? ["offline", "file-input", "file-output", "progress", "cancel"]
-            : ["offline", "file-input", "file-output", "cancel"],
+        capabilities: [
+          "offline",
+          "file-input",
+          "file-output",
+          "progress",
+          "cancel",
+        ],
         workspace: { persistence: "disabled" },
       });
       expect(tool.workspace.ports).toEqual([

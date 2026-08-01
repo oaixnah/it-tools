@@ -116,6 +116,17 @@ export interface ImageCropWorkerRequest {
   options: ImageCropOptions;
 }
 
+export interface ImageCropBatchArchiveInput {
+  ordinal: number;
+  blob: Blob;
+  mimeType: RasterImageMimeType;
+}
+
+export interface ImageCropBatchArchiveWorkerRequest {
+  task: "crop-batch-archive";
+  outputs: ImageCropBatchArchiveInput[];
+}
+
 export interface FaviconPackageWorkerRequest {
   task: "favicon-package";
   file: File;
@@ -146,6 +157,7 @@ export type ImageTransformationWorkerRequest =
   | ImageConversionWorkerRequest
   | ImageConversionBatchArchiveWorkerRequest
   | ImageCropWorkerRequest
+  | ImageCropBatchArchiveWorkerRequest
   | FaviconPackageWorkerRequest
   | PwaIconPackageWorkerRequest
   | SvgPngWorkerRequest;
@@ -267,6 +279,21 @@ export interface ImageCropResult {
   fileName: string;
 }
 
+export interface ImageCropBatchArchiveEntry {
+  ordinal: number;
+  fileName: string;
+  mimeType: RasterImageMimeType;
+  bytes: number;
+}
+
+export interface ImageCropBatchArchiveResult {
+  schemaVersion: 1;
+  blob: Blob;
+  entries: ImageCropBatchArchiveEntry[];
+  outputBytes: number;
+  fileName: "cropped-images.zip";
+}
+
 export interface FaviconPackageEntry {
   fileName: string;
   width: number | null;
@@ -328,6 +355,7 @@ export type ImageTransformationResult =
   | ImageConversionResult
   | ImageConversionBatchArchiveResult
   | ImageCropResult
+  | ImageCropBatchArchiveResult
   | FaviconPackageResult
   | PwaIconPackageResult
   | SvgPngResult;
@@ -389,3 +417,5 @@ export type ImageResizeBatchArchiveRuntime =
 
 export type ImageConversionBatchArchiveRuntime =
   ImageCompressionBatchArchiveRuntime;
+
+export type ImageCropBatchArchiveRuntime = ImageCompressionBatchArchiveRuntime;

@@ -21,6 +21,10 @@ import {
   executeImageConversionBatchArchive,
 } from "../lib/tools/image-transformation/conversion-batch";
 import {
+  browserImageCropBatchArchiveRuntime,
+  executeImageCropBatchArchive,
+} from "../lib/tools/image-transformation/crop-batch";
+import {
   browserImageCropRuntime,
   executeImageCrop,
 } from "../lib/tools/image-transformation/crop";
@@ -85,23 +89,28 @@ self.onmessage = async (
                       input.options,
                       browserImageCropRuntime,
                     )
-                  : input.task === "favicon-package"
-                    ? await executeFaviconPackage(
-                        input.file,
-                        browserFaviconPackageRuntime,
+                  : input.task === "crop-batch-archive"
+                    ? await executeImageCropBatchArchive(
+                        input.outputs,
+                        browserImageCropBatchArchiveRuntime,
                       )
-                    : input.task === "pwa-icon-package"
-                      ? await executePwaIconPackage(
+                    : input.task === "favicon-package"
+                      ? await executeFaviconPackage(
                           input.file,
-                          input.options,
-                          browserPwaIconPackageRuntime,
+                          browserFaviconPackageRuntime,
                         )
-                      : await executeSvgPng(
-                          input.bitmap,
-                          input.width,
-                          input.height,
-                          browserSvgPngRuntime,
-                        );
+                      : input.task === "pwa-icon-package"
+                        ? await executePwaIconPackage(
+                            input.file,
+                            input.options,
+                            browserPwaIconPackageRuntime,
+                          )
+                        : await executeSvgPng(
+                            input.bitmap,
+                            input.width,
+                            input.height,
+                            browserSvgPngRuntime,
+                          );
   const response: WorkerToolResponse<ImageTransformationResult> = {
     id: event.data.id,
     result,

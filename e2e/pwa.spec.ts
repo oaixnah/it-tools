@@ -1371,18 +1371,31 @@ test("runs Image Crop & Rotate from a cold offline tool shell", async ({
     "data-tool-slug",
     "image-crop-rotate",
   );
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "offline.jpg",
-    mimeType: "image/jpeg",
-    buffer: await createJpeg(page),
-  });
+  const jpeg = await createJpeg(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "offline-first.jpg", mimeType: "image/jpeg", buffer: jpeg },
+    { name: "offline-second.jpg", mimeType: "image/jpeg", buffer: jpeg },
+  ]);
   await page.getByLabel("Crop width").fill("4");
   await page.getByLabel("Crop height").fill("3");
   await page.getByLabel("Clockwise rotation").click();
   await page.getByRole("option", { name: "90°" }).click();
-  await page.getByRole("button", { name: "Crop and rotate" }).click();
-  await expect(page.getByText("3 × 4", { exact: true })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Cropped result" })).toBeVisible();
+  await page.getByRole("button", { name: "Crop and rotate 2 images" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download 2 successful results (ZIP)" })
+    .click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("cropped-images.zip");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  expect(Object.keys(unzipSync(new Uint8Array(Buffer.concat(chunks))))).toEqual(
+    ["cropped-image-001.jpg", "cropped-image-002.jpg"],
+  );
 });
 
 test("runs the Dockerfile analyzer from a cold offline tool shell", async ({

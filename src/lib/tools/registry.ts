@@ -6372,13 +6372,14 @@ export const toolRegistry = [
     category: "image-design",
     name: { zh: "图片裁剪与旋转", en: "Image Crop & Rotate" },
     description: {
-      zh: "在浏览器本地按像素裁剪 PNG、JPEG 或 WebP，并顺时针旋转 0°、90°、180° 或 270°。",
-      en: "Crop PNG, JPEG, or WebP by pixel coordinates locally, then rotate clockwise by 0°, 90°, 180°, or 270°.",
+      zh: "在浏览器本地批量按像素裁剪 PNG、JPEG 或 WebP，旋转整批，并下载单项结果或固定编号 ZIP。",
+      en: "Batch crop PNG, JPEG, or WebP by pixel coordinates locally, rotate the batch, and download individual results or a numbered ZIP.",
     },
     formatLabel: { zh: "栅格图片", en: "Raster image" },
     keywords: {
       zh: [
         "图片裁剪",
+        "批量裁剪",
         "裁剪图片",
         "图片旋转",
         "旋转图片",
@@ -6389,6 +6390,7 @@ export const toolRegistry = [
       ],
       en: [
         "crop image",
+        "batch crop",
         "image crop",
         "rotate image",
         "image rotation",
@@ -6403,7 +6405,13 @@ export const toolRegistry = [
     privacy: { retention: "none" },
     inputTypes: ["file"],
     outputTypes: ["file"],
-    capabilities: ["offline", "file-input", "file-output", "cancel"],
+    capabilities: [
+      "offline",
+      "file-input",
+      "file-output",
+      "progress",
+      "cancel",
+    ],
     requiredPlan: "free",
     relatedTools: [
       "image-resizer",

@@ -5,6 +5,7 @@ import {
   type ImageCompressionResult,
   type ImageConversionBatchArchiveResult,
   type ImageConversionResult,
+  type ImageCropBatchArchiveResult,
   type ImageCropResult,
   type FaviconPackageResult,
   type PwaIconPackageResult,
@@ -117,6 +118,9 @@ export const imageConversionBatchArchiveWorkerExecutor =
 
 export const imageCropWorkerExecutor =
   new ImageTransformationWorkerExecutor<ImageCropResult>();
+
+export const imageCropBatchArchiveWorkerExecutor =
+  new ImageTransformationWorkerExecutor<ImageCropBatchArchiveResult>();
 
 export const faviconPackageWorkerExecutor =
   new ImageTransformationWorkerExecutor<FaviconPackageResult>();

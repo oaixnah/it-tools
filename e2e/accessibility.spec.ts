@@ -655,11 +655,11 @@ test("keeps image format conversion keyboard accessible", async ({ page }) => {
 
 test("keeps image crop and rotation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/image-crop-rotate");
-  await page.getByLabel("Choose image").setInputFiles({
-    name: "accessible.jpg",
-    mimeType: "image/jpeg",
-    buffer: await createJpeg(page),
-  });
+  const jpeg = await createJpeg(page);
+  await page.getByLabel("Choose image").setInputFiles([
+    { name: "accessible-first.jpg", mimeType: "image/jpeg", buffer: jpeg },
+    { name: "accessible-second.jpg", mimeType: "image/jpeg", buffer: jpeg },
+  ]);
   await page.getByLabel("Crop width").fill("4");
   await page.getByLabel("Crop height").fill("3");
   await expectNoSeriousViolations(page);
@@ -672,10 +672,15 @@ test("keeps image crop and rotation keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page, '[role="listbox"]');
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  const run = page.getByRole("button", { name: "Crop and rotate" });
+  const run = page.getByRole("button", { name: "Crop and rotate 2 images" });
   await run.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("img", { name: "Cropped result" })).toBeVisible();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download 2 successful results (ZIP)" }),
+  ).toBeVisible();
   await expectNoSeriousViolations(page);
 });
 
