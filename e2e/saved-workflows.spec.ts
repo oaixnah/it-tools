@@ -81,6 +81,26 @@ test("manages a strict local workflow across reload and mobile layout", async ({
     exact: true,
   });
   const copyCard = copyHeading.locator("xpath=ancestor::li[1]");
-  await copyCard.getByRole("button", { name: "Open first step" }).click();
+  await copyCard.getByRole("button", { name: "Start workflow" }).click();
   await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+  const progress = page.getByRole("region", {
+    name: "Workflow progress: JSON release path (copy)",
+  });
+  await expect(progress).toContainText("Step 1 of 2");
+  await expect(progress).toContainText("Next: YAML Formatter");
+  await page.getByRole("textbox", { name: /Input/ }).fill('{"guided":true}');
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await progress
+    .getByRole("button", { name: "Send to YAML Formatter" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
+  await expect(page.getByRole("textbox", { name: /Input/ })).toContainText(
+    '"guided": true',
+  );
+  const finalProgress = page.getByRole("region", {
+    name: "Workflow progress: JSON release path (copy)",
+  });
+  await expect(finalProgress).toContainText("Step 2 of 2");
+  await finalProgress.getByRole("button", { name: "Finish workflow" }).click();
+  await expect(finalProgress).toHaveCount(0);
 });

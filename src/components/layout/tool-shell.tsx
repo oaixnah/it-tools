@@ -28,7 +28,10 @@ import { useWorkspace } from "./workspace-provider";
 import { ToolIcon } from "./tool-icon";
 import { OfflineLink } from "./offline-link";
 import { ToolHistoryButton } from "./tool-history-provider";
-import { ToolWorkspaceButton } from "./tool-workspace-provider";
+import {
+  ToolWorkflowRunBar,
+  ToolWorkspaceButton,
+} from "./tool-workspace-provider";
 
 export function ToolShell({
   tool,
@@ -175,6 +178,7 @@ export function ToolShell({
           </DropdownMenu>
         </div>
       </div>
+      <ToolWorkflowRunBar tool={tool} locale={locale} />
       <div className="min-w-0 flex-1">{children}</div>
       {relatedTools.length > 0 ? (
         <aside

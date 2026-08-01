@@ -24,6 +24,7 @@ import {
   OfflineLink,
   usePwaNavigation,
 } from "@/components/layout/offline-link";
+import { useSavedWorkflowRun } from "@/components/layout/saved-workflow-run-provider";
 import { ToolIcon } from "@/components/layout/tool-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,10 @@ function copyFor(locale: Locale) {
       ? "按最近更新排序；打开后从第一步开始，后续步骤仍由你确认并手动流转。"
       : "Sorted by latest update. Opening starts at step one; you still confirm and send every later handoff manually.",
     empty: zh ? "还没有保存工作流。" : "No workflows saved yet.",
-    open: zh ? "打开第一步" : "Open first step",
+    open: zh ? "开始工作流" : "Start workflow",
+    startFailed: zh
+      ? "无法开始该工作流。"
+      : "The workflow could not be started.",
     edit: zh ? "编辑" : "Edit",
     duplicate: zh ? "复制" : "Duplicate",
     duplicateSuffix: zh ? "副本" : "copy",
@@ -201,6 +205,7 @@ export function SavedWorkflowsWorkbench({
 }) {
   const copy = copyFor(locale);
   const navigate = usePwaNavigation();
+  const { startRun } = useSavedWorkflowRun();
   const importInputRef = React.useRef<HTMLInputElement>(null);
   const storeRef = React.useRef<SavedWorkflowStore | null>(null);
   const [ready, setReady] = React.useState(false);
@@ -327,6 +332,16 @@ export function SavedWorkflowsWorkbench({
     setError(null);
     toast.success(copy.imported);
     await refresh();
+  }
+
+  function startWorkflow(workflow: SavedWorkflow) {
+    const launchHash = startRun(workflow);
+    if (!launchHash) {
+      setError(copy.startFailed);
+      return;
+    }
+    const firstSlug = getSavedWorkflowToolSlugs(workflow)[0]!;
+    navigate(`${getToolHref(locale, firstSlug)}${launchHash}` as Route);
   }
 
   const lastSlug = toolSlugs.at(-1);
@@ -550,9 +565,7 @@ export function SavedWorkflowsWorkbench({
                         </div>
                         <Button
                           size="sm"
-                          onClick={() =>
-                            navigate(getToolHref(locale, slugs[0]!))
-                          }
+                          onClick={() => startWorkflow(workflow)}
                         >
                           <Play />
                           {copy.open}

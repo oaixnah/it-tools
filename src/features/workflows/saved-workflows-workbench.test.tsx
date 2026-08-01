@@ -11,6 +11,7 @@ import { SavedWorkflowsWorkbench } from "./saved-workflows-workbench";
 
 const hooks = vi.hoisted(() => ({
   navigate: vi.fn(),
+  startRun: vi.fn(() => "#it-tools-workflow-run=test"),
   toastSuccess: vi.fn(),
 }));
 
@@ -25,6 +26,10 @@ vi.mock("@/components/layout/offline-link", () => ({
     </a>
   ),
   usePwaNavigation: () => hooks.navigate,
+}));
+
+vi.mock("@/components/layout/saved-workflow-run-provider", () => ({
+  useSavedWorkflowRun: () => ({ startRun: hooks.startRun }),
 }));
 
 function uuidFactory(seed = 0) {
@@ -46,6 +51,7 @@ async function chooseTool(
 describe("SavedWorkflowsWorkbench", () => {
   beforeEach(() => {
     hooks.navigate.mockReset();
+    hooks.startRun.mockClear();
     hooks.toastSuccess.mockReset();
     vi.stubGlobal(
       "ResizeObserver",
@@ -108,8 +114,13 @@ describe("SavedWorkflowsWorkbench", () => {
       await screen.findByRole("heading", { name: "API cleanup" }),
     ).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Open first step" }));
-    expect(hooks.navigate).toHaveBeenCalledWith("/en/tools/json-formatter");
+    await user.click(screen.getByRole("button", { name: "Start workflow" }));
+    expect(hooks.startRun).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "API cleanup" }),
+    );
+    expect(hooks.navigate).toHaveBeenCalledWith(
+      "/en/tools/json-formatter#it-tools-workflow-run=test",
+    );
   });
 
   it("duplicates, exports, and deletes without exposing tool content", async () => {

@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { WorkspaceProvider } from "@/components/layout/workspace-provider";
 import { ToolHandoffProvider } from "@/components/layout/tool-workspace-provider";
+import { SavedWorkflowRunProvider } from "@/components/layout/saved-workflow-run-provider";
 import { PwaProvider } from "@/components/layout/pwa-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { isLocale, locales } from "@/lib/i18n/config";
@@ -88,9 +89,11 @@ export default async function LocaleLayout({
           <PwaProvider locale={locale} dictionary={dictionary}>
             <WorkspaceProvider>
               <ToolHandoffProvider>
-                <AppShell locale={locale} dictionary={dictionary}>
-                  {children}
-                </AppShell>
+                <SavedWorkflowRunProvider>
+                  <AppShell locale={locale} dictionary={dictionary}>
+                    {children}
+                  </AppShell>
+                </SavedWorkflowRunProvider>
               </ToolHandoffProvider>
             </WorkspaceProvider>
           </PwaProvider>

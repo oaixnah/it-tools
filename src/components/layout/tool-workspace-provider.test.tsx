@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,9 +12,15 @@ import { toast } from "sonner";
 
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import { toolRegistry, type RegisteredTool } from "@/lib/tools/registry";
+import { createSavedWorkflow } from "@/lib/workspace/saved-workflows";
 import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
 import {
+  SavedWorkflowRunProvider,
+  useSavedWorkflowRun,
+} from "./saved-workflow-run-provider";
+import {
   ToolHandoffProvider,
+  ToolWorkflowRunBar,
   ToolWorkspaceButton,
   ToolWorkspaceProvider,
   isFreshToolTextHandoff,
@@ -19,9 +31,13 @@ import {
 } from "./tool-workspace-provider";
 import { WorkspaceProvider } from "./workspace-provider";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { pathname, push } = vi.hoisted(() => ({
+  pathname: { value: "/en/tools/json-formatter" },
+  push: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+  usePathname: () => pathname.value,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -169,8 +185,54 @@ function FileToolHarness({
   );
 }
 
+const guidedWorkflow = createSavedWorkflow(
+  "JSON release path",
+  ["json-formatter", "yaml-formatter"],
+  {
+    createId: (() => {
+      let counter = 0;
+      return () => {
+        counter += 1;
+        return `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
+      };
+    })(),
+    now: 1_800_000_000_000,
+  },
+);
+if (!guidedWorkflow.ok) throw new Error(guidedWorkflow.error.message);
+
+function GuidedRunStarter() {
+  const { startRun } = useSavedWorkflowRun();
+  return (
+    <button onClick={() => startRun(guidedWorkflow.value)}>
+      Start guided run
+    </button>
+  );
+}
+
+function GuidedToolHarness({
+  slug,
+  initialInput = "",
+  output = "",
+}: {
+  slug: "json-formatter" | "yaml-formatter";
+  initialInput?: string;
+  output?: string;
+}) {
+  const tool = toolRegistry.find((candidate) => candidate.slug === slug)!;
+  return (
+    <WorkspaceProvider>
+      <ToolWorkspaceProvider key={slug} tool={tool} locale="en">
+        <ToolWorkflowRunBar tool={tool} locale="en" />
+        <Harness initialInput={initialInput} output={output} />
+      </ToolWorkspaceProvider>
+    </WorkspaceProvider>
+  );
+}
+
 describe("ToolWorkspaceProvider", () => {
   beforeEach(async () => {
+    pathname.value = "/en/tools/json-formatter";
     push.mockReset();
     vi.mocked(toast.error).mockReset();
     const store = getSessionWorkspaceDataStore();
@@ -398,6 +460,51 @@ describe("ToolWorkspaceProvider", () => {
       </ToolHandoffProvider>,
     );
     expect(await screen.findByDisplayValue("handoff result")).toBeVisible();
+  });
+
+  it("guides an in-memory workflow through explicit handoff and completion", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <SavedWorkflowRunProvider>
+          <GuidedRunStarter />
+          <GuidedToolHarness slug="json-formatter" output="guided result" />
+        </SavedWorkflowRunProvider>
+      </ToolHandoffProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Start guided run" }));
+    const progress = screen.getByRole("region", {
+      name: "Workflow progress: JSON release path",
+    });
+    expect(progress).toHaveTextContent("Step 1 of 2");
+    expect(progress).toHaveTextContent("Next: YAML Formatter");
+    await user.click(
+      within(progress).getByRole("button", { name: "Send to YAML Formatter" }),
+    );
+    expect(push).toHaveBeenCalledWith("/en/tools/yaml-formatter");
+
+    pathname.value = "/en/tools/yaml-formatter";
+    view.rerender(
+      <ToolHandoffProvider>
+        <SavedWorkflowRunProvider>
+          <GuidedRunStarter />
+          <GuidedToolHarness slug="yaml-formatter" />
+        </SavedWorkflowRunProvider>
+      </ToolHandoffProvider>,
+    );
+    expect(await screen.findByDisplayValue("guided result")).toBeVisible();
+    const finalProgress = screen.getByRole("region", {
+      name: "Workflow progress: JSON release path",
+    });
+    expect(finalProgress).toHaveTextContent("Step 2 of 2");
+    await user.click(
+      within(finalProgress).getByRole("button", { name: "Finish workflow" }),
+    );
+    expect(
+      screen.queryByRole("region", {
+        name: "Workflow progress: JSON release path",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks before replacing non-empty target input and supports discard", async () => {

@@ -39,7 +39,7 @@ test("keeps help and the continuous workspace accessible", async ({ page }) => {
 
   await page.goto("/en/tools/json-formatter");
   await page.getByRole("textbox", { name: /Input/ }).fill('{"ok":true}');
-  await page.getByRole("button", { name: "Format" }).click();
+  await page.getByRole("button", { name: "Format", exact: true }).click();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await expectNoSeriousViolations(page);
 });
@@ -67,6 +67,18 @@ test("keeps saved workflow creation keyboard accessible", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Accessible workflow", exact: true }),
   ).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Start workflow" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+  await expect(page.getByText("Workflow saved")).toBeHidden({ timeout: 6_000 });
+  await expectNoSeriousViolations(page);
+  await page.getByRole("textbox", { name: /Input/ }).fill('{"a11y":true}');
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Workflow progress: Accessible workflow" })
+    .getByRole("button", { name: "Send to YAML Formatter" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
   await expectNoSeriousViolations(page);
 });
 

@@ -656,6 +656,26 @@ test("creates and reloads a saved workflow offline", async ({
   await expect(
     page.getByRole("heading", { name: "Offline JSON path", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Start workflow" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
+  const progress = page.getByRole("region", {
+    name: "Workflow progress: Offline JSON path",
+  });
+  await expect(progress).toContainText("Step 1 of 2");
+  await page.getByRole("textbox", { name: /Input/ }).fill('{"offline":true}');
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await progress
+    .getByRole("button", { name: "Send to YAML Formatter" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
+  await expect(page.getByRole("textbox", { name: /Input/ })).toContainText(
+    '"offline": true',
+  );
+  await expect(
+    page.getByRole("region", {
+      name: "Workflow progress: Offline JSON path",
+    }),
+  ).toContainText("Step 2 of 2");
 });
 
 test("runs the .env Inspector from a cold offline tool shell", async ({

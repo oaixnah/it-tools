@@ -3,16 +3,20 @@
 import {
   ArrowRight,
   BriefcaseBusiness,
+  CheckCircle2,
   ChevronDown,
   Save,
   Search,
   Trash2,
+  Workflow,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogClose,
@@ -23,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  getTool,
   getRelatedTools,
   getToolHref,
   toolCategories,
@@ -43,6 +48,11 @@ import {
   type ToolTextHandoff,
 } from "@/lib/workspace/handoff";
 import {
+  getSavedWorkflowRunCurrentConnection,
+  getSavedWorkflowRunCurrentStep,
+  getSavedWorkflowRunNextStep,
+} from "@/lib/workspace/saved-workflow-run";
+import {
   createWorkspaceDataStore,
   getSessionWorkspaceDataStore,
   type WorkspaceDataStore,
@@ -52,6 +62,7 @@ import {
 import { searchTools } from "@/lib/tools/search";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "./workspace-provider";
+import { useOptionalSavedWorkflowRun } from "./saved-workflow-run-provider";
 
 const channelName = "it-tools-workspace-data-v1";
 const storageSignalKey = "it-tools-workspace-data-signal-v1";
@@ -150,6 +161,15 @@ const detachedWorkspaceContext: ToolWorkspaceContextValue = {
   openLabel: "Open continuous workspace",
 };
 
+interface ToolWorkflowActionContextValue {
+  hasTransferOutput: boolean;
+  sendNext: () => void;
+  navigateToTool: (toolSlug: ToolSlug) => void;
+}
+
+const ToolWorkflowActionContext =
+  React.createContext<ToolWorkflowActionContextValue | null>(null);
+
 function randomId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 }
@@ -238,6 +258,7 @@ export function ToolWorkspaceProvider({
 }) {
   const router = useRouter();
   const { state: workspaceState } = useWorkspace();
+  const workflowRunContext = useOptionalSavedWorkflowRun();
   const handoffContext = React.useContext(HandoffContext);
   if (!handoffContext)
     throw new Error("ToolWorkspaceProvider requires ToolHandoffProvider");
@@ -629,6 +650,16 @@ export function ToolWorkspaceProvider({
     broadcast();
   }
 
+  function navigateToTool(target: ToolSlug) {
+    const href = getToolHref(locale, target);
+    if (document.querySelector("[data-offline-tool-shell]")) {
+      window.history.pushState({}, "", href);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      return;
+    }
+    router.push(href);
+  }
+
   function sendTo(target: ToolSlug) {
     const value = adapter.getTransferOutput();
     if (!value) {
@@ -637,13 +668,7 @@ export function ToolWorkspaceProvider({
     }
     handoffContext!.setHandoff(value);
     setOpen(false);
-    const href = getToolHref(locale, target);
-    if (document.querySelector("[data-offline-tool-shell]")) {
-      window.history.pushState({}, "", href);
-      window.dispatchEvent(new PopStateEvent("popstate"));
-      return;
-    }
-    router.push(href);
+    navigateToTool(target);
   }
 
   const activeOutputPort = primaryFileOutput?.value
@@ -659,6 +684,47 @@ export function ToolWorkspaceProvider({
         )
       : undefined;
   const hasTransferOutput = Boolean(activeOutputPort);
+  const activeRun = workflowRunContext?.run ?? null;
+  const workflowCurrentStep = activeRun
+    ? getSavedWorkflowRunCurrentStep(activeRun)
+    : null;
+  const workflowNextStep = activeRun
+    ? getSavedWorkflowRunNextStep(activeRun)
+    : null;
+  const workflowConnection = activeRun
+    ? getSavedWorkflowRunCurrentConnection(activeRun)
+    : null;
+  const hasWorkflowTransferOutput = Boolean(
+    workflowCurrentStep?.toolSlug === tool.slug &&
+    workflowNextStep &&
+    primaryOutput &&
+    activeOutputPort?.kind === "text" &&
+    activeOutputPort.id === workflowConnection?.outputPortId,
+  );
+
+  function sendWorkflowNext() {
+    if (
+      !workflowRunContext ||
+      !activeRun ||
+      workflowCurrentStep?.toolSlug !== tool.slug ||
+      !workflowNextStep ||
+      !workflowConnection
+    ) {
+      return;
+    }
+    const value = adapter.getTransferOutput();
+    if (
+      !value ||
+      !isFreshToolTextHandoff(value) ||
+      value.outputPortId !== workflowConnection.outputPortId
+    ) {
+      toast.error(copy.noOutput);
+      return;
+    }
+    handoffContext!.setHandoff(value);
+    workflowRunContext.advanceRun();
+    navigateToTool(workflowNextStep.toolSlug);
+  }
   const compatibleTargets = toolRegistry.filter(
     (candidate) =>
       candidate.slug !== tool.slug &&
@@ -733,9 +799,17 @@ export function ToolWorkspaceProvider({
     ],
   );
 
+  const workflowActionContext = {
+    hasTransferOutput: hasWorkflowTransferOutput,
+    sendNext: sendWorkflowNext,
+    navigateToTool,
+  };
+
   return (
     <ToolWorkspaceContext.Provider value={context}>
-      {children}
+      <ToolWorkflowActionContext.Provider value={workflowActionContext}>
+        {children}
+      </ToolWorkflowActionContext.Provider>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl">
           <DialogTitle className="flex items-center gap-2">
@@ -1115,6 +1189,119 @@ export function ToolWorkspaceProvider({
         </DialogContent>
       </Dialog>
     </ToolWorkspaceContext.Provider>
+  );
+}
+
+function workflowRunCopy(locale: Locale) {
+  const zh = locale === "zh";
+  return {
+    region: zh ? "工作流进度" : "Workflow progress",
+    step: (current: number, total: number) =>
+      zh ? `第 ${current}/${total} 步` : `Step ${current} of ${total}`,
+    remaining: (count: number) =>
+      zh ? `剩余 ${count} 步` : `${count} steps remaining`,
+    next: zh ? "下一步" : "Next",
+    paused: zh ? "当前不在预期工具" : "Workflow paused on another tool",
+    returnTo: (name: string) => (zh ? `返回 ${name}` : `Return to ${name}`),
+    sendTo: (name: string) => (zh ? `发送到 ${name}` : `Send to ${name}`),
+    finish: zh ? "完成工作流" : "Finish workflow",
+    finished: zh ? "工作流已完成" : "Workflow finished",
+    cancel: zh ? "结束工作流" : "End workflow",
+    generate: zh
+      ? "请先在当前工具生成文本结果。"
+      : "Generate a text result in the current tool first.",
+  };
+}
+
+export function ToolWorkflowRunBar({
+  tool,
+  locale,
+}: {
+  tool: RegisteredTool;
+  locale: Locale;
+}) {
+  const runContext = useOptionalSavedWorkflowRun();
+  const workflowAction = React.useContext(ToolWorkflowActionContext);
+  const run = runContext?.run;
+  if (!run || !workflowAction) return null;
+  const copy = workflowRunCopy(locale);
+  const current = getSavedWorkflowRunCurrentStep(run);
+  const next = getSavedWorkflowRunNextStep(run);
+  const currentTool = getTool(current.toolSlug)!;
+  const nextTool = next ? getTool(next.toolSlug)! : null;
+  const isExpectedTool = current.toolSlug === tool.slug;
+  const remaining = run.steps.length - current.index - 1;
+
+  return (
+    <section
+      className="bg-primary/5 flex min-w-0 flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-4"
+      aria-label={`${copy.region}: ${run.name}`}
+      aria-live="polite"
+    >
+      <Workflow className="text-primary size-4 shrink-0" />
+      <span className="max-w-56 min-w-0 truncate text-xs font-semibold">
+        {run.name}
+      </span>
+      <Badge variant="outline">
+        {copy.step(current.index + 1, run.steps.length)}
+      </Badge>
+      {isExpectedTool ? (
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]">
+          {nextTool
+            ? `${copy.next}: ${nextTool.name[locale]} · ${copy.remaining(remaining)}`
+            : copy.remaining(0)}
+        </span>
+      ) : (
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[11px]">
+          {copy.paused}
+        </span>
+      )}
+
+      {isExpectedTool ? (
+        nextTool ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!workflowAction.hasTransferOutput}
+            title={workflowAction.hasTransferOutput ? undefined : copy.generate}
+            onClick={workflowAction.sendNext}
+          >
+            <ArrowRight />
+            {copy.sendTo(nextTool.name[locale])}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              runContext.finishRun();
+              toast.success(copy.finished);
+            }}
+          >
+            <CheckCircle2 />
+            {copy.finish}
+          </Button>
+        )
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => workflowAction.navigateToTool(current.toolSlug)}
+        >
+          <ArrowRight className="rotate-180" />
+          {copy.returnTo(currentTool.name[locale])}
+        </Button>
+      )}
+      <Button
+        size="icon"
+        variant="ghost"
+        className="size-8"
+        aria-label={copy.cancel}
+        onClick={runContext.finishRun}
+      >
+        <X />
+      </Button>
+    </section>
   );
 }
 
