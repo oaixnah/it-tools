@@ -80,8 +80,10 @@ export default async function LocaleLayout({
   const dictionary = getDictionary(locale);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang={locale} suppressHydrationWarning className="overflow-x-hidden">
+      <body
+        className={`${GeistSans.variable} ${GeistMono.variable} overflow-x-hidden`}
+      >
         <ThemeProvider>
           <PwaProvider locale={locale} dictionary={dictionary}>
             <WorkspaceProvider>

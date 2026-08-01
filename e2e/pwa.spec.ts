@@ -13,8 +13,10 @@ const tools = toolRegistry.map((tool) => [tool.slug, tool.name.en] as const);
 const offlineDocumentPaths = [
   "/offline",
   "/zh",
+  "/zh/help",
   "/zh/offline-tools",
   "/en",
+  "/en/help",
   "/en/offline-tools",
 ] as const;
 
@@ -334,6 +336,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   test.setTimeout(90_000);
 
   await installOfflinePack(page);
+  await page.locator("summary").filter({ hasText: "Browse all tools" }).click();
   await page
     .getByRole("button", { name: "Add to favorites: JSON Formatter" })
     .click();
@@ -604,6 +607,22 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.goto("/not-cached-anywhere");
   await expect(
     page.getByRole("heading", { name: "This page is not cached yet" }),
+  ).toBeVisible();
+});
+
+test("keeps localized help readable offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/help");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Help & feedback",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Local, offline, and private" }),
   ).toBeVisible();
 });
 

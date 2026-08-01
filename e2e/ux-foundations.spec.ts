@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+
+test("starts from task cards and keeps the full catalog collapsed", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  await expect(
+    page.getByRole("heading", { name: "Format and transform data" }),
+  ).toBeVisible();
+  const catalog = page
+    .locator("details")
+    .filter({ hasText: "Browse all tools" });
+  await expect(catalog).not.toHaveAttribute("open", "");
+  await catalog.locator("summary").click();
+  await expect(
+    catalog.getByRole("link", { name: "Open JSON Formatter" }),
+  ).toBeVisible();
+});
+
+test("searches continuous-workspace targets before handing off", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/json-formatter");
+  await page
+    .getByRole("textbox", { name: /Input/ })
+    .fill('{"name":"IT Tools"}');
+  await page.getByRole("button", { name: "Format" }).click();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await workspace
+    .getByRole("textbox", { name: "Search compatible tools" })
+    .fill("yaml");
+  await expect(
+    workspace.getByRole("button", { name: "YAML Formatter" }),
+  ).toBeVisible();
+  await workspace.getByRole("button", { name: "YAML Formatter" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
+  await expect(page.getByRole("textbox", { name: /Input/ })).toContainText(
+    '"name": "IT Tools"',
+  );
+});
+
+test("uses mobile editor panels and the compact tool action menu", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile");
+  await page.goto("/en/tools/json-formatter");
+  expect(await page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(430);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(430);
+  await expect(page.getByRole("tab", { name: "Input" })).toBeVisible();
+  await page.getByRole("textbox", { name: /Input/ }).fill('{"mobile":true}');
+  await page.getByRole("button", { name: "Format" }).click();
+  await expect(page.getByRole("tab", { name: "Output" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.getByRole("button", { name: "More actions" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open continuous workspace" }),
+  ).toBeVisible();
+});
+
+test("opens localized help from navigation", async ({ page }, testInfo) => {
+  await page.goto("/en");
+  if (testInfo.project.name === "mobile") {
+    await page.getByRole("button", { name: "Open navigation" }).click();
+  }
+  await page.getByRole("link", { name: "Help & feedback" }).click();
+  await expect(page).toHaveURL(/\/en\/help$/);
+  await expect(
+    page.getByRole("heading", { name: "Local, offline, and private" }),
+  ).toBeVisible();
+});

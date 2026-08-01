@@ -15,6 +15,7 @@ import {
   useToolPresetAdapter,
   useToolTextOutput,
 } from "./tool-workspace-provider";
+import { WorkspaceProvider } from "./workspace-provider";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -46,7 +47,7 @@ function PresetRegistration({
 
 function Harness({
   initialInput = "initial input",
-  output = "formatted output",
+  output = "",
   withPreset = true,
 }: {
   initialInput?: string;
@@ -76,11 +77,13 @@ function Harness({
 
 function WorkspaceHarness() {
   return (
-    <ToolHandoffProvider>
-      <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
-        <Harness />
-      </ToolWorkspaceProvider>
-    </ToolHandoffProvider>
+    <WorkspaceProvider>
+      <ToolHandoffProvider>
+        <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
+          <Harness />
+        </ToolWorkspaceProvider>
+      </ToolHandoffProvider>
+    </WorkspaceProvider>
   );
 }
 
@@ -102,13 +105,15 @@ function ToolHarness({
     sensitivity ? { ...registered, sensitivity } : registered
   ) as RegisteredTool;
   return (
-    <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
-      <Harness
-        initialInput={initialInput}
-        output={output}
-        withPreset={withPreset}
-      />
-    </ToolWorkspaceProvider>
+    <WorkspaceProvider>
+      <ToolWorkspaceProvider key={tool.slug} tool={tool} locale="en">
+        <Harness
+          initialInput={initialInput}
+          output={output}
+          withPreset={withPreset}
+        />
+      </ToolWorkspaceProvider>
+    </WorkspaceProvider>
   );
 }
 
@@ -182,6 +187,7 @@ describe("ToolWorkspaceProvider", () => {
     await user.click(
       screen.getByRole("button", { name: "Open continuous workspace" }),
     );
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
     await user.type(screen.getByPlaceholderText("Preset name"), "Compact");
     await user.click(
       screen.getByRole("button", { name: "Save or update current settings" }),
@@ -196,6 +202,7 @@ describe("ToolWorkspaceProvider", () => {
     await user.click(
       screen.getByRole("button", { name: "Open continuous workspace" }),
     );
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
     await user.click(screen.getByRole("button", { name: "Apply preset" }));
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("button", { name: /compact: true/ })).toBeVisible();
@@ -284,6 +291,7 @@ describe("ToolWorkspaceProvider", () => {
     await user.click(
       await screen.findByRole("button", { name: "Open continuous workspace" }),
     );
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
     expect(
       screen.getByText("This tool declares no safe preset fields."),
     ).toBeVisible();
@@ -308,6 +316,7 @@ describe("ToolWorkspaceProvider", () => {
     await user.click(
       await screen.findByRole("button", { name: "Open continuous workspace" }),
     );
+    await user.click(screen.getByRole("tab", { name: "Presets" }));
     await user.click(screen.getByRole("button", { name: "Apply preset" }));
     expect(toast.error).toHaveBeenCalledWith(
       "This workspace data is incompatible with the current tool.",

@@ -1,11 +1,16 @@
 "use client";
 
-import { ShieldCheck, Star } from "lucide-react";
+import { CircleHelp, MoreHorizontal, ShieldCheck, Star } from "lucide-react";
 import type { Route } from "next";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -46,6 +51,7 @@ export function ToolShell({
     : locale === "zh"
       ? "收藏工具"
       : "Add to favorites";
+  const helpHref = `/${locale}/help?tool=${tool.slug}` as Route;
 
   React.useEffect(() => {
     if (ready && recordedSlug.current !== tool.slug) {
@@ -55,8 +61,8 @@ export function ToolShell({
   }, [ready, recordVisit, tool.slug]);
 
   return (
-    <div className="flex min-h-[calc(100svh-3rem)] flex-col">
-      <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2 sm:px-4">
+    <div className="flex min-h-[calc(100svh-3rem)] min-w-0 flex-col overflow-x-hidden">
+      <div className="flex min-h-12 max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 overflow-x-hidden border-b px-3 py-2 [contain:inline-size] sm:px-4 sm:[contain:none]">
         <h1 className="text-[14px] font-semibold tracking-tight">
           {tool.name[locale]}
         </h1>
@@ -109,22 +115,67 @@ export function ToolShell({
         <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-[11px] md:block">
           {tool.description[locale]}
         </span>
-        <ToolHistoryButton />
-        <ToolWorkspaceButton />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          disabled={!ready}
-          aria-label={favoriteLabel}
-          aria-pressed={favorite}
-          onClick={() => toggleFavorite(tool.slug)}
-        >
-          <Star className={favorite ? "text-primary fill-current" : ""} />
-        </Button>
+        <div className="ml-auto hidden items-center gap-1 sm:flex">
+          <ToolHistoryButton />
+          <ToolWorkspaceButton />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            disabled={!ready}
+            aria-label={favoriteLabel}
+            aria-pressed={favorite}
+            onClick={() => toggleFavorite(tool.slug)}
+          >
+            <Star className={favorite ? "text-primary fill-current" : ""} />
+          </Button>
+        </div>
+        <div className="ml-auto flex items-center gap-1 sm:hidden">
+          <ToolWorkspaceButton labeled />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={locale === "zh" ? "更多操作" : "More actions"}
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 p-2">
+              <ToolHistoryButton labeled />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="mt-1 w-full justify-start"
+                disabled={!ready}
+                aria-label={favoriteLabel}
+                aria-pressed={favorite}
+                onClick={() => toggleFavorite(tool.slug)}
+              >
+                <Star className={favorite ? "text-primary fill-current" : ""} />
+                {favoriteLabel}
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="mt-1 w-full justify-start"
+              >
+                <OfflineLink href={helpHref}>
+                  <CircleHelp />
+                  {locale === "zh" ? "帮助与反馈" : "Help & feedback"}
+                </OfflineLink>
+              </Button>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
-      <div className="flex-1">{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
       {relatedTools.length > 0 ? (
         <aside
           className="border-t px-4 py-3"

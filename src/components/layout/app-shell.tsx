@@ -105,11 +105,13 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[5px] border px-2.5 text-[13px] transition-colors sm:h-8 sm:max-w-md"
+          className="border-input bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground flex h-10 w-10 flex-none cursor-pointer items-center justify-center gap-2 rounded-[5px] border text-[13px] transition-colors sm:h-8 sm:w-auto sm:max-w-md sm:flex-1 sm:justify-start sm:px-2.5"
           aria-label={dictionary.header.search}
         >
           <Search className="size-4 shrink-0" />
-          <span className="truncate">{dictionary.header.search}</span>
+          <span className="hidden truncate sm:inline">
+            {dictionary.header.search}
+          </span>
           <kbd className="bg-muted ml-auto hidden rounded-[3px] border px-1.5 py-px font-mono text-[10px] sm:inline">
             {dictionary.header.searchShortcut}
           </kbd>

@@ -33,6 +33,17 @@ test("keeps the home page and search accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps help and the continuous workspace accessible", async ({ page }) => {
+  await page.goto("/en/help");
+  await expectNoSeriousViolations(page);
+
+  await page.goto("/en/tools/json-formatter");
+  await page.getByRole("textbox", { name: /Input/ }).fill('{"ok":true}');
+  await page.getByRole("button", { name: "Format" }).click();
+  await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps privacy, history, and a representative tool accessible", async ({
   page,
 }) => {

@@ -548,25 +548,28 @@ export function ToolHistoryProvider({
   );
 }
 
-export function ToolHistoryButton() {
+export function ToolHistoryButton({ labeled = false }: { labeled?: boolean }) {
   const history = React.useContext(ToolHistoryContext);
   if (!history?.available) return null;
-  return <ToolHistoryButtonInner />;
+  return <ToolHistoryButtonInner labeled={labeled} />;
 }
 
-function ToolHistoryButtonInner() {
+function ToolHistoryButtonInner({ labeled }: { labeled: boolean }) {
   const history = React.useContext(ToolHistoryContext)!;
   return (
     <Button
       type="button"
       variant="ghost"
-      size="icon"
-      className="relative ml-auto size-8"
+      size={labeled ? "sm" : "icon"}
+      className={
+        labeled ? "relative w-full justify-start" : "relative ml-auto size-8"
+      }
       disabled={!history.ready}
       aria-label={history.openLabel}
       onClick={history.openDrawer}
     >
       <Clock3 />
+      {labeled ? history.openLabel : null}
       {history.records.length > 0 ? (
         <span className="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full px-1 text-[9px] leading-3.5">
           {history.records.length}

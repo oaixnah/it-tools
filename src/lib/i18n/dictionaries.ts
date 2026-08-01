@@ -161,6 +161,7 @@ export interface Dictionary {
   };
   navigation: {
     home: string;
+    help: string;
     dataTools: string;
     openMenu: string;
     closeMenu: string;
@@ -203,6 +204,16 @@ export interface Dictionary {
     clearRecent: string;
     addFavorite: string;
     removeFavorite: string;
+    howItWorks: string;
+    findStep: string;
+    findStepDescription: string;
+    runStep: string;
+    runStepDescription: string;
+    continueStep: string;
+    continueStepDescription: string;
+    taskGroups: string;
+    browseAll: string;
+    browseAllDescription: string;
   };
   formats: Record<DataFormat, string>;
   jsonFormatter: DataFormatterDictionary & JsonExplorerDictionary;
@@ -384,6 +395,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     },
     navigation: {
       home: "首页",
+      help: "帮助与反馈",
       dataTools: "数据与转换",
       openMenu: "打开导航",
       closeMenu: "关闭导航",
@@ -415,10 +427,11 @@ const dictionaries: Record<Locale, Dictionary> = {
       tools: "工具",
     },
     home: {
-      title: "工具启动器",
-      description: "格式化、校验并转换常用结构化数据，全部在浏览器本地完成。",
-      availableTools: "数据与转换",
-      availableToolsDescription: "全部可用工具",
+      title: "隐私优先的开发者工具箱",
+      description:
+        "在浏览器本地处理数据、代码、安全内容与文件，并把结果继续传递给下一个工具。",
+      availableTools: "浏览全部工具",
+      availableToolsDescription: "按分类查看完整目录",
       toolCountLabel: "个工具",
       openTool: "打开",
       localBadge: "本地",
@@ -427,6 +440,16 @@ const dictionaries: Record<Locale, Dictionary> = {
       clearRecent: "清空最近访问",
       addFavorite: "收藏工具",
       removeFavorite: "取消收藏",
+      howItWorks: "三步完成任务",
+      findStep: "找到工具",
+      findStepDescription: "通过任务入口、分类或全局搜索快速开始。",
+      runStep: "本地处理",
+      runStepDescription: "绝大多数输入仅在当前设备中处理。",
+      continueStep: "继续流转",
+      continueStepDescription: "将文本结果直接发送给兼容工具。",
+      taskGroups: "按任务开始",
+      browseAll: "浏览全部工具",
+      browseAllDescription: "展开 128 个本地工具的完整分类目录",
     },
     formats: {
       json: "JSON",
@@ -569,6 +592,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     },
     navigation: {
       home: "Home",
+      help: "Help & feedback",
       dataTools: "Data & conversion",
       openMenu: "Open navigation",
       closeMenu: "Close navigation",
@@ -602,11 +626,11 @@ const dictionaries: Record<Locale, Dictionary> = {
       tools: "Tools",
     },
     home: {
-      title: "Tool launcher",
+      title: "Privacy-first developer toolbox",
       description:
-        "Format, validate, and convert structured data locally in your browser.",
-      availableTools: "Data & conversion",
-      availableToolsDescription: "All available tools",
+        "Process data, code, sensitive content, and files locally in your browser, then continue results into the next tool.",
+      availableTools: "Browse all tools",
+      availableToolsDescription: "Explore the complete catalog by category",
       toolCountLabel: "tools",
       openTool: "Open",
       localBadge: "Local",
@@ -615,6 +639,19 @@ const dictionaries: Record<Locale, Dictionary> = {
       clearRecent: "Clear recent",
       addFavorite: "Add to favorites",
       removeFavorite: "Remove from favorites",
+      howItWorks: "Complete a task in three steps",
+      findStep: "Find a tool",
+      findStepDescription:
+        "Start from a task, browse a category, or use global search.",
+      runStep: "Run locally",
+      runStepDescription:
+        "Most inputs are processed only on the current device.",
+      continueStep: "Continue the flow",
+      continueStepDescription:
+        "Send text results directly into a compatible next tool.",
+      taskGroups: "Start by task",
+      browseAll: "Browse all tools",
+      browseAllDescription: "Expand the full catalog of 128 local tools",
     },
     formats: {
       json: "JSON",

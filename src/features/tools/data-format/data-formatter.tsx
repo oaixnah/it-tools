@@ -104,6 +104,9 @@ export function DataFormatter({
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [outputView, setOutputView] = React.useState<"text" | "tree">("text");
   const [queryExpression, setQueryExpression] = React.useState("$");
+  const [mobilePanel, setMobilePanel] = React.useState<"input" | "output">(
+    "input",
+  );
   const [resultInput, setResultInput] = React.useState<string | null>(null);
   const [lastOperation, setLastOperation] =
     React.useState<DataOperation>("format");
@@ -249,6 +252,7 @@ export function DataFormatter({
       } else {
         setResult(execution.value);
         setResultInput(inputSnapshot);
+        setMobilePanel("output");
         if (requestedView) {
           setOutputView(requestedView);
         } else if (execution.value.format !== "json") {
@@ -310,6 +314,7 @@ export function DataFormatter({
     setIsProcessing(false);
     setOutputView("text");
     setQueryExpression("$");
+    setMobilePanel("input");
   }
 
   function loadExample() {
@@ -354,173 +359,178 @@ export function DataFormatter({
   }
 
   return (
-    <div className="bg-background flex min-h-[calc(100svh-6rem)] flex-col border-b">
-      <div className="bg-card flex min-h-10 flex-wrap items-center gap-1 border-b px-2 py-1.5">
-        <Button
-          size="sm"
-          onClick={() => void run("format")}
-          disabled={isProcessing || !hasMeaningfulInput}
-          aria-label={copy.format}
-        >
-          {isRunning("format") ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            <Sparkles />
-          )}
-          {isRunning("format") ? copy.processing : copy.format}
-        </Button>
-        {sourceFormat === "json" ? (
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void run("minify")}
-              disabled={isProcessing || !hasMeaningfulInput}
-              aria-label={copy.minify}
-            >
-              {isRunning("minify") ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <Minimize2 />
-              )}
-              {isRunning("minify") ? copy.processing : copy.minify}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void run("sort")}
-              disabled={isProcessing || !hasMeaningfulInput}
-              aria-label={copy.sortKeys}
-            >
-              {isRunning("sort") ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <ArrowDownAZ />
-              )}
-              {isRunning("sort") ? copy.processing : copy.sortKeys}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void run("repair")}
-              disabled={isProcessing || !hasMeaningfulInput}
-              aria-label={copy.repair}
-            >
-              {isRunning("repair") ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <Wrench />
-              )}
-              {isRunning("repair") ? copy.processing : copy.repair}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void run("escape")}
-              disabled={isProcessing || !hasAnyInput}
-              aria-label={copy.escape}
-            >
-              <FileText />
-              {copy.escape}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void run("unescape")}
-              disabled={isProcessing || !hasMeaningfulInput}
-              aria-label={copy.unescape}
-            >
-              <FileText />
-              {copy.unescape}
-            </Button>
-          </>
-        ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void run("validate")}
-          disabled={isProcessing || !hasMeaningfulInput}
-          aria-label={copy.validate}
-        >
-          {isRunning("validate") ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            <CheckCircle2 />
-          )}
-          {isRunning("validate") ? copy.processing : copy.validate}
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={loadExample}
-          disabled={isProcessing}
-          aria-label={copy.example}
-        >
-          <BookOpen />
-          {copy.example}
-        </Button>
-
-        <div className="flex items-stretch overflow-hidden rounded-[4px] border">
-          <label htmlFor={`${sourceFormat}-target-format`} className="sr-only">
-            {copy.targetFormat}
-          </label>
-          <Select
-            value={targetFormat}
-            onValueChange={(value) => setTargetFormat(value as DataFormat)}
-            disabled={isProcessing}
-          >
-            <SelectTrigger
-              id={`${sourceFormat}-target-format`}
-              aria-label={copy.targetFormat}
-              className="rounded-none border-0 px-2 text-[11px] font-medium shadow-none"
-              controlSize="sm"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {targets.map((format) => (
-                <SelectItem key={format} value={format}>
-                  {formatNames[format]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+    <div className="bg-background flex min-h-[calc(100svh-6rem)] max-w-full min-w-0 flex-col border-b">
+      <div className="bg-card relative h-[52px] w-full max-w-full min-w-0 overflow-x-auto border-b sm:h-auto sm:overflow-visible">
+        <div className="absolute inset-y-0 left-0 flex w-max items-center gap-1 px-2 py-1.5 sm:static sm:min-h-10 sm:w-full sm:flex-wrap">
           <Button
-            variant="secondary"
             size="sm"
-            onClick={() => void run("convert")}
+            onClick={() => void run("format")}
             disabled={isProcessing || !hasMeaningfulInput}
-            className="h-full rounded-none border-l"
-            aria-label={`${copy.convert} ${formatNames[targetFormat]}`}
+            aria-label={copy.format}
           >
-            {isRunning("convert") ? (
+            {isRunning("format") ? (
               <LoaderCircle className="animate-spin" />
             ) : (
-              <Repeat2 />
+              <Sparkles />
             )}
-            {isRunning("convert")
-              ? copy.processing
-              : `${copy.convert} → ${formatNames[targetFormat]}`}
+            {isRunning("format") ? copy.processing : copy.format}
+          </Button>
+          {sourceFormat === "json" ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void run("minify")}
+                disabled={isProcessing || !hasMeaningfulInput}
+                aria-label={copy.minify}
+              >
+                {isRunning("minify") ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Minimize2 />
+                )}
+                {isRunning("minify") ? copy.processing : copy.minify}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void run("sort")}
+                disabled={isProcessing || !hasMeaningfulInput}
+                aria-label={copy.sortKeys}
+              >
+                {isRunning("sort") ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <ArrowDownAZ />
+                )}
+                {isRunning("sort") ? copy.processing : copy.sortKeys}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void run("repair")}
+                disabled={isProcessing || !hasMeaningfulInput}
+                aria-label={copy.repair}
+              >
+                {isRunning("repair") ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Wrench />
+                )}
+                {isRunning("repair") ? copy.processing : copy.repair}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void run("escape")}
+                disabled={isProcessing || !hasAnyInput}
+                aria-label={copy.escape}
+              >
+                <FileText />
+                {copy.escape}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void run("unescape")}
+                disabled={isProcessing || !hasMeaningfulInput}
+                aria-label={copy.unescape}
+              >
+                <FileText />
+                {copy.unescape}
+              </Button>
+            </>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void run("validate")}
+            disabled={isProcessing || !hasMeaningfulInput}
+            aria-label={copy.validate}
+          >
+            {isRunning("validate") ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <CheckCircle2 />
+            )}
+            {isRunning("validate") ? copy.processing : copy.validate}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadExample}
+            disabled={isProcessing}
+            aria-label={copy.example}
+          >
+            <BookOpen />
+            {copy.example}
+          </Button>
+
+          <div className="flex items-stretch overflow-hidden rounded-[4px] border">
+            <label
+              htmlFor={`${sourceFormat}-target-format`}
+              className="sr-only"
+            >
+              {copy.targetFormat}
+            </label>
+            <Select
+              value={targetFormat}
+              onValueChange={(value) => setTargetFormat(value as DataFormat)}
+              disabled={isProcessing}
+            >
+              <SelectTrigger
+                id={`${sourceFormat}-target-format`}
+                aria-label={copy.targetFormat}
+                className="rounded-none border-0 px-2 text-[11px] font-medium shadow-none"
+                controlSize="sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {targets.map((format) => (
+                  <SelectItem key={format} value={format}>
+                    {formatNames[format]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void run("convert")}
+              disabled={isProcessing || !hasMeaningfulInput}
+              className="h-full rounded-none border-l"
+              aria-label={`${copy.convert} ${formatNames[targetFormat]}`}
+            >
+              {isRunning("convert") ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <Repeat2 />
+              )}
+              {isRunning("convert")
+                ? copy.processing
+                : `${copy.convert} → ${formatNames[targetFormat]}`}
+            </Button>
+          </div>
+
+          {isProcessing ? (
+            <Button variant="outline" size="sm" onClick={cancel}>
+              <X />
+              {copy.cancel}
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clear}
+            disabled={!input && !output && !error}
+            className="sm:ml-auto"
+          >
+            <Trash2 />
+            {copy.clear}
           </Button>
         </div>
-
-        {isProcessing ? (
-          <Button variant="outline" size="sm" onClick={cancel}>
-            <X />
-            {copy.cancel}
-          </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={clear}
-          disabled={!input && !output && !error}
-          className="sm:ml-auto"
-        >
-          <Trash2 />
-          {copy.clear}
-        </Button>
       </div>
 
       {jsonExplorerCopy ? (
@@ -564,8 +574,46 @@ export function DataFormatter({
         </form>
       ) : null}
 
+      <div
+        className="bg-card grid grid-cols-2 border-b p-1 lg:hidden"
+        role="tablist"
+        aria-label={
+          sourceFormat === "json" ? "Editor panels" : "Formatter panels"
+        }
+      >
+        <Button
+          role="tab"
+          size="sm"
+          variant={mobilePanel === "input" ? "secondary" : "ghost"}
+          aria-selected={mobilePanel === "input"}
+          onClick={() => setMobilePanel("input")}
+        >
+          {copy.input}
+        </Button>
+        <Button
+          role="tab"
+          size="sm"
+          variant={mobilePanel === "output" ? "secondary" : "ghost"}
+          aria-selected={mobilePanel === "output"}
+          onClick={() => setMobilePanel("output")}
+        >
+          {copy.output}
+          {output ? (
+            <span
+              className="bg-primary ml-1 size-1.5 rounded-full"
+              aria-hidden="true"
+            />
+          ) : null}
+        </Button>
+      </div>
+
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
-        <section className="flex min-h-[360px] min-w-0 flex-col lg:min-h-0">
+        <section
+          className={cn(
+            "min-h-[360px] min-w-0 flex-col lg:min-h-0",
+            mobilePanel === "input" ? "flex" : "hidden lg:flex",
+          )}
+        >
           <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
             <span
               id={inputLabelId}
@@ -591,7 +639,12 @@ export function DataFormatter({
           />
         </section>
 
-        <section className="flex min-h-[360px] min-w-0 flex-col border-t lg:min-h-0 lg:border-t-0">
+        <section
+          className={cn(
+            "min-h-[360px] min-w-0 flex-col border-t lg:min-h-0 lg:border-t-0",
+            mobilePanel === "output" ? "flex" : "hidden lg:flex",
+          )}
+        >
           <div className="bg-muted/35 flex min-h-10 items-center justify-between border-b px-3 sm:min-h-9">
             <span
               id={outputLabelId}

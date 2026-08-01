@@ -14,6 +14,10 @@ export const pwaServiceWorkerUrl = "/serwist/sw.js";
 export const pwaOfflineUrl = "/offline";
 export const pwaOfflineToolsSegment = "offline-tools";
 
+export function getPwaHelpUrl(locale: Locale): Route {
+  return `/${locale}/help` as Route;
+}
+
 export interface PwaOfflineToolPath {
   locale: Locale;
   slug: ToolSlug;
@@ -131,6 +135,7 @@ export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
 
   for (const locale of locales) {
     urls.add(`/${locale}`);
+    urls.add(getPwaHelpUrl(locale));
     urls.add(getPwaOfflineToolsUrl(locale));
   }
 

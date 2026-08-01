@@ -110,8 +110,12 @@ test("redirects the root path using browser language", async ({
 
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Tool launcher",
+    "Privacy-first developer toolbox",
   );
+  await expect(
+    page.getByRole("heading", { name: "Start by task" }),
+  ).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Browse all tools" }).click();
   for (const tool of [
     "JSON Formatter",
     "Data Diff & Patch",
@@ -293,6 +297,7 @@ test("persists favorites, records recent tools, and shows privacy details", asyn
   page,
 }) => {
   await page.goto("/en");
+  await page.locator("summary").filter({ hasText: "Browse all tools" }).click();
   await page
     .getByRole("button", { name: "Add to favorites: JSON Formatter" })
     .click();
@@ -315,6 +320,7 @@ test("persists favorites, records recent tools, and shows privacy details", asyn
   await expect(
     page.getByText(/Execution history is off by default/),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Change language" }).click();
   await expect(page).toHaveURL(/\/zh\/tools\/json-formatter$/);
@@ -4522,6 +4528,7 @@ test("opens navigation in the mobile layout", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile");
   await page.goto("/en");
   await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("button", { name: /Data & conversion/ }).click();
 
   await expect(
     page.getByRole("link", { name: "JSON Formatter" }),
@@ -4534,7 +4541,7 @@ test("collapses, persists, and keyboard-navigates the desktop sidebar", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "mobile");
-  await page.goto("/en");
+  await page.goto("/en/tools/json-formatter");
 
   const sidebar = page.getByTestId("desktop-sidebar");
   await expect(sidebar).toHaveAttribute("data-collapsed", "false");

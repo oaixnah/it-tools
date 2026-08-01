@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowRight, BriefcaseBusiness, Save, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  ChevronDown,
+  Save,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -16,7 +23,9 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  getRelatedTools,
   getToolHref,
+  toolCategories,
   toolRegistry,
   type RegisteredTool,
   type ToolSlug,
@@ -28,6 +37,9 @@ import {
   type WorkspaceDraft,
   type WorkspacePreset,
 } from "@/lib/workspace/workspace-data-storage";
+import { searchTools } from "@/lib/tools/search";
+import { cn } from "@/lib/utils";
+import { useWorkspace } from "./workspace-provider";
 
 const channelName = "it-tools-workspace-data-v1";
 const storageSignalKey = "it-tools-workspace-data-signal-v1";
@@ -173,6 +185,14 @@ function workspaceCopy(locale: Locale) {
       ? "此工具没有声明安全预设字段。"
       : "This tool declares no safe preset fields.",
     send: zh ? "发送文本结果" : "Send text result",
+    continueTab: zh ? "继续使用" : "Continue",
+    draftTab: zh ? "草稿" : "Draft",
+    presetTab: zh ? "预设" : "Presets",
+    searchTarget: zh ? "搜索兼容工具" : "Search compatible tools",
+    recommended: zh ? "推荐" : "Recommended",
+    recent: zh ? "最近使用" : "Recently used",
+    allTargets: zh ? "全部兼容工具" : "All compatible tools",
+    noTargets: zh ? "没有找到兼容工具。" : "No compatible tools found.",
     noOutput: zh
       ? "生成文本结果后即可发送。"
       : "Generate a text result before sending it.",
@@ -204,6 +224,7 @@ export function ToolWorkspaceProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const { state: workspaceState } = useWorkspace();
   const handoffContext = React.useContext(HandoffContext);
   if (!handoffContext)
     throw new Error("ToolWorkspaceProvider requires ToolHandoffProvider");
@@ -226,6 +247,11 @@ export function ToolWorkspaceProvider({
   const [confirmEnable, setConfirmEnable] = React.useState(false);
   const [confirmOverwrite, setConfirmOverwrite] = React.useState(false);
   const [presetName, setPresetName] = React.useState("");
+  const [activeTab, setActiveTab] = React.useState<
+    "continue" | "draft" | "preset"
+  >("continue");
+  const [targetQuery, setTargetQuery] = React.useState("");
+  const [allTargetsOpen, setAllTargetsOpen] = React.useState(false);
 
   const primaryInput = [...fieldsRef.current.values()].find(
     (field) => !field.readOnly,
@@ -511,6 +537,41 @@ export function ToolWorkspaceProvider({
           port.direction === "input" && port.kind === "text" && port.primary,
       ),
   );
+  const compatibleSlugs = new Set(
+    compatibleTargets.map((target) => target.slug),
+  );
+  const recommendedTargets = getRelatedTools(tool).filter((target) =>
+    compatibleSlugs.has(target.slug),
+  );
+  const recommendedSlugs = new Set(
+    recommendedTargets.map((target) => target.slug),
+  );
+  const recentTargets = workspaceState.recent
+    .map((item) =>
+      toolRegistry.find((candidate) => candidate.slug === item.slug),
+    )
+    .filter((candidate): candidate is RegisteredTool =>
+      Boolean(
+        candidate &&
+        compatibleSlugs.has(candidate.slug) &&
+        !recommendedSlugs.has(candidate.slug),
+      ),
+    )
+    .slice(0, 6);
+  const filteredTargets = targetQuery.trim()
+    ? searchTools(targetQuery, locale).filter((target) =>
+        compatibleSlugs.has(target.slug),
+      )
+    : [];
+
+  React.useEffect(() => {
+    if (!open) return;
+    setTargetQuery("");
+    setAllTargetsOpen(false);
+    setActiveTab(
+      primaryOutput ? "continue" : persistenceEnabled ? "draft" : "continue",
+    );
+  }, [open, persistenceEnabled, primaryOutput]);
 
   const context = React.useMemo(
     () => ({
@@ -536,128 +597,295 @@ export function ToolWorkspaceProvider({
             {persistenceEnabled ? copy.description : copy.transferDescription}
           </DialogDescription>
 
-          {persistenceEnabled ? (
-            <>
-              <section className="mt-5 rounded-md border p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-medium">{copy.draft}</h3>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      {draftEnabled ? copy.draftOn : copy.draftOff} ·{" "}
-                      {persistent ? copy.local : copy.session}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant={draftEnabled ? "outline" : "default"}
-                    disabled={!ready || !primaryInput}
-                    onClick={() => {
-                      if (draftEnabled) void setDraftEnabled(false);
-                      else if (tool.sensitivity === "normal")
-                        void setDraftEnabled(true);
-                      else setConfirmEnable(true);
-                    }}
-                  >
-                    {draftEnabled ? copy.disableDraft : copy.enableDraft}
-                  </Button>
-                </div>
-                {draft ? (
-                  <Button
-                    className="mt-3"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => void deleteDraft()}
-                  >
-                    <Trash2 />
-                    {copy.deleteDraft}
-                  </Button>
-                ) : null}
-              </section>
+          <div
+            className="mt-4 grid grid-cols-3 rounded-md border p-1"
+            role="tablist"
+            aria-label={copy.title}
+          >
+            <Button
+              role="tab"
+              aria-selected={activeTab === "continue"}
+              variant={activeTab === "continue" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("continue")}
+            >
+              {copy.continueTab}
+            </Button>
+            {persistenceEnabled ? (
+              <>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === "draft"}
+                  variant={activeTab === "draft" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setActiveTab("draft")}
+                >
+                  {copy.draftTab}
+                </Button>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === "preset"}
+                  variant={activeTab === "preset" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setActiveTab("preset")}
+                >
+                  {copy.presetTab}
+                </Button>
+              </>
+            ) : null}
+          </div>
 
-              <section className="mt-3 rounded-md border p-3">
-                <h3 className="text-sm font-medium">{copy.preset}</h3>
-                {presetAdapterRef.current ? (
-                  <>
-                    <div className="mt-3 flex gap-2">
-                      <Input
-                        value={presetName}
-                        maxLength={60}
-                        placeholder={copy.presetName}
-                        onChange={(event) => setPresetName(event.target.value)}
-                      />
-                      <Button
-                        size="sm"
-                        disabled={!presetName.trim()}
-                        onClick={() => void savePreset()}
-                      >
-                        <Save />
-                        {copy.savePreset}
-                      </Button>
-                    </div>
-                    <ul className="mt-3 space-y-2">
-                      {presets.map((preset) => (
-                        <li
-                          key={preset.id}
-                          className="bg-muted/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
-                        >
-                          <span className="truncate">{preset.name}</span>
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                if (!adapter.applyPreset(preset))
-                                  toast.error(copy.incompatible);
-                              }}
-                            >
-                              {copy.applyPreset}
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="size-7"
-                              aria-label={copy.removePreset}
-                              onClick={() => void removePreset(preset.id)}
-                            >
-                              <Trash2 />
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    {copy.noPreset}
+          {persistenceEnabled && activeTab === "draft" ? (
+            <section className="mt-3 rounded-md border p-3" role="tabpanel">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-medium">{copy.draft}</h3>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {draftEnabled ? copy.draftOn : copy.draftOff} ·{" "}
+                    {persistent ? copy.local : copy.session}
                   </p>
-                )}
-              </section>
-            </>
+                </div>
+                <Button
+                  size="sm"
+                  variant={draftEnabled ? "outline" : "default"}
+                  disabled={!ready || !primaryInput}
+                  onClick={() => {
+                    if (draftEnabled) void setDraftEnabled(false);
+                    else if (tool.sensitivity === "normal")
+                      void setDraftEnabled(true);
+                    else setConfirmEnable(true);
+                  }}
+                >
+                  {draftEnabled ? copy.disableDraft : copy.enableDraft}
+                </Button>
+              </div>
+              {draft ? (
+                <Button
+                  className="mt-3"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void deleteDraft()}
+                >
+                  <Trash2 />
+                  {copy.deleteDraft}
+                </Button>
+              ) : null}
+            </section>
           ) : null}
 
-          <section className="mt-3 rounded-md border p-3">
-            <h3 className="text-sm font-medium">{copy.send}</h3>
-            {!primaryOutput ? (
-              <p className="text-muted-foreground mt-2 text-xs">
-                {copy.noOutput}
-              </p>
-            ) : null}
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {compatibleTargets.map((target) => (
-                <Button
-                  key={target.slug}
-                  variant="outline"
-                  size="sm"
-                  disabled={!primaryOutput}
-                  className="justify-between"
-                  onClick={() => sendTo(target.slug)}
-                >
-                  <span className="truncate">{target.name[locale]}</span>
-                  <ArrowRight />
-                </Button>
-              ))}
-            </div>
-          </section>
+          {persistenceEnabled && activeTab === "preset" ? (
+            <section className="mt-3 rounded-md border p-3" role="tabpanel">
+              <h3 className="text-sm font-medium">{copy.preset}</h3>
+              {presetAdapterRef.current ? (
+                <>
+                  <div className="mt-3 flex gap-2">
+                    <Input
+                      value={presetName}
+                      maxLength={60}
+                      placeholder={copy.presetName}
+                      onChange={(event) => setPresetName(event.target.value)}
+                    />
+                    <Button
+                      size="sm"
+                      disabled={!presetName.trim()}
+                      onClick={() => void savePreset()}
+                    >
+                      <Save />
+                      {copy.savePreset}
+                    </Button>
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {presets.map((preset) => (
+                      <li
+                        key={preset.id}
+                        className="bg-muted/40 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
+                      >
+                        <span className="truncate">{preset.name}</span>
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              if (!adapter.applyPreset(preset))
+                                toast.error(copy.incompatible);
+                            }}
+                          >
+                            {copy.applyPreset}
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-7"
+                            aria-label={copy.removePreset}
+                            onClick={() => void removePreset(preset.id)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="text-muted-foreground mt-2 text-xs">
+                  {copy.noPreset}
+                </p>
+              )}
+            </section>
+          ) : null}
+
+          {activeTab === "continue" ? (
+            <section className="mt-3 rounded-md border p-3" role="tabpanel">
+              <h3 className="text-sm font-medium">{copy.send}</h3>
+              {!primaryOutput ? (
+                <p className="text-muted-foreground mt-2 text-xs">
+                  {copy.noOutput}
+                </p>
+              ) : null}
+              <div className="relative mt-3">
+                <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-3.5" />
+                <Input
+                  value={targetQuery}
+                  onChange={(event) => setTargetQuery(event.target.value)}
+                  placeholder={copy.searchTarget}
+                  aria-label={copy.searchTarget}
+                  className="pl-8"
+                />
+              </div>
+
+              {targetQuery.trim() ? (
+                filteredTargets.length > 0 ? (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {filteredTargets.map((target) => (
+                      <Button
+                        key={target.slug}
+                        variant="outline"
+                        size="sm"
+                        disabled={!primaryOutput}
+                        className="justify-between"
+                        onClick={() => sendTo(target.slug)}
+                      >
+                        <span className="truncate">{target.name[locale]}</span>
+                        <ArrowRight />
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground mt-3 text-xs">
+                    {copy.noTargets}
+                  </p>
+                )
+              ) : (
+                <>
+                  {recommendedTargets.length > 0 ? (
+                    <div className="mt-3">
+                      <h4 className="text-muted-foreground mb-2 text-[10px] font-semibold tracking-wide uppercase">
+                        {copy.recommended}
+                      </h4>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {recommendedTargets.map((target) => (
+                          <Button
+                            key={target.slug}
+                            variant="outline"
+                            size="sm"
+                            disabled={!primaryOutput}
+                            className="justify-between"
+                            onClick={() => sendTo(target.slug)}
+                          >
+                            <span className="truncate">
+                              {target.name[locale]}
+                            </span>
+                            <ArrowRight />
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {recentTargets.length > 0 ? (
+                    <div className="mt-4">
+                      <h4 className="text-muted-foreground mb-2 text-[10px] font-semibold tracking-wide uppercase">
+                        {copy.recent}
+                      </h4>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {recentTargets.map((target) => (
+                          <Button
+                            key={target.slug}
+                            variant="outline"
+                            size="sm"
+                            disabled={!primaryOutput}
+                            className="justify-between"
+                            onClick={() => sendTo(target.slug)}
+                          >
+                            <span className="truncate">
+                              {target.name[locale]}
+                            </span>
+                            <ArrowRight />
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-4 rounded-md border">
+                    <button
+                      type="button"
+                      className="hover:bg-accent/50 flex w-full items-center gap-2 px-2.5 py-2 text-left text-xs font-medium"
+                      aria-expanded={allTargetsOpen}
+                      onClick={() => setAllTargetsOpen((current) => !current)}
+                    >
+                      <ChevronDown
+                        className={cn(
+                          "size-3.5 -rotate-90 transition-transform",
+                          allTargetsOpen && "rotate-0",
+                        )}
+                      />
+                      <span className="flex-1">{copy.allTargets}</span>
+                      <span className="text-muted-foreground font-mono text-[10px]">
+                        {compatibleTargets.length}
+                      </span>
+                    </button>
+                    {allTargetsOpen ? (
+                      <div className="space-y-4 border-t p-2.5">
+                        {Object.entries(toolCategories).map(
+                          ([category, definition]) => {
+                            const targets = compatibleTargets.filter(
+                              (candidate) => candidate.category === category,
+                            );
+                            if (targets.length === 0) return null;
+                            return (
+                              <div key={category}>
+                                <h4 className="text-muted-foreground mb-2 text-[10px] font-semibold tracking-wide uppercase">
+                                  {definition.name[locale]}
+                                </h4>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                  {targets.map((target) => (
+                                    <Button
+                                      key={target.slug}
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={!primaryOutput}
+                                      className="justify-between"
+                                      onClick={() => sendTo(target.slug)}
+                                    >
+                                      <span className="truncate">
+                                        {target.name[locale]}
+                                      </span>
+                                      <ArrowRight />
+                                    </Button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          },
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                </>
+              )}
+            </section>
+          ) : null}
         </DialogContent>
       </Dialog>
 
@@ -719,19 +947,24 @@ export function ToolWorkspaceProvider({
   );
 }
 
-export function ToolWorkspaceButton() {
+export function ToolWorkspaceButton({
+  labeled = false,
+}: {
+  labeled?: boolean;
+}) {
   const context = React.useContext(ToolWorkspaceContext);
   if (!context) return null;
   return (
     <Button
       type="button"
       variant="ghost"
-      size="icon"
-      className="size-8"
+      size={labeled ? "sm" : "icon"}
+      className={labeled ? "w-full justify-start" : "size-8"}
       aria-label={context.openLabel}
       onClick={context.openWorkspace}
     >
       <BriefcaseBusiness />
+      {labeled ? context.openLabel : null}
     </Button>
   );
 }
