@@ -215,6 +215,25 @@ test("keeps custom text file confirmation accessible", async ({ page }) => {
   ).toBeFocused();
 });
 
+test("keeps sensitive package confirmation accessible", async ({ page }) => {
+  await page.goto("/en/tools/aes-gcm");
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decrypt" }).click();
+  await page.getByLabel("AES-GCM JSON package").fill("existing");
+  await page.getByLabel("Import JSON package").setInputFiles({
+    name: "accessible.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"accessible":true}'),
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Replace “AES-GCM JSON package”?",
+  });
+  await expect(dialog).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
 test("keeps advanced data editor history keyboard accessible", async ({
   page,
 }) => {

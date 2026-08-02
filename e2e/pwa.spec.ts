@@ -757,6 +757,31 @@ test("imports a custom text file with confirmation while offline", async ({
   );
 });
 
+test("imports a sensitive JSON package with confirmation while offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/aes-gcm");
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decrypt" }).click();
+  await page.getByLabel("AES-GCM JSON package").fill("existing");
+  await page.getByLabel("Import JSON package").setInputFiles({
+    name: "offline.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"offline":"SENSITIVE_JSON_OFFLINE_42"}'),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “AES-GCM JSON package”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByLabel("AES-GCM JSON package")).toContainText(
+    "SENSITIVE_JSON_OFFLINE_42",
+  );
+});
+
 test("keeps advanced data edit history available offline", async ({
   page,
   context,

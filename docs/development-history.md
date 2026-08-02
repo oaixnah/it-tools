@@ -963,6 +963,12 @@ Regex Tester、Text Escape、Text Generator 与 URL Encoder 通过共享 React �
 
 四工具未编辑的导入来源暂停自动草稿并跳过运行历史；URL Encoder 进一步区分来源导入和解析得到的查询参数，参数未编辑时重建仍不落历史，主动编辑参数后恢复原规则。全量 389 文件 3,007 项、定向组件 24 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,827,366 字节，保持 target。
 
+### 里程碑 DO：敏感文本包严格文件导入
+
+JOSE Inspector、Punycode Converter 与 AES-GCM Envelope 移除直接 `File.text()`，采用共享严格读取和覆盖控制器。JOSE/Punycode 保留 5 MiB；AES JSON 包通过控制器自定义上限与错误映射，继续使用约 66.75 MiB 上限以承载 50 MiB 文件密文。三者均要求扩展名/MIME 匹配、fatal UTF-8、NUL 拒绝、字段侧错误和非空覆盖确认；JOSE 的密钥/载荷文件及 AES 的明密文文件仍按原始字节读取。
+
+未编辑的 JOSE/Punycode 导入暂停草稿并跳过历史，AES Envelope 暂停草稿；JOSE 生成的新 JWS 恢复正常历史语义。真实浏览器在敏感草稿/历史二次授权后扫描原始 token、解码声明、域名和 AES JSON，均未进入请求正文、Web Storage 或 IndexedDB。全量 389 文件 3,009 项、定向组件 23 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,829,844 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1175,3 +1181,4 @@ Regex Tester、Text Escape、Text Generator 与 URL Encoder 通过共享 React �
 | 2026-08-03 | Code、Markdown、Text Diff 与冲突辅助统一严格 UTF-8、逐字段覆盖与零隐式持久化       |
 | 2026-08-03 | Text Case、Line Processor 与 Text Statistics 统一严格文件选择和零隐式持久化        |
 | 2026-08-03 | Regex、Escape、Text Generator 与 URL Encoder 统一严格文件选择和派生数据隐私        |
+| 2026-08-03 | JOSE、Punycode 与 AES Envelope 统一严格文件选择并保留 AES 大包边界                 |

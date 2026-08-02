@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
@@ -59,14 +58,30 @@ import type {
   JoseSigningSerialization,
 } from "@/lib/tools/jws-signing/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { joseSigningWorkerExecutor } from "./signing-executor";
 import { joseVerificationWorkerExecutor } from "./verification-executor";
 
 const exampleToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMiLCJpYXQiOjE3MDAwMDAwMDB9.c2lnbmF0dXJl";
+const joseTokenFilePolicy = {
+  extensions: [".txt", ".json", ".jwt", ".jws", ".jwe", ".token"],
+  mimeTypes: [
+    "text/plain",
+    "application/json",
+    "application/jwt",
+    "application/jose",
+    "application/jose+json",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 type VerificationKeyKind = JoseVerificationKeySource["kind"];
 type DetachedInputKind = JoseDetachedPayload["kind"];
@@ -154,6 +169,7 @@ export function JoseInspector({
   const zh = locale === "zh";
   const [mode, setMode] = React.useState<JoseMode>("inspect");
   const [source, setSource] = React.useState(exampleToken);
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [result, setResult] = React.useState<Extract<
     EncodingResponse,
     { kind: "jose" }
@@ -207,6 +223,17 @@ export function JoseInspector({
   const verificationControllerRef = React.useRef<AbortController | null>(null);
   const signingControllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: "JWT / JWS / JWE",
+    policy: joseTokenFilePolicy,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      resetResult();
+    },
+  });
   const primaryOutput =
     lastSuccess === "generate" && signingResult
       ? signingResult.serialized
@@ -230,6 +257,7 @@ export function JoseInspector({
             return;
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           setResult(normalizeJoseResult(state.result));
         },
       }),
@@ -292,6 +320,7 @@ export function JoseInspector({
     if (next.value.kind !== "jose") return;
     setResult(next.value);
     setLastSuccess("inspect");
+    if (sourceWasImported) return;
     await recordSuccess({
       action: "analyze",
       startedAt,
@@ -304,18 +333,6 @@ export function JoseInspector({
         state: { source, result: next.value },
       },
     });
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setSource(await file.text());
-      resetResult();
-    } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
-    }
   }
 
   async function verifySignatures() {
@@ -480,6 +497,7 @@ export function JoseInspector({
       }
       setSigningResult(next.value);
       setSource(next.value.serialized);
+      setSourceWasImported(false);
       setResult(next.value.report);
       setError(null);
       setVerificationError(null);
@@ -516,7 +534,9 @@ export function JoseInspector({
     controllerRef.current?.abort();
     verificationControllerRef.current?.abort();
     signingControllerRef.current?.abort();
+    fileImport.clearFileError();
     setSource("");
+    setSourceWasImported(false);
     setResult(null);
     setError(null);
     setRunning(false);
@@ -552,6 +572,7 @@ export function JoseInspector({
         <Select
           value={mode}
           onValueChange={(value) => {
+            fileImport.clearFileError();
             controllerRef.current?.abort();
             verificationControllerRef.current?.abort();
             signingControllerRef.current?.abort();
@@ -590,9 +611,9 @@ export function JoseInspector({
               ref={fileRef}
               className="sr-only"
               type="file"
-              accept="text/*,.txt,.json,.jwt"
+              accept={fileImport.accept}
               aria-label={zh ? "选择令牌文件" : "Choose token file"}
-              onChange={(event) => void upload(event)}
+              onChange={(event) => void fileImport.upload(event)}
             />
             <Button
               size="sm"
@@ -692,6 +713,14 @@ export function JoseInspector({
           </Button>
         </div>
       </div>
+      {fileImport.fileError ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {fileImport.fileError}
+        </p>
+      ) : null}
       {mode === "generate" ? (
         <section
           aria-label={zh ? "JWS 生成" : "JWS generation"}
@@ -1248,9 +1277,12 @@ export function JoseInspector({
                 value={source}
                 spellCheck={false}
                 onChange={(event) => {
+                  fileImport.clearFileError();
                   setSource(event.target.value);
+                  setSourceWasImported(false);
                   resetResult();
                 }}
+                workspacePersistenceDisabled={sourceWasImported}
               />
             </section>
             <section
@@ -1528,6 +1560,7 @@ export function JoseInspector({
           </div>
         </>
       )}
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

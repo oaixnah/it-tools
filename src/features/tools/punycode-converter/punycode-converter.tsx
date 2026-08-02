@@ -9,7 +9,6 @@ import {
   Trash2,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
@@ -28,9 +27,25 @@ import type {
   EncodingResponse,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText } from "../text/text-tool-shared";
+
+const punycodeTextFilePolicy = {
+  extensions: [".txt", ".csv", ".tsv", ".url", ".uri", ".idn"],
+  mimeTypes: [
+    "text/plain",
+    "text/csv",
+    "text/tab-separated-values",
+    "text/uri-list",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 function downloadText(text: string) {
   const anchor = document.createElement("a");
@@ -54,6 +69,7 @@ export function PunycodeConverter({
     "encode",
   );
   const [source, setSource] = React.useState("");
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [result, setResult] = React.useState<Extract<
     EncodingResponse,
     { kind: "punycode" }
@@ -63,6 +79,18 @@ export function PunycodeConverter({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const sourceLabel = zh ? "域名或标签" : "Domain or label";
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: sourceLabel,
+    policy: punycodeTextFilePolicy,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      resetResult();
+    },
+  });
 
   useToolPresetAdapter({
     kind: "punycode-converter",
@@ -94,6 +122,7 @@ export function PunycodeConverter({
           if (state.operation === "encode" || state.operation === "decode")
             setOperation(state.operation);
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           const restored = state.result as EncodingResponse | undefined;
           setResult(restored?.kind === "punycode" ? restored : null);
         },
@@ -128,6 +157,7 @@ export function PunycodeConverter({
     }
     if (next.value.kind !== "punycode") return;
     setResult(next.value);
+    if (sourceWasImported) return;
     await recordSuccess({
       action: operation,
       startedAt,
@@ -142,21 +172,11 @@ export function PunycodeConverter({
     });
   }
 
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setSource(await file.text());
-      resetResult();
-    } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
-    }
-  }
-
   function clear() {
     controllerRef.current?.abort();
+    fileImport.clearFileError();
     setSource("");
+    setSourceWasImported(false);
     setResult(null);
     setError(null);
     setRunning(false);
@@ -198,9 +218,9 @@ export function PunycodeConverter({
           ref={fileRef}
           className="sr-only"
           type="file"
-          accept="text/*,.txt"
+          accept={fileImport.accept}
           aria-label={zh ? "选择输入文件" : "Choose input file"}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           size="sm"
@@ -239,6 +259,14 @@ export function PunycodeConverter({
           ? "此工具检查 Punycode 与 DNS 基础结构，但不判断域名可注册性、同形异义风险或完整 UTS #46 策略。"
           : "This tool checks Punycode and basic DNS structure, not registrability, confusables, or the full UTS #46 policy."}
       </p>
+      {fileImport.fileError ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {fileImport.fileError}
+        </p>
+      ) : null}
       {error ? (
         <p
           role="alert"
@@ -269,9 +297,12 @@ export function PunycodeConverter({
             className="min-h-64 flex-1 resize-none font-mono text-sm"
             value={source}
             onChange={(event) => {
+              fileImport.clearFileError();
               setSource(event.target.value);
+              setSourceWasImported(false);
               resetResult();
             }}
+            workspacePersistenceDisabled={sourceWasImported}
           />
         </section>
         <section className="flex min-h-80 min-w-0 flex-col p-3">
@@ -347,6 +378,7 @@ export function PunycodeConverter({
           </div>
         </section>
       ) : null}
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

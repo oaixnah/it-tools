@@ -88,12 +88,16 @@ export function useStrictTextFileImport({
   targetLabel,
   policy,
   onImport,
+  maximumBytes,
+  errorMessage,
 }: {
   locale: Locale;
   value: string;
   targetLabel: string;
   policy: StrictTextFilePolicy;
   onImport: (value: string) => void;
+  maximumBytes?: number;
+  errorMessage?: (error: StrictTextFileReadError) => string;
 }) {
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [pendingFileText, setPendingFileText] = React.useState<string | null>(
@@ -109,9 +113,12 @@ export function useStrictTextFileImport({
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
-    const result = await readStrictTextFile(files, policy);
+    const result = await readStrictTextFile(files, policy, maximumBytes);
     if (!result.ok) {
-      setFileError(strictTextFileErrorMessage(result.error, locale));
+      setFileError(
+        errorMessage?.(result.error) ??
+          strictTextFileErrorMessage(result.error, locale),
+      );
       return;
     }
     setFileError(null);

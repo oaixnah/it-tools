@@ -21,6 +21,7 @@ const hooks = vi.hoisted(() => ({
     apply: (value: unknown) => boolean;
   },
   workspaceValues: [] as string[],
+  workspaceFields: [] as { value: string; persistable: boolean }[],
   output: "",
 }));
 
@@ -39,8 +40,15 @@ vi.mock(
       useToolTextOutput: (value: string) => {
         hooks.output = value;
       },
-      useToolWorkspaceTextField: ({ value }: { value: string }) => {
+      useToolWorkspaceTextField: ({
+        value,
+        persistable,
+      }: {
+        value: string;
+        persistable: boolean;
+      }) => {
         hooks.workspaceValues.push(value);
+        hooks.workspaceFields.push({ value, persistable });
       },
     };
   },
@@ -116,6 +124,7 @@ function fakeExecutor(
 beforeEach(() => {
   hooks.presetAdapter = null;
   hooks.workspaceValues = [];
+  hooks.workspaceFields = [];
   hooks.output = "";
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
     () => undefined,
@@ -266,14 +275,34 @@ describe("AesGcmWorkbench", () => {
 
     await chooseSelectOption(user, "Operation", "Decrypt");
     await user.type(screen.getByLabelText("AES key"), "KEY");
-    const json = '{"format":"it-tools-aes-gcm","version":1}';
+    await user.type(screen.getByLabelText("AES-GCM JSON package"), "existing");
     await user.upload(
       screen.getByLabelText("Import JSON package"),
-      new File([json], "package.json", { type: "application/json" }),
+      new File([new Uint8Array([0xc3, 0x28])], "invalid.json", {
+        type: "application/json",
+      }),
     );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The file is not valid UTF-8 text.",
+    );
+    const json = '{"format":"it-tools-aes-gcm","version":1}';
+    const jsonFile = new File([json], "package.json", {
+      type: "application/json",
+    });
+    await user.upload(screen.getByLabelText("Import JSON package"), jsonFile);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("AES-GCM JSON package")).toHaveValue(
+      "existing",
+    );
+    await user.upload(screen.getByLabelText("Import JSON package"), jsonFile);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
     await waitFor(() =>
       expect(screen.getByLabelText("AES-GCM JSON package")).toHaveValue(json),
     );
+    expect(hooks.workspaceFields).toContainEqual({
+      value: json,
+      persistable: false,
+    });
     await user.click(
       screen.getByRole("button", { name: "Authenticate and decrypt" }),
     );

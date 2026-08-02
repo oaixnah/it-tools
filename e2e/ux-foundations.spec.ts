@@ -601,6 +601,167 @@ test("imports custom text files without implicit persistence", async ({
   }
 });
 
+test("imports sensitive text packages without implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const joseMarker = "SENSITIVE_JOSE_FILE_PRIVATE_42";
+  const joseToken = `${Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url")}.${Buffer.from(JSON.stringify({ sub: joseMarker })).toString("base64url")}.c2lnbmF0dXJl`;
+  const punycodeMarker = "custom-private-42.example";
+  const aesMarker = "SENSITIVE_AES_FILE_PRIVATE_42";
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+
+  async function enablePersistence(withHistory: boolean) {
+    if (testInfo.project.name !== "chromium") return;
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    const draftConfirmation = page.getByRole("dialog", {
+      name: "Confirm local draft storage",
+    });
+    if (await draftConfirmation.isVisible()) {
+      await draftConfirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    const closeWorkspace = workspace.getByRole("button", { name: "Close" });
+    if (await closeWorkspace.isVisible()) await closeWorkspace.click();
+    if (!withHistory) return;
+    const historyButton = page.getByRole("button", {
+      name: "Open execution history",
+    });
+    if (!(await historyButton.isVisible())) {
+      await page.getByRole("button", { name: "More actions" }).click();
+    }
+    await historyButton.click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    const historyConfirmation = page.getByRole("dialog", {
+      name: "Confirm history access",
+    });
+    if (await historyConfirmation.isVisible()) {
+      await historyConfirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    await page.keyboard.press("Escape");
+  }
+
+  await page.goto("/en/tools/jose-inspector");
+  await enablePersistence(true);
+  await page.getByLabel("Choose token file").setInputFiles({
+    name: "private.jwt",
+    mimeType: "application/jwt",
+    buffer: Buffer.from(joseToken),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “JWT / JWS / JWE”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(
+    page.getByRole("cell", { name: `"${joseMarker}"` }),
+  ).toBeVisible();
+
+  await page.goto("/en/tools/punycode-converter");
+  await enablePersistence(true);
+  await page.getByLabel("Domain or label").fill("existing.example");
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "private.idn",
+    mimeType: "text/plain",
+    buffer: Buffer.from(punycodeMarker),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Domain or label”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Encode" }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(punycodeMarker);
+
+  await page.goto("/en/tools/aes-gcm");
+  await enablePersistence(false);
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decrypt" }).click();
+  const envelope = page.getByLabel("AES-GCM JSON package");
+  await envelope.fill("existing");
+  const aesFile = {
+    name: "private.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ marker: aesMarker })),
+  };
+  await page.getByLabel("Import JSON package").setInputFiles(aesFile);
+  await expect(
+    page.getByRole("dialog", { name: "Replace “AES-GCM JSON package”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(envelope).toHaveValue("existing");
+  await page.getByLabel("Import JSON package").setInputFiles(aesFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(envelope).toContainText(aesMarker);
+
+  if (testInfo.project.name === "chromium") await page.waitForTimeout(800);
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const persisted = `${requestBodies.join("\n")} ${stored}`;
+  expect(persisted).not.toContain(joseMarker);
+  expect(persisted).not.toContain(joseToken);
+  expect(persisted).not.toContain(punycodeMarker);
+  expect(persisted).not.toContain(aesMarker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

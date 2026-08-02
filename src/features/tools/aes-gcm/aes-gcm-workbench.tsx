@@ -51,6 +51,12 @@ import type {
   AesGcmResult,
 } from "@/lib/tools/aes-gcm/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { aesGcmWorkerExecutor } from "./worker-executor";
 
@@ -77,6 +83,10 @@ interface SafeSettings {
 
 const encodings: AesGcmEncoding[] = ["base64url", "base64", "hex"];
 const keyLengths: AesGcmKeyLength[] = [128, 192, 256];
+const aesEnvelopeFilePolicy = {
+  extensions: [".json"],
+  mimeTypes: ["application/json", "application/jose+json", "text/plain"],
+} as const satisfies StrictTextFilePolicy;
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -283,6 +293,7 @@ export function AesGcmWorkbench({
   const [decryptSourceKind, setDecryptSourceKind] =
     React.useState<DecryptSourceKind>("envelope");
   const [envelope, setEnvelope] = React.useState("");
+  const [envelopeWasImported, setEnvelopeWasImported] = React.useState(false);
   const [ciphertextKind, setCiphertextKind] = React.useState<InputKind>("text");
   const [ciphertextText, setCiphertextText] = React.useState("");
   const [ciphertextFile, setCiphertextFile] = React.useState<File | null>(null);
@@ -295,6 +306,23 @@ export function AesGcmWorkbench({
   const plaintextFileRef = React.useRef<HTMLInputElement>(null);
   const ciphertextFileRef = React.useRef<HTMLInputElement>(null);
   const envelopeFileRef = React.useRef<HTMLInputElement>(null);
+  const envelopeFileImport = useStrictTextFileImport({
+    locale,
+    value: envelope,
+    targetLabel: copy.envelopeInput,
+    policy: aesEnvelopeFilePolicy,
+    maximumBytes: aesGcmEnvelopeTextByteLimit,
+    errorMessage: (fileError) =>
+      fileError === "FILE_TOO_LARGE"
+        ? copy.envelopeTooLarge
+        : strictTextFileErrorMessage(fileError, locale),
+    onImport: (value) => {
+      setEnvelope(value);
+      setEnvelopeWasImported(true);
+      setDecryptSourceKind("envelope");
+      resetResult();
+    },
+  });
 
   const resultEnvelope = React.useMemo(
     () =>
@@ -529,21 +557,6 @@ export function AesGcmWorkbench({
     }
   }
 
-  async function importEnvelope(file?: File) {
-    if (!file) return;
-    if (file.size > aesGcmEnvelopeTextByteLimit) {
-      setError(copy.envelopeTooLarge);
-      return;
-    }
-    try {
-      setEnvelope(await file.text());
-      setDecryptSourceKind("envelope");
-      resetResult();
-    } catch {
-      setError(copy.readFailed);
-    }
-  }
-
   function clear() {
     controllerRef.current?.abort();
     controllerRef.current = null;
@@ -556,7 +569,9 @@ export function AesGcmWorkbench({
     setPlaintextFile(null);
     setAdditionalDataText("");
     setIvText("");
+    envelopeFileImport.clearFileError();
     setEnvelope("");
+    setEnvelopeWasImported(false);
     setCiphertextText("");
     setCiphertextFile(null);
     setTagText("");
@@ -896,9 +911,12 @@ export function AesGcmWorkbench({
                     placeholder={copy.envelopePlaceholder}
                     spellCheck={false}
                     onChange={(event) => {
+                      envelopeFileImport.clearFileError();
                       setEnvelope(event.target.value);
+                      setEnvelopeWasImported(false);
                       resetResult();
                     }}
+                    workspacePersistenceDisabled={envelopeWasImported}
                   />
                   <Button
                     size="sm"
@@ -911,14 +929,18 @@ export function AesGcmWorkbench({
                     ref={envelopeFileRef}
                     className="sr-only"
                     type="file"
-                    accept="application/json,.json"
+                    accept={envelopeFileImport.accept}
                     aria-label={copy.importEnvelope}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      void importEnvelope(file);
-                    }}
+                    onChange={(event) => void envelopeFileImport.upload(event)}
                   />
+                  {envelopeFileImport.fileError ? (
+                    <p
+                      role="alert"
+                      className="text-xs text-red-600 dark:text-red-400"
+                    >
+                      {envelopeFileImport.fileError}
+                    </p>
+                  ) : null}
                 </>
               ) : (
                 <div className="space-y-3">
@@ -1445,6 +1467,7 @@ export function AesGcmWorkbench({
           ) : null}
         </div>
       </div>
+      <TextFileOverwriteDialog {...envelopeFileImport.overwriteDialogProps} />
     </div>
   );
 }

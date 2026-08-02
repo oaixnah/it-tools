@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { executeEncoding } from "@/lib/tools/encoding/transform";
 import type {
@@ -28,6 +28,22 @@ const executor: ToolExecutor<EncodingRequest, EncodingResponse> = {
     return executeEncoding(input);
   },
 };
+
+const history = vi.hoisted(() => ({
+  recordSuccess: vi.fn(async () => undefined),
+}));
+vi.mock("@/components/layout/tool-history-provider", () => ({
+  useToolExecutionHistory: () => ({
+    recordSuccess: history.recordSuccess,
+    registerRestore: vi.fn(() => () => undefined),
+  }),
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  history.recordSuccess.mockClear();
+});
 
 describe("milestone 11 tools", () => {
   it("normalizes legacy inspection snapshots as verification not requested", () => {
@@ -66,8 +82,29 @@ describe("milestone 11 tools", () => {
       screen.getByLabelText("Choose input file"),
       new File(["xn--6qq79v.example"], "domain.txt", { type: "text/plain" }),
     );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
     await user.click(screen.getByRole("button", { name: "Decode" }));
     expect(screen.getByLabelText("Output")).toHaveValue("你好.example");
+  });
+
+  it("keeps an unedited Punycode file import out of history", async () => {
+    const user = userEvent.setup();
+    render(<PunycodeConverter locale="en" executor={executor} />);
+    await user.type(screen.getByLabelText("Domain or label"), "existing.test");
+    const file = new File(["xn--6qq79v.example"], "private.idn", {
+      type: "text/plain",
+    });
+    await user.upload(screen.getByLabelText("Choose input file"), file);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Domain or label")).toHaveValue(
+      "existing.test",
+    );
+    await user.upload(screen.getByLabelText("Choose input file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await chooseSelectOption(user, "Operation", "Decode");
+    await user.click(screen.getByRole("button", { name: "Decode" }));
+    expect(screen.getByLabelText("Output")).toHaveValue("你好.example");
+    expect(history.recordSuccess).not.toHaveBeenCalled();
   });
 
   it("inspects JWT claims and keeps the verification warning visible", async () => {
@@ -91,6 +128,20 @@ describe("milestone 11 tools", () => {
     expect(
       screen.getByRole("region", { name: "JWS verification" }),
     ).toBeVisible();
+  });
+
+  it("keeps an unedited JOSE token import out of history", async () => {
+    const user = userEvent.setup();
+    render(<JoseInspector locale="en" executor={executor} />);
+    const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwcml2YXRlIn0.c2lnbmF0dXJl";
+    await user.upload(
+      screen.getByLabelText("Choose token file"),
+      new File([token], "private.jwt", { type: "application/jwt" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await user.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(await screen.findByText("Structure passed")).toBeVisible();
+    expect(history.recordSuccess).not.toHaveBeenCalled();
   });
 
   it("keeps JWS verification explicit and reports each signature", async () => {
