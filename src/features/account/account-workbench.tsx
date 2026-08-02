@@ -133,8 +133,8 @@ function copy(locale: Locale) {
       : "Permanently deletes this account's cloud workflow ciphertext and tombstones, revokes every device session, and removes this device's sync key. Local workflows remain; sign in again to create a new key.",
     deleteTitle: zh ? "删除账号" : "Delete account",
     deleteBody: zh
-      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影和工作流密文。支付机构依法保留的账务记录不受此操作控制；本设备的本地工作流不会删除。"
-      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, and workflow ciphertext. Legally retained payment records remain controlled by the payment provider; local workflows on this device are not deleted.",
+      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影和工作流密文。区域清理作业会在 24 小时目标内归档匿名删除标记并清理支付客户资料；依法保留的账务记录不受此操作控制。本设备的本地工作流不会删除。"
+      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, and workflow ciphertext. A regional cleanup job targets 24 hours to archive the anonymous deletion marker and remove payment customer data; legally retained billing records remain outside this operation. Local workflows on this device are not deleted.",
     typePhrase: (phrase: string) =>
       zh ? `完整输入：${phrase}` : `Type exactly: ${phrase}`,
     resetAction: zh ? "永久重置同步" : "Permanently reset sync",
@@ -146,8 +146,8 @@ function copy(locale: Locale) {
       ? "云端同步资料、本设备同步密钥和全部会话已删除；本地工作流保持不变。"
       : "Cloud sync data, this device's sync key, and every session were deleted. Local workflows remain unchanged.",
     deleteDone: zh
-      ? "账号和全部会话已删除；本设备的本地工作流保持不变。"
-      : "The account and all sessions were deleted. Local workflows on this device remain unchanged.",
+      ? "账号和全部会话已删除；区域匿名账本归档与支付资料清理已进入队列，本设备的本地工作流保持不变。"
+      : "The account and all sessions were deleted. Regional anonymous-ledger delivery and payment cleanup are queued; local workflows on this device remain unchanged.",
     lifecycleFailed: zh
       ? "操作未完成，服务器数据和本地密钥保持不变。"
       : "The operation did not complete. Server data and the local key remain unchanged.",

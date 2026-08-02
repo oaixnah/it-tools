@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { AccountSessionSnapshot } from "@/lib/pro/account-session";
 import {
@@ -74,47 +74,21 @@ describe("account lifecycle service", () => {
     ).resolves.toMatchObject({ ok: true, replayed: true });
   });
 
-  it("fails closed on billing cleanup and stores only an HMAC deletion marker", async () => {
+  it("deletes online data immediately and queues provider cleanup behind an anonymous marker", async () => {
     const repository = new MemoryAccountLifecycleRepository();
     repository.accounts.add(accountId);
     repository.syncAccounts.add(accountId);
     repository.customerIds.set(accountId, "cus_private_123");
-    const failedCleanup = {
-      deleteCustomer: vi.fn(async () => Promise.reject()),
-    };
     await expect(
       deleteAccount({
         session: session(),
         requestId,
         repository,
-        billingCleanup: failedCleanup,
-        deletionSecret: secret,
-        deploymentRegion: "global",
-        now,
-      }),
-    ).resolves.toMatchObject({
-      ok: false,
-      error: "EXTERNAL_CLEANUP_FAILED",
-    });
-    expect(repository.accounts.has(accountId)).toBe(true);
-    expect(repository.deletionMarkers.size).toBe(0);
-
-    const cleanup = { deleteCustomer: vi.fn(async () => undefined) };
-    await expect(
-      deleteAccount({
-        session: session(),
-        requestId,
-        repository,
-        billingCleanup: cleanup,
         deletionSecret: secret,
         deploymentRegion: "global",
         now,
       }),
     ).resolves.toMatchObject({ ok: true, operation: "delete-account" });
-    expect(cleanup.deleteCustomer).toHaveBeenCalledWith(
-      "cus_private_123",
-      requestId,
-    );
     expect(repository.accounts.has(accountId)).toBe(false);
     const serialized = JSON.stringify([...repository.deletionMarkers.values()]);
     expect(serialized).not.toContain(accountId);
@@ -122,6 +96,11 @@ describe("account lifecycle service", () => {
     expect(serialized).toContain(
       createAccountDeletionHash(secret, "global", accountId),
     );
+    expect(repository.deletionJobs.get(requestId)).toMatchObject({
+      accountId,
+      billingCustomerId: "cus_private_123",
+      status: "pending",
+    });
   });
 
   it("replays only active markers from the same deployment region", async () => {

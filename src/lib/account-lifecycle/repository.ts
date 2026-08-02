@@ -11,8 +11,17 @@ export interface AccountDeletionMarker {
   replayUntil: number;
 }
 
+export type AccountDeletionJobErrorCode =
+  "LEDGER_DELIVERY_FAILED" | "BILLING_CLEANUP_FAILED";
+
+export interface AccountDeletionJob extends AccountDeletionMarker {
+  accountId: string;
+  billingCustomerId: string | null;
+  attempts: number;
+  leaseId: string;
+}
+
 export interface AccountLifecycleRepository {
-  readBillingCustomerId(accountId: string): Promise<string | null>;
   readSyncKeyVersion(accountId: string): Promise<number>;
   resetSyncKey(input: {
     accountId: string;
@@ -27,6 +36,22 @@ export interface AccountLifecycleRepository {
     now: number;
     replayUntil: number;
   }): Promise<"accepted" | "replayed" | "conflict">;
+  claimAccountDeletionJob(input: {
+    workerId: string;
+    now: number;
+    leaseMs: number;
+  }): Promise<AccountDeletionJob | null>;
+  completeAccountDeletionJob(input: {
+    requestId: string;
+    leaseId: string;
+  }): Promise<boolean>;
+  retryAccountDeletionJob(input: {
+    requestId: string;
+    leaseId: string;
+    errorCode: AccountDeletionJobErrorCode;
+    availableAt: number;
+  }): Promise<boolean>;
+  countOverdueAccountDeletionJobs(cutoff: number): Promise<number>;
   listActiveDeletionMarkers(now: number): Promise<AccountDeletionMarker[]>;
   listAccountIds(): Promise<string[]>;
   deleteAccountsById(accountIds: readonly string[]): Promise<number>;
@@ -39,14 +64,14 @@ export class MemoryAccountLifecycleRepository implements AccountLifecycleReposit
   readonly customerIds = new Map<string, string>();
   readonly syncKeyVersions = new Map<string, number>();
   readonly deletionMarkers = new Map<string, AccountDeletionMarker>();
+  readonly deletionJobs = new Map<
+    string,
+    AccountDeletionJob & { status: "pending" | "leased"; availableAt: number }
+  >();
   private readonly resetOperations = new Map<
     string,
     { accountId: string; requestId: string }
   >();
-
-  async readBillingCustomerId(accountId: string) {
-    return this.customerIds.get(accountId) ?? null;
-  }
 
   async readSyncKeyVersion(accountId: string) {
     return this.syncKeyVersions.get(accountId) ?? 1;
@@ -86,21 +111,91 @@ export class MemoryAccountLifecycleRepository implements AccountLifecycleReposit
     if (existing) {
       return existing.requestId === input.requestId ? "replayed" : "conflict";
     }
+    if (this.deletionJobs.has(input.requestId)) return "conflict";
     if (!this.accounts.has(input.accountId)) return "conflict";
+    const billingCustomerId = this.customerIds.get(input.accountId) ?? null;
     this.accounts.delete(input.accountId);
     this.sessionAccounts.delete(input.accountId);
     this.syncAccounts.delete(input.accountId);
     this.customerIds.delete(input.accountId);
     this.syncKeyVersions.delete(input.accountId);
-    this.deletionMarkers.set(input.accountHash, {
+    const marker = {
       requestId: input.requestId,
       accountHash: input.accountHash,
       deploymentRegion: input.deploymentRegion,
       requestedAt: input.now,
       completedAt: input.now,
       replayUntil: input.replayUntil,
+    };
+    this.deletionMarkers.set(input.accountHash, marker);
+    this.deletionJobs.set(input.requestId, {
+      ...marker,
+      accountId: input.accountId,
+      billingCustomerId,
+      attempts: 0,
+      leaseId: "",
+      status: "pending",
+      availableAt: input.now,
     });
     return "accepted";
+  }
+
+  async claimAccountDeletionJob(input: {
+    workerId: string;
+    now: number;
+    leaseMs: number;
+  }) {
+    for (const job of this.deletionJobs.values()) {
+      if (job.status === "leased" && job.availableAt <= input.now) {
+        job.status = "pending";
+        job.leaseId = "";
+      }
+    }
+    const job = [...this.deletionJobs.values()]
+      .filter(({ status, availableAt }) =>
+        status === "pending" ? availableAt <= input.now : false,
+      )
+      .sort((left, right) => left.requestedAt - right.requestedAt)[0];
+    if (!job) return null;
+    job.status = "leased";
+    job.leaseId = input.workerId;
+    job.availableAt = input.now + input.leaseMs;
+    job.attempts += 1;
+    return { ...job };
+  }
+
+  async completeAccountDeletionJob(input: {
+    requestId: string;
+    leaseId: string;
+  }) {
+    const job = this.deletionJobs.get(input.requestId);
+    return Boolean(
+      job?.status === "leased" &&
+      job.leaseId === input.leaseId &&
+      this.deletionJobs.delete(input.requestId),
+    );
+  }
+
+  async retryAccountDeletionJob(input: {
+    requestId: string;
+    leaseId: string;
+    errorCode: AccountDeletionJobErrorCode;
+    availableAt: number;
+  }) {
+    const job = this.deletionJobs.get(input.requestId);
+    if (!job || job.status !== "leased" || job.leaseId !== input.leaseId) {
+      return false;
+    }
+    job.status = "pending";
+    job.leaseId = "";
+    job.availableAt = input.availableAt;
+    return true;
+  }
+
+  async countOverdueAccountDeletionJobs(cutoff: number) {
+    return [...this.deletionJobs.values()].filter(
+      ({ requestedAt }) => requestedAt <= cutoff,
+    ).length;
   }
 
   async listAccountIds() {
@@ -148,16 +243,6 @@ export function createPostgresAccountLifecycleRepository(
   pool: Pool,
 ): AccountLifecycleRepository {
   return {
-    async readBillingCustomerId(accountId) {
-      const result = await pool.query(
-        `SELECT stripe_customer_id
-           FROM billing_customer
-          WHERE account_id = $1`,
-        [accountId],
-      );
-      return result.rows[0]?.stripe_customer_id ?? null;
-    },
-
     async readSyncKeyVersion(accountId) {
       const result = await pool.query(
         `SELECT key_version
@@ -258,6 +343,13 @@ export function createPostgresAccountLifecycleRepository(
           [input.accountId],
         );
         if (!account.rowCount) return "conflict";
+        const billing = await client.query(
+          `SELECT stripe_customer_id
+             FROM billing_customer
+            WHERE account_id = $1`,
+          [input.accountId],
+        );
+        const billingCustomerId = billing.rows[0]?.stripe_customer_id ?? null;
         await client.query(
           `INSERT INTO account_deletion_marker (
              request_id, account_hash, deployment_region,
@@ -271,11 +363,124 @@ export function createPostgresAccountLifecycleRepository(
             new Date(input.replayUntil),
           ],
         );
+        await client.query(
+          `INSERT INTO account_deletion_job (
+             request_id, account_id, account_hash, deployment_region,
+             billing_customer_id, status, attempts, available_at,
+             requested_at, completed_at, replay_until
+           ) VALUES (
+             $1, $2, $3, $4, $5, 'pending', 0, $6, $6, $6, $7
+           )`,
+          [
+            input.requestId,
+            input.accountId,
+            input.accountHash,
+            input.deploymentRegion,
+            billingCustomerId,
+            new Date(input.now),
+            new Date(input.replayUntil),
+          ],
+        );
         await client.query("DELETE FROM auth_user WHERE id = $1", [
           input.accountId,
         ]);
         return "accepted";
       });
+    },
+
+    async claimAccountDeletionJob(input) {
+      return transaction(pool, async (client) => {
+        await client.query(
+          `UPDATE account_deletion_job
+              SET status = 'pending',
+                  available_at = $1,
+                  lease_id = NULL,
+                  lease_expires_at = NULL
+            WHERE status = 'leased' AND lease_expires_at <= $1`,
+          [new Date(input.now)],
+        );
+        const selected = await client.query(
+          `SELECT request_id
+             FROM account_deletion_job
+            WHERE status = 'pending'
+              AND available_at <= $1
+            ORDER BY requested_at, request_id
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1`,
+          [new Date(input.now)],
+        );
+        if (!selected.rowCount) return null;
+        const result = await client.query(
+          `UPDATE account_deletion_job
+              SET status = 'leased',
+                  attempts = attempts + 1,
+                  lease_id = $2,
+                  lease_expires_at = $3
+            WHERE request_id = $1
+            RETURNING request_id, account_id, account_hash,
+                      deployment_region, billing_customer_id, attempts,
+                      requested_at, completed_at, replay_until, lease_id`,
+          [
+            selected.rows[0].request_id,
+            input.workerId,
+            new Date(input.now + input.leaseMs),
+          ],
+        );
+        const row = result.rows[0];
+        if (!row) return null;
+        return {
+          requestId: String(row.request_id),
+          accountId: String(row.account_id),
+          accountHash: String(row.account_hash),
+          deploymentRegion: row.deployment_region as AuthDeploymentRegion,
+          billingCustomerId: row.billing_customer_id
+            ? String(row.billing_customer_id)
+            : null,
+          attempts: Number(row.attempts),
+          requestedAt: new Date(row.requested_at).getTime(),
+          completedAt: new Date(row.completed_at).getTime(),
+          replayUntil: new Date(row.replay_until).getTime(),
+          leaseId: String(row.lease_id),
+        };
+      });
+    },
+
+    async completeAccountDeletionJob(input) {
+      const result = await pool.query(
+        `DELETE FROM account_deletion_job
+          WHERE request_id = $1 AND status = 'leased' AND lease_id = $2`,
+        [input.requestId, input.leaseId],
+      );
+      return result.rowCount === 1;
+    },
+
+    async retryAccountDeletionJob(input) {
+      const result = await pool.query(
+        `UPDATE account_deletion_job
+            SET status = 'pending',
+                available_at = $3,
+                lease_id = NULL,
+                lease_expires_at = NULL,
+                last_error_code = $4
+          WHERE request_id = $1 AND status = 'leased' AND lease_id = $2`,
+        [
+          input.requestId,
+          input.leaseId,
+          new Date(input.availableAt),
+          input.errorCode,
+        ],
+      );
+      return result.rowCount === 1;
+    },
+
+    async countOverdueAccountDeletionJobs(cutoff) {
+      const result = await pool.query(
+        `SELECT count(*)::integer AS count
+           FROM account_deletion_job
+          WHERE requested_at <= $1`,
+        [new Date(cutoff)],
+      );
+      return Number(result.rows[0]?.count ?? 0);
     },
 
     async listAccountIds() {

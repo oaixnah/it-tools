@@ -98,7 +98,6 @@ export async function deleteAccount(input: {
   session: AccountSessionSnapshot | null;
   requestId: string;
   repository: AccountLifecycleRepository;
-  billingCleanup: AccountLifecycleBillingCleanup | null;
   deletionSecret: string;
   deploymentRegion: AuthDeploymentRegion;
   now?: number;
@@ -107,19 +106,6 @@ export async function deleteAccount(input: {
   const session = authorizedSession(input.session, now, input.requestId);
   if (!("accountId" in session)) return session;
   try {
-    const customerId = await input.repository.readBillingCustomerId(
-      session.accountId,
-    );
-    if (customerId) {
-      if (!input.billingCleanup) {
-        return error("EXTERNAL_CLEANUP_FAILED", input.requestId);
-      }
-      try {
-        await input.billingCleanup.deleteCustomer(customerId, input.requestId);
-      } catch {
-        return error("EXTERNAL_CLEANUP_FAILED", input.requestId);
-      }
-    }
     const result = await input.repository.deleteAccount({
       accountId: session.accountId,
       requestId: input.requestId,

@@ -2,7 +2,11 @@ import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
 import { readBillingServerConfig } from "@/lib/billing/config";
 import { createStripeBillingProvider } from "@/lib/billing/provider";
-import { readAccountLifecycleServerConfig } from "./config";
+import {
+  readAccountDeletionWorkerConfig,
+  readAccountLifecycleServerConfig,
+} from "./config";
+import { createHttpAccountDeletionLedger } from "./ledger";
 import { createPostgresAccountLifecycleRepository } from "./repository";
 
 export function createAccountLifecycleRuntime(
@@ -19,17 +23,30 @@ export function createAccountLifecycleRuntime(
   const billingProvider = billingConfig
     ? createStripeBillingProvider(billingConfig)
     : null;
+  const billingCleanup = billingProvider?.deleteCustomer
+    ? {
+        deleteCustomer: (customerId: string, requestId: string) =>
+          billingProvider.deleteCustomer!(customerId, requestId),
+      }
+    : null;
+  const deletionWorkerCandidate = readAccountDeletionWorkerConfig(environment);
+  const deletionWorkerConfig =
+    deletionWorkerCandidate?.deploymentRegion === "global" && billingCleanup
+      ? deletionWorkerCandidate
+      : null;
   return {
     auth: authRuntime.auth,
     authConfig,
     lifecycleConfig,
     repository: createPostgresAccountLifecycleRepository(authRuntime.pool),
-    billingCleanup: billingProvider?.deleteCustomer
-      ? {
-          deleteCustomer: (customerId: string, requestId: string) =>
-            billingProvider.deleteCustomer!(customerId, requestId),
-        }
+    deletionWorkerConfig,
+    deletionLedger: deletionWorkerConfig
+      ? createHttpAccountDeletionLedger({
+          url: deletionWorkerConfig.ledgerUrl,
+          token: deletionWorkerConfig.ledgerToken,
+        })
       : null,
+    billingCleanup,
   };
 }
 

@@ -14,6 +14,7 @@ vi.mock("@/lib/account-lifecycle/runtime", () => ({
 }));
 
 import { POST as deleteAccountRoute } from "@/app/api/account/delete/route";
+import { POST as runAccountDeletionsRoute } from "@/app/api/internal/account-deletions/run/route";
 import { POST as resetSyncKeyRoute } from "@/app/api/account/sync-key/route";
 
 const baseUrl = "https://tools.example";
@@ -44,6 +45,13 @@ function runtime(createdAt = Date.now() - 1_000) {
       deletionSecret: "d".repeat(32),
       deploymentRegion: "global" as const,
     },
+    deletionWorkerConfig: {
+      deploymentRegion: "global" as const,
+      workerSecret: "w".repeat(32),
+      ledgerUrl: "https://ledger.example/v1/deletions",
+      ledgerToken: "t".repeat(32),
+    },
+    deletionLedger: { deliver: vi.fn(async () => undefined) },
     repository,
     billingCleanup: null,
   };
@@ -111,5 +119,40 @@ describe("account lifecycle routes", () => {
     expect(body).not.toContain(accountId);
     expect(body).not.toContain("accountHash");
     expect(current.repository.accounts.has(accountId)).toBe(false);
+    expect(current.repository.deletionJobs.has(requestId)).toBe(true);
+  });
+
+  it("protects the regional cleanup runner and returns aggregate counts only", async () => {
+    const current = runtime();
+    mockedRuntime.value = current;
+    await deleteAccountRoute(
+      request("/api/account/delete", deleteAccountConfirmation.en),
+    );
+    const rejected = await runAccountDeletionsRoute(
+      new Request(`${baseUrl}/api/internal/account-deletions/run`, {
+        method: "POST",
+        headers: { Authorization: "Bearer wrong" },
+      }),
+    );
+    expect(rejected.status).toBe(401);
+    const accepted = await runAccountDeletionsRoute(
+      new Request(`${baseUrl}/api/internal/account-deletions/run`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${current.deletionWorkerConfig.workerSecret}`,
+        },
+      }),
+    );
+    expect(accepted.status).toBe(200);
+    expect(accepted.headers.get("cache-control")).toContain("no-store");
+    expect(await accepted.json()).toEqual({
+      ok: true,
+      processed: 1,
+      completed: 1,
+      retried: 0,
+      overdue: 0,
+    });
+    expect(current.repository.deletionJobs.size).toBe(0);
+    expect(current.deletionLedger.deliver).toHaveBeenCalledTimes(1);
   });
 });

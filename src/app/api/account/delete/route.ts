@@ -25,7 +25,7 @@ function respond(body: AccountLifecycleResponse, status: number) {
 
 export async function POST(request: Request) {
   const runtime = getAccountLifecycleRuntime();
-  if (!runtime) {
+  if (!runtime?.deletionWorkerConfig) {
     return respond(
       {
         schemaVersion: accountLifecycleSchemaVersion,
@@ -55,7 +55,6 @@ export async function POST(request: Request) {
     session: await readAccountLifecycleSession(runtime.auth, request.headers),
     requestId: body.requestId,
     repository: runtime.repository,
-    billingCleanup: runtime.billingCleanup,
     deletionSecret: runtime.lifecycleConfig.deletionSecret,
     deploymentRegion: runtime.lifecycleConfig.deploymentRegion,
   });

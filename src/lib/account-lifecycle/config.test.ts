@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getAccountLifecyclePublicAvailability,
+  readAccountDeletionWorkerConfig,
   readAccountLifecycleServerConfig,
 } from "./config";
 
@@ -15,6 +16,14 @@ function environment(overrides: Record<string, string> = {}) {
     AUTH_FROM_EMAIL: "IT Tools <auth@example.com>",
     IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED: "true",
     ACCOUNT_DELETION_SECRET: "d".repeat(32),
+    ACCOUNT_DELETION_WORKER_SECRET: "w".repeat(32),
+    ACCOUNT_DELETION_LEDGER_URL: "https://ledger.example/v1/deletions",
+    ACCOUNT_DELETION_LEDGER_TOKEN: "t".repeat(32),
+    ACCOUNT_DELETION_LEDGER_REGION: "global",
+    STRIPE_SECRET_KEY: `sk_test_${"s".repeat(24)}`,
+    STRIPE_WEBHOOK_SECRET: `whsec_${"w".repeat(24)}`,
+    STRIPE_PRO_MONTHLY_PRICE_ID: "price_monthly",
+    STRIPE_PRO_YEARLY_PRICE_ID: "price_yearly",
     ...overrides,
   } as NodeJS.ProcessEnv;
 }
@@ -40,5 +49,19 @@ describe("account lifecycle config", () => {
         environment({ ACCOUNT_DELETION_SECRET: "" }),
       ),
     ).toEqual({ resetSyncKey: false, deleteAccount: false });
+    expect(readAccountDeletionWorkerConfig(environment())).toMatchObject({
+      deploymentRegion: "global",
+      ledgerUrl: "https://ledger.example/v1/deletions",
+    });
+    expect(
+      getAccountLifecyclePublicAvailability(
+        environment({ ACCOUNT_DELETION_LEDGER_REGION: "cn" }),
+      ),
+    ).toEqual({ resetSyncKey: true, deleteAccount: false });
+    expect(
+      getAccountLifecyclePublicAvailability(
+        environment({ STRIPE_SECRET_KEY: "" }),
+      ),
+    ).toEqual({ resetSyncKey: true, deleteAccount: false });
   });
 });

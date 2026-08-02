@@ -69,6 +69,7 @@ test("never permits account or auth API responses to enter shared caches", async
   for (const path of [
     "/api/account/sync-key",
     "/api/account/delete",
+    "/api/internal/account-deletions/run",
     "/api/billing/checkout",
     "/api/billing/portal",
     "/api/billing/webhook",
