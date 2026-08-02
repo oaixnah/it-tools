@@ -346,6 +346,127 @@ test("imports strict UTF-8 files into explicit text fields", async ({
   }
 });
 
+test("imports shared text files without implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "SHARED_TEXT_FILE_PRIVATE_42";
+  await page.goto("/en/tools/text-case-converter");
+  if (testInfo.project.name === "chromium") {
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    await workspace.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Open execution history" }).click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    await page.keyboard.press("Escape");
+  }
+
+  const picker = page.getByLabel("Upload text file");
+  const textFile = {
+    name: "private.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from(marker),
+  };
+  const input = page.getByRole("textbox", { name: "Input" });
+  const initial = await input.inputValue();
+  await picker.setInputFiles(textFile);
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(input).toHaveValue(initial);
+  await picker.setInputFiles(textFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(input).toHaveValue(marker);
+  await expect(page.getByRole("textbox", { name: "Title Case" })).toHaveValue(
+    "Shared_Text_File_Private_42",
+  );
+  if (testInfo.project.name === "chromium") {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download" }).click();
+    await download;
+    await page.waitForTimeout(800);
+  }
+
+  await page.goto("/en/tools/line-processor");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "lines.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("line2\nline1\n"),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByRole("textbox", { name: "Sort lines" })).toHaveValue(
+    "line1\nline2\n",
+  );
+
+  await page.goto("/en/tools/text-statistics");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "stats.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("name,value\nAda,42"),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+    "name,value\nAda,42",
+  );
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(stored).not.toContain(marker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

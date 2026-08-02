@@ -11,6 +11,16 @@ import { chooseSelectOption } from "@/test/select";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const history = vi.hoisted(() => ({
+  recordSuccess: vi.fn(async () => undefined),
+}));
+vi.mock("@/components/layout/tool-history-provider", () => ({
+  useToolExecutionHistory: () => ({
+    recordSuccess: history.recordSuccess,
+    registerRestore: vi.fn(() => () => undefined),
+  }),
+}));
+
 const executor: ToolExecutor<TextToolRequest, TextToolResponse> = {
   execute: async (input) => executeTextTool(input),
 };
@@ -18,6 +28,7 @@ const executor: ToolExecutor<TextToolRequest, TextToolResponse> = {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  history.recordSuccess.mockClear();
 });
 
 describe("local text tools", () => {
@@ -85,10 +96,16 @@ describe("local text tools", () => {
     const file = new File(["e\u0301 😀\nhello"], "sample.txt", {
       type: "text/plain",
     });
-    Object.defineProperty(file, "text", {
-      value: async () => "e\u0301 😀\nhello",
-    });
     await user.upload(screen.getByLabelText("Upload text file"), file);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “Input”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Input" }).value,
+    ).toContain("IT Tools");
+    await user.upload(screen.getByLabelText("Upload text file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
     await waitFor(() =>
       expect(
         screen.getByText("UTF-8 bytes").nextElementSibling,
@@ -98,5 +115,53 @@ describe("local text tools", () => {
     );
     await user.click(screen.getByRole("button", { name: "Download" }));
     expect(downloadName).toBe("text-statistics.txt");
+    expect(history.recordSuccess).not.toHaveBeenCalled();
   });
+
+  it("shows strict UTF-8 file errors beside the shared text input", async () => {
+    const user = userEvent.setup();
+    render(<TextCaseConverter locale="en" executor={executor} />);
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File([new Uint8Array([0xc3, 0x28])], "invalid.txt", {
+        type: "text/plain",
+      }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The file is not valid UTF-8 text.",
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Replace “Input”?" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["case", TextCaseConverter],
+    ["lines", LineProcessor],
+    ["statistics", TextStatisticsTool],
+  ] as const)(
+    "keeps an unedited %s file import out of history",
+    async (_, Tool) => {
+      const user = userEvent.setup();
+      render(<Tool locale="en" executor={executor} />);
+      const picker = screen.getByLabelText("Upload text file");
+      expect(picker).toHaveAttribute("accept", expect.stringContaining(".log"));
+      await user.upload(
+        picker,
+        new File(["imported private text"], "private.log", {
+          type: "text/plain",
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Replace field" }));
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Input" })).toHaveValue(
+          "imported private text",
+        ),
+      );
+      const copy = screen.queryByRole("button", { name: "Copy" });
+      const download = screen.queryByRole("button", { name: "Download" });
+      await user.click(copy ?? download!);
+      expect(history.recordSuccess).not.toHaveBeenCalled();
+    },
+  );
 });

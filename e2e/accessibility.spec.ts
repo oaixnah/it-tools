@@ -183,6 +183,20 @@ test("keeps explicit multi-input file confirmation accessible", async ({
   ).toBeFocused();
 });
 
+test("keeps shared text file confirmation accessible", async ({ page }) => {
+  await page.goto("/en/tools/text-statistics");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "accessible.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from("accessible text"),
+  });
+  const dialog = page.getByRole("dialog", { name: "Replace “Input”?" });
+  await expect(dialog).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
 test("keeps advanced data editor history keyboard accessible", async ({
   page,
 }) => {

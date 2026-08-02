@@ -951,6 +951,12 @@ Code Formatter、Markdown Workbench、Text Diff 与 Merge Conflict Resolver 采�
 
 未编辑导入值将对应工作区字段标为不可持久化，成功执行、转换或导出也不写历史；首次主动编辑后恢复原有显式草稿和历史规则。全量 389 文件 2,999 项、相关组件 49 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,823,267 字节，保持 target。
 
+### 里程碑 DM：共享文本面板严格文件导入
+
+Text Case Converter、Line Processor 与 Text Statistics 通过共用 InputPanel 接入严格单文件读取，接受匹配的 `.txt`、Markdown、日志或 CSV 文本，沿用 5 MiB 上限、fatal UTF-8、NUL 拒绝和字段侧错误。非空输入覆盖前必须确认，取消保持原输入；文件选择状态和待确认正文只在当前页面内存。
+
+三工具的未编辑导入值暂停自动草稿，并在复制或下载时跳过历史；首次主动编辑、示例或恢复既有草稿后恢复原有规则。全量 389 文件 3,003 项、定向组件 32 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,824,428 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1161,3 +1167,4 @@ Code Formatter、Markdown Workbench、Text Diff 与 Merge Conflict Resolver 采�
 | 2026-08-03 | 六个结构化格式化器新增严格 UTF-8 单文件拖放/选择、覆盖确认与零持久化验收           |
 | 2026-08-03 | Data Diff、Query Lab、Schema Mock 与模型生成器新增会话撤销/重做及离线验收          |
 | 2026-08-03 | Code、Markdown、Text Diff 与冲突辅助统一严格 UTF-8、逐字段覆盖与零隐式持久化       |
+| 2026-08-03 | Text Case、Line Processor 与 Text Statistics 统一严格文件选择和零隐式持久化        |

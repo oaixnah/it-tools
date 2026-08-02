@@ -711,6 +711,28 @@ test("imports a code file with confirmation while offline", async ({
   );
 });
 
+test("imports a shared text file with confirmation while offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/text-case-converter");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "offline.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from("SHARED_TEXT_OFFLINE_42"),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+    "SHARED_TEXT_OFFLINE_42",
+  );
+});
+
 test("keeps advanced data edit history available offline", async ({
   page,
   context,

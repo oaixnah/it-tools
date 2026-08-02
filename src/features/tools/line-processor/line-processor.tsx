@@ -51,6 +51,7 @@ export function LineProcessor({
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
   const [input, setInput] = React.useState(example);
+  const [inputWasImported, setInputWasImported] = React.useState(false);
   const [operation, setOperation] = React.useState<LineOperation>("sort");
   const [direction, setDirection] = React.useState<"ascending" | "descending">(
     "ascending",
@@ -149,6 +150,7 @@ export function LineProcessor({
             return;
           const restored = state.options as LineTransformOptions;
           setInput(state.text);
+          setInputWasImported(false);
           setOperation(restored.operation);
           if (restored.operation === "sort") setDirection(restored.direction);
           if (restored.operation === "filter") {
@@ -175,6 +177,7 @@ export function LineProcessor({
   );
 
   function recordExport() {
+    if (inputWasImported) return;
     const signature = JSON.stringify([input, options, output]);
     if (recorded.current.has(signature)) return;
     recorded.current.add(signature);
@@ -356,8 +359,19 @@ export function LineProcessor({
         <InputPanel
           locale={locale}
           value={input}
-          onChange={setInput}
-          onExample={() => setInput(example)}
+          onChange={(value) => {
+            setInput(value);
+            setInputWasImported(false);
+          }}
+          onImport={(value) => {
+            setInput(value);
+            setInputWasImported(true);
+          }}
+          workspacePersistenceDisabled={inputWasImported}
+          onExample={() => {
+            setInput(example);
+            setInputWasImported(false);
+          }}
         />
         <OutputPanel
           locale={locale}

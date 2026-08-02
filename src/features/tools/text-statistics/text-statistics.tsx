@@ -39,6 +39,7 @@ export function TextStatisticsTool({
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
   const [input, setInput] = React.useState(example);
+  const [inputWasImported, setInputWasImported] = React.useState(false);
   const request = React.useMemo<TextToolRequest>(
     () => ({ kind: "statistics", text: input, locale }),
     [input, locale],
@@ -69,11 +70,13 @@ export function TextStatisticsTool({
             return;
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.text === "string") setInput(state.text);
+          setInputWasImported(false);
         },
       }),
     [input, registerRestore],
   );
   function recordExport() {
+    if (inputWasImported) return;
     const signature = JSON.stringify([input, report]);
     if (recorded.current.has(signature) || !statistics) return;
     recorded.current.add(signature);
@@ -121,8 +124,19 @@ export function TextStatisticsTool({
       <InputPanel
         locale={locale}
         value={input}
-        onChange={setInput}
-        onExample={() => setInput(example)}
+        onChange={(value) => {
+          setInput(value);
+          setInputWasImported(false);
+        }}
+        onImport={(value) => {
+          setInput(value);
+          setInputWasImported(true);
+        }}
+        workspacePersistenceDisabled={inputWasImported}
+        onExample={() => {
+          setInput(example);
+          setInputWasImported(false);
+        }}
       />
       <section className="flex min-h-[360px] flex-col">
         <div className="bg-muted/35 flex min-h-10 items-center gap-2 border-b px-2 py-1.5">

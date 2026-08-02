@@ -41,6 +41,7 @@ export function TextCaseConverter({
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
   const [input, setInput] = React.useState(example);
+  const [inputWasImported, setInputWasImported] = React.useState(false);
   const [mode, setMode] = React.useState<TextCaseMode>("title-case");
   const request = React.useMemo<TextToolRequest>(
     () => ({ kind: "case", text: input, mode }),
@@ -85,6 +86,7 @@ export function TextCaseConverter({
           if (typeof state.text !== "string" || typeof state.mode !== "string")
             return;
           setInput(state.text);
+          setInputWasImported(false);
           setMode(state.mode as TextCaseMode);
         },
       }),
@@ -92,6 +94,7 @@ export function TextCaseConverter({
   );
 
   function recordExport() {
+    if (inputWasImported) return;
     const signature = JSON.stringify([input, mode, output]);
     if (recorded.current.has(signature)) return;
     recorded.current.add(signature);
@@ -149,8 +152,19 @@ export function TextCaseConverter({
         <InputPanel
           locale={locale}
           value={input}
-          onChange={setInput}
-          onExample={() => setInput(example)}
+          onChange={(value) => {
+            setInput(value);
+            setInputWasImported(false);
+          }}
+          onImport={(value) => {
+            setInput(value);
+            setInputWasImported(true);
+          }}
+          workspacePersistenceDisabled={inputWasImported}
+          onExample={() => {
+            setInput(example);
+            setInputWasImported(false);
+          }}
         />
         <OutputPanel
           locale={locale}
