@@ -84,7 +84,7 @@
 4. 恢复码完整重新输入、设备撤销和不可恢复的密钥重置流程；
 5. Pro 月付 5 美元、年付 48 美元及现有同步额度是否作为首发承诺。
 
-账号/会话 V1 已按这些选择实现 provider-neutral 适配器、PostgreSQL 迁移、登录/设备界面和只读免费权益，但尚未连接真实账号或数据库。下一独立交付是 Stripe 账单与权益投影；同步写入、Passkey 和真实云项目继续后置，接入前仍需生产凭据、域名和部署授权。
+账号/会话与 Stripe 账单权益 V1 已按这些选择实现 provider-neutral 适配器、PostgreSQL 迁移、登录/设备与账单界面、Hosted Checkout/Portal、Webhook 投影和短期权益，但尚未连接真实账号、数据库或 Stripe sandbox，销售开关默认关闭。下一独立交付是 E2EE 工作流同步存储与条件 API；Passkey 和真实云项目继续后置，接入前仍需生产凭据、域名、价格/Portal 配置、Webhook 端点和部署授权。
 
 ## 规范依据
 

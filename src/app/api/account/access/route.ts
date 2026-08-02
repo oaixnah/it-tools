@@ -1,13 +1,19 @@
 import { NextResponse } from "next/server";
 
 import {
+  createBillingAccountEntitlementAdapter,
   createBetterAuthAccountAdapter,
   createFreeAccountEntitlementAdapter,
 } from "@/lib/auth/adapters";
 import type { AccountAccessApiResponse } from "@/lib/auth/account-api";
 import { resolveAccountApiAccess } from "@/lib/auth/account-api";
-import { getAuthPublicAvailability } from "@/lib/auth/config";
+import {
+  getAuthPublicAvailability,
+  readAuthServerConfig,
+} from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
+import { getBillingPublicAvailability } from "@/lib/billing/config";
+import { createPostgresBillingRepository } from "@/lib/billing/repository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,10 +32,17 @@ export async function GET(request: Request) {
     return respond({ ok: false, code: "UNAVAILABLE" }, 503);
   }
   try {
+    const billing = getBillingPublicAvailability(readAuthServerConfig());
+    const billingRepository = billing.portal
+      ? createPostgresBillingRepository(runtime.pool)
+      : null;
     const response = await resolveAccountApiAccess({
       auth: createBetterAuthAccountAdapter(runtime.auth),
-      entitlements: createFreeAccountEntitlementAdapter(),
+      entitlements: billingRepository
+        ? createBillingAccountEntitlementAdapter(billingRepository)
+        : createFreeAccountEntitlementAdapter(),
       availability,
+      billing,
       headers: request.headers,
     });
     return respond(

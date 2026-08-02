@@ -46,6 +46,7 @@ describe("account API projection", () => {
         },
       },
       availability,
+      billing: { checkout: true, portal: true },
       headers: new Headers(),
       now: 2_000,
     });
@@ -54,6 +55,7 @@ describe("account API projection", () => {
       authenticated: true,
       session: { sessionId, accountId },
       entitlement: { plan: "free" },
+      billing: { checkout: true, portal: true },
     });
     expect(JSON.stringify(response)).not.toContain("must-not-leak");
     expect(JSON.stringify(response)).not.toContain("token");

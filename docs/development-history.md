@@ -1015,3 +1015,4 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-02 | 锁定 Pro 加密工作流同步的权益、密钥、冲突、删除与额度契约并验证客户端密码学基础    |
 | 2026-08-02 | 推荐 Better Auth、Supabase PostgreSQL、Resend 与 Stripe 并锁定会话和账单投影契约   |
 | 2026-08-02 | 确认国际/大陆独立数据平面并完成 Better Auth 登录、设备、只读权益与缓存安全 V1      |
+| 2026-08-02 | 完成 Stripe 托管结账/Portal、一次性试用、验签去重投影与短期 Pro 权益 V1            |

@@ -2,6 +2,7 @@
 
 import {
   CircleAlert,
+  CreditCard,
   GitBranch,
   Laptop,
   LoaderCircle,
@@ -9,6 +10,7 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import * as React from "react";
 
@@ -23,6 +25,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
+import { navigateToBillingProvider } from "@/lib/billing/client";
 import type {
   AccountAccessApiResponse,
   AccountDeviceSnapshot,
@@ -72,6 +75,30 @@ function copy(locale: Locale) {
     pro: "Pro",
     sync: zh ? "加密工作流同步" : "Encrypted workflow sync",
     syncUnavailable: zh ? "尚未开放" : "Not enabled",
+    billing: zh ? "Pro 与账单" : "Pro & billing",
+    billingState: zh ? "账单状态" : "Billing status",
+    billingStates: {
+      none: zh ? "无订阅" : "No subscription",
+      trialing: zh ? "试用中" : "Trial",
+      active: zh ? "有效" : "Active",
+      past_due: zh ? "付款逾期 · 只读" : "Past due · read only",
+      canceled: zh ? "已取消" : "Canceled",
+    },
+    proOffer: zh
+      ? "Pro 提供 50 条已保存工作流的端到端加密同步。首次符合条件的账号含 14 天无卡试用；本地工具始终免费。"
+      : "Pro adds end-to-end encrypted sync for 50 saved workflows. Eligible accounts get one 14-day trial without a card; local tools always stay free.",
+    monthly: zh ? "月付 USD 5" : "USD 5 monthly",
+    yearly: zh ? "年付 USD 48" : "USD 48 yearly",
+    manageBilling: zh ? "管理账单" : "Manage billing",
+    billingClosed: zh
+      ? "Pro 尚未开放销售，因此当前不会产生收费。"
+      : "Pro sales are not open yet, so no charge can be created.",
+    billingPrivacy: zh
+      ? "结账与账单管理会跳转到 Stripe；Stripe 会处理付款与法定账务数据，但不会收到工具内容或工作流明文。"
+      : "Checkout and billing management open on Stripe. Stripe handles payment and required billing data, but never receives tool content or workflow plaintext.",
+    billingFailed: zh
+      ? "暂时无法打开安全账单页面，请重试。"
+      : "The secure billing page could not be opened. Try again.",
     devices: zh ? "登录设备" : "Signed-in devices",
     current: zh ? "当前设备" : "Current device",
     expires: zh ? "到期" : "Expires",
@@ -108,6 +135,8 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
   const [notice, setNotice] = React.useState<"sent" | "error" | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [online, setOnline] = React.useState(true);
+  const [billingError, setBillingError] = React.useState(false);
+  const billingRequestIds = React.useRef<Record<string, string>>({});
 
   const load = React.useCallback(async () => {
     setAccess(null);
@@ -198,6 +227,47 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
     }
     await load();
     setBusy(false);
+  }
+
+  async function openBilling(
+    kind: "checkout" | "portal",
+    interval?: "month" | "year",
+  ) {
+    const requestKey = `${kind}:${interval ?? "manage"}`;
+    const requestId =
+      billingRequestIds.current[requestKey] ?? crypto.randomUUID();
+    billingRequestIds.current[requestKey] = requestId;
+    setBusy(true);
+    setBillingError(false);
+    try {
+      const response = await fetch(`/api/billing/${kind}`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+        body: JSON.stringify({
+          schemaVersion: 1,
+          requestId,
+          locale,
+          ...(interval ? { interval } : {}),
+        }),
+      });
+      const result = (await response.json()) as {
+        ok?: boolean;
+        url?: string;
+      };
+      if (!response.ok || !result.ok || !result.url) {
+        throw new Error("BILLING_UNAVAILABLE");
+      }
+      if (!navigateToBillingProvider(result.url)) {
+        throw new Error("BILLING_INVALID_REDIRECT");
+      }
+    } catch {
+      setBillingError(true);
+      setBusy(false);
+    }
   }
 
   return (
@@ -347,6 +417,67 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
                       : "Read only"
                     : text.syncUnavailable}
                 </span>
+              </div>
+              <div className="space-y-3 border-t pt-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">
+                    {text.billingState}
+                  </span>
+                  <strong>
+                    {text.billingStates[access.entitlement.billingState]}
+                  </strong>
+                </div>
+                {access.entitlement.plan === "free" ? (
+                  access.billing.checkout ? (
+                    <div className="space-y-2">
+                      <p className="text-muted-foreground leading-5">
+                        {text.proOffer}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void openBilling("checkout", "month")}
+                          disabled={busy || !online}
+                        >
+                          <Sparkles /> {text.monthly}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void openBilling("checkout", "year")}
+                          disabled={busy || !online}
+                        >
+                          <Sparkles /> {text.yearly}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground leading-5">
+                      {text.billingClosed}
+                    </p>
+                  )
+                ) : access.billing.portal ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => void openBilling("portal")}
+                    disabled={busy || !online}
+                  >
+                    <CreditCard /> {text.manageBilling}
+                  </Button>
+                ) : null}
+                <p className="text-muted-foreground text-[11px] leading-4">
+                  {text.billingPrivacy}
+                </p>
+                {billingError ? (
+                  <p className="text-destructive text-xs" role="status">
+                    {text.billingFailed}
+                  </p>
+                ) : null}
               </div>
               <Button
                 variant="outline"

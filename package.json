@@ -115,6 +115,7 @@
     "smol-toml": "^1.7.0",
     "sonner": "latest",
     "sql-formatter": "^15.8.2",
+    "stripe": "22.3.2",
     "tailwind-merge": "latest",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",

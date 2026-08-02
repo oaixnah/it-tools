@@ -4,6 +4,7 @@ import {
   type AccountSessionSnapshot,
 } from "@/lib/pro/account-session";
 import { isUuid, type ProEntitlementSnapshot } from "@/lib/pro/contracts";
+import type { BillingPublicAvailability } from "@/lib/billing/config";
 import type { AuthDeploymentRegion, AuthPublicAvailability } from "./config";
 
 export interface AccountDeviceSnapshot {
@@ -21,6 +22,7 @@ export type AccountAccessApiResponse =
       authenticated: false;
       deploymentRegion: AuthDeploymentRegion;
       methods: AuthPublicAvailability["methods"];
+      billing: BillingPublicAvailability;
       workflowSync: { read: false; write: false };
     }
   | {
@@ -28,6 +30,7 @@ export type AccountAccessApiResponse =
       authenticated: true;
       deploymentRegion: AuthDeploymentRegion;
       methods: AuthPublicAvailability["methods"];
+      billing: BillingPublicAvailability;
       session: AccountSessionSnapshot;
       entitlement: ProEntitlementSnapshot;
       workflowSync: { read: boolean; write: boolean };
@@ -61,7 +64,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function providerSessionToSnapshot(value: unknown) {
+export function providerSessionToSnapshot(value: unknown) {
   if (!isRecord(value) || !isRecord(value.session) || !isRecord(value.user)) {
     return null;
   }
@@ -154,12 +157,14 @@ export async function resolveAccountApiAccess({
   auth,
   entitlements,
   availability,
+  billing,
   headers,
   now = Date.now(),
 }: {
   auth: AccountAuthAdapter;
   entitlements: AccountEntitlementAdapter;
   availability: AuthPublicAvailability;
+  billing?: BillingPublicAvailability;
   headers: Headers;
   now?: number;
 }): Promise<AccountAccessApiResponse> {
@@ -170,6 +175,7 @@ export async function resolveAccountApiAccess({
       authenticated: false,
       deploymentRegion: availability.deploymentRegion,
       methods: availability.methods,
+      billing: billing ?? { checkout: false, portal: false },
       workflowSync: { read: false, write: false },
     };
   }
@@ -197,6 +203,7 @@ export async function resolveAccountApiAccess({
     authenticated: true,
     deploymentRegion: availability.deploymentRegion,
     methods: availability.methods,
+    billing: billing ?? { checkout: false, portal: false },
     session: access.session,
     entitlement: access.entitlement,
     workflowSync: access.workflowSync,

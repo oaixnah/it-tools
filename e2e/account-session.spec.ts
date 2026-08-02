@@ -30,6 +30,7 @@ test("shows configured same-origin login methods on desktop and Pixel 7", async 
         authenticated: false,
         deploymentRegion: "global",
         methods: { emailMagicLink: true, github: true },
+        billing: { checkout: false, portal: false },
         workflowSync: { read: false, write: false },
       }),
     });
@@ -60,4 +61,91 @@ test("never permits account or auth API responses to enter shared caches", async
     expect(response.status()).toBe(503);
     expect(response.headers()["cache-control"]).toContain("no-store");
   }
+  for (const path of [
+    "/api/billing/checkout",
+    "/api/billing/portal",
+    "/api/billing/webhook",
+  ]) {
+    const response = await request.post(path, {
+      headers: {
+        Origin: "http://127.0.0.1:3000",
+        "Content-Type": "application/json",
+      },
+      data: {},
+    });
+    expect(response.status()).toBe(503);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+});
+
+test("shows the gated Pro offer without exposing provider identifiers", async ({
+  page,
+}) => {
+  const accountId = "00000000-0000-4000-8000-000000000001";
+  const sessionId = "00000000-0000-4000-8000-000000000002";
+  await page.route("**/api/account/access", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Cache-Control": "private, no-store, max-age=0" },
+      body: JSON.stringify({
+        ok: true,
+        authenticated: true,
+        deploymentRegion: "global",
+        methods: { emailMagicLink: true, github: true },
+        billing: { checkout: true, portal: true },
+        session: {
+          schemaVersion: 1,
+          sessionId,
+          accountId,
+          authenticationMethod: "email-magic-link",
+          createdAt: Date.now() - 1_000,
+          lastVerifiedAt: Date.now() - 1_000,
+          expiresAt: Date.now() + 60_000,
+        },
+        entitlement: {
+          schemaVersion: 2,
+          accountId,
+          plan: "free",
+          billingState: "none",
+          features: [],
+          access: { workflowSync: "none", workflowSyncEndsAt: null },
+          limits: {
+            workflowSyncRecords: 0,
+            workflowSyncBytes: 0,
+            workflowSyncWritesPerHour: 0,
+          },
+          revision: 1,
+          issuedAt: Date.now(),
+          expiresAt: Date.now() + 60_000,
+        },
+        workflowSync: { read: false, write: false },
+      }),
+    });
+  });
+  await page.route("**/api/account/sessions", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, sessions: [] }),
+    });
+  });
+  await page.goto("/en/account");
+  await expect(
+    page.getByRole("button", { name: "USD 5 monthly" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "USD 48 yearly" }),
+  ).toBeVisible();
+  await expect(page.getByText(/14-day trial without a card/i)).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(
+    /cus_|sub_|evt_|stripe_customer/iu,
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
 });
