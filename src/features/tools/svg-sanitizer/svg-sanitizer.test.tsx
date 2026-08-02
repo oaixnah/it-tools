@@ -25,6 +25,8 @@ beforeEach(() => {
     createObjectURL: hooks.createObjectURL,
     revokeObjectURL: hooks.revokeObjectURL,
   });
+  localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("SvgSanitizer", () => {
@@ -75,16 +77,36 @@ describe("SvgSanitizer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("请输入 SVG");
   });
 
-  it("imports strict UTF-8 SVG text without persisting it", async () => {
+  it("confirms strict SVG replacement and rejects unsupported files without persistence", async () => {
     const user = userEvent.setup();
     render(<SvgSanitizer locale="en" />);
+    const input = screen.getByLabelText("SVG source");
+    await user.type(input, "<svg>existing</svg>");
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>';
     await user.upload(
       screen.getByLabelText("Upload SVG file"),
       new File([source], "private.svg", { type: "image/svg+xml" }),
     );
-    expect(screen.getByLabelText("SVG source")).toHaveValue(source);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “SVG source”?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(input).toHaveValue("<svg>existing</svg>");
+    await user.upload(
+      screen.getByLabelText("Upload SVG file"),
+      new File([source], "private.svg", { type: "image/svg+xml" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(input).toHaveValue(source);
+    await user.upload(
+      screen.getByLabelText("Upload SVG file"),
+      new File([source], "private.xml", { type: "image/svg+xml" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose a file type supported by this input.",
+    );
+    expect(input).toHaveValue(source);
     expect(localStorage).toHaveLength(0);
     expect(sessionStorage).toHaveLength(0);
   });

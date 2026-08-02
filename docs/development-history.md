@@ -981,6 +981,12 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 
 四工具未编辑导入暂停工作区草稿并跳过执行历史，主动编辑后才恢复始终脱敏的报告、历史和恢复快照。真实浏览器在主动开启四工具草稿/历史后导入的原文均未进入请求正文、Web Storage 或 IndexedDB；取消覆盖保持原输入。全量 389 文件 3,017 项、核心/组件 5 文件 26 项、Chromium/Pixel 7 2 项、Dockerfile 覆盖弹窗键盘/axe 1 项、生产断网精确文件名导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,834,489 字节，保持 target。
 
+### 里程碑 DR：SVG 严格文件导入
+
+SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 移除宽松配置读取，复用共享严格读取和覆盖控制器；统一只接受 `.svg` 与 SVG/XML MIME、2 MiB 读取前后限制、fatal UTF-8、NUL 拒绝、字段侧错误和非空覆盖确认。三工具继续先以共享 allowlist 净化输入，再执行安全预览、确定性格式/压缩或受控 PNG Worker/Data URI 转换；现有 Worker、输出和资源释放边界未改变。
+
+三工具保持 `secret` 零持久化，不新增草稿、预设、历史或工作区端口；文件名、原文和待确认正文不进入请求、Web Storage 或 IndexedDB。全量 389 文件 3,017 项、组件 3 文件 9 项、Chromium/Pixel 7 2 项、覆盖弹窗键盘/axe 1 项、生产断网导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,835,488 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1196,3 +1202,4 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 | 2026-08-03 | JOSE、Punycode 与 AES Envelope 统一严格文件选择并保留 AES 大包边界                 |
 | 2026-08-03 | Scanner、Text Redactor 与数据库连接串统一严格文件覆盖和零隐式持久化                |
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 统一严格文件覆盖和脱敏历史边界              |
+| 2026-08-03 | SVG 净化、格式压缩与转换统一严格文件覆盖并保持净化先行和零持久化                   |

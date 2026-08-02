@@ -72,16 +72,32 @@ describe("SvgFormatterMinifier", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("请输入 SVG");
   });
 
-  it("imports strict UTF-8 SVG without persistence", async () => {
+  it("confirms strict SVG replacement and rejects binary text without persistence", async () => {
     const user = userEvent.setup();
     render(<SvgFormatterMinifier locale="en" />);
+    const input = screen.getByLabelText("SVG source");
+    await user.type(input, "<svg>existing</svg>");
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>';
     await user.upload(
       screen.getByLabelText("Upload SVG file"),
       new File([source], "private.svg", { type: "image/svg+xml" }),
     );
-    expect(screen.getByLabelText("SVG source")).toHaveValue(source);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “SVG source”?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(input).toHaveValue(source);
+    await user.upload(
+      screen.getByLabelText("Upload SVG file"),
+      new File(["<svg>\0</svg>"], "binary.svg", {
+        type: "image/svg+xml",
+      }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The file appears to contain binary data.",
+    );
+    expect(input).toHaveValue(source);
     expect(localStorage).toHaveLength(0);
     expect(sessionStorage).toHaveLength(0);
   });

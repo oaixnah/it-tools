@@ -1221,6 +1221,17 @@ test("runs the SVG Sanitizer from a cold offline tool shell", async ({
     "svg-sanitizer",
   );
   await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Upload SVG file").setInputFiles({
+    name: "offline.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="4" cy="4" r="3"/></svg>',
+    ),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “SVG source”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Sanitize SVG" }).click();
   await expect(page.getByTestId("svg-sanitizer-result")).toContainText(
     "No removals were required",

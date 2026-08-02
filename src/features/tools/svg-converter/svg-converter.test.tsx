@@ -134,7 +134,7 @@ describe("SvgConverter", () => {
     );
   });
 
-  it("imports strict UTF-8 source without persistence", async () => {
+  it("confirms strict SVG replacement without persistence", async () => {
     const user = userEvent.setup();
     render(
       <SvgConverter
@@ -143,13 +143,25 @@ describe("SvgConverter", () => {
         decodeBitmap={async () => bitmap}
       />,
     );
+    const input = screen.getByLabelText("SVG source");
+    await user.type(input, "<svg>existing</svg>");
     const source =
       '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>';
     await user.upload(
       screen.getByLabelText("Upload SVG file"),
       new File([source], "private.svg", { type: "image/svg+xml" }),
     );
-    expect(screen.getByLabelText("SVG source")).toHaveValue(source);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “SVG source”?" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(input).toHaveValue("<svg>existing</svg>");
+    await user.upload(
+      screen.getByLabelText("Upload SVG file"),
+      new File([source], "private.svg", { type: "image/svg+xml" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(input).toHaveValue(source);
     expect(localStorage).toHaveLength(0);
     expect(sessionStorage).toHaveLength(0);
   });

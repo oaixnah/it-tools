@@ -1087,6 +1087,114 @@ test("imports DevOps configuration files without implicit persistence", async ({
   }
 });
 
+test("imports SVG files with confirmation and zero persistence", async ({
+  page,
+}, testInfo) => {
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+  const cases = [
+    {
+      slug: "svg-sanitizer",
+      marker: "SVG_SANITIZER_FILE_PRIVATE_42",
+      action: "Sanitize SVG",
+      result: "svg-sanitizer-result",
+    },
+    {
+      slug: "svg-formatter-minifier",
+      marker: "SVG_FORMATTER_FILE_PRIVATE_42",
+      action: "Process SVG",
+      result: "svg-formatter-result",
+    },
+    {
+      slug: "svg-converter",
+      marker: "SVG_CONVERTER_FILE_PRIVATE_42",
+      action: "Convert SVG",
+      result: "svg-converter-result",
+    },
+  ] as const;
+
+  for (const entry of cases) {
+    await page.goto(`/en/tools/${entry.slug}`);
+    const source = page.getByLabel("SVG source");
+    await source.fill("<svg>existing</svg>");
+    const file = {
+      name: "private.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg"><script>${entry.marker}</script><circle cx="4" cy="4" r="3"/></svg>`,
+      ),
+    };
+    await page.getByLabel("Upload SVG file").setInputFiles(file);
+    await expect(
+      page.getByRole("dialog", { name: "Replace “SVG source”?" }),
+    ).toBeVisible();
+    if (entry.slug === "svg-sanitizer") {
+      await page.getByRole("button", { name: "Cancel" }).click();
+      await expect(source).toHaveValue("<svg>existing</svg>");
+      await page.getByLabel("Upload SVG file").setInputFiles(file);
+    }
+    await page.getByRole("button", { name: "Replace field" }).click();
+    await expect(source).toHaveValue(new RegExp(entry.marker));
+    await page.getByRole("button", { name: entry.action }).click();
+    await expect(page.getByTestId(entry.result)).not.toContainText(
+      entry.marker,
+    );
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const entry of cases) {
+    expect(externalized).not.toContain(entry.marker);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

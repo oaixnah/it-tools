@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
-import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
+import { svgTextFilePolicy } from "@/lib/tools/svg-safety/file-import";
 import { formatSvg } from "@/lib/tools/svg-safety/format";
 import {
   maximumSvgInputBytes,
@@ -23,6 +23,11 @@ import {
   type SvgFormattingMode,
 } from "@/lib/tools/svg-safety/types";
 import type { ToolError } from "@/lib/tools/types";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
@@ -95,11 +100,26 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
   const [result, setResult] = React.useState<FormattedSvg | null>(null);
   const [error, setError] = React.useState<ToolError | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: copy.source,
+    policy: svgTextFilePolicy,
+    maximumBytes: maximumSvgInputBytes,
+    errorMessage: (fileError) =>
+      fileError === "FILE_TOO_LARGE" ||
+      fileError === "INVALID_UTF8" ||
+      fileError === "READ_FAILED"
+        ? copy.invalidFile
+        : strictTextFileErrorMessage(fileError, locale),
+    onImport: updateSource,
+  });
 
   function updateSource(value: string) {
     setSource(value);
     setResult(null);
     setError(null);
+    fileImport.clearFileError();
   }
 
   function updateMode(next: SvgFormattingMode) {
@@ -117,23 +137,6 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
     }
     setResult(next.value);
     setError(null);
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const read = await readStrictUtf8ConfigFile(file, maximumSvgInputBytes);
-    if (!read.ok) {
-      setResult(null);
-      setError({
-        code: "INVALID_INPUT",
-        message: copy.invalidFile,
-        path: "source",
-      });
-      return;
-    }
-    updateSource(read.text);
   }
 
   return (
@@ -164,9 +167,9 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
           ref={fileInputRef}
           className="sr-only"
           type="file"
-          accept=".svg,image/svg+xml,text/xml,application/xml"
+          accept={fileImport.accept}
           aria-label={copy.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           type="button"
@@ -234,9 +237,14 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
             placeholder={copy.placeholder}
             className="min-h-96 flex-1 resize-none font-mono text-xs"
             spellCheck={false}
-            aria-invalid={Boolean(error)}
+            aria-invalid={Boolean(error || fileImport.fileError)}
             onChange={(event) => updateSource(event.target.value)}
           />
+          {fileImport.fileError ? (
+            <p role="alert" className="text-destructive text-sm">
+              {fileImport.fileError}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="text-destructive text-sm">
               {error.message === copy.invalidFile
@@ -339,6 +347,7 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
           )}
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

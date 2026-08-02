@@ -1635,6 +1635,19 @@ test("keeps SVG sanitization keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/svg-sanitizer");
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Upload SVG file").setInputFiles({
+    name: "accessible.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>',
+    ),
+  });
+  const overwrite = page.getByRole("dialog", {
+    name: "Replace “SVG source”?",
+  });
+  await expect(overwrite).toBeVisible();
+  await expectNoSeriousViolations(page, '[role="dialog"]');
+  await overwrite.getByRole("button", { name: "Replace field" }).click();
   const sanitize = page.getByRole("button", { name: "Sanitize SVG" });
   await sanitize.focus();
   await page.keyboard.press("Enter");
