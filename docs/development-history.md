@@ -829,6 +829,20 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 
 新增严格会话和账单投影契约：客户端只接收内部账号/会话 UUID、认证方法和短期权益，不含邮箱、令牌或 Stripe ID；会话最长 30 天，删除、密钥重置等动作要求 10 分钟内重新验证。权益快照以版本 2 显式区分 `none/read/write`，拒绝旧形状静默兼容；试用/正常状态可写，欠费 7 天和取消后 30 天只读，写入额度在只读状态归零。商业提案为 14 天无卡试用、USD 5 月付/48 年付；在线账号/密文删除 24 小时、正常备份轮换最多 8 天。Pro/缓存 Unit 5 文件 25 项、相关回归共 6 文件 31 项与生产构建 272 页通过；PWA 保持 43 条、11,304,301 字节目标档。账号、支付、同步 API 和云数据库仍未实现。
 
+### 里程碑 CR：Pro 账号与安全会话 V1
+
+同源 Better Auth 接入邮箱 Magic Link 与 GitHub OAuth，使用 PostgreSQL 保存内部 UUID、哈希单次验证和最长 30 天不可续期会话；设备列表只返回内部会话 UUID、认证方式、时间和粗粒度设备标签。会话令牌使用 `HttpOnly` Cookie，客户端不接收邮箱、OAuth Token、IP 或原始 User-Agent；账号 API 固定 `private, no-store` 并从 PWA 缓存排除。国际区与中国大陆区由环境固定且不共享数据平面，配置缺失时本地工具继续可用。Unit/组件 10 文件 50 项、Chromium/Pixel 7/axe 6 项、缓存边界和生产构建通过。
+
+### 里程碑 CS：Stripe 账单与权益 V1
+
+国际区新增服务端价格白名单、USD 5 月付/48 年付 Hosted Checkout、Customer Portal、14 天无卡一次性试用保留和每账号操作限流。Webhook 先验签和原子认领 Event ID，再重新读取当前 Subscription 抵抗乱序，投影为最长 15 分钟的写入、欠费 7 天只读或取消后 30 天只读权益；客户端不接收 Customer、Subscription、Event、Price ID 或会话令牌。销售同时受销售与同步开关控制且默认关闭，中国大陆区不能启动 Stripe 运行时。Unit 10 文件 28 项、账号组件 5 项、Chromium/Pixel 7/axe 8 项和生产构建通过。
+
+### 里程碑 CT：E2EE 工作流同步服务端 V1
+
+新增供应商无关的 PostgreSQL 密文/墓碑迁移、内存与数据库仓储、带 HMAC 的增量游标，以及 `GET` 列表、条件 `PUT` 和写墓碑 `DELETE`。创建要求 `If-None-Match: *`，更新和删除要求强 `If-Match`，并同时使用 UUID 幂等键；请求 HMAC、状态和 ETag 进入幂等表，密文不复制到操作记录。按账号事务级 advisory lock 原子执行前置条件、50 条有效工作流、单条 24 KiB、账户 2 MiB、每滚动小时 120 写入和 30 天墓碑清理；陈旧写返回 412，不执行最后写入者胜出。
+
+同步写请求限制同源、40 KiB 严格 JSON、活动会话和短期写权益；列表允许只读退出窗口，所有响应均 `private, no-store`，错误、日志设计和幂等记录不含恢复码、明文或密文正文。浏览器 API 适配器显式返回离线、冲突、当前 ETag 与重试提示，但密钥 IndexedDB、恢复确认、同步协调和冲突 UI 后置到下一交付。相关 8 个 Unit 文件 32 项、定向 lint/格式和生产构建通过；274 页，PWA 46 条、11,373,827 字节 target。真实数据库未连接，同步与销售开关保持关闭。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1016,3 +1030,4 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-02 | 推荐 Better Auth、Supabase PostgreSQL、Resend 与 Stripe 并锁定会话和账单投影契约   |
 | 2026-08-02 | 确认国际/大陆独立数据平面并完成 Better Auth 登录、设备、只读权益与缓存安全 V1      |
 | 2026-08-02 | 完成 Stripe 托管结账/Portal、一次性试用、验签去重投影与短期 Pro 权益 V1            |
+| 2026-08-02 | 完成 E2EE 密文/墓碑存储、强条件写入、幂等、额度、游标与同步 API 服务端 V1          |

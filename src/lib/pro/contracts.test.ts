@@ -4,6 +4,7 @@ import {
   createWorkflowSyncTombstone,
   getWorkflowSyncAccess,
   isEncryptedWorkflowSyncEnvelope,
+  isProApiError,
   isProEntitlementSnapshot,
   isStrongWorkflowEtag,
   isWorkflowSyncListResponse,
@@ -138,6 +139,19 @@ describe("Pro entitlement contract", () => {
 });
 
 describe("encrypted workflow sync wire contract", () => {
+  it("accepts only exact public API error envelopes", () => {
+    const error = {
+      schemaVersion: 1,
+      ok: false,
+      error: "SYNC_CONFLICT",
+      requestId: "00000000-0000-4000-8000-000000000009",
+    };
+    expect(isProApiError(error)).toBe(true);
+    expect(isProApiError({ ...error, ciphertext: "must-not-pass" })).toBe(
+      false,
+    );
+  });
+
   it("accepts canonical envelopes, strong ETags, and bounded lists", () => {
     const item = envelope();
     const record = { schemaVersion: 1, etag: '"revision:1"', item };

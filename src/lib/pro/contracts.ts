@@ -92,6 +92,17 @@ export interface ProApiError {
   requestId: string;
 }
 
+const proApiErrorCodes: readonly ProApiErrorCode[] = [
+  "INVALID_REQUEST",
+  "UNAUTHENTICATED",
+  "ENTITLEMENT_REQUIRED",
+  "PRECONDITION_REQUIRED",
+  "SYNC_CONFLICT",
+  "QUOTA_EXCEEDED",
+  "RATE_LIMITED",
+  "UNAVAILABLE",
+];
+
 function hasExactKeys(value: object, keys: readonly string[]) {
   const actual = Object.keys(value).sort();
   const expected = [...keys].sort();
@@ -345,6 +356,17 @@ export function isWorkflowSyncListResponse(
         value.cursor.length <= 256 &&
         /^[A-Za-z0-9_-]+$/u.test(value.cursor))) &&
     isSafeTimestamp(value.serverTime)
+  );
+}
+
+export function isProApiError(value: unknown): value is ProApiError {
+  return (
+    isRecord(value) &&
+    hasExactKeys(value, ["schemaVersion", "ok", "error", "requestId"]) &&
+    value.schemaVersion === proContractSchemaVersion &&
+    value.ok === false &&
+    proApiErrorCodes.includes(value.error as ProApiErrorCode) &&
+    isUuid(value.requestId)
   );
 }
 
