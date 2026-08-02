@@ -6978,8 +6978,8 @@ export const toolRegistry = [
     category: "pdf-documents-files",
     name: { zh: "文件类型检查器", en: "File Type Inspector" },
     description: {
-      zh: "在浏览器本地比较文件扩展名、MIME 与 Magic Number，只读取最多 64 KiB 文件头。",
-      en: "Compare a file's extension, MIME, and Magic Number locally after reading at most 64 KiB of its header.",
+      zh: "在浏览器本地批量比较文件扩展名、MIME 与 Magic Number；每个文件只读取最多 64 KiB 文件头。",
+      en: "Compare file extensions, MIME, and Magic Numbers locally in single or batch mode, reading at most 64 KiB from each file.",
     },
     formatLabel: { zh: "文件类型 JSON", en: "File type JSON" },
     keywords: {
@@ -6991,6 +6991,7 @@ export const toolRegistry = [
         "MIME",
         "扩展名",
         "格式检测",
+        "批量文件",
         "二进制",
       ],
       en: [
@@ -7000,6 +7001,7 @@ export const toolRegistry = [
         "MIME",
         "extension",
         "format detection",
+        "batch files",
         "binary",
       ],
     },

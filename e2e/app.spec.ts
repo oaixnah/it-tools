@@ -9752,6 +9752,12 @@ test("inspects only a file header and reports conflicting type claims", async ({
   page,
   context,
 }, testInfo) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    requests.push(
+      `${request.method()} ${request.url()} ${request.postData() ?? ""}`,
+    );
+  });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/en/tools/file-type-inspector");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -9783,6 +9789,44 @@ test("inspects only a file header and reports conflicting type claims", async ({
     await page.getByRole("button", { name: "Download JSON" }).click();
     expect((await download).suggestedFilename()).toBe("file-type-report.json");
   }
+
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose file type batch").setInputFiles([
+    {
+      name: "matched.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    },
+    {
+      name: "private-conflict.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    },
+    {
+      name: "private-unknown.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PRIVATE_FILE_TYPE_BATCH_91"),
+    },
+  ]);
+  await page.getByRole("button", { name: "Inspect file type batch" }).click();
+  await expect(
+    page.getByText("3 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(page.getByText("1 claim conflict")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download manifest" }),
+  ).toBeEnabled();
+  if (testInfo.project.name === "chromium") {
+    await page.getByRole("button", { name: "Copy manifest" }).click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain("private-conflict.jpg");
+    const manifestDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download manifest" }).click();
+    expect((await manifestDownload).suggestedFilename()).toBe(
+      "it-tools-file-type-batch.json",
+    );
+  }
   await expect
     .poll(() =>
       page.evaluate(
@@ -9790,6 +9834,13 @@ test("inspects only a file header and reports conflicting type claims", async ({
       ),
     )
     .toBe(true);
+
+  const externalized = `${requests.join("\n")} ${await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  )}`;
+  expect(externalized).not.toContain("PRIVATE_FILE_TYPE_BATCH_91");
+  expect(externalized).not.toContain("private-conflict.jpg");
 
   await page.goto("/zh");
   await page.getByRole("button", { name: "搜索工具" }).click();

@@ -2387,6 +2387,27 @@ test("runs the File Type Inspector from a cold offline tool shell", async ({
   await page.getByRole("button", { name: "Inspect file type" }).click();
   await expect(page.getByText("Claims match")).toBeVisible();
   await expect(page.getByText("PNG image")).toBeVisible();
+
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose file type batch").setInputFiles([
+    {
+      name: "offline.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    },
+    {
+      name: "offline.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    },
+  ]);
+  await page.getByRole("button", { name: "Inspect file type batch" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download manifest" }),
+  ).toBeEnabled();
 });
 
 test("runs the Text Encoding Inspector from a cold offline tool shell", async ({

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,12 @@ import type {
   FileTypeInspectionResult,
   FileTypeWorkerRequest,
 } from "@/lib/tools/file-inspection/types";
-import type { ToolExecutor } from "@/lib/tools/types";
+import type {
+  ToolExecutionOptions,
+  ToolExecutionResult,
+  ToolExecutor,
+} from "@/lib/tools/types";
+import { chooseSelectOption } from "@/test/select";
 import { FileTypeInspector } from "./file-type-inspector";
 
 const hooks = vi.hoisted(() => ({
@@ -30,6 +35,17 @@ function pngResult(): FileTypeInspectionResult {
     fileName: "private.jpg",
     declaredMime: "image/jpeg",
     fileSize: 8,
+    head: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  });
+  if (!next.ok) throw new Error(next.error.message);
+  return next.value;
+}
+
+function resultForFile(file: File): FileTypeInspectionResult {
+  const next = inspectFileType({
+    fileName: file.name,
+    declaredMime: file.type,
+    fileSize: file.size,
     head: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   });
   if (!next.ok) throw new Error(next.error.message);
@@ -122,6 +138,109 @@ describe("FileTypeInspector", () => {
     expect(
       screen.getByRole("button", { name: "Inspect file type" }),
     ).toBeEnabled();
+  });
+
+  it("inspects a bounded batch with conflicts, partial failure, and deterministic exports", async () => {
+    const user = userEvent.setup();
+    const executor: ToolExecutor<
+      FileTypeWorkerRequest,
+      FileTypeInspectionResult
+    > = {
+      execute: vi.fn(async (request) =>
+        request.file.name === "broken.bin"
+          ? {
+              ok: false as const,
+              error: {
+                code: "INTERNAL_ERROR" as const,
+                message: "Synthetic item failure.",
+              },
+            }
+          : { ok: true as const, value: resultForFile(request.file) },
+      ),
+    };
+    render(<FileTypeInspector locale="en" executor={executor} />);
+
+    await chooseSelectOption(user, "Input type", "File batch");
+    await user.upload(screen.getByLabelText("Choose file type batch"), [
+      new File(["png-data"], "matched.png", { type: "image/png" }),
+      new File(["png-data"], "conflict.jpg", { type: "image/jpeg" }),
+      new File(["bad-data"], "broken.bin"),
+    ]);
+    await user.click(
+      screen.getByRole("button", { name: "Inspect file type batch" }),
+    );
+
+    await expect(
+      screen.findByText("2 succeeded · 1 failed · 0 cancelled"),
+    ).resolves.toBeVisible();
+    expect(screen.getByText("Claims match")).toBeVisible();
+    expect(screen.getAllByText("Claims conflict")).toHaveLength(1);
+    expect(screen.getByText("Synthetic item failure.")).toBeVisible();
+    expect(screen.getByText("1 claim conflict")).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Download JSON report for matched.png",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Copy manifest" }));
+    await user.click(screen.getByRole("button", { name: "Download manifest" }));
+    expect(hooks.downloadText).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('"consistency": "matched"'),
+      "it-tools-file-type-batch-001.json",
+      "application/json;charset=utf-8",
+    );
+    expect(hooks.copyText).toHaveBeenCalledWith(
+      expect.stringContaining('"fileName": "conflict.jpg"'),
+      "en",
+    );
+    expect(hooks.downloadText).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining('"failed": 1'),
+      "it-tools-file-type-batch.json",
+    );
+  });
+
+  it("rejects one-file batches and cancels all active batch items", async () => {
+    const user = userEvent.setup();
+    const execute = vi.fn(
+      (_request: FileTypeWorkerRequest, options?: ToolExecutionOptions) =>
+        new Promise<ToolExecutionResult<FileTypeInspectionResult>>(
+          (resolve) => {
+            options?.signal?.addEventListener(
+              "abort",
+              () =>
+                resolve({
+                  ok: false,
+                  error: { code: "CANCELLED", message: "cancelled" },
+                }),
+              { once: true },
+            );
+          },
+        ),
+    );
+    render(<FileTypeInspector locale="en" executor={{ execute }} />);
+
+    await chooseSelectOption(user, "Input type", "File batch");
+    const input = screen.getByLabelText("Choose file type batch");
+    await user.upload(input, new File(["one"], "one.bin"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Batch mode needs at least 2 files",
+    );
+
+    await user.upload(input, [
+      new File(["first"], "first.bin"),
+      new File(["second"], "second.bin"),
+    ]);
+    await user.click(
+      screen.getByRole("button", { name: "Inspect file type batch" }),
+    );
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Cancel all" }));
+    await expect(
+      screen.findByText("0 succeeded · 0 failed · 2 cancelled"),
+    ).resolves.toBeVisible();
   });
 
   it("localizes stable file and timeout errors", async () => {
