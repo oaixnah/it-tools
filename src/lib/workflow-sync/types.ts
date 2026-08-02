@@ -26,6 +26,7 @@ export interface WorkflowSyncWriteInput {
   maximumRecords: number;
   maximumAccountBytes: number;
   maximumWritesPerHour: number;
+  quotaExemptResourceId: string;
   now: number;
 }
 

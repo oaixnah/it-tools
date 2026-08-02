@@ -32,6 +32,10 @@ vi.mock("@/components/layout/saved-workflow-run-provider", () => ({
   useSavedWorkflowRun: () => ({ startRun: hooks.startRun }),
 }));
 
+vi.mock("./workflow-sync-panel", () => ({
+  WorkflowSyncPanel: () => <div data-testid="workflow-sync-panel" />,
+}));
+
 function uuidFactory(seed = 0) {
   let counter = seed;
   return () => {

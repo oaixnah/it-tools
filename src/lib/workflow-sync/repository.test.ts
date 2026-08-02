@@ -29,6 +29,7 @@ function write(
     maximumRecords: 50,
     maximumAccountBytes: 2 * 1_024 * 1_024,
     maximumWritesPerHour: 120,
+    quotaExemptResourceId: "00000000-0000-4000-8000-000000000099",
     now: 10_000,
     ...overrides,
   });
@@ -95,6 +96,27 @@ describe("memory workflow sync repository", () => {
       retryAfterSeconds: 3600,
     });
   });
+
+  it("reserves the key-check resource outside the advertised workflow quota", async () => {
+    const repository = new MemoryWorkflowSyncRepository();
+    const verificationId = "00000000-0000-4000-8000-000000000099";
+    await expect(
+      write(repository, {
+        resourceId: verificationId,
+        item: syncTestEnvelope({ resourceId: verificationId }),
+        quotaExemptResourceId: verificationId,
+        maximumRecords: 1,
+      }),
+    ).resolves.toMatchObject({ status: "created" });
+    await expect(
+      write(repository, {
+        idempotencyKey: syncTestRequestId(104),
+        requestHash: "e".repeat(64),
+        quotaExemptResourceId: verificationId,
+        maximumRecords: 1,
+      }),
+    ).resolves.toMatchObject({ status: "created" });
+  });
 });
 
 function postgresPool(
@@ -159,6 +181,7 @@ describe("PostgreSQL workflow sync repository", () => {
         maximumRecords: 50,
         maximumAccountBytes: 2 * 1_024 * 1_024,
         maximumWritesPerHour: 120,
+        quotaExemptResourceId: "00000000-0000-4000-8000-000000000099",
         now: 10_000,
       },
     );
@@ -209,6 +232,7 @@ describe("PostgreSQL workflow sync repository", () => {
         maximumRecords: 50,
         maximumAccountBytes: 2 * 1_024 * 1_024,
         maximumWritesPerHour: 120,
+        quotaExemptResourceId: "00000000-0000-4000-8000-000000000099",
         now: 10_000,
       },
     );

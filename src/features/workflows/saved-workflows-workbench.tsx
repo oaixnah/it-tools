@@ -82,16 +82,17 @@ import {
   serializeSavedWorkflowArtifact,
   type SavedWorkflow,
 } from "@/lib/workspace/saved-workflows";
+import { WorkflowSyncPanel } from "./workflow-sync-panel";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
   return {
     title: zh ? "已保存工作流" : "Saved workflows",
     description: zh
-      ? "保存兼容工具的处理顺序，随时重新打开；不会保存或自动运行任何工具内容。"
-      : "Save an ordered path through compatible tools and reopen it later. Tool content is never saved or run automatically.",
+      ? "在本地保存兼容工具的处理顺序；符合权益时可主动开启端到端加密同步。不会保存或自动运行任何工具内容。"
+      : "Save an ordered path through compatible tools locally, with optional end-to-end encrypted sync when eligible. Tool content is never saved or run automatically.",
     back: zh ? "返回首页" : "Back to home",
-    local: zh ? "仅保存在此设备" : "Saved only on this device",
+    local: zh ? "本地优先" : "Local-first",
     session: zh ? "仅当前会话" : "Current session only",
     privacy: zh
       ? "工作流只包含名称、工具标识和端口连接。输入、结果、文件、密钥、草稿、预设和历史不会被读取或写入工作流。"
@@ -216,6 +217,7 @@ export function SavedWorkflowsWorkbench({
   const [editing, setEditing] = React.useState<SavedWorkflow | null>(null);
   const [deleting, setDeleting] = React.useState<SavedWorkflow | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [localRevision, setLocalRevision] = React.useState(0);
 
   const refresh = React.useCallback(async () => {
     const store = storeRef.current;
@@ -271,6 +273,7 @@ export function SavedWorkflowsWorkbench({
     toast.success(editing ? copy.updated : copy.saved);
     resetBuilder();
     await refresh();
+    setLocalRevision((revision) => revision + 1);
   }
 
   function editWorkflow(workflow: SavedWorkflow) {
@@ -296,6 +299,7 @@ export function SavedWorkflowsWorkbench({
     }
     toast.success(copy.duplicated);
     await refresh();
+    setLocalRevision((revision) => revision + 1);
   }
 
   async function deleteWorkflow() {
@@ -305,6 +309,7 @@ export function SavedWorkflowsWorkbench({
     setDeleting(null);
     toast.success(copy.deleted);
     await refresh();
+    setLocalRevision((revision) => revision + 1);
   }
 
   async function importWorkflow(event: React.ChangeEvent<HTMLInputElement>) {
@@ -332,6 +337,7 @@ export function SavedWorkflowsWorkbench({
     setError(null);
     toast.success(copy.imported);
     await refresh();
+    setLocalRevision((revision) => revision + 1);
   }
 
   function startWorkflow(workflow: SavedWorkflow) {
@@ -375,6 +381,13 @@ export function SavedWorkflowsWorkbench({
           {copy.privacy}
         </p>
       </header>
+
+      <WorkflowSyncPanel
+        locale={locale}
+        workflowStore={ready && persistent ? storeRef.current : null}
+        localRevision={localRevision}
+        onWorkflowsChanged={refresh}
+      />
 
       <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
         <Card className="min-w-0 self-start">

@@ -13,7 +13,9 @@ import {
 } from "./test-fixtures";
 
 function fetcher(response: Response) {
-  return vi.fn(async () => response) as unknown as typeof fetch;
+  return vi.fn(
+    async (_input: string | URL | Request, _init?: RequestInit) => response,
+  );
 }
 
 describe("workflow sync browser client", () => {
@@ -24,7 +26,7 @@ describe("workflow sync browser client", () => {
     await expect(
       putEncryptedWorkflowSync(syncTestEnvelope(), {
         requestId: syncTestRequestId(200),
-        fetcher: createFetch,
+        fetcher: createFetch as unknown as typeof fetch,
       }),
     ).resolves.toMatchObject({ ok: true, status: 201, etag: '"revision:1"' });
     const createRequest = createFetch.mock.calls[0]![1] as RequestInit;
@@ -38,7 +40,7 @@ describe("workflow sync browser client", () => {
     await deleteEncryptedWorkflowSync(syncTestTombstone(), {
       etag: '"revision:1"',
       requestId: syncTestRequestId(201),
-      fetcher: deleteFetch,
+      fetcher: deleteFetch as unknown as typeof fetch,
     });
     const deleteRequest = deleteFetch.mock.calls[0]![1] as RequestInit;
     expect(deleteRequest.method).toBe("DELETE");
@@ -62,7 +64,7 @@ describe("workflow sync browser client", () => {
     await expect(
       putEncryptedWorkflowSync(syncTestEnvelope(), {
         etag: '"revision:1"',
-        fetcher: conflict,
+        fetcher: conflict as unknown as typeof fetch,
       }),
     ).resolves.toMatchObject({
       ok: false,
@@ -72,7 +74,9 @@ describe("workflow sync browser client", () => {
 
     await expect(
       listWorkflowSync({
-        fetcher: fetcher(new Response("bad", { status: 500 })),
+        fetcher: fetcher(
+          new Response("bad", { status: 500 }),
+        ) as unknown as typeof fetch,
       }),
     ).resolves.toEqual({
       ok: false,

@@ -13,8 +13,8 @@ export async function generateMetadata({
     title: locale === "zh" ? "已保存工作流" : "Saved workflows",
     description:
       locale === "zh"
-        ? "在此设备本地保存兼容 IT Tools 的处理顺序，不保存工具内容。"
-        : "Save ordered paths through compatible IT Tools locally on this device without saving tool content.",
+        ? "在本地保存兼容 IT Tools 的处理顺序，并可主动开启端到端加密同步；不保存工具内容。"
+        : "Save ordered paths through compatible IT Tools locally, with optional end-to-end encrypted sync and no saved tool content.",
   };
 }
 

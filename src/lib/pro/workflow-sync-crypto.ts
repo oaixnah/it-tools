@@ -73,7 +73,7 @@ function decodeBase64Url(value: string) {
   }
 }
 
-function isWorkflowSyncKey(key: CryptoKey) {
+export function isWorkflowSyncCryptoKey(key: CryptoKey) {
   try {
     const algorithm = key.algorithm as AesKeyAlgorithm;
     return (
@@ -204,7 +204,7 @@ export async function encryptSavedWorkflowForSync(
   ) {
     return { ok: false, error: "INVALID_METADATA" };
   }
-  if (!isWorkflowSyncKey(options.key)) {
+  if (!isWorkflowSyncCryptoKey(options.key)) {
     return { ok: false, error: "INVALID_KEY" };
   }
   let iv: Uint8Array | null = null;
@@ -248,7 +248,9 @@ export async function decryptSavedWorkflowFromSync(
   if (!isEncryptedWorkflowSyncEnvelope(envelope)) {
     return { ok: false, error: "INVALID_ENVELOPE" };
   }
-  if (!isWorkflowSyncKey(key)) return { ok: false, error: "INVALID_KEY" };
+  if (!isWorkflowSyncCryptoKey(key)) {
+    return { ok: false, error: "INVALID_KEY" };
+  }
   const iv = decodeBase64Url(envelope.iv);
   const ciphertext = decodeBase64Url(envelope.ciphertext);
   if (!iv || !ciphertext) return { ok: false, error: "INVALID_ENVELOPE" };

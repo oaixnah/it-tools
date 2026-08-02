@@ -47,8 +47,8 @@ function helpCopy(locale: "zh" | "en") {
       : "After generating text or a supported file result, open the continuous workspace, search for a compatible tool, and send it. Handoffs stay only in current app memory; files expire after 10 minutes and are never written to local storage. Existing target input is replaced only after confirmation.",
     workflowsTitle: zh ? "已保存工作流" : "Saved workflows",
     workflowsBody: zh
-      ? "工作流页可以保存 2–8 个兼容文本工具的顺序。启动后，工具头部会显示当前步骤，并在你生成结果后由你确认发送到下一步。它只记录名称、工具和端口连接，不保存或自动运行输入、结果、文件、密钥、草稿、预设或历史。"
-      : "The workflows page saves an ordered path through 2–8 compatible text tools. After you start one, the tool header shows the current step and waits for you to generate and confirm each handoff. It records only the name, tools, and port connections; it never saves or automatically runs inputs, results, files, keys, drafts, presets, or history.",
+      ? "工作流页可以保存 2–8 个兼容文本工具的顺序。启动后，工具头部会显示当前步骤，并在你生成结果后由你确认发送到下一步。它只记录名称、工具和端口连接，不保存或自动运行输入、结果、文件、密钥、草稿、预设或历史。符合权益时可主动开启端到端加密同步：首次必须保存并完整重新输入恢复码，新设备必须用恢复码验证，双端修改时由你明确选择保留本地、远端或另存副本。恢复码不会上传，离线也不阻断本地编辑。"
+      : "The workflows page saves an ordered path through 2–8 compatible text tools. After you start one, the tool header shows the current step and waits for you to generate and confirm each handoff. It records only the name, tools, and port connections; it never saves or automatically runs inputs, results, files, keys, drafts, presets, or history. Eligible accounts can explicitly enable end-to-end encrypted sync: initial setup requires saving and fully re-entering a recovery code, new devices must verify that code, and concurrent changes require an explicit choice to keep local, keep remote, or save a copy. The recovery code is never uploaded, and offline editing remains available.",
     limitsTitle: zh ? "工具限制" : "Tool limits",
     limitsBody: zh
       ? "文件大小、文本长度、浏览器能力和下载格式因工具而异。具体限制会在对应工具界面中说明；不会在后台上传过大输入。"

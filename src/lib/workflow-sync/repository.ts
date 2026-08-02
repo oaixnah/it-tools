@@ -139,17 +139,23 @@ export class MemoryWorkflowSyncRepository implements WorkflowSyncRepository {
     }
 
     if (activeRecord(input.item)) {
-      const active = [...records.values()].filter((record) =>
-        activeRecord(record.item),
+      const inputExempt = input.resourceId === input.quotaExemptResourceId;
+      const active = [...records.values()].filter(
+        (record) =>
+          record.item.resourceId !== input.quotaExemptResourceId &&
+          activeRecord(record.item),
       );
       const existingBytes =
-        existing && activeRecord(existing.item) ? existing.ciphertextBytes : 0;
+        existing && !inputExempt && activeRecord(existing.item)
+          ? existing.ciphertextBytes
+          : 0;
       const activeCount =
-        active.length + (existing && activeRecord(existing.item) ? 0 : 1);
+        active.length +
+        (inputExempt || (existing && activeRecord(existing.item)) ? 0 : 1);
       const activeBytes =
         active.reduce((total, record) => total + record.ciphertextBytes, 0) -
         existingBytes +
-        input.ciphertextBytes;
+        (inputExempt ? 0 : input.ciphertextBytes);
       if (
         activeCount > input.maximumRecords ||
         activeBytes > input.maximumAccountBytes
@@ -379,16 +385,21 @@ export function createPostgresWorkflowSyncRepository(
             `SELECT count(*)::integer AS records,
                     COALESCE(sum(ciphertext_bytes), 0)::bigint::text AS bytes
                FROM workflow_sync_record
-              WHERE account_id = $1 AND kind = 'encrypted-workflow'`,
-            [input.accountId],
+              WHERE account_id = $1
+                AND resource_id <> $2
+                AND kind = 'encrypted-workflow'`,
+            [input.accountId, input.quotaExemptResourceId],
           );
-          const existingActive = existing?.kind === "encrypted-workflow";
+          const inputExempt = input.resourceId === input.quotaExemptResourceId;
+          const existingActive =
+            !inputExempt && existing?.kind === "encrypted-workflow";
           const records =
-            Number(usage.rows[0].records) + (existingActive ? 0 : 1);
+            Number(usage.rows[0].records) +
+            (inputExempt || existingActive ? 0 : 1);
           const bytes =
             Number(usage.rows[0].bytes) -
             (existingActive ? Number(existing.ciphertext_bytes) : 0) +
-            input.ciphertextBytes;
+            (inputExempt ? 0 : input.ciphertextBytes);
           if (
             records > input.maximumRecords ||
             bytes > input.maximumAccountBytes

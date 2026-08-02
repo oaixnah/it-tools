@@ -17,6 +17,7 @@ import {
   type WorkflowSyncTombstone,
 } from "@/lib/pro/contracts";
 import type { WorkflowSyncPrecondition, WorkflowSyncRepository } from "./types";
+import { getWorkflowSyncVerificationResourceId } from "@/lib/pro/workflow-sync-verification";
 
 export const workflowSyncRequestMaximumBytes = 40 * 1_024;
 export const workflowSyncListMaximumLimit = 50;
@@ -287,6 +288,16 @@ async function writeWorkflowSyncRecord(input: {
   );
   if (denied) return denied;
   try {
+    const quotaExemptResourceId = getWorkflowSyncVerificationResourceId(
+      input.accountId,
+    );
+    if (!quotaExemptResourceId) {
+      return {
+        ok: false,
+        error: "INVALID_REQUEST",
+        requestId: input.requestId,
+      };
+    }
     const result = await input.repository.writeRecord({
       accountId: input.accountId,
       resourceId: input.resourceId,
@@ -302,6 +313,7 @@ async function writeWorkflowSyncRecord(input: {
       maximumRecords: workflowSyncMaximumRecords,
       maximumAccountBytes: workflowSyncMaximumAccountBytes,
       maximumWritesPerHour: workflowSyncMaximumWritesPerHour,
+      quotaExemptResourceId,
       now,
     });
     if (
