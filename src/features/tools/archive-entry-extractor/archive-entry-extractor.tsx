@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
   maximumArchiveExtractionInputBytes,
@@ -280,11 +281,11 @@ export function ArchiveEntryExtractor({
                       htmlFor={id}
                       className="flex cursor-pointer items-start gap-3 px-3 py-2"
                     >
-                      <input
+                      <Input
                         id={id}
                         type="radio"
                         name="archive-entry"
-                        className="mt-1"
+                        className="mt-1 size-4 w-4 shrink-0 cursor-pointer p-0 shadow-none"
                         checked={selectedIndex === entry.index}
                         onChange={() => {
                           setSelectedIndex(entry.index);

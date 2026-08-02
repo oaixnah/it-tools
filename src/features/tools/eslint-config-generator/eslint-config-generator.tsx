@@ -17,6 +17,14 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import {
   eslintIgnoreIds,
@@ -155,8 +163,6 @@ export function EslintConfigGenerator({ locale }: { locale: Locale }) {
       snapshot: { version: 1, kind: "eslint-config-generator", state },
     });
   }
-  const selectClass =
-    "border-input bg-background h-9 rounded-md border px-3 text-sm";
   const selects = [
     {
       label: c.language,
@@ -236,23 +242,26 @@ export function EslintConfigGenerator({ locale }: { locale: Locale }) {
                 className="flex flex-col gap-2 text-xs font-medium"
               >
                 <span>{item.label}</span>
-                <select
-                  className={selectClass}
-                  aria-label={item.label}
-                  value={item.value}
+                <Select
+                  value={String(item.value)}
                   disabled={item.disabled}
-                  onChange={(event) => update(item.patch(event.target.value))}
+                  onValueChange={(value) => update(item.patch(value))}
                 >
-                  {item.values.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label={item.label} controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {item.values.map((value) => (
+                      <SelectItem key={value} value={String(value)}>
+                        {value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className={compactCheckboxLabelClasses}>
             <Checkbox
               aria-label={c.react}
               checked={state.react}
@@ -265,7 +274,7 @@ export function EslintConfigGenerator({ locale }: { locale: Locale }) {
             {eslintIgnoreIds.map((id) => (
               <label
                 key={id}
-                className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                className={`${compactCheckboxLabelClasses} rounded-md border p-2`}
               >
                 <Checkbox
                   aria-label={c.labels[id]}

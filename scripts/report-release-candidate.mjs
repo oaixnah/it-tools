@@ -1,0 +1,195 @@
+import { execFileSync } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+/* oxlint-disable no-console -- this reporter intentionally writes CI output */
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const outputPath = join(root, ".next/release-candidate-report.json");
+const nextEnvPath = "next-env.d.ts";
+const developmentNextEnvImport = 'import "./.next/dev/types/routes.d.ts";';
+const productionNextEnvImport = 'import "./.next/types/routes.d.ts";';
+
+const requiredScripts = [
+  "lint",
+  "format:check",
+  "test:coverage",
+  "build",
+  "test:e2e",
+  "test:e2e:pwa",
+];
+
+const workflowContracts = [
+  {
+    file: ".github/workflows/ci.yml",
+    required: [
+      "pull_request:",
+      "pnpm lint",
+      "pnpm format:check",
+      "pnpm test:coverage",
+      "pnpm build",
+      "pnpm release:report",
+      "pnpm test:e2e:chromium",
+    ],
+  },
+  {
+    file: ".github/workflows/full-browser.yml",
+    required: [
+      "branches: [main, codex/dev]",
+      "schedule:",
+      "pnpm test:e2e",
+      "pnpm test:e2e:pwa",
+      "pnpm release:report",
+    ],
+  },
+];
+
+function run(command, args) {
+  return execFileSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function readJson(path) {
+  return JSON.parse(await readFile(join(root, path), "utf8"));
+}
+
+async function verifyWorkflowContracts() {
+  return Promise.all(
+    workflowContracts.map(async ({ file, required }) => {
+      const source = await readFile(join(root, file), "utf8");
+      const missing = required.filter((fragment) => !source.includes(fragment));
+      assert(missing.length === 0, `${file} is missing: ${missing.join(", ")}`);
+      return { file, requiredFragments: required.length };
+    }),
+  );
+}
+
+async function getTrackedChanges() {
+  const changedPaths = run("git", ["diff", "--name-only", "HEAD", "--"])
+    .split("\n")
+    .filter(Boolean);
+  const ignoredGeneratedPaths = [];
+
+  if (changedPaths.includes(nextEnvPath)) {
+    const [committedNextEnv, currentNextEnv] = await Promise.all([
+      Promise.resolve(run("git", ["show", `HEAD:${nextEnvPath}`])),
+      readFile(join(root, nextEnvPath), "utf8"),
+    ]);
+    const isProductionBuildRewrite =
+      committedNextEnv.includes(developmentNextEnvImport) &&
+      !committedNextEnv.includes(productionNextEnvImport) &&
+      currentNextEnv.includes(productionNextEnvImport) &&
+      !currentNextEnv.includes(developmentNextEnvImport) &&
+      committedNextEnv.replace(
+        developmentNextEnvImport,
+        productionNextEnvImport,
+      ) === currentNextEnv.trim();
+
+    if (isProductionBuildRewrite) ignoredGeneratedPaths.push(nextEnvPath);
+  }
+
+  return {
+    changedPaths,
+    ignoredGeneratedPaths,
+    unexpectedPaths: changedPaths.filter(
+      (path) => !ignoredGeneratedPaths.includes(path),
+    ),
+  };
+}
+
+export async function createReleaseCandidateReport({
+  allowDirty = false,
+} = {}) {
+  const [packageJson, pwaConfig, pwaReport, workflows] = await Promise.all([
+    readJson("package.json"),
+    readJson("config/pwa-budget.json"),
+    readJson(".next/pwa-budget-report.json"),
+    verifyWorkflowContracts(),
+  ]);
+
+  const missingScripts = requiredScripts.filter(
+    (script) => typeof packageJson.scripts?.[script] !== "string",
+  );
+  assert(
+    missingScripts.length === 0,
+    `Missing scripts: ${missingScripts.join(", ")}`,
+  );
+
+  const trackedChanges = await getTrackedChanges();
+  assert(
+    allowDirty || trackedChanges.unexpectedPaths.length === 0,
+    "Tracked worktree changes exist; commit them before recording a release candidate.",
+  );
+  assert(
+    pwaReport.schemaVersion === pwaConfig.schemaVersion,
+    "PWA report schema does not match config; run pnpm build again.",
+  );
+  assert(
+    !pwaReport.status?.hardLimitExceeded,
+    "PWA hard budget is exceeded; this commit cannot be a release candidate.",
+  );
+
+  const report = {
+    schemaVersion: 1,
+    candidate: {
+      commit: run("git", ["rev-parse", "HEAD"]),
+      branch:
+        process.env.GITHUB_HEAD_REF ||
+        process.env.GITHUB_REF_NAME ||
+        run("git", ["branch", "--show-current"]) ||
+        "detached",
+      trackedWorktreeClean: trackedChanges.unexpectedPaths.length === 0,
+      ignoredGeneratedPaths: trackedChanges.ignoredGeneratedPaths,
+    },
+    runtime: {
+      node: process.version,
+      pnpm: run("pnpm", ["--version"]),
+    },
+    repositoryContract: {
+      scripts: requiredScripts,
+      workflows,
+    },
+    pwa: {
+      current: pwaReport.current,
+      thresholds: pwaReport.thresholds,
+      status: pwaReport.status,
+    },
+  };
+
+  await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);
+  return report;
+}
+
+async function main() {
+  const report = await createReleaseCandidateReport({
+    allowDirty: process.argv.includes("--allow-dirty"),
+  });
+  console.log(
+    `Release report: ${report.candidate.commit} (${report.candidate.branch}); ` +
+      `Node ${report.runtime.node}, pnpm ${report.runtime.pnpm}`,
+  );
+  console.log(
+    `PWA: ${report.pwa.current.entries} entries, ${report.pwa.current.bytes} bytes; ` +
+      `report=.next/release-candidate-report.json`,
+  );
+  if (!report.candidate.trackedWorktreeClean) {
+    console.warn(
+      "Release report is a dirty-worktree rehearsal, not candidate evidence.",
+    );
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}

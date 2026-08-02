@@ -44,6 +44,7 @@ export function ToolShell({
 }) {
   const { ready, isFavorite, toggleFavorite, recordVisit } = useWorkspace();
   const recordedSlug = React.useRef<ToolSlug | null>(null);
+  const [mobileActionsOpen, setMobileActionsOpen] = React.useState(false);
   const privacy = getToolPrivacyCopy(tool, locale);
   const relatedTools = getRelatedTools(tool);
   const favorite = isFavorite(tool.slug);
@@ -136,7 +137,10 @@ export function ToolShell({
         </div>
         <div className="ml-auto flex items-center gap-1 sm:hidden">
           <ToolWorkspaceButton labeled />
-          <DropdownMenu>
+          <DropdownMenu
+            open={mobileActionsOpen}
+            onOpenChange={setMobileActionsOpen}
+          >
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
@@ -149,7 +153,10 @@ export function ToolShell({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 p-2">
-              <ToolHistoryButton labeled />
+              <ToolHistoryButton
+                labeled
+                onOpen={() => setMobileActionsOpen(false)}
+              />
               <Button
                 type="button"
                 variant="ghost"
@@ -158,7 +165,10 @@ export function ToolShell({
                 disabled={!ready}
                 aria-label={favoriteLabel}
                 aria-pressed={favorite}
-                onClick={() => toggleFavorite(tool.slug)}
+                onClick={() => {
+                  setMobileActionsOpen(false);
+                  toggleFavorite(tool.slug);
+                }}
               >
                 <Star className={favorite ? "text-primary fill-current" : ""} />
                 {favoriteLabel}
@@ -169,7 +179,10 @@ export function ToolShell({
                 size="sm"
                 className="mt-1 w-full justify-start"
               >
-                <OfflineLink href={helpHref}>
+                <OfflineLink
+                  href={helpHref}
+                  onClick={() => setMobileActionsOpen(false)}
+                >
                   <CircleHelp />
                   {locale === "zh" ? "帮助与反馈" : "Help & feedback"}
                 </OfflineLink>

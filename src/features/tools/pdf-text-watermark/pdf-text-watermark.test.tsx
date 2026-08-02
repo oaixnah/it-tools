@@ -41,11 +41,14 @@ describe("PdfTextWatermark", () => {
     );
     await user.clear(screen.getByLabelText("Watermark text"));
     await user.type(screen.getByLabelText("Watermark text"), "DRAFT 42");
-    await user.selectOptions(screen.getByLabelText("Font size"), "72");
-    await user.selectOptions(screen.getByLabelText("Opacity"), "0.3");
+    await user.click(screen.getByLabelText("Font size"));
+    await user.click(screen.getByRole("option", { name: "72 pt" }));
+    await user.click(screen.getByLabelText("Opacity"));
+    await user.click(screen.getByRole("option", { name: "30%" }));
     await user.clear(screen.getByLabelText("Color (six-digit HEX)"));
     await user.type(screen.getByLabelText("Color (six-digit HEX)"), "#112233");
-    await user.selectOptions(screen.getByLabelText("Rotation"), "45");
+    await user.click(screen.getByLabelText("Rotation"));
+    await user.click(screen.getByRole("option", { name: "45°" }));
     await user.click(
       screen.getByRole("button", { name: "Add text watermark" }),
     );

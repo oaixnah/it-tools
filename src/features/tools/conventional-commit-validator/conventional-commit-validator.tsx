@@ -21,6 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { validateConventionalCommit } from "@/lib/tools/git-workflow/conventional-commit";
@@ -269,8 +270,9 @@ export function ConventionalCommitValidator({ locale }: { locale: Locale }) {
           <span className="text-muted-foreground text-xs">
             {copy.inputHelp}
           </span>
-          <label className="flex items-center gap-2 text-sm">
+          <label className={compactCheckboxLabelClasses}>
             <Checkbox
+              aria-label={copy.showWarnings}
               checked={state.showWarnings}
               onCheckedChange={(value) =>
                 update({ showWarnings: value === true })

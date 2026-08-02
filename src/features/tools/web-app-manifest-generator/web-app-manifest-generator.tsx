@@ -18,6 +18,7 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import {
   Select,
   SelectContent,
@@ -205,7 +206,9 @@ function errorFor(error: ToolError, locale: Locale) {
   return `${labels[error.path ?? ""] ?? "Manifest"}无效：请使用受支持的值或根相对同源路径。`;
 }
 
-const fieldClass = "flex flex-col gap-2";
+function fieldClass() {
+  return "flex flex-col gap-2";
+}
 
 export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
   const copy = copyFor(locale);
@@ -364,7 +367,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
         <section className="flex min-h-96 flex-col gap-4 p-3">
           <h2 className="text-xs font-semibold">{copy.input}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.name}</span>
               <WorkspaceInput
                 aria-label={copy.name}
@@ -373,7 +376,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 aria-invalid={error?.path === "name"}
               />
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.shortName}</span>
               <WorkspaceInput
                 aria-label={copy.shortName}
@@ -384,7 +387,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 aria-invalid={error?.path === "shortName"}
               />
             </label>
-            <label className={`${fieldClass} sm:col-span-2`}>
+            <label className={`${fieldClass()} sm:col-span-2`}>
               <span className="text-xs font-medium">{copy.description}</span>
               <WorkspaceTextarea
                 aria-label={copy.description}
@@ -397,7 +400,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
               />
             </label>
             {(["id", "startUrl", "scope"] as const).map((key) => (
-              <label key={key} className={fieldClass}>
+              <label key={key} className={fieldClass()}>
                 <span className="text-xs font-medium">{copy[key]}</span>
                 <WorkspaceInput
                   aria-label={copy[key]}
@@ -408,7 +411,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 />
               </label>
             ))}
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.display}</span>
               <Select
                 value={settings.display}
@@ -439,7 +442,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 </SelectContent>
               </Select>
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.orientation}</span>
               <Select
                 value={settings.orientation}
@@ -465,7 +468,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 </SelectContent>
               </Select>
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.direction}</span>
               <Select
                 value={settings.direction}
@@ -491,7 +494,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 </SelectContent>
               </Select>
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.language}</span>
               <WorkspaceInput
                 aria-label={copy.language}
@@ -504,7 +507,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 aria-invalid={error?.path === "language"}
               />
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">{copy.themeColor}</span>
               <WorkspaceInput
                 aria-label={copy.themeColor}
@@ -516,7 +519,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
                 aria-invalid={error?.path === "themeColor"}
               />
             </label>
-            <label className={fieldClass}>
+            <label className={fieldClass()}>
               <span className="text-xs font-medium">
                 {copy.backgroundColor}
               </span>
@@ -531,7 +534,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
               />
             </label>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium">
+          <label className={compactCheckboxLabelClasses}>
             <Checkbox
               aria-label={copy.icons}
               checked={settings.includeStandardIcons}

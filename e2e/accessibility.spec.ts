@@ -16,6 +16,21 @@ async function expectNoSeriousViolations(page: Page, include?: string) {
   expect(blocking).toEqual([]);
 }
 
+async function chooseKeyboardOption(
+  page: Page,
+  label: string,
+  optionName: string,
+) {
+  const trigger = page.getByLabel(label);
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const option = page.getByRole("option", { name: optionName, exact: true });
+  await expect(option).toBeVisible();
+  await option.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toContainText(optionName);
+}
+
 test.beforeEach(({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium");
   page.on("console", (message) => {
@@ -48,6 +63,13 @@ test("keeps help and the continuous workspace accessible", async ({ page }) => {
 });
 
 test("keeps saved workflow creation keyboard accessible", async ({ page }) => {
+  await page.route("**/api/account/access", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: false, code: "UNAVAILABLE" }),
+    }),
+  );
   await page.goto("/en/workflows");
   await expectNoSeriousViolations(page);
 
@@ -70,6 +92,7 @@ test("keeps saved workflow creation keyboard accessible", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Accessible workflow", exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("Workflow saved")).toBeHidden({ timeout: 6_000 });
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Start workflow" }).click();
   await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/);
@@ -82,6 +105,7 @@ test("keeps saved workflow creation keyboard accessible", async ({ page }) => {
     .getByRole("button", { name: "Send to YAML Formatter" })
     .click();
   await expect(page).toHaveURL(/\/en\/tools\/yaml-formatter$/);
+  await expect(page).toHaveTitle(/YAML Formatter/);
   await expectNoSeriousViolations(page);
 });
 
@@ -1523,7 +1547,7 @@ test("keeps SVG conversion keyboard accessible", async ({ page }) => {
 test("keeps EditorConfig generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/editorconfig-generator");
   await expectNoSeriousViolations(page);
-  await page.getByLabel("Indent style").selectOption("tab");
+  await chooseKeyboardOption(page, "Indent style", "tab");
   const generate = page.getByRole("button", { name: "Generate .editorconfig" });
   await generate.focus();
   await page.keyboard.press("Enter");
@@ -1539,7 +1563,7 @@ test("keeps Prettier config generation keyboard accessible", async ({
 }) => {
   await page.goto("/en/tools/prettier-config-generator");
   await expectNoSeriousViolations(page);
-  await page.getByLabel("Print width").selectOption("100");
+  await chooseKeyboardOption(page, "Print width", "100");
   const generate = page.getByRole("button", {
     name: "Generate Prettier config",
   });
@@ -1555,7 +1579,7 @@ test("keeps Prettier config generation keyboard accessible", async ({
 test("keeps ESLint config generation keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/eslint-config-generator");
   await expectNoSeriousViolations(page);
-  await page.getByLabel("Project language").selectOption("typescript");
+  await chooseKeyboardOption(page, "Project language", "typescript");
   await page.getByLabel("Enable React").click();
   const generate = page.getByRole("button", {
     name: "Generate ESLint config",

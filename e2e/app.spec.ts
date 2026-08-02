@@ -46,6 +46,14 @@ async function expectEditorValue(editor: Locator, expected: string | RegExp) {
   await expect.poll(() => getEditorValue(editor)).toMatch(expected);
 }
 
+async function chooseEditorPanelIfVisible(
+  page: Page,
+  name: "Input" | "Output",
+) {
+  const tab = page.getByRole("tab", { name, exact: true });
+  if (await tab.isVisible()) await tab.click();
+}
+
 async function chooseSelectOption(
   page: Page,
   trigger: Locator,
@@ -53,6 +61,50 @@ async function chooseSelectOption(
 ) {
   await trigger.click();
   await page.getByRole("option", { name: optionName, exact: true }).click();
+}
+
+async function chooseWorkspaceTab(
+  workspace: Locator,
+  name: "Draft" | "Presets",
+) {
+  await workspace.getByRole("tab", { name, exact: true }).click();
+}
+
+async function chooseWorkspaceTarget(workspace: Locator, name: string) {
+  await workspace
+    .getByRole("textbox", { name: "Search compatible tools" })
+    .fill(name);
+  await workspace.getByRole("button", { name, exact: true }).click();
+}
+
+async function expectWorkspaceSections(
+  workspace: Locator,
+  options: { presets?: boolean; sessionOnly?: boolean } = {},
+) {
+  await chooseWorkspaceTab(workspace, "Draft");
+  await expect(
+    workspace.getByText("Automatic draft", { exact: true }),
+  ).toBeVisible();
+  if (options.sessionOnly) {
+    await expect(workspace.getByText("Current session only")).toBeVisible();
+  }
+  if (options.presets !== false) {
+    await chooseWorkspaceTab(workspace, "Presets");
+    await expect(
+      workspace.getByText("Safe presets", { exact: true }),
+    ).toBeVisible();
+  }
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
+}
+
+async function openToolHistory(page: Page) {
+  const historyButton = page.getByRole("button", {
+    name: "Open execution history",
+  });
+  if (!(await historyButton.isVisible())) {
+    await page.getByRole("button", { name: "More actions" }).click();
+  }
+  await historyButton.click();
 }
 
 async function chooseTimeZone(page: Page, label: string, timeZone: string) {
@@ -351,7 +403,7 @@ test("opts into local execution history and restores a JSON operation", async ({
   });
 
   await page.goto("/en/tools/json-formatter");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -366,14 +418,14 @@ test("opts into local execution history and restores a JSON operation", async ({
   );
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Format", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Restore" }).click();
   await page.getByRole("button", { name: "Close" }).click();
   await expectEditorValue(input, new RegExp(marker));
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page.getByRole("button", { name: "Delete record" }).click();
   await expect(page.getByText("No restorable executions yet.")).toBeVisible();
   expect(requests.join("\n")).not.toContain(marker);
@@ -414,17 +466,17 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(52);
+  await expect(options).toHaveCount(128);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(icons).toHaveLength(52);
+  expect(icons).toHaveLength(128);
   expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
   expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(1);
-  expect(new Set(icons).size).toBe(50);
+  expect(new Set(icons).size).toBe(55);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -749,9 +801,12 @@ test("generates secrets locally and hands output to a compatible tool", async ({
   const generated = await output.inputValue();
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await expect(
-    page.getByRole("button", { name: "Enable drafts" }),
+    workspace.getByRole("button", { name: "Enable drafts" }),
   ).toBeDisabled();
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Base Encoder & Decoder" }).click();
   await expect(page).toHaveURL(/\/en\/tools\/base-encoder$/);
   await page
@@ -1108,7 +1163,7 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "AES-GCM 加解密工作台",
   );
-  await expect(page.getByLabel("操作")).toHaveText("加密");
+  await expect(page.getByLabel("操作", { exact: true })).toHaveText("加密");
   await expect(page.getByRole("button", { name: "生成新密钥" })).toBeVisible();
   await expect(
     page.getByText(/所有密码学操作仅在当前浏览器 Worker 中完成/u),
@@ -1249,7 +1304,9 @@ test("converts number representations locally with copy, download, localization,
     "数字进制与表示",
   );
   await expect(page.getByLabel("转换模式")).toHaveText("整数进制");
-  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "转换", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/固定位宽运算会按所选位宽截断/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -1269,6 +1326,7 @@ test("restores number converter drafts, presets, history, and text handoffs", as
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Input value").fill("42");
@@ -1281,6 +1339,7 @@ test("restores number converter drafts, presets, history, and text handoffs", as
   await chooseSelectOption(page, page.getByLabel("Bit width"), "8");
   await chooseSelectOption(page, page.getByLabel("Operation"), "XOR");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("hex xor 8");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -1294,13 +1353,14 @@ test("restores number converter drafts, presets, history, and text handoffs", as
     "Integer bases",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Conversion mode")).toContainText("Bitwise");
   await expect(page.getByLabel("Bit width")).toContainText("8");
   await expect(page.getByLabel("Operation")).toContainText("XOR");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -1314,7 +1374,7 @@ test("restores number converter drafts, presets, history, and text handoffs", as
   );
 
   await page.getByLabel("Left operand").fill("FF");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -1418,7 +1478,9 @@ test("converts units locally with copy, download, localization, and mobile layou
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("单位换算");
   await expect(page.getByLabel("单位类别")).toHaveText("长度");
   await expect(page.getByLabel("源单位")).toContainText("米 (m)");
-  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "转换", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/SI 与 IEC 容量前缀严格区分/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -1438,6 +1500,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Input value").fill("100");
@@ -1451,6 +1514,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
     "Temperature",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("celsius to fahrenheit");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -1460,13 +1524,14 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
 
   await chooseSelectOption(page, page.getByLabel("Unit category"), "Length");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Unit category")).toContainText("Temperature");
   await expect(page.getByLabel("From unit")).toContainText("Celsius (°C)");
   await expect(page.getByLabel("To unit")).toContainText("Fahrenheit (°F)");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -1478,7 +1543,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
   ).toHaveValue("212");
 
   await page.getByLabel("Input value").fill("0");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -1490,9 +1555,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
   ).toHaveValue("212");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Category: temperature[\s\S]*Output: 212 °F/u,
@@ -1599,7 +1662,9 @@ test("calculates math locally with copy, download, localization, and mobile layo
   );
   await expect(page.getByLabel("计算类别")).toContainText("百分比");
   await expect(page.getByLabel("计算方式")).toContainText("求某数的百分比");
-  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "计算", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/排列组合使用精确整数/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -1619,6 +1684,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Percentage").fill("25");
@@ -1633,6 +1699,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Factorial");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("exact factorial");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -1646,6 +1713,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
     "Percentage",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Calculation category")).toContainText(
@@ -1653,7 +1721,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   );
   await expect(page.getByLabel("Operation")).toContainText("Factorial");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -1666,7 +1734,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   );
 
   await page.getByRole("textbox", { name: "n", exact: true }).fill("5");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -1680,9 +1748,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   );
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: combinatorics[\s\S]*Operation: factorial[\s\S]*Result: 3628800/u,
@@ -1794,7 +1860,9 @@ test("calculates network values locally with copy, download, localization, and m
     "网络计算器",
   );
   await expect(page.getByLabel("计算类别")).toContainText("所需带宽");
-  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "计算", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/精确 SI\/IEC 换算/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -1814,6 +1882,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Data size").fill("1");
@@ -1829,6 +1898,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   await chooseSelectOption(page, page.getByLabel("Period unit"), "Week (week)");
   await chooseSelectOption(page, page.getByLabel("Duration unit"), "Hour (h)");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("weekly SLA");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -1842,6 +1912,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
     "Required bandwidth",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Calculation category")).toContainText(
@@ -1850,7 +1921,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   await expect(page.getByLabel("Period unit")).toContainText("Week (week)");
   await expect(page.getByLabel("Duration unit")).toContainText("Hour (h)");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -1864,7 +1935,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   ).toHaveValue("0.168");
 
   await page.getByLabel("Availability percentage").fill("99");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -1876,9 +1947,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   ).toHaveValue("0.168");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: sla[\s\S]*Availability: 99.9%[\s\S]*Allowed downtime: 0.168 h/u,
@@ -1967,7 +2036,9 @@ test("converts Unix permissions locally with copy, download, localization, and m
     "Unix 权限与 chmod",
   );
   await expect(page.getByLabel("操作模式")).toContainText("转换权限模式");
-  await expect(page.getByRole("button", { name: "计算" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "计算", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/表达式必须显式指定/u)).toBeVisible();
   await expect
     .poll(() =>
@@ -1987,6 +2058,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Permission mode").fill("0755");
@@ -2000,6 +2072,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
     "Apply chmod expression",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("apply mode");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -2011,13 +2084,14 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
     "Convert permission mode",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Operation mode")).toContainText(
     "Apply chmod expression",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -2031,7 +2105,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
   ).toHaveValue("0744");
 
   await page.getByLabel("Base permission mode").fill("0600");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -2043,9 +2117,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
   ).toHaveValue("0744");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: apply[\s\S]*Base: 0644[\s\S]*Expression: u\+x[\s\S]*Octal: 0744/u,
@@ -2161,6 +2233,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Left version").fill("3.2.1");
@@ -2176,6 +2249,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
     "Test version range",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("range mode");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -2187,6 +2261,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
     "Compare versions",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Operation mode")).toContainText(
@@ -2194,7 +2269,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   );
   await expect(page.getByLabel("Version to test")).toHaveValue("");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -2208,7 +2283,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   ).toHaveValue("Yes");
 
   await page.getByLabel("Version to test").fill("4.0.0");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -2221,9 +2296,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   ).toHaveValue("Yes");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Mode: range[\s\S]*Version: 3.2.1[\s\S]*Range: \^3.0.0[\s\S]*Satisfies: yes[\s\S]*Matched alternative: 1/u,
@@ -2317,6 +2390,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await workspace.getByRole("button", { name: "Enable drafts" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await page
@@ -2335,6 +2409,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   );
   await page.getByLabel("Preview count").fill("3");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("cron builder");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -2346,6 +2421,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
     "Full expression",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Input mode")).toContainText(
@@ -2354,7 +2430,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   await expect(page.getByLabel("Preview count")).toHaveValue("3");
   await expect(page.getByLabel("Minute")).toHaveValue("*");
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -2368,7 +2444,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   ).toHaveValue("15 * * * *");
 
   await page.getByLabel("Minute").fill("30");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Replace the current workspace?",
@@ -2382,9 +2458,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   await page.getByRole("button", { name: "Generate and preview" }).click();
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
-  await workspace
-    .getByRole("button", { name: "Number Base & Representation" })
-    .click();
+  await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
   await expect(page.getByLabel("Input value")).toHaveValue(
     /Expression: 15 \* \* \* \*[\s\S]*Time zone:[\s\S]*Execution 1 ISO 8601:/u,
@@ -2518,7 +2592,9 @@ test("converts Unix time locally with copy, download, localization, and explicit
     "Unix 时间转换",
   );
   await expect(page.getByLabel("输入格式")).toHaveText("Unix 时间戳");
-  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "转换", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/不会猜测 Unix 单位/u)).toBeVisible();
 });
 
@@ -2647,7 +2723,9 @@ test("converts IANA time zones locally with DST, copy, download, and localizatio
   await expect(page).toHaveURL(/\/zh\/tools\/time-zone-converter$/u);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("时区转换");
   await expect(page.getByLabel("来源时区")).toBeVisible();
-  await expect(page.getByRole("button", { name: "转换" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "转换", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/不会被静默调整/u)).toBeVisible();
 });
 
@@ -2738,7 +2816,7 @@ test("calculates date differences and ages locally with copy, download, and loca
   await chooseSelectOption(page, page.getByLabel("计算类型"), "日期差");
   await page.getByLabel("开始日期").fill(inputs[4]);
   await page.getByLabel("结束日期").fill("2024-01-01");
-  await page.getByRole("button", { name: "计算" }).click();
+  await page.getByRole("button", { name: "计算", exact: true }).click();
   await expect(page.locator('p[role="alert"]')).toContainText(
     "开始日期无效。请使用 YYYY-MM-DD",
   );
@@ -2902,7 +2980,7 @@ test("counts and shifts business days locally with custom calendars and localiza
   await page.getByLabel("开始日期").fill(inputs[0]);
   await page.getByLabel("结束日期").fill(inputs[1]);
   await page.getByLabel("节假日").fill(inputs[5]);
-  await page.getByRole("button", { name: "计算" }).click();
+  await page.getByRole("button", { name: "计算", exact: true }).click();
   await expect(page.locator('p[role="alert"]')).toContainText(
     "节假日无效。请每行输入一个 YYYY-MM-DD",
   );
@@ -3382,9 +3460,12 @@ test("generates, protects, and hands off a PKCS#10 CSR locally @cross-browser", 
   );
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await expect(
-    page.getByRole("button", { name: "Enable drafts" }),
+    workspace.getByRole("button", { name: "Enable drafts" }),
   ).toBeDisabled();
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "PKCS#10 CSR Inspector" }).click();
   await expect(page).toHaveURL(/\/en\/tools\/csr-inspector$/u);
   await expect(
@@ -3425,9 +3506,12 @@ test("generates, protects, and inspects a self-signed certificate locally @cross
   );
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await expect(
-    page.getByRole("button", { name: "Enable drafts" }),
+    workspace.getByRole("button", { name: "Enable drafts" }),
   ).toBeDisabled();
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
   await page
     .getByRole("button", { name: "X.509 Certificate Inspector" })
     .click();
@@ -3457,13 +3541,16 @@ test("never registers private key input as a draft, history item, or handoff", a
   );
   await page.getByLabel("JWK or PEM key").fill(marker);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Draft");
   await expect(
-    page.getByRole("button", { name: "Enable drafts" }),
+    workspace.getByRole("button", { name: "Enable drafts" }),
   ).toBeDisabled();
+  await chooseWorkspaceTab(workspace, "Presets");
   await expect(
-    page.getByText("This tool declares no safe preset fields."),
+    workspace.getByText("This tool declares no safe preset fields."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Close" }).click();
+  await workspace.getByRole("button", { name: "Close" }).click();
 
   const stored = await page.evaluate(async () => {
     const values = [
@@ -3517,6 +3604,10 @@ test("restores opted-in drafts across tabs and keeps secret drafts session-only"
   const marker = "WORKSPACE_DRAFT_83bd2f";
   await page.goto("/en/tools/json-formatter");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(
+    page.getByRole("dialog", { name: "Continuous workspace" }),
+    "Draft",
+  );
   await page.getByRole("button", { name: "Enable drafts" }).click();
   await page.getByRole("button", { name: "Close" }).click();
   const input = page.getByRole("textbox", { name: /Input/ });
@@ -3537,11 +3628,19 @@ test("restores opted-in drafts across tabs and keeps secret drafts session-only"
   await other
     .getByRole("button", { name: "Open continuous workspace" })
     .click();
+  await chooseWorkspaceTab(
+    other.getByRole("dialog", { name: "Continuous workspace" }),
+    "Draft",
+  );
   await other.getByRole("button", { name: "Delete draft" }).click();
   await other.close();
 
   await page.goto("/en/tools/jose-inspector");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(
+    page.getByRole("dialog", { name: "Continuous workspace" }),
+    "Draft",
+  );
   await page.getByRole("button", { name: "Enable drafts" }).click();
   const confirmation = page.getByRole("dialog", {
     name: "Confirm local draft storage",
@@ -3568,7 +3667,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
   await page.goto("/en/tools/text-case-converter");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -3586,7 +3685,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
   const caseDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download" }).click();
   expect((await caseDownload).suggestedFilename()).toBe("converted-text.txt");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     page
       .getByRole("dialog", { name: "Execution history" })
@@ -3594,7 +3693,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("textbox", { name: "Input" }).fill("changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("dialog", { name: "Execution history" })
     .getByRole("button", { name: "Restore" })
@@ -4025,7 +4124,7 @@ test("keeps secret JOSE history in the current session only", async ({
   page,
 }) => {
   await page.goto("/en/tools/jose-inspector");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Current session only")).toBeVisible();
   await history
@@ -4038,7 +4137,7 @@ test("keeps secret JOSE history in the current session only", async ({
   await page.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     page
       .getByRole("dialog", { name: "Execution history" })
@@ -4047,7 +4146,7 @@ test("keeps secret JOSE history in the current session only", async ({
   await page.getByRole("button", { name: "Close" }).click();
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(page.getByText("No restorable executions yet.")).toBeVisible();
 });
 
@@ -4055,7 +4154,7 @@ test("restores a Base encoding operation from opt-in local history", async ({
   page,
 }) => {
   await page.goto("/en/tools/base-encoder");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -4067,7 +4166,7 @@ test("restores a Base encoding operation from opt-in local history", async ({
   await expect(page.getByLabel("Output", { exact: true })).not.toHaveValue("");
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Encode", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
@@ -4082,7 +4181,7 @@ test("restores a binary serialization workspace from opt-in local history", asyn
   page,
 }) => {
   await page.goto("/en/tools/binary-serialization");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -4095,7 +4194,7 @@ test("restores a binary serialization workspace from opt-in local history", asyn
   await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Encode", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
@@ -4112,7 +4211,7 @@ test("restores a compression workspace from opt-in local history", async ({
   page,
 }) => {
   await page.goto("/en/tools/compression");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -4124,7 +4223,7 @@ test("restores a compression workspace from opt-in local history", async ({
   await expect(page.getByLabel("Compression output")).not.toHaveValue("");
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Compress", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
@@ -4143,7 +4242,7 @@ test("restores a mail encoding operation from opt-in local history", async ({
   page,
 }) => {
   await page.goto("/en/tools/mail-encoding");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await page
     .getByRole("button", { name: "Enable history for this tool" })
     .click();
@@ -4158,7 +4257,7 @@ test("restores a mail encoding operation from opt-in local history", async ({
   );
 
   await page.reload();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Encode", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
@@ -4232,6 +4331,7 @@ test("sorts and repairs JSON through the local worker", async ({ page }) => {
     output,
     '{\n  "nested": {\n    "a": 1,\n    "b": 2\n  },\n  "z": 1\n}',
   );
+  await chooseEditorPanelIfVisible(page, "Input");
   await expectEditorValue(input, '{"z":1,"nested":{"b":2,"a":1}}');
 
   await input.click();
@@ -4243,8 +4343,10 @@ test("sorts and repairs JSON through the local worker", async ({ page }) => {
     output,
     '{\n  "name": "IT Tools",\n  "active": true\n}',
   );
+  await chooseEditorPanelIfVisible(page, "Input");
   await expectEditorValue(input, "{name:'IT Tools', active:true,}");
 
+  await chooseEditorPanelIfVisible(page, "Output");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download" }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("formatted.json");
@@ -4257,6 +4359,7 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   await input.fill(
     '{"items":[{"name":"Ada"},{"name":"Lin"}],"nested":{"enabled":true}}',
   );
+  await chooseEditorPanelIfVisible(page, "Output");
   await page.getByRole("button", { name: "Tree" }).click();
   const nested = page.getByRole("button", { name: 'Expand "nested"' });
   await expect(nested).toBeVisible();
@@ -4264,6 +4367,7 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   await expect(
     page.locator('div[aria-label="Tree"]').getByText('"enabled"'),
   ).toBeVisible();
+  await chooseEditorPanelIfVisible(page, "Input");
   await expectEditorValue(
     input,
     '{"items":[{"name":"Ada"},{"name":"Lin"}],"nested":{"enabled":true}}',
@@ -4272,7 +4376,7 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   const query = page.getByLabel("JSONPath expression");
   await query.fill("$.items[*].name");
   await query.press("Enter");
-  await page.getByRole("button", { name: "Text" }).click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
   const output = page.getByRole("textbox", { name: /Output/ });
   await expectEditorValue(output, '[\n  "Ada",\n  "Lin"\n]');
   await page.getByRole("button", { name: "Tree" }).click();
@@ -4284,7 +4388,7 @@ test("explores and queries JSON through the local worker", async ({ page }) => {
   await page.getByRole("button", { name: "Download" }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("query-result.json");
 
-  await page.getByRole("button", { name: "Text" }).click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
   await expectEditorValue(output, '[\n  "Ada",\n  "Lin"\n]');
 
   await query.fill("$.missing");
@@ -5023,6 +5127,7 @@ test("generates dialect-aware SQL INSERT locally with copy, download, and zero p
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByPlaceholder("Preset name").fill("sql server batches");
   await workspace
     .getByRole("button", { name: "Save or update current settings" })
@@ -5033,6 +5138,7 @@ test("generates dialect-aware SQL INSERT locally with copy, download, and zero p
   await page.getByLabel("Database dialect").click();
   await page.getByRole("option", { name: "PostgreSQL" }).click();
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
+  await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect(page.getByLabel("Rows per INSERT")).toHaveValue("1");
@@ -5668,12 +5774,7 @@ test("generates a deterministic Gitignore locally with opt-in persistence", asyn
   expect(Buffer.concat(chunks).toString("utf8")).toContain(`${marker}/\n`);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect
     .poll(() =>
@@ -5734,12 +5835,7 @@ test("validates Conventional Commits locally with opt-in persistence", async ({
   expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect
     .poll(() =>
@@ -5806,12 +5902,7 @@ test("builds self-validated commit messages locally with safe presets", async ({
   expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect
     .poll(() =>
@@ -5877,12 +5968,7 @@ test("builds review-only Git commands without repository access", async ({
   expect(Buffer.concat(chunks).toString("utf8")).toBe(copied);
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await workspace.getByRole("button", { name: "Close" }).click();
   await expect
     .poll(() =>
@@ -5932,9 +6018,11 @@ test("generates deterministic EditorConfig locally with safe presets", async ({
   expect(Buffer.concat(chunks).toString("utf8")).toContain("[*.{yml,yaml}]");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Presets");
   await expect(
     workspace.getByText("Safe presets", { exact: true }),
   ).toBeVisible();
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
   await expect(
     workspace.getByText("Send text result", { exact: true }),
   ).toBeVisible();
@@ -6017,9 +6105,11 @@ test("generates a deterministic ESLint Flat Config locally", async ({
   expect((await downloadEvent).suggestedFilename()).toBe("eslint.config.mjs");
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
+  await chooseWorkspaceTab(workspace, "Presets");
   await expect(
     workspace.getByText("Safe presets", { exact: true }),
   ).toBeVisible();
+  await workspace.getByRole("tab", { name: "Continue", exact: true }).click();
   await expect(
     workspace.getByText("Send text result", { exact: true }),
   ).toBeVisible();
@@ -6206,10 +6296,10 @@ test("adds a private text watermark to every PDF page locally", async ({
     buffer: Buffer.from(await source.save()),
   });
   await page.getByLabel("Watermark text").fill(marker);
-  await page.getByLabel("Font size").selectOption("72");
-  await page.getByLabel("Opacity").selectOption("0.3");
+  await chooseSelectOption(page, page.getByLabel("Font size"), "72 pt");
+  await chooseSelectOption(page, page.getByLabel("Opacity"), "30%");
   await page.getByLabel("Color (six-digit HEX)").fill("#112233");
-  await page.getByLabel("Rotation").selectOption("45");
+  await chooseSelectOption(page, page.getByLabel("Rotation"), "45°");
   await page.getByRole("button", { name: "Add text watermark" }).click();
   const result = page.getByTestId("pdf-text-watermark-result");
   await expect(result).toContainText("2 pages");
@@ -7192,7 +7282,7 @@ test("inspects IP addresses locally with history and text workspace output", asy
   page,
 }) => {
   await page.goto("/en/tools/ip-address-inspector");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -7234,7 +7324,7 @@ test("inspects IP addresses locally with history and text workspace output", asy
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await input.fill("192.0.2.1");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Inspect address", { exact: true }),
   ).toBeVisible();
@@ -7264,7 +7354,7 @@ test("calculates CIDR subnets locally with history and text workspace output", a
   page,
 }) => {
   await page.goto("/en/tools/cidr-subnet-calculator");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -7284,7 +7374,9 @@ test("calculates CIDR subnets locally with history and text workspace output", a
   await expect(page.getByText("192.0.2.10/31")).toBeVisible();
   await expect(page.getByText("255.255.255.254")).toBeVisible();
   await expect(page.getByText("192.0.2.11").first()).toBeVisible();
-  await expect(page.getByText("2").first()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("2", { exact: true }).first(),
+  ).toBeVisible();
 
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full report" }).click();
@@ -7305,7 +7397,7 @@ test("calculates CIDR subnets locally with history and text workspace output", a
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await input.fill("2001:db8::1/64");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Calculate subnet", { exact: true }),
   ).toBeVisible();
@@ -7335,7 +7427,7 @@ test("converts IP ranges locally with both modes, history, and text output", asy
   page,
 }) => {
   await page.goto("/en/tools/ip-range-converter");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -7355,7 +7447,9 @@ test("converts IP ranges locally with both modes, history, and text output", asy
   await expect(page.getByText("192.0.2.5/32")).toBeVisible();
   await expect(page.getByText("192.0.2.8/30")).toBeVisible();
   await expect(page.getByText("192.0.2.14/32")).toBeVisible();
-  await expect(page.getByText("10", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("10", { exact: true }),
+  ).toBeVisible();
 
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full report" }).click();
@@ -7382,7 +7476,7 @@ test("converts IP ranges locally with both modes, history, and text output", asy
   await expect(page.getByText("2001:db8::/64")).toBeVisible();
   await expect(page.getByText("2001:db8::ffff:ffff:ffff:ffff")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Convert CIDR to range", { exact: true }),
   ).toBeVisible();
@@ -7411,7 +7505,7 @@ test("matches CIDR membership and compares overlapping networks locally", async 
   page,
 }) => {
   await page.goto("/en/tools/cidr-matcher");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -7459,7 +7553,7 @@ test("matches CIDR membership and compares overlapping networks locally", async 
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.getByText("Partially overlaps")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Compare networks", { exact: true }),
   ).toBeVisible();
@@ -7495,7 +7589,7 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
       remoteImageRequests.push(request.url());
   });
   await page.goto("/en/tools/meta-tag-generator");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -7553,7 +7647,7 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("textbox", { name: "Page title" }).fill("Changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText("Generate", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -7587,7 +7681,7 @@ test("generates a Web App Manifest locally with history and fixed download", asy
       externalRequests.push(request.url());
   });
   await page.goto("/en/tools/web-app-manifest-generator");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -7627,7 +7721,7 @@ test("generates a Web App Manifest locally with history and fixed download", asy
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Application name").fill("Changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -7665,7 +7759,7 @@ test("generates and analyzes JSON-LD with safe preview, history, and workspace o
     }
   });
   await page.goto("/en/tools/json-ld-workbench");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -7737,7 +7831,7 @@ test("generates and analyzes JSON-LD with safe preview, history, and workspace o
   await expect(
     page.getByText("Source must use strict JSON syntax", { exact: false }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText("Analyze", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -7774,7 +7868,7 @@ test("generates and analyzes robots.txt without fetching referenced hosts", asyn
     }
   });
   await page.goto("/en/tools/robots-txt-workbench");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -7835,7 +7929,7 @@ test("generates and analyzes robots.txt without fetching referenced hosts", asyn
   await expect(
     page.getByText("Enter robots.txt source.", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Analyze", { exact: true }).first(),
   ).toBeVisible();
@@ -7876,7 +7970,7 @@ test("generates and analyzes Sitemap XML without fetching listed URLs", async ({
     }
   });
   await page.goto("/en/tools/sitemap-workbench");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -7939,7 +8033,7 @@ test("generates and analyzes Sitemap XML without fetching listed URLs", async ({
   await expect(
     page.getByText("Enter Sitemap XML source.", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("Analyze", { exact: true }).first(),
   ).toBeVisible();
@@ -7981,7 +8075,7 @@ test("inspects and compares secret URLs locally with session history and workspa
     "URL Inspector",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Current session only")).toBeVisible();
   await history
@@ -8029,14 +8123,17 @@ test("inspects and compares secret URLs locally with session history and workspa
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expectWorkspaceSections(workspace, {
+    presets: false,
+    sessionOnly: true,
+  });
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await primary.fill("https://example.com/changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -8111,7 +8208,7 @@ test("builds a secret HTTP request locally with session history and workspace ou
     "HTTP Request Builder",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Current session only")).toBeVisible();
   await history
@@ -8164,14 +8261,17 @@ test("builds a secret HTTP request locally with session history and workspace ou
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expectWorkspaceSections(workspace, {
+    presets: false,
+    sessionOnly: true,
+  });
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await url.fill("https://example.com/changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -8246,7 +8346,7 @@ test("converts a secret cURL request locally with history and workspace output",
     "cURL Request Converter",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Current session only")).toBeVisible();
   await history
@@ -8293,14 +8393,17 @@ test("converts a secret cURL request locally with history and workspace output",
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expectWorkspaceSections(workspace, {
+    presets: false,
+    sessionOnly: true,
+  });
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await source.fill("curl 'https://example.com/changed'");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -8373,7 +8476,7 @@ test("generates secret request code locally with history and workspace output", 
     "Request Code Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Current session only")).toBeVisible();
   await history
@@ -8428,14 +8531,17 @@ test("generates secret request code locally with history and workspace output", 
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(workspace.getByText("Current session only")).toBeVisible();
+  await expectWorkspaceSections(workspace, {
+    presets: false,
+    sessionOnly: true,
+  });
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await url.fill("https://example.com/changed");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -8691,7 +8797,7 @@ test("generates a personal contact QR code with opt-in history", async ({
     "Contact QR Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -8740,19 +8846,14 @@ test("generates a personal contact QR code with opt-in history", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Display name").fill("Replacement");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText(`Ada ${marker}`, { exact: false }),
   ).toBeVisible();
@@ -8793,7 +8894,7 @@ test("generates a personal calendar event QR code with opt-in history", async ({
     "Calendar Event QR Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -8841,19 +8942,14 @@ test("generates a personal calendar event QR code with opt-in history", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Event title").fill("Replacement");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText(`Architecture ${marker}`, { exact: false }),
   ).toBeVisible();
@@ -8900,7 +8996,7 @@ test("generates a personal email QR code with opt-in history", async ({
     "Email QR Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(
     history.getByText("Stored locally in this browser"),
@@ -8935,19 +9031,14 @@ test("generates a personal email QR code with opt-in history", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Subject (optional)").fill("Replacement");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText(`ada@example.com`, { exact: false }),
   ).toBeVisible();
@@ -8991,7 +9082,7 @@ test("generates a normalized personal phone QR code with opt-in history", async 
     "Phone QR Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -9021,19 +9112,14 @@ test("generates a normalized personal phone QR code with opt-in history", async 
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Global phone number").fill("+442079460958");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText(normalizedPhoneNumber)).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -9077,7 +9163,7 @@ test("generates a normalized personal geo QR code with opt-in history", async ({
     "Geo QR Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await history
     .getByRole("button", { name: "Enable history for this tool" })
@@ -9109,19 +9195,14 @@ test("generates a normalized personal geo QR code with opt-in history", async ({
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
-  await expect(
-    workspace.getByText("Automatic draft", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    workspace.getByText("Safe presets", { exact: true }),
-  ).toBeVisible();
+  await expectWorkspaceSections(workspace);
   await expect(
     workspace.getByText("Generate a text result before sending it."),
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
   await page.getByLabel("Location label (optional)").fill("Replacement");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText(marker, { exact: false })).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -9377,7 +9458,7 @@ test("converts colors locally with alpha, strict gamut errors, exports, history,
     "Color Converter",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   const enableHistory = history.getByRole("button", {
     name: "Enable history for this tool",
@@ -9433,7 +9514,7 @@ test("converts colors locally with alpha, strict gamut errors, exports, history,
   ).toBeVisible();
   await expect(page.getByTestId("color-preview")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText("#33669980", { exact: false })).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -9473,7 +9554,7 @@ test("checks WCAG contrast with alpha, exports, history, and localization", asyn
     "Contrast Checker",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   const enableHistory = history.getByRole("button", {
     name: "Enable history for this tool",
@@ -9511,7 +9592,7 @@ test("checks WCAG contrast with alpha, exports, history, and localization", asyn
     );
   }
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(history.getByText("3.98:1", { exact: false })).toBeVisible();
   await history.getByRole("button", { name: "Restore" }).click();
   await page
@@ -9548,7 +9629,7 @@ test("generates grouped color palettes with gamut mapping, exports, history, and
     "Color Palette Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   const enableHistory = history.getByRole("button", {
     name: "Enable history for this tool",
@@ -9599,13 +9680,13 @@ test("generates grouped color palettes with gamut mapping, exports, history, and
     expect((await jsonEvent).suggestedFilename()).toBe("color-palette.json");
   }
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("#FF0000 · 9", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByLabel("Seed HEX (opaque)").fill("#000000");
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })
@@ -9642,7 +9723,7 @@ test("builds stable CSS gradients with hard edges, exports, history, and localiz
     "CSS Gradient Generator",
   );
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   const enableHistory = history.getByRole("button", {
     name: "Enable history for this tool",
@@ -9703,7 +9784,7 @@ test("builds stable CSS gradients with hard edges, exports, history, and localiz
     expect((await jsonEvent).suggestedFilename()).toBe("css-gradient.json");
   }
 
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await expect(
     history.getByText("radial · 3 stops", { exact: false }),
   ).toBeVisible();
@@ -9713,7 +9794,7 @@ test("builds stable CSS gradients with hard edges, exports, history, and localiz
     page.getByRole("combobox", { name: "Gradient type" }),
     "Linear",
   );
-  await page.getByRole("button", { name: "Open execution history" }).click();
+  await openToolHistory(page);
   await history.getByRole("button", { name: "Restore" }).click();
   await page
     .getByRole("dialog", { name: "Replace the current workspace?" })

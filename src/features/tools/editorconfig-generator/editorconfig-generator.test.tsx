@@ -52,7 +52,8 @@ describe("EditorConfigGenerator", () => {
   it("generates configured sections and resets", async () => {
     const user = userEvent.setup();
     render(<EditorConfigGenerator locale="en" />);
-    await user.selectOptions(screen.getByLabelText("Indent style"), "tab");
+    await user.click(screen.getByLabelText("Indent style"));
+    await user.click(screen.getByRole("option", { name: "tab" }));
     await user.click(screen.getByLabelText("Python"));
     await user.click(
       screen.getByRole("button", { name: "Generate .editorconfig" }),
@@ -65,7 +66,7 @@ describe("EditorConfigGenerator", () => {
     );
     expect(hooks.output).toContain("root = true");
     await user.click(screen.getByRole("button", { name: "Reset" }));
-    expect(screen.getByLabelText("Indent style")).toHaveValue("space");
+    expect(screen.getByLabelText("Indent style")).toHaveTextContent("space");
   });
 
   it("records and restores a safe structured preset", async () => {
@@ -82,9 +83,10 @@ describe("EditorConfigGenerator", () => {
       indentSize: 4,
       overrides: expect.arrayContaining(["go"]),
     });
-    await user.selectOptions(screen.getByLabelText("Indent size"), "8");
+    await user.click(screen.getByLabelText("Indent size"));
+    await user.click(screen.getByRole("option", { name: "8" }));
     act(() => hooks.history?.restore(event.snapshot));
-    expect(screen.getByLabelText("Indent size")).toHaveValue("4");
+    expect(screen.getByLabelText("Indent size")).toHaveTextContent("4");
     expect(hooks.output).toContain("[*.go]");
   });
 

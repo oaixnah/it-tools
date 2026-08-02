@@ -16,6 +16,14 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import {
   generatePrettierConfig,
@@ -160,8 +168,6 @@ export function PrettierConfigGenerator({ locale }: { locale: Locale }) {
       snapshot: { version: 1, kind: "prettier-config-generator", state },
     });
   }
-  const selectClass =
-    "border-input bg-background h-9 rounded-md border px-3 text-sm";
   const selects = [
     {
       label: c.format,
@@ -249,18 +255,21 @@ export function PrettierConfigGenerator({ locale }: { locale: Locale }) {
                 className="flex flex-col gap-2 text-xs font-medium"
               >
                 <span>{item.label}</span>
-                <select
-                  className={selectClass}
-                  aria-label={item.label}
-                  value={item.value}
-                  onChange={(event) => update(item.patch(event.target.value))}
+                <Select
+                  value={String(item.value)}
+                  onValueChange={(value) => update(item.patch(value))}
                 >
-                  {item.values.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger aria-label={item.label} controlSize="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {item.values.map((value) => (
+                      <SelectItem key={value} value={String(value)}>
+                        {value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             ))}
           </div>
@@ -272,7 +281,7 @@ export function PrettierConfigGenerator({ locale }: { locale: Locale }) {
               { key: "bracketSpacing", label: c.spacing },
             ] as const
           ).map(({ key, label }) => (
-            <label key={key} className="flex items-center gap-2 text-sm">
+            <label key={key} className={compactCheckboxLabelClasses}>
               <Checkbox
                 aria-label={label}
                 checked={state[key]}
@@ -286,7 +295,7 @@ export function PrettierConfigGenerator({ locale }: { locale: Locale }) {
             {prettierOverrideIds.map((id) => (
               <label
                 key={id}
-                className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                className={`${compactCheckboxLabelClasses} rounded-md border p-2`}
               >
                 <Checkbox
                   aria-label={c.labels[id]}

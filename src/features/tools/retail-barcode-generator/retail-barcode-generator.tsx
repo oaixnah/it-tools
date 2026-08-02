@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -285,6 +286,7 @@ export function RetailBarcodeGenerator({
               <Input
                 aria-label={copy.scale}
                 type="number"
+                controlSize="sm"
                 min={minimumBarcodeScale}
                 max={maximumBarcodeScale}
                 step={1}
@@ -299,6 +301,7 @@ export function RetailBarcodeGenerator({
               <Input
                 aria-label={copy.padding}
                 type="number"
+                controlSize="sm"
                 min={minimumBarcodePadding}
                 max={maximumBarcodePadding}
                 step={1}
@@ -332,7 +335,7 @@ export function RetailBarcodeGenerator({
                 }
               />
             </label>
-            <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
+            <label className={`${compactCheckboxLabelClasses} sm:col-span-2`}>
               <Checkbox
                 aria-label={copy.includeText}
                 checked={state.includeText}

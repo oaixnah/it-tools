@@ -155,9 +155,7 @@ test("creates and explicitly redeems a regional one-time Team invite", async ({
   await page.getByLabel("Team name").fill("Platform");
   await page.getByRole("button", { name: "Create space" }).click();
   await expect(page.getByText("Platform", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Create one-time invite" })
-    .click();
+  await page.getByRole("button", { name: "Create one-time invite" }).click();
   const link = await page.getByLabel("Shown once on this page").inputValue();
   expect(link).toContain("#team-invite=itv_v1_");
   expect(decodeURIComponent(link)).toContain(invitationToken);

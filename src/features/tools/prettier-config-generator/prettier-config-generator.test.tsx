@@ -75,7 +75,8 @@ describe("PrettierConfigGenerator", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:prettier");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     render(<PrettierConfigGenerator locale="zh" />);
-    await user.selectOptions(screen.getByLabelText("输出格式"), "mjs");
+    await user.click(screen.getByLabelText("输出格式"));
+    await user.click(screen.getByRole("option", { name: "mjs" }));
     await user.click(
       screen.getByRole("button", { name: "生成 Prettier 配置" }),
     );

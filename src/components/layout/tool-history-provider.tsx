@@ -548,13 +548,25 @@ export function ToolHistoryProvider({
   );
 }
 
-export function ToolHistoryButton({ labeled = false }: { labeled?: boolean }) {
+export function ToolHistoryButton({
+  labeled = false,
+  onOpen,
+}: {
+  labeled?: boolean;
+  onOpen?: () => void;
+}) {
   const history = React.useContext(ToolHistoryContext);
   if (!history?.available) return null;
-  return <ToolHistoryButtonInner labeled={labeled} />;
+  return <ToolHistoryButtonInner labeled={labeled} onOpen={onOpen} />;
 }
 
-function ToolHistoryButtonInner({ labeled }: { labeled: boolean }) {
+function ToolHistoryButtonInner({
+  labeled,
+  onOpen,
+}: {
+  labeled: boolean;
+  onOpen?: () => void;
+}) {
   const history = React.useContext(ToolHistoryContext)!;
   return (
     <Button
@@ -566,7 +578,10 @@ function ToolHistoryButtonInner({ labeled }: { labeled: boolean }) {
       }
       disabled={!history.ready}
       aria-label={history.openLabel}
-      onClick={history.openDrawer}
+      onClick={() => {
+        onOpen?.();
+        history.openDrawer();
+      }}
     >
       <Clock3 />
       {labeled ? history.openLabel : null}

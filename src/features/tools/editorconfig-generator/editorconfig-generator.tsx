@@ -17,6 +17,14 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import {
   editorConfigOverrideIds,
@@ -166,8 +174,6 @@ export function EditorConfigGenerator({ locale }: { locale: Locale }) {
       snapshot: { version: 1, kind: "editorconfig-generator", state },
     });
   }
-  const selectClass =
-    "border-input bg-background h-9 rounded-md border px-3 text-sm";
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-muted/20 flex flex-wrap gap-2 border-b p-3">
@@ -211,72 +217,88 @@ export function EditorConfigGenerator({ locale }: { locale: Locale }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-xs font-medium">
               <span>{copy.charset}</span>
-              <select
-                className={selectClass}
-                aria-label={copy.charset}
+              <Select
                 value={state.charset}
-                onChange={(event) =>
-                  update({ charset: event.target.value as EditorConfigCharset })
+                onValueChange={(value) =>
+                  update({ charset: value as EditorConfigCharset })
                 }
               >
-                {["utf-8", "utf-8-bom", "latin1", "utf-16be", "utf-16le"].map(
-                  (value) => (
-                    <option key={value}>{value}</option>
-                  ),
-                )}
-              </select>
+                <SelectTrigger aria-label={copy.charset} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["utf-8", "utf-8-bom", "latin1", "utf-16be", "utf-16le"].map(
+                    (value) => (
+                      <SelectItem key={value} value={value}>
+                        {value}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
             </label>
             <label className="flex flex-col gap-2 text-xs font-medium">
               <span>{copy.eol}</span>
-              <select
-                className={selectClass}
-                aria-label={copy.eol}
+              <Select
                 value={state.endOfLine}
-                onChange={(event) =>
+                onValueChange={(value) =>
                   update({
-                    endOfLine: event.target.value as EditorConfigEndOfLine,
+                    endOfLine: value as EditorConfigEndOfLine,
                   })
                 }
               >
-                {["lf", "crlf", "cr"].map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={copy.eol} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["lf", "crlf", "cr"].map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="flex flex-col gap-2 text-xs font-medium">
               <span>{copy.indentStyle}</span>
-              <select
-                className={selectClass}
-                aria-label={copy.indentStyle}
+              <Select
                 value={state.indentStyle}
-                onChange={(event) =>
+                onValueChange={(value) =>
                   update({
-                    indentStyle: event.target.value as EditorConfigIndentStyle,
+                    indentStyle: value as EditorConfigIndentStyle,
                   })
                 }
               >
-                <option value="space">space</option>
-                <option value="tab">tab</option>
-              </select>
+                <SelectTrigger aria-label={copy.indentStyle} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="space">space</SelectItem>
+                  <SelectItem value="tab">tab</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
             <label className="flex flex-col gap-2 text-xs font-medium">
               <span>{copy.indentSize}</span>
-              <select
-                className={selectClass}
-                aria-label={copy.indentSize}
-                value={state.indentSize}
-                onChange={(event) =>
+              <Select
+                value={String(state.indentSize)}
+                onValueChange={(value) =>
                   update({
-                    indentSize: Number(
-                      event.target.value,
-                    ) as EditorConfigIndentSize,
+                    indentSize: Number(value) as EditorConfigIndentSize,
                   })
                 }
               >
-                {[2, 4, 8].map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={copy.indentSize} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[2, 4, 8].map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
           {[
@@ -284,7 +306,7 @@ export function EditorConfigGenerator({ locale }: { locale: Locale }) {
             { key: "insertFinalNewline", label: copy.finalNewline },
             { key: "trimTrailingWhitespace", label: copy.trim },
           ].map(({ key, label }) => (
-            <label key={key} className="flex items-center gap-2 text-sm">
+            <label key={key} className={compactCheckboxLabelClasses}>
               <Checkbox
                 aria-label={label}
                 checked={state[key as "root"]}
@@ -298,7 +320,7 @@ export function EditorConfigGenerator({ locale }: { locale: Locale }) {
             {editorConfigOverrideIds.map((id) => (
               <label
                 key={id}
-                className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                className={`${compactCheckboxLabelClasses} rounded-md border p-2`}
               >
                 <Checkbox
                   aria-label={copy.overrideLabels[id]}

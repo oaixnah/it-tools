@@ -18,6 +18,7 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -244,7 +245,7 @@ export function GitignoreGenerator({ locale }: { locale: Locale }) {
             {gitignorePresetIds.map((preset) => (
               <label
                 key={preset}
-                className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                className={`${compactCheckboxLabelClasses} rounded-md border p-2`}
               >
                 <Checkbox
                   aria-label={copy.labels[preset]}
@@ -257,7 +258,7 @@ export function GitignoreGenerator({ locale }: { locale: Locale }) {
               </label>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className={compactCheckboxLabelClasses}>
             <Checkbox
               aria-label={copy.comments}
               checked={state.includeComments}

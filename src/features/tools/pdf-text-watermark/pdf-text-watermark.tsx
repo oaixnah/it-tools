@@ -22,6 +22,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import {
   maximumPdfFileBytes,
@@ -106,9 +113,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "file") return "请选择有效、未加密且在资源上限内的 PDF。";
   return "无法向所选 PDF 添加文字水印。";
 }
-
-const selectClassName =
-  "border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]";
 
 export function PdfTextWatermark({
   locale,
@@ -269,47 +273,49 @@ export function PdfTextWatermark({
             </span>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-2 text-sm font-medium">
+            <label className="block space-y-2 text-sm font-medium">
               <span>{c.size}</span>
-              <select
-                className={selectClassName}
-                aria-label={c.size}
-                value={fontSize}
-                onChange={(event) => {
-                  setFontSize(
-                    Number(event.target.value) as PdfTextWatermarkFontSize,
-                  );
+              <Select
+                value={String(fontSize)}
+                onValueChange={(value) => {
+                  setFontSize(Number(value) as PdfTextWatermarkFontSize);
                   invalidate();
                 }}
               >
-                {pdfTextWatermarkFontSizes.map((value) => (
-                  <option key={value} value={value}>
-                    {value} pt
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={c.size} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pdfTextWatermarkFontSizes.map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {value} pt
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label className="space-y-2 text-sm font-medium">
+            <label className="block space-y-2 text-sm font-medium">
               <span>{c.opacity}</span>
-              <select
-                className={selectClassName}
-                aria-label={c.opacity}
-                value={opacity}
-                onChange={(event) => {
-                  setOpacity(
-                    Number(event.target.value) as PdfTextWatermarkOpacity,
-                  );
+              <Select
+                value={String(opacity)}
+                onValueChange={(value) => {
+                  setOpacity(Number(value) as PdfTextWatermarkOpacity);
                   invalidate();
                 }}
               >
-                {pdfTextWatermarkOpacities.map((value) => (
-                  <option key={value} value={value}>
-                    {value * 100}%
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={c.opacity} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pdfTextWatermarkOpacities.map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {value * 100}%
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
-            <label className="space-y-2 text-sm font-medium">
+            <label className="block space-y-2 text-sm font-medium">
               <span>{c.color}</span>
               <Input
                 value={color}
@@ -321,25 +327,26 @@ export function PdfTextWatermark({
                 }}
               />
             </label>
-            <label className="space-y-2 text-sm font-medium">
+            <label className="block space-y-2 text-sm font-medium">
               <span>{c.rotation}</span>
-              <select
-                className={selectClassName}
-                aria-label={c.rotation}
-                value={rotation}
-                onChange={(event) => {
-                  setRotation(
-                    Number(event.target.value) as PdfTextWatermarkRotation,
-                  );
+              <Select
+                value={String(rotation)}
+                onValueChange={(value) => {
+                  setRotation(Number(value) as PdfTextWatermarkRotation);
                   invalidate();
                 }}
               >
-                {pdfTextWatermarkRotations.map((value) => (
-                  <option key={value} value={value}>
-                    {value}°
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label={c.rotation} controlSize="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pdfTextWatermarkRotations.map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {value}°
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
           <div className="flex flex-wrap gap-2">

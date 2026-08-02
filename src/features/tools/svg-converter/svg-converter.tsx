@@ -331,6 +331,7 @@ export function SvgConverter({
                 {copy.width}
                 <Input
                   type="number"
+                  controlSize="sm"
                   min={1}
                   max={8192}
                   value={width}
@@ -344,6 +345,7 @@ export function SvgConverter({
                 {copy.height}
                 <Input
                   type="number"
+                  controlSize="sm"
                   min={1}
                   max={8192}
                   value={height}
