@@ -62,6 +62,12 @@ function timestamp(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0;
 }
 
+function keyVersion(value: unknown): value is number {
+  return (
+    Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= 255
+  );
+}
+
 function isCursor(value: unknown) {
   return (
     value === null ||
@@ -126,7 +132,7 @@ export function isWorkflowSyncAccountState(
     value.schemaVersion !== workflowSyncStateSchemaVersion ||
     !isUuid(value.accountId) ||
     !isUuid(value.deviceId) ||
-    value.keyVersion !== 1 ||
+    !keyVersion(value.keyVersion) ||
     !isWorkflowSyncCryptoKey(value.key as CryptoKey) ||
     !isCursor(value.cursor) ||
     !timestamp(value.enabledAt) ||
@@ -253,5 +259,16 @@ export async function createWorkflowSyncStateStore(): Promise<WorkflowSyncStateS
     );
   } catch {
     return null;
+  }
+}
+
+export async function removeLocalWorkflowSyncState(accountId: string) {
+  const store = await createWorkflowSyncStateStore();
+  if (!store) return false;
+  try {
+    await store.removeState(accountId);
+    return true;
+  } finally {
+    store.close();
   }
 }

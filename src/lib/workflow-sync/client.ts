@@ -91,6 +91,7 @@ async function writeWorkflowSync(
   item: EncryptedWorkflowSyncEnvelope | WorkflowSyncTombstone,
   options: {
     etag?: string;
+    keyVersion: number;
     requestId?: string;
     signal?: AbortSignal;
     fetcher?: Fetcher;
@@ -103,7 +104,17 @@ async function writeWorkflowSync(
   const headers = new Headers({
     "Content-Type": "application/json",
     "Idempotency-Key": requestId,
+    "X-Workflow-Sync-Key-Version": String(options.keyVersion),
   });
+  if (
+    !Number.isSafeInteger(options.keyVersion) ||
+    options.keyVersion < 1 ||
+    options.keyVersion > 255 ||
+    (item.kind === "encrypted-workflow" &&
+      item.keyVersion !== options.keyVersion)
+  ) {
+    return { ok: false, error: "INVALID_REQUEST", requestId };
+  }
   if (item.kind === "workflow-tombstone" || options.etag) {
     if (!isStrongWorkflowEtag(options.etag)) {
       return { ok: false, error: "INVALID_REQUEST", requestId };
@@ -144,18 +155,23 @@ export function putEncryptedWorkflowSync(
   item: EncryptedWorkflowSyncEnvelope,
   options: {
     etag?: string;
+    keyVersion?: number;
     requestId?: string;
     signal?: AbortSignal;
     fetcher?: Fetcher;
   } = {},
 ) {
-  return writeWorkflowSync(item, options);
+  return writeWorkflowSync(item, {
+    ...options,
+    keyVersion: options.keyVersion ?? item.keyVersion,
+  });
 }
 
 export function deleteEncryptedWorkflowSync(
   item: WorkflowSyncTombstone,
   options: {
     etag: string;
+    keyVersion: number;
     requestId?: string;
     signal?: AbortSignal;
     fetcher?: Fetcher;

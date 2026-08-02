@@ -26,6 +26,11 @@ test("enables encrypted workflow sync only after recovery confirmation", async (
         deploymentRegion: "global",
         methods: { emailMagicLink: true, github: true },
         billing: { checkout: true, portal: true },
+        accountLifecycle: {
+          resetSyncKey: true,
+          deleteAccount: true,
+          syncKeyVersion: 1,
+        },
         session: {
           schemaVersion: 1,
           sessionId,

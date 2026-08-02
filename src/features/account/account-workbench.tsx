@@ -8,9 +8,11 @@ import {
   LoaderCircle,
   LogOut,
   Mail,
+  KeyRound,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import * as React from "react";
 
@@ -24,6 +26,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { requestAccountLifecycleOperation } from "@/lib/account-lifecycle/client";
+import {
+  deleteAccountConfirmation,
+  resetSyncKeyConfirmation,
+  type AccountLifecycleOperation,
+} from "@/lib/account-lifecycle/contracts";
 import { authClient } from "@/lib/auth/client";
 import { navigateToBillingProvider } from "@/lib/billing/client";
 import type {
@@ -32,6 +40,8 @@ import type {
   AccountSessionsApiResponse,
 } from "@/lib/auth/account-api";
 import type { Locale } from "@/lib/i18n/config";
+import { accountSessionFreshAuthenticationMs } from "@/lib/pro/account-session";
+import { removeLocalWorkflowSyncState } from "@/lib/workflow-sync/state-storage";
 
 function copy(locale: Locale) {
   const zh = locale === "zh";
@@ -113,6 +123,40 @@ function copy(locale: Locale) {
     privacy: zh
       ? "设备列表不会显示会话令牌或 IP 地址。账号 API 永不进入 PWA 缓存。"
       : "The device list never exposes session tokens or IP addresses. Account APIs are never stored in the PWA cache.",
+    lifecycleTitle: zh ? "数据与账号生命周期" : "Data & account lifecycle",
+    lifecycleBody: zh
+      ? "这些操作不可撤销，要求最近十分钟内完成登录验证和完整输入确认短语。"
+      : "These actions are irreversible and require sign-in verification within the last ten minutes plus the full confirmation phrase.",
+    resetTitle: zh ? "重置加密同步密钥" : "Reset encrypted sync key",
+    resetBody: zh
+      ? "永久删除此账号的云端工作流密文和墓碑，撤销全部设备会话，并移除此设备的同步密钥。本地工作流不会删除；重新登录后可创建新密钥。"
+      : "Permanently deletes this account's cloud workflow ciphertext and tombstones, revokes every device session, and removes this device's sync key. Local workflows remain; sign in again to create a new key.",
+    deleteTitle: zh ? "删除账号" : "Delete account",
+    deleteBody: zh
+      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影和工作流密文。支付机构依法保留的账务记录不受此操作控制；本设备的本地工作流不会删除。"
+      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, and workflow ciphertext. Legally retained payment records remain controlled by the payment provider; local workflows on this device are not deleted.",
+    typePhrase: (phrase: string) =>
+      zh ? `完整输入：${phrase}` : `Type exactly: ${phrase}`,
+    resetAction: zh ? "永久重置同步" : "Permanently reset sync",
+    deleteAction: zh ? "永久删除账号" : "Permanently delete account",
+    reauth: zh
+      ? "当前会话已超过最近验证窗口。请退出并重新登录后再执行。"
+      : "This session is outside the recent-verification window. Sign out and sign in again before continuing.",
+    resetDone: zh
+      ? "云端同步资料、本设备同步密钥和全部会话已删除；本地工作流保持不变。"
+      : "Cloud sync data, this device's sync key, and every session were deleted. Local workflows remain unchanged.",
+    deleteDone: zh
+      ? "账号和全部会话已删除；本设备的本地工作流保持不变。"
+      : "The account and all sessions were deleted. Local workflows on this device remain unchanged.",
+    lifecycleFailed: zh
+      ? "操作未完成，服务器数据和本地密钥保持不变。"
+      : "The operation did not complete. Server data and the local key remain unchanged.",
+    externalFailed: zh
+      ? "支付侧清理未完成，因此账号没有删除。请稍后重试。"
+      : "Payment-side cleanup did not complete, so the account was not deleted. Try again later.",
+    localCleanupFailed: zh
+      ? "服务器操作已完成且旧密钥已失效，但此浏览器未能移除本地同步密钥；本地工作流保持不变。"
+      : "The server operation completed and the old key is invalid, but this browser could not remove its local sync key. Local workflows remain unchanged.",
   };
 }
 
@@ -136,7 +180,22 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
   const [busy, setBusy] = React.useState(false);
   const [online, setOnline] = React.useState(true);
   const [billingError, setBillingError] = React.useState(false);
+  const [resetConfirmation, setResetConfirmation] = React.useState("");
+  const [deleteConfirmationValue, setDeleteConfirmationValue] =
+    React.useState("");
+  const [lifecycleNotice, setLifecycleNotice] = React.useState<
+    | "reset"
+    | "deleted"
+    | "reauth"
+    | "external-error"
+    | "error"
+    | null
+    | "local-cleanup-error"
+  >(null);
   const billingRequestIds = React.useRef<Record<string, string>>({});
+  const lifecycleRequestIds = React.useRef<
+    Partial<Record<AccountLifecycleOperation, string>>
+  >({});
 
   const load = React.useCallback(async () => {
     setAccess(null);
@@ -270,6 +329,87 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
     }
   }
 
+  async function runLifecycleOperation(
+    operation: AccountLifecycleOperation,
+    confirmation: string,
+  ) {
+    if (!access?.ok || !access.authenticated) return;
+    const requestId =
+      lifecycleRequestIds.current[operation] ?? crypto.randomUUID();
+    lifecycleRequestIds.current[operation] = requestId;
+    setBusy(true);
+    setLifecycleNotice(null);
+    const result = await requestAccountLifecycleOperation({
+      operation,
+      requestId,
+      confirmation,
+    });
+    if (!result.ok) {
+      setLifecycleNotice(
+        result.error === "REAUTHENTICATION_REQUIRED"
+          ? "reauth"
+          : result.error === "EXTERNAL_CLEANUP_FAILED"
+            ? "external-error"
+            : "error",
+      );
+      setBusy(false);
+      return;
+    }
+    delete lifecycleRequestIds.current[operation];
+    let localCleanupFailed = false;
+    try {
+      await removeLocalWorkflowSyncState(access.session.accountId);
+    } catch {
+      localCleanupFailed = true;
+    }
+    setResetConfirmation("");
+    setDeleteConfirmationValue("");
+    setDevices([]);
+    setAccess({
+      ok: true,
+      authenticated: false,
+      deploymentRegion: access.deploymentRegion,
+      methods: access.methods,
+      billing: { checkout: false, portal: false },
+      accountLifecycle: {
+        resetSyncKey: false,
+        deleteAccount: false,
+        syncKeyVersion: null,
+      },
+      workflowSync: { read: false, write: false },
+    });
+    setLifecycleNotice(
+      localCleanupFailed
+        ? "local-cleanup-error"
+        : operation === "reset-sync-key"
+          ? "reset"
+          : "deleted",
+    );
+    setBusy(false);
+  }
+
+  const lifecycleMessage =
+    lifecycleNotice === "local-cleanup-error"
+      ? text.localCleanupFailed
+      : lifecycleNotice === "reset"
+        ? text.resetDone
+        : lifecycleNotice === "deleted"
+          ? text.deleteDone
+          : lifecycleNotice === "reauth"
+            ? text.reauth
+            : lifecycleNotice === "external-error"
+              ? text.externalFailed
+              : lifecycleNotice === "error"
+                ? text.lifecycleFailed
+                : null;
+  const recentlyVerified = Boolean(
+    access?.ok &&
+    access.authenticated &&
+    Date.now() >= access.session.lastVerifiedAt &&
+    Date.now() - access.session.lastVerifiedAt <=
+      accountSessionFreshAuthenticationMs,
+  );
+
   return (
     <div className="mx-auto min-h-[calc(100svh-3rem)] max-w-4xl px-4 py-6 sm:px-6 sm:py-9">
       <div className="flex flex-wrap items-center gap-3">
@@ -289,6 +429,18 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
         >
           <CircleAlert className="size-4" />
           {text.offline}
+        </p>
+      ) : null}
+      {lifecycleMessage ? (
+        <p
+          className={
+            lifecycleNotice === "reset" || lifecycleNotice === "deleted"
+              ? "mt-4 text-xs text-emerald-700 dark:text-emerald-300"
+              : "text-destructive mt-4 text-xs"
+          }
+          role="status"
+        >
+          {lifecycleMessage}
         </p>
       ) : null}
 
@@ -544,6 +696,112 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
               ) : null}
             </CardContent>
           </Card>
+
+          {access.accountLifecycle?.resetSyncKey ||
+          access.accountLifecycle?.deleteAccount ? (
+            <Card className="border-destructive/40 lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {text.lifecycleTitle}
+                </CardTitle>
+                <CardDescription>{text.lifecycleBody}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5 md:grid-cols-2">
+                {!recentlyVerified ? (
+                  <p
+                    className="text-destructive text-xs md:col-span-2"
+                    role="status"
+                  >
+                    {text.reauth}
+                  </p>
+                ) : null}
+                {access.accountLifecycle.resetSyncKey ? (
+                  <section className="space-y-3 rounded-md border p-4">
+                    <div>
+                      <h2 className="text-sm font-semibold">
+                        {text.resetTitle}
+                      </h2>
+                      <p className="text-muted-foreground mt-1 text-xs leading-5">
+                        {text.resetBody}
+                      </p>
+                    </div>
+                    <label className="grid gap-1.5 text-xs font-medium">
+                      {text.typePhrase(resetSyncKeyConfirmation[locale])}
+                      <Input
+                        value={resetConfirmation}
+                        onChange={(event) =>
+                          setResetConfirmation(event.target.value)
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={
+                        busy ||
+                        !online ||
+                        !recentlyVerified ||
+                        resetConfirmation !== resetSyncKeyConfirmation[locale]
+                      }
+                      onClick={() =>
+                        void runLifecycleOperation(
+                          "reset-sync-key",
+                          resetConfirmation,
+                        )
+                      }
+                    >
+                      <KeyRound /> {text.resetAction}
+                    </Button>
+                  </section>
+                ) : null}
+
+                {access.accountLifecycle.deleteAccount ? (
+                  <section className="space-y-3 rounded-md border p-4">
+                    <div>
+                      <h2 className="text-sm font-semibold">
+                        {text.deleteTitle}
+                      </h2>
+                      <p className="text-muted-foreground mt-1 text-xs leading-5">
+                        {text.deleteBody}
+                      </p>
+                    </div>
+                    <label className="grid gap-1.5 text-xs font-medium">
+                      {text.typePhrase(deleteAccountConfirmation[locale])}
+                      <Input
+                        value={deleteConfirmationValue}
+                        onChange={(event) =>
+                          setDeleteConfirmationValue(event.target.value)
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={
+                        busy ||
+                        !online ||
+                        !recentlyVerified ||
+                        deleteConfirmationValue !==
+                          deleteAccountConfirmation[locale]
+                      }
+                      onClick={() =>
+                        void runLifecycleOperation(
+                          "delete-account",
+                          deleteConfirmationValue,
+                        )
+                      }
+                    >
+                      <Trash2 /> {text.deleteAction}
+                    </Button>
+                  </section>
+                ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
         </div>
       )}
     </div>

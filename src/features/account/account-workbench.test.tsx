@@ -9,6 +9,7 @@ const authMocks = vi.hoisted(() => ({
   revokeSessions: vi.fn(),
 }));
 const billingMocks = vi.hoisted(() => ({ navigate: vi.fn() }));
+const lifecycleMocks = vi.hoisted(() => ({ removeLocalState: vi.fn() }));
 
 vi.mock("@/lib/auth/client", () => ({
   authClient: {
@@ -20,11 +21,56 @@ vi.mock("@/lib/auth/client", () => ({
 vi.mock("@/lib/billing/client", () => ({
   navigateToBillingProvider: billingMocks.navigate,
 }));
+vi.mock("@/lib/workflow-sync/state-storage", () => ({
+  removeLocalWorkflowSyncState: lifecycleMocks.removeLocalState,
+}));
 
 import { AccountWorkbench } from "./account-workbench";
 
 const accountId = "00000000-0000-4000-8000-000000000001";
 const sessionId = "00000000-0000-4000-8000-000000000002";
+
+function lifecycleAccess() {
+  const now = Date.now();
+  return {
+    ok: true,
+    authenticated: true,
+    deploymentRegion: "global",
+    methods: { emailMagicLink: true, github: false },
+    billing: { checkout: false, portal: false },
+    accountLifecycle: {
+      resetSyncKey: true,
+      deleteAccount: true,
+      syncKeyVersion: 1,
+    },
+    session: {
+      schemaVersion: 1,
+      sessionId,
+      accountId,
+      authenticationMethod: "email-magic-link",
+      createdAt: now - 1_000,
+      lastVerifiedAt: now - 1_000,
+      expiresAt: now + 60_000,
+    },
+    entitlement: {
+      schemaVersion: 2,
+      accountId,
+      plan: "free",
+      billingState: "none",
+      features: [],
+      access: { workflowSync: "none", workflowSyncEndsAt: null },
+      limits: {
+        workflowSyncRecords: 0,
+        workflowSyncBytes: 0,
+        workflowSyncWritesPerHour: 0,
+      },
+      revision: 1,
+      issuedAt: now,
+      expiresAt: now + 60_000,
+    },
+    workflowSync: { read: false, write: false },
+  };
+}
 
 describe("AccountWorkbench", () => {
   beforeEach(() => {
@@ -34,6 +80,7 @@ describe("AccountWorkbench", () => {
     authMocks.signOut.mockReset().mockResolvedValue({ error: null });
     authMocks.revokeSessions.mockReset().mockResolvedValue({ error: null });
     billingMocks.navigate.mockReset().mockReturnValue(true);
+    lifecycleMocks.removeLocalState.mockReset().mockResolvedValue(true);
   });
 
   it("offers only configured login methods and keeps the email in page memory", async () => {
@@ -283,5 +330,88 @@ describe("AccountWorkbench", () => {
     ).toBeVisible();
     expect(screen.getByText(/local tools are unaffected/i)).toBeVisible();
     await waitFor(() => expect(screen.queryByLabelText("Email")).toBeNull());
+  });
+
+  it("requires an exact phrase and clears only local sync state after reset", async () => {
+    const reference = "00000000-0000-4000-8000-000000000010";
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(lifecycleAccess()))
+      .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            schemaVersion: 1,
+            ok: true,
+            operation: "reset-sync-key",
+            reference,
+            replayed: false,
+          },
+          { status: 202 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    const user = userEvent.setup();
+    render(<AccountWorkbench locale="en" />);
+    const reset = await screen.findByRole("button", {
+      name: "Permanently reset sync",
+    });
+    expect(reset).toBeDisabled();
+    await user.type(
+      screen.getByLabelText(/Type exactly: RESET ENCRYPTED SYNC/),
+      "RESET ENCRYPTED SYNC",
+    );
+    expect(reset).toBeEnabled();
+    await user.click(reset);
+    expect(
+      await screen.findByText(/Cloud sync data.*were deleted/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Sign in or create an account" }),
+    ).toBeVisible();
+    expect(lifecycleMocks.removeLocalState).toHaveBeenCalledWith(accountId);
+    const [path, init] = fetcher.mock.calls[2] as [string, RequestInit];
+    expect(path).toBe("/api/account/sync-key");
+    const body = String(init.body);
+    expect(body).toContain("RESET ENCRYPTED SYNC");
+    expect(body).not.toContain(accountId);
+  });
+
+  it("returns to signed-out state after account deletion and retains local tools", async () => {
+    const reference = "00000000-0000-4000-8000-000000000011";
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(lifecycleAccess()))
+      .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            schemaVersion: 1,
+            ok: true,
+            operation: "delete-account",
+            reference,
+            replayed: false,
+          },
+          { status: 202 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetcher);
+    const user = userEvent.setup();
+    render(<AccountWorkbench locale="en" />);
+    await user.type(
+      await screen.findByLabelText(/Type exactly: DELETE MY ACCOUNT/),
+      "DELETE MY ACCOUNT",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Permanently delete account" }),
+    );
+    expect(
+      await screen.findByText(/The account and all sessions were deleted/),
+    ).toBeVisible();
+    expect(screen.getByText(/Local tools remain account-free/)).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Sign in or create an account" }),
+    ).toBeVisible();
+    expect(lifecycleMocks.removeLocalState).toHaveBeenCalledWith(accountId);
   });
 });

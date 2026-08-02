@@ -31,6 +31,11 @@ test("shows configured same-origin login methods on desktop and Pixel 7", async 
         deploymentRegion: "global",
         methods: { emailMagicLink: true, github: true },
         billing: { checkout: false, portal: false },
+        accountLifecycle: {
+          resetSyncKey: false,
+          deleteAccount: false,
+          syncKeyVersion: null,
+        },
         workflowSync: { read: false, write: false },
       }),
     });
@@ -62,6 +67,8 @@ test("never permits account or auth API responses to enter shared caches", async
     expect(response.headers()["cache-control"]).toContain("no-store");
   }
   for (const path of [
+    "/api/account/sync-key",
+    "/api/account/delete",
     "/api/billing/checkout",
     "/api/billing/portal",
     "/api/billing/webhook",
@@ -94,6 +101,11 @@ test("shows the gated Pro offer without exposing provider identifiers", async ({
         deploymentRegion: "global",
         methods: { emailMagicLink: true, github: true },
         billing: { checkout: true, portal: true },
+        accountLifecycle: {
+          resetSyncKey: false,
+          deleteAccount: false,
+          syncKeyVersion: null,
+        },
         session: {
           schemaVersion: 1,
           sessionId,
@@ -148,4 +160,115 @@ test("shows the gated Pro offer without exposing provider identifiers", async ({
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("requires explicit confirmation and signs every device out after sync-key reset", async ({
+  page,
+}) => {
+  const accountId = "00000000-0000-4000-8000-000000000001";
+  const sessionId = "00000000-0000-4000-8000-000000000002";
+  const reference = "00000000-0000-4000-8000-000000000003";
+  let lifecycleRequest: Record<string, unknown> | null = null;
+  await page.route("**/api/account/access", async (route) => {
+    const now = Date.now();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Cache-Control": "private, no-store, max-age=0" },
+      body: JSON.stringify({
+        ok: true,
+        authenticated: true,
+        deploymentRegion: "global",
+        methods: { emailMagicLink: true, github: true },
+        billing: { checkout: false, portal: false },
+        accountLifecycle: {
+          resetSyncKey: true,
+          deleteAccount: true,
+          syncKeyVersion: 1,
+        },
+        session: {
+          schemaVersion: 1,
+          sessionId,
+          accountId,
+          authenticationMethod: "email-magic-link",
+          createdAt: now - 1_000,
+          lastVerifiedAt: now - 1_000,
+          expiresAt: now + 60_000,
+        },
+        entitlement: {
+          schemaVersion: 2,
+          accountId,
+          plan: "free",
+          billingState: "none",
+          features: [],
+          access: { workflowSync: "none", workflowSyncEndsAt: null },
+          limits: {
+            workflowSyncRecords: 0,
+            workflowSyncBytes: 0,
+            workflowSyncWritesPerHour: 0,
+          },
+          revision: 1,
+          issuedAt: now,
+          expiresAt: now + 60_000,
+        },
+        workflowSync: { read: false, write: false },
+      }),
+    });
+  });
+  await page.route("**/api/account/sessions", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, sessions: [] }),
+    });
+  });
+  await page.route("**/api/account/sync-key", async (route) => {
+    lifecycleRequest = route.request().postDataJSON() as Record<
+      string,
+      unknown
+    >;
+    await route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      headers: { "Cache-Control": "private, no-store, max-age=0" },
+      body: JSON.stringify({
+        schemaVersion: 1,
+        ok: true,
+        operation: "reset-sync-key",
+        reference,
+        replayed: false,
+      }),
+    });
+  });
+
+  await page.goto("/en/account");
+  const reset = page.getByRole("button", {
+    name: "Permanently reset sync",
+  });
+  await expect(reset).toBeDisabled();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  await page
+    .getByLabel("Type exactly: RESET ENCRYPTED SYNC")
+    .fill("RESET ENCRYPTED SYNC");
+  await expect(reset).toBeEnabled();
+  await reset.click();
+
+  await expect(
+    page.getByText(/Cloud sync data.*every session were deleted/u),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in or create an account" }),
+  ).toBeVisible();
+  expect(lifecycleRequest).toEqual({
+    schemaVersion: 1,
+    requestId: expect.any(String),
+    confirmation: "RESET ENCRYPTED SYNC",
+  });
+  expect(JSON.stringify(lifecycleRequest)).not.toContain(accountId);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
 });

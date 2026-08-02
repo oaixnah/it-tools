@@ -44,6 +44,7 @@ function createRuntime() {
     cursorSecret: "s".repeat(32),
     operationSecret: "s".repeat(32),
     repository,
+    readSyncKeyVersion: async () => 1,
     readEntitlement: async () => syncTestEntitlement("write", now),
   };
 }
@@ -61,6 +62,7 @@ function writeRequest(
         Origin: baseUrl,
         "Sec-Fetch-Site": "same-origin",
         "Content-Type": "application/json",
+        "X-Workflow-Sync-Key-Version": "1",
         ...headers,
       },
       body: JSON.stringify(body),
@@ -162,5 +164,24 @@ describe("workflow sync API routes", () => {
       context,
     );
     expect(response.status).toBe(400);
+  });
+
+  it("rejects an old device key version after a reset epoch changes", async () => {
+    mockedRuntime.value = {
+      ...createRuntime(),
+      readSyncKeyVersion: async () => 2,
+    };
+    const response = await PUT(
+      writeRequest("PUT", syncTestEnvelope(), {
+        "If-None-Match": "*",
+        "Idempotency-Key": syncTestRequestId(406),
+      }),
+      context,
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: "INVALID_REQUEST",
+    });
   });
 });

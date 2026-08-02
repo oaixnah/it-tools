@@ -260,6 +260,8 @@ async function writeWorkflowSyncRecord(input: {
   resourceId: string;
   item: EncryptedWorkflowSyncEnvelope | WorkflowSyncTombstone;
   precondition: WorkflowSyncPrecondition;
+  clientKeyVersion: number;
+  expectedKeyVersion: number;
   now?: number;
 }): Promise<WorkflowSyncWriteServiceResult> {
   const now = input.now ?? Date.now();
@@ -269,8 +271,13 @@ async function writeWorkflowSyncRecord(input: {
     !isUuid(input.resourceId) ||
     input.resourceId !== input.item.resourceId ||
     input.accountId !== input.item.ownerId ||
+    !Number.isSafeInteger(input.clientKeyVersion) ||
+    input.clientKeyVersion < 1 ||
+    input.clientKeyVersion > 255 ||
+    input.clientKeyVersion !== input.expectedKeyVersion ||
     (input.operation === "put" &&
       (!isEncryptedWorkflowSyncEnvelope(input.item) ||
+        input.item.keyVersion !== input.clientKeyVersion ||
         input.item.updatedAt > now + workflowSyncMaximumFutureSkewMs)) ||
     (input.operation === "delete" &&
       (!isWorkflowSyncTombstone(input.item) ||
@@ -300,6 +307,7 @@ async function writeWorkflowSyncRecord(input: {
     }
     const result = await input.repository.writeRecord({
       accountId: input.accountId,
+      clientKeyVersion: input.clientKeyVersion,
       resourceId: input.resourceId,
       operation: input.operation,
       item: input.item,

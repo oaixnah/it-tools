@@ -237,6 +237,17 @@ export function WorkflowSyncPanel({
           setStoreReady(false);
           return;
         }
+        const syncKeyVersion = value.accountLifecycle.syncKeyVersion;
+        if (
+          !Number.isSafeInteger(syncKeyVersion) ||
+          syncKeyVersion === null ||
+          syncKeyVersion < 1 ||
+          syncKeyVersion > 255
+        ) {
+          setNotice("error");
+          setStoreReady(false);
+          return;
+        }
         opened = await stateStoreFactory();
         if (!active) {
           opened?.close();
@@ -245,8 +256,12 @@ export function WorkflowSyncPanel({
         stateStoreRef.current = opened;
         setStoreReady(Boolean(opened));
         if (!opened) return;
-        const existing = await opened.readState(value.session.accountId);
+        let existing = await opened.readState(value.session.accountId);
         if (!active) return;
+        if (existing && existing.keyVersion !== syncKeyVersion) {
+          await opened.removeState(value.session.accountId);
+          existing = null;
+        }
         updateState(existing);
         if (!existing) await inspectRemote(value.session.accountId);
       } catch {
@@ -339,6 +354,7 @@ export function WorkflowSyncPanel({
     const result = await completeWorkflowSyncEnrollment({
       accountId: access.session.accountId,
       generated,
+      keyVersion: access.accountLifecycle.syncKeyVersion ?? 0,
       confirmation,
       stateStore: stateStoreRef.current,
       fetcher,

@@ -105,6 +105,17 @@ async function write(
     }
     const { resourceId } = await context.params;
     const body = await readWorkflowSyncJsonBody(request);
+    const keyVersionHeader = request.headers.get("x-workflow-sync-key-version");
+    const clientKeyVersion =
+      keyVersionHeader &&
+      /^(?:[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/u.test(
+        keyVersionHeader,
+      )
+        ? Number(keyVersionHeader)
+        : null;
+    if (clientKeyVersion === null) {
+      return respond({ ok: false, error: "INVALID_REQUEST", requestId });
+    }
     const entitlement = await sync.readEntitlement(accountId, Date.now());
     if (!entitlement) {
       return respond({ ok: false, error: "UNAVAILABLE", requestId });
@@ -117,6 +128,8 @@ async function write(
       operationSecret: sync.operationSecret,
       resourceId,
       precondition,
+      clientKeyVersion,
+      expectedKeyVersion: await sync.readSyncKeyVersion(accountId),
     };
     if (operation === "put") {
       return respond(

@@ -29,6 +29,7 @@ function put(
     envelope?: ReturnType<typeof syncTestEnvelope>;
     precondition?: { kind: "create" } | { kind: "match"; etag: string };
     entitlement?: ReturnType<typeof syncTestEntitlement>;
+    expectedKeyVersion?: number;
     at?: number;
   },
 ) {
@@ -42,6 +43,8 @@ function put(
     resourceId: envelope.resourceId,
     item: envelope,
     precondition: input.precondition ?? { kind: "create" },
+    clientKeyVersion: envelope.keyVersion,
+    expectedKeyVersion: input.expectedKeyVersion ?? 1,
     now: input.at ?? now,
   });
 }
@@ -121,6 +124,8 @@ describe("workflow sync conditional service", () => {
       resourceId: syncTestResourceId,
       item: syncTestTombstone(),
       precondition: { kind: "match", etag: '"revision:2"' },
+      clientKeyVersion: 1,
+      expectedKeyVersion: 1,
       now,
     });
     expect(deleted).toMatchObject({
@@ -174,6 +179,24 @@ describe("workflow sync conditional service", () => {
     ).resolves.toMatchObject({ ok: false, error: "INVALID_REQUEST" });
   });
 
+  it("rejects ciphertext from a stale key epoch after reset", async () => {
+    const repository = new MemoryWorkflowSyncRepository();
+    repository.keyVersions.set(syncTestAccountId, 2);
+    await expect(
+      put(repository, {
+        requestId: syncTestRequestId(23),
+        expectedKeyVersion: 2,
+      }),
+    ).resolves.toMatchObject({ ok: false, error: "INVALID_REQUEST" });
+    await expect(
+      put(repository, {
+        requestId: syncTestRequestId(24),
+        envelope: syncTestEnvelope({ keyVersion: 2 }),
+        expectedKeyVersion: 2,
+      }),
+    ).resolves.toMatchObject({ ok: true, status: 201 });
+  });
+
   it("expires server-timed tombstones after thirty days", async () => {
     const repository = new MemoryWorkflowSyncRepository();
     await put(repository, { requestId: syncTestRequestId(30) });
@@ -186,6 +209,8 @@ describe("workflow sync conditional service", () => {
       resourceId: syncTestResourceId,
       item: syncTestTombstone(),
       precondition: { kind: "match", etag: '"revision:1"' },
+      clientKeyVersion: 1,
+      expectedKeyVersion: 1,
       now,
     });
     const afterRetention =

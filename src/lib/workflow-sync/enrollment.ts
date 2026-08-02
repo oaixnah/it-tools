@@ -46,12 +46,13 @@ function initialState(input: {
   deviceId: string;
   key: CryptoKey;
   now: number;
+  keyVersion: number;
 }): WorkflowSyncAccountState {
   return {
     schemaVersion: workflowSyncStateSchemaVersion,
     accountId: input.accountId,
     deviceId: input.deviceId,
-    keyVersion: 1,
+    keyVersion: input.keyVersion,
     key: input.key,
     cursor: null,
     enabledAt: input.now,
@@ -105,6 +106,7 @@ export function beginWorkflowSyncEnrollment() {
 export async function completeWorkflowSyncEnrollment(input: {
   accountId: string;
   generated: GeneratedWorkflowSyncKey;
+  keyVersion: number;
   confirmation: string;
   stateStore: WorkflowSyncStateStore;
   deviceId?: string;
@@ -116,6 +118,9 @@ export async function completeWorkflowSyncEnrollment(input: {
   const deviceId = input.deviceId ?? crypto.randomUUID();
   if (
     input.confirmation !== input.generated.recoveryCode ||
+    !Number.isSafeInteger(input.keyVersion) ||
+    input.keyVersion < 1 ||
+    input.keyVersion > 255 ||
     !getWorkflowSyncVerificationResourceId(input.accountId)
   ) {
     return { ok: false, error: "INVALID_RECOVERY_CODE" };
@@ -130,9 +135,11 @@ export async function completeWorkflowSyncEnrollment(input: {
     deviceId,
     key: input.generated.key,
     updatedAt: now,
+    keyVersion: input.keyVersion,
   });
   if (!encrypted.ok) return { ok: false, error: "UNAVAILABLE" };
   const uploaded = await putEncryptedWorkflowSync(encrypted.value, {
+    keyVersion: input.keyVersion,
     requestId: input.requestId,
     fetcher: input.fetcher,
   });
@@ -147,6 +154,7 @@ export async function completeWorkflowSyncEnrollment(input: {
     deviceId,
     key: input.generated.key,
     now,
+    keyVersion: input.keyVersion,
   });
   return (await input.stateStore.writeState(state))
     ? { ok: true, value: state }
@@ -184,6 +192,7 @@ export async function recoverWorkflowSyncEnrollment(input: {
     deviceId,
     key: imported.value,
     now,
+    keyVersion: input.marker.keyVersion,
   });
   return (await input.stateStore.writeState(state))
     ? { ok: true, value: state }

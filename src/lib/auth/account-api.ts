@@ -5,6 +5,7 @@ import {
 } from "@/lib/pro/account-session";
 import { isUuid, type ProEntitlementSnapshot } from "@/lib/pro/contracts";
 import type { BillingPublicAvailability } from "@/lib/billing/config";
+import type { AccountLifecyclePublicAvailability } from "@/lib/account-lifecycle/config";
 import type { AuthDeploymentRegion, AuthPublicAvailability } from "./config";
 
 export interface AccountDeviceSnapshot {
@@ -16,6 +17,10 @@ export interface AccountDeviceSnapshot {
   deviceLabel: string;
 }
 
+type AccountLifecycleAccess = AccountLifecyclePublicAvailability & {
+  syncKeyVersion: number | null;
+};
+
 export type AccountAccessApiResponse =
   | {
       ok: true;
@@ -23,6 +28,7 @@ export type AccountAccessApiResponse =
       deploymentRegion: AuthDeploymentRegion;
       methods: AuthPublicAvailability["methods"];
       billing: BillingPublicAvailability;
+      accountLifecycle: AccountLifecycleAccess;
       workflowSync: { read: false; write: false };
     }
   | {
@@ -31,6 +37,7 @@ export type AccountAccessApiResponse =
       deploymentRegion: AuthDeploymentRegion;
       methods: AuthPublicAvailability["methods"];
       billing: BillingPublicAvailability;
+      accountLifecycle: AccountLifecycleAccess;
       session: AccountSessionSnapshot;
       entitlement: ProEntitlementSnapshot;
       workflowSync: { read: boolean; write: boolean };
@@ -51,6 +58,10 @@ export interface AccountAuthAdapter {
 
 export interface AccountEntitlementAdapter {
   readEntitlement(accountId: string, now: number): Promise<unknown>;
+}
+
+export interface AccountLifecycleAdapter {
+  readSyncKeyVersion(accountId: string): Promise<number>;
 }
 
 function toTimestamp(value: unknown) {
@@ -158,6 +169,8 @@ export async function resolveAccountApiAccess({
   entitlements,
   availability,
   billing,
+  accountLifecycle,
+  lifecycle,
   headers,
   now = Date.now(),
 }: {
@@ -165,6 +178,8 @@ export async function resolveAccountApiAccess({
   entitlements: AccountEntitlementAdapter;
   availability: AuthPublicAvailability;
   billing?: BillingPublicAvailability;
+  accountLifecycle?: AccountLifecyclePublicAvailability;
+  lifecycle?: AccountLifecycleAdapter;
   headers: Headers;
   now?: number;
 }): Promise<AccountAccessApiResponse> {
@@ -176,6 +191,13 @@ export async function resolveAccountApiAccess({
       deploymentRegion: availability.deploymentRegion,
       methods: availability.methods,
       billing: billing ?? { checkout: false, portal: false },
+      accountLifecycle: {
+        ...(accountLifecycle ?? {
+          resetSyncKey: false,
+          deleteAccount: false,
+        }),
+        syncKeyVersion: null,
+      },
       workflowSync: { read: false, write: false },
     };
   }
@@ -198,12 +220,29 @@ export async function resolveAccountApiAccess({
     };
   }
   if (!access.authenticated) return { ok: false, code: "INVALID_SESSION" };
+  const lifecycleAvailability = accountLifecycle ?? {
+    resetSyncKey: false,
+    deleteAccount: false,
+  };
+  const syncKeyVersion =
+    lifecycleAvailability.resetSyncKey && lifecycle
+      ? await lifecycle.readSyncKeyVersion(session.accountId)
+      : null;
+  if (
+    syncKeyVersion !== null &&
+    (!Number.isSafeInteger(syncKeyVersion) ||
+      syncKeyVersion < 1 ||
+      syncKeyVersion > 255)
+  ) {
+    return { ok: false, code: "INVALID_SESSION" };
+  }
   return {
     ok: true,
     authenticated: true,
     deploymentRegion: availability.deploymentRegion,
     methods: availability.methods,
     billing: billing ?? { checkout: false, portal: false },
+    accountLifecycle: { ...lifecycleAvailability, syncKeyVersion },
     session: access.session,
     entitlement: access.entitlement,
     workflowSync: access.workflowSync,

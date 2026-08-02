@@ -62,6 +62,7 @@ export interface BillingProviderAdapter {
   retrieveSubscription(
     subscriptionId: string,
   ): Promise<BillingProviderSubscription>;
+  deleteCustomer?(customerId: string, requestId: string): Promise<void>;
 }
 
 function providerId(value: unknown, prefix: string) {
@@ -245,6 +246,16 @@ export function createStripeBillingProvider(
         trialEndsAt: secondsToMilliseconds(subscription.trial_end),
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       };
+    },
+    async deleteCustomer(customerId, requestId) {
+      const deleted = await stripe.customers.del(
+        customerId,
+        {},
+        { idempotencyKey: `account-delete:${requestId}` },
+      );
+      if (deleted.id !== customerId || deleted.deleted !== true) {
+        throw new Error("BILLING_PROVIDER_INVALID_RESPONSE");
+      }
     },
   };
 }

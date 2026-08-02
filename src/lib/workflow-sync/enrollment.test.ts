@@ -37,6 +37,7 @@ describe("workflow sync enrollment", () => {
       completeWorkflowSyncEnrollment({
         accountId: syncTestAccountId,
         generated: generated.value,
+        keyVersion: 2,
         confirmation: `${generated.value.recoveryCode}x`,
         stateStore: store,
         deviceId: syncTestDeviceId,
@@ -51,6 +52,7 @@ describe("workflow sync enrollment", () => {
     const completed = await completeWorkflowSyncEnrollment({
       accountId: syncTestAccountId,
       generated: generated.value,
+      keyVersion: 2,
       confirmation: generated.value.recoveryCode,
       stateStore: store,
       deviceId: syncTestDeviceId,
@@ -62,6 +64,7 @@ describe("workflow sync enrollment", () => {
     expect((await store.readState(syncTestAccountId))?.key.extractable).toBe(
       false,
     );
+    expect((await store.readState(syncTestAccountId))?.keyVersion).toBe(2);
     const request = network.mock.calls[0]![1] as RequestInit;
     const body = String(request.body);
     expect(body).not.toContain(generated.value.recoveryCode);

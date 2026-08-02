@@ -47,6 +47,8 @@ describe("account API projection", () => {
       },
       availability,
       billing: { checkout: true, portal: true },
+      accountLifecycle: { resetSyncKey: true, deleteAccount: true },
+      lifecycle: { readSyncKeyVersion: async () => 7 },
       headers: new Headers(),
       now: 2_000,
     });
@@ -56,6 +58,11 @@ describe("account API projection", () => {
       session: { sessionId, accountId },
       entitlement: { plan: "free" },
       billing: { checkout: true, portal: true },
+      accountLifecycle: {
+        resetSyncKey: true,
+        deleteAccount: true,
+        syncKeyVersion: 7,
+      },
     });
     expect(JSON.stringify(response)).not.toContain("must-not-leak");
     expect(JSON.stringify(response)).not.toContain("token");

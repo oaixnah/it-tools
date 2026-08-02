@@ -2,6 +2,7 @@ import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
 import { createPostgresBillingRepository } from "@/lib/billing/repository";
 import { deriveProEntitlementSnapshot } from "@/lib/pro/billing-projection";
+import { createPostgresAccountLifecycleRepository } from "@/lib/account-lifecycle/repository";
 import { createPostgresWorkflowSyncRepository } from "./repository";
 
 export function createWorkflowSyncRuntime(
@@ -17,12 +18,15 @@ export function createWorkflowSyncRuntime(
     return null;
   }
   const billing = createPostgresBillingRepository(authRuntime.pool);
+  const lifecycle = createPostgresAccountLifecycleRepository(authRuntime.pool);
   return {
     auth: authRuntime.auth,
     authConfig,
     cursorSecret: authConfig.secret,
     operationSecret: authConfig.secret,
     repository: createPostgresWorkflowSyncRepository(authRuntime.pool),
+    readSyncKeyVersion: (accountId: string) =>
+      lifecycle.readSyncKeyVersion(accountId),
     async readEntitlement(accountId: string, now: number) {
       const result = deriveProEntitlementSnapshot(
         accountId,

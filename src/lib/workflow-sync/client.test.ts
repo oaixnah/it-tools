@@ -33,12 +33,14 @@ describe("workflow sync browser client", () => {
     const createHeaders = new Headers(createRequest.headers);
     expect(createHeaders.get("if-none-match")).toBe("*");
     expect(createHeaders.get("idempotency-key")).toBe(syncTestRequestId(200));
+    expect(createHeaders.get("x-workflow-sync-key-version")).toBe("1");
 
     const deleteFetch = fetcher(
       new Response(null, { status: 204, headers: { ETag: '"revision:2"' } }),
     );
     await deleteEncryptedWorkflowSync(syncTestTombstone(), {
       etag: '"revision:1"',
+      keyVersion: 1,
       requestId: syncTestRequestId(201),
       fetcher: deleteFetch as unknown as typeof fetch,
     });

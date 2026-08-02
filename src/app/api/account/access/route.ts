@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { getAccountLifecyclePublicAvailability } from "@/lib/account-lifecycle/config";
+import { createPostgresAccountLifecycleRepository } from "@/lib/account-lifecycle/repository";
 import {
   createBillingAccountEntitlementAdapter,
   createBetterAuthAccountAdapter,
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
   }
   try {
     const billing = getBillingPublicAvailability(readAuthServerConfig());
+    const accountLifecycle = getAccountLifecyclePublicAvailability();
     const billingRepository = billing.portal
       ? createPostgresBillingRepository(runtime.pool)
       : null;
@@ -43,6 +46,10 @@ export async function GET(request: Request) {
         : createFreeAccountEntitlementAdapter(),
       availability,
       billing,
+      accountLifecycle,
+      lifecycle: accountLifecycle.resetSyncKey
+        ? createPostgresAccountLifecycleRepository(runtime.pool)
+        : undefined,
       headers: request.headers,
     });
     return respond(

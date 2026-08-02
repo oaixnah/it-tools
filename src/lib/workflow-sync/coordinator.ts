@@ -134,6 +134,7 @@ async function sendPending(input: {
   const result =
     pending.operation === "put" && pending.item.kind === "encrypted-workflow"
       ? await putEncryptedWorkflowSync(pending.item, {
+          keyVersion: input.state.keyVersion,
           requestId: pending.requestId,
           ...(pending.preconditionEtag
             ? { etag: pending.preconditionEtag }
@@ -144,6 +145,7 @@ async function sendPending(input: {
           pending.item.kind === "workflow-tombstone" &&
           pending.preconditionEtag
         ? await deleteEncryptedWorkflowSync(pending.item, {
+            keyVersion: input.state.keyVersion,
             etag: pending.preconditionEtag,
             requestId: pending.requestId,
             fetcher: input.fetcher,

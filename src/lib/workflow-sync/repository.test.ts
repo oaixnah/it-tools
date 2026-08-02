@@ -19,6 +19,7 @@ function write(
   const item = overrides.item ?? syncTestEnvelope();
   return repository.writeRecord({
     accountId: syncTestAccountId,
+    clientKeyVersion: 1,
     resourceId: item.resourceId,
     operation: "put",
     item,
@@ -60,6 +61,14 @@ describe("memory workflow sync repository", () => {
         requestHash: "b".repeat(64),
       }),
     ).resolves.toEqual({ status: "invalid_idempotency" });
+  });
+
+  it("rejects an old key epoch at the repository write boundary", async () => {
+    const repository = new MemoryWorkflowSyncRepository();
+    repository.keyVersions.set(syncTestAccountId, 2);
+    await expect(write(repository)).resolves.toEqual({
+      status: "invalid_key_version",
+    });
   });
 
   it("enforces active record, byte, and rolling write quotas", async () => {
@@ -136,6 +145,44 @@ function postgresPool(
 }
 
 describe("PostgreSQL workflow sync repository", () => {
+  it("checks the key epoch after taking the account transaction lock", async () => {
+    const { pool, query } = postgresPool((sql) => {
+      if (sql.includes("pg_advisory_xact_lock")) {
+        return { rowCount: 1, rows: [{}] };
+      }
+      if (sql.includes("FROM account_sync_key_state")) {
+        return { rowCount: 1, rows: [{ key_version: 2 }] };
+      }
+      throw new Error(`Unexpected SQL: ${sql}`);
+    });
+    const result = await createPostgresWorkflowSyncRepository(pool).writeRecord(
+      {
+        accountId: syncTestAccountId,
+        clientKeyVersion: 1,
+        resourceId: syncTestEnvelope().resourceId,
+        operation: "put",
+        item: syncTestEnvelope(),
+        precondition: { kind: "create" },
+        idempotencyKey: syncTestRequestId(109),
+        requestHash: "f".repeat(64),
+        ciphertextBytes: 16,
+        maximumRecords: 50,
+        maximumAccountBytes: 2 * 1_024 * 1_024,
+        maximumWritesPerHour: 120,
+        quotaExemptResourceId: "00000000-0000-4000-8000-000000000099",
+        now: 10_000,
+      },
+    );
+    expect(result).toEqual({ status: "invalid_key_version" });
+    expect(query.mock.calls[1]?.[0]).toContain("pg_advisory_xact_lock");
+    expect(query.mock.calls[2]?.[0]).toContain("account_sync_key_state");
+    expect(
+      query.mock.calls.some(([sql]) =>
+        String(sql).includes("INSERT INTO workflow_sync_record"),
+      ),
+    ).toBe(false);
+  });
+
   it("locks per account and keeps ciphertext out of idempotency records", async () => {
     let operationValues: unknown[] = [];
     const { pool, query } = postgresPool((sql, values) => {
@@ -146,6 +193,9 @@ describe("PostgreSQL workflow sync repository", () => {
         sql.includes("INSERT INTO workflow_sync_write_event")
       ) {
         return { rowCount: 1, rows: [{}] };
+      }
+      if (sql.includes("FROM account_sync_key_state")) {
+        return { rowCount: 1, rows: [{ key_version: 1 }] };
       }
       if (sql.includes("FROM workflow_sync_operation")) {
         return { rowCount: 0, rows: [] };
@@ -171,6 +221,7 @@ describe("PostgreSQL workflow sync repository", () => {
     const result = await createPostgresWorkflowSyncRepository(pool).writeRecord(
       {
         accountId: syncTestAccountId,
+        clientKeyVersion: 1,
         resourceId: syncTestEnvelope().resourceId,
         operation: "put",
         item: syncTestEnvelope(),
@@ -203,6 +254,9 @@ describe("PostgreSQL workflow sync repository", () => {
       ) {
         return { rowCount: 1, rows: [{}] };
       }
+      if (sql.includes("FROM account_sync_key_state")) {
+        return { rowCount: 1, rows: [{ key_version: 1 }] };
+      }
       if (sql.includes("FROM workflow_sync_operation")) {
         return { rowCount: 0, rows: [] };
       }
@@ -222,6 +276,7 @@ describe("PostgreSQL workflow sync repository", () => {
     const result = await createPostgresWorkflowSyncRepository(pool).writeRecord(
       {
         accountId: syncTestAccountId,
+        clientKeyVersion: 1,
         resourceId: syncTestEnvelope().resourceId,
         operation: "put",
         item: syncTestEnvelope({ updatedAt: 2_000 }),

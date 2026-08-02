@@ -16,6 +16,7 @@ export interface WorkflowSyncListPage {
 
 export interface WorkflowSyncWriteInput {
   accountId: string;
+  clientKeyVersion: number;
   resourceId: string;
   operation: WorkflowSyncOperation;
   item: WorkflowSyncItem;
@@ -39,6 +40,7 @@ export type WorkflowSyncWriteResult =
   | { status: "conflict"; currentEtag: string | null }
   | { status: "quota_exceeded" }
   | { status: "rate_limited"; retryAfterSeconds: number }
+  | { status: "invalid_key_version" }
   | { status: "invalid_idempotency" };
 
 export interface WorkflowSyncRepository {

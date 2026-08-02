@@ -43,6 +43,7 @@ function activeRecord(item: WorkflowSyncItem) {
 }
 
 export class MemoryWorkflowSyncRepository implements WorkflowSyncRepository {
+  readonly keyVersions = new Map<string, number>();
   private sequence = 0;
   private readonly records = new Map<string, Map<string, MemoryRecord>>();
   private readonly operations = new Map<string, MemoryOperation>();
@@ -113,6 +114,11 @@ export class MemoryWorkflowSyncRepository implements WorkflowSyncRepository {
     input: WorkflowSyncWriteInput,
   ): Promise<WorkflowSyncWriteResult> {
     this.cleanup(input.accountId, input.now);
+    if (
+      (this.keyVersions.get(input.accountId) ?? 1) !== input.clientKeyVersion
+    ) {
+      return { status: "invalid_key_version" };
+    }
     const operationKey = `${input.accountId}:${input.idempotencyKey}`;
     const replay = this.operations.get(operationKey);
     if (replay) {
@@ -320,6 +326,20 @@ export function createPostgresWorkflowSyncRepository(
           "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
           [input.accountId],
         );
+        const keyVersion = await client.query(
+          `SELECT COALESCE(
+             (SELECT key_version
+                FROM account_sync_key_state
+               WHERE account_id = $1),
+             1
+           )::integer AS key_version`,
+          [input.accountId],
+        );
+        if (
+          Number(keyVersion.rows[0]?.key_version) !== input.clientKeyVersion
+        ) {
+          return { status: "invalid_key_version" } as const;
+        }
         await client.query(
           `DELETE FROM workflow_sync_operation WHERE created_at <= $1`,
           [new Date(input.now - operationRetentionMs)],

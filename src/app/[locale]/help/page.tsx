@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BriefcaseBusiness,
   History,
+  KeyRound,
   Search,
   ShieldCheck,
   UserRound,
@@ -49,6 +50,12 @@ function helpCopy(locale: "zh" | "en") {
     workflowsBody: zh
       ? "工作流页可以保存 2–8 个兼容文本工具的顺序。启动后，工具头部会显示当前步骤，并在你生成结果后由你确认发送到下一步。它只记录名称、工具和端口连接，不保存或自动运行输入、结果、文件、密钥、草稿、预设或历史。符合权益时可主动开启端到端加密同步：首次必须保存并完整重新输入恢复码，新设备必须用恢复码验证，双端修改时由你明确选择保留本地、远端或另存副本。恢复码不会上传，离线也不阻断本地编辑。"
       : "The workflows page saves an ordered path through 2–8 compatible text tools. After you start one, the tool header shows the current step and waits for you to generate and confirm each handoff. It records only the name, tools, and port connections; it never saves or automatically runs inputs, results, files, keys, drafts, presets, or history. Eligible accounts can explicitly enable end-to-end encrypted sync: initial setup requires saving and fully re-entering a recovery code, new devices must verify that code, and concurrent changes require an explicit choice to keep local, keep remote, or save a copy. The recovery code is never uploaded, and offline editing remains available.",
+    lifecycleTitle: zh
+      ? "密钥重置与账号删除"
+      : "Key reset and account deletion",
+    lifecycleBody: zh
+      ? "这两项操作都要求最近十分钟内重新验证并完整输入确认短语。重置同步密钥会永久删除该账号的云端密文与墓碑、撤销全部设备会话，并移除当前设备的同步密钥；本地工作流保留，重新登录后可以创建新密钥。删除账号会移除在线身份、会话、权益投影和工作流密文；当前设备的本地工作流仍保留。若存在 Stripe 客户资料，必须先完成支付侧删除；支付机构依法保留的账务记录仍受其政策约束。服务端只为删除重放生成按区域 HMAC 化的匿名标记，不写入邮箱或原始账号 ID，标记保留 35 天；部署方必须将它归档到同区域删除账本，并在任何备份恢复后、重新开放流量前先重放。两区域的标记、密钥和恢复作业完全隔离。"
+      : "Both actions require sign-in verification within the last ten minutes and the full confirmation phrase. Resetting the sync key permanently removes the account's cloud ciphertext and tombstones, revokes every device session, and removes the sync key from the current device; local workflows remain, and a new key can be created after signing in again. Deleting the account removes online identity, sessions, entitlement projections, and workflow ciphertext; local workflows on the current device remain. If a Stripe customer exists, payment-side deletion must finish first; billing records the provider is legally required to retain remain subject to its policy. The server creates only a region-scoped HMAC-anonymous marker for deletion replay, never an email or raw account ID, and retains it for 35 days; the operator must archive it to the same region's deletion ledger and replay it before reopening traffic after any backup restore. Markers, keys, and recovery jobs are fully isolated between regions.",
     limitsTitle: zh ? "工具限制" : "Tool limits",
     limitsBody: zh
       ? "文件大小、文本长度、浏览器能力和下载格式因工具而异。具体限制会在对应工具界面中说明；不会在后台上传过大输入。"
@@ -93,6 +100,7 @@ export default async function HelpPage({
     [History, copy.historyTitle, copy.historyBody],
     [BriefcaseBusiness, copy.workspaceTitle, copy.workspaceBody],
     [Workflow, copy.workflowsTitle, copy.workflowsBody],
+    [KeyRound, copy.lifecycleTitle, copy.lifecycleBody],
   ] as const;
 
   return (

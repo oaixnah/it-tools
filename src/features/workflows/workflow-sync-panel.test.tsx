@@ -6,6 +6,7 @@ import type { AccountAccessApiResponse } from "@/lib/auth/account-api";
 import { proContractSchemaVersion } from "@/lib/pro/contracts";
 import { MemorySavedWorkflowStore } from "@/lib/workspace/saved-workflow-storage";
 import { MemoryWorkflowSyncStateStore } from "@/lib/workflow-sync/state-storage";
+import { beginWorkflowSyncEnrollment } from "@/lib/workflow-sync/enrollment";
 import {
   syncTestAccountId,
   syncTestDeviceId,
@@ -21,6 +22,11 @@ const accountAccess: AccountAccessApiResponse = {
     github: false,
   },
   billing: { checkout: true, portal: true },
+  accountLifecycle: {
+    resetSyncKey: true,
+    deleteAccount: true,
+    syncKeyVersion: 1,
+  },
   session: {
     schemaVersion: 2,
     sessionId: syncTestDeviceId,
@@ -123,6 +129,9 @@ describe("WorkflowSyncPanel", () => {
     const body = String(putCall?.[1]?.body);
     expect(body).not.toContain(code);
     expect(body).not.toContain("IT Tools encrypted sync key check");
+    expect(
+      new Headers(putCall?.[1]?.headers).get("x-workflow-sync-key-version"),
+    ).toBe("1");
   });
 
   it("keeps local workflows available when durable key storage is unavailable", async () => {
@@ -168,5 +177,51 @@ describe("WorkflowSyncPanel", () => {
         screen.getByRole("button", { name: "Enable encrypted sync" }),
       ).toBeEnabled(),
     );
+  });
+
+  it("discards a stale local key when the server reset epoch advances", async () => {
+    const generated = await beginWorkflowSyncEnrollment();
+    if (!generated.ok) throw new Error(generated.error);
+    const stateStore = new MemoryWorkflowSyncStateStore();
+    await stateStore.writeState({
+      schemaVersion: 1,
+      accountId: syncTestAccountId,
+      deviceId: syncTestDeviceId,
+      keyVersion: 1,
+      key: generated.value.key,
+      cursor: null,
+      enabledAt: 1,
+      lastSyncedAt: null,
+      resources: [],
+      pending: [],
+    });
+    const resetAccess: AccountAccessApiResponse = {
+      ...accountAccess,
+      accountLifecycle: {
+        ...accountAccess.accountLifecycle,
+        syncKeyVersion: 2,
+      },
+    };
+    const fetcherMock = vi.fn(async (input: string | URL | Request) =>
+      String(input) === "/api/account/access"
+        ? Response.json(resetAccess)
+        : listResponse(),
+    );
+
+    render(
+      <WorkflowSyncPanel
+        locale="en"
+        workflowStore={new MemorySavedWorkflowStore()}
+        localRevision={0}
+        onWorkflowsChanged={vi.fn()}
+        fetcher={fetcherMock as typeof fetch}
+        stateStoreFactory={async () => stateStore}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Enable encrypted sync" }),
+    ).toBeEnabled();
+    expect(await stateStore.readState(syncTestAccountId)).toBeNull();
   });
 });
