@@ -27,7 +27,7 @@ Automation API 与 E2EE 工作流同步的边界不同：调用者明确发送�
 4. 服务端只保存 `HMAC-SHA-256(AUTOMATION_API_KEY_SECRET, token)`；Key 最长 90 天，最多 10 个有效 Key。
 5. 撤销要求最近验证并立即失效；原始 Key 无法恢复，只能重新创建。
 
-`AUTOMATION_API_KEY_SECRET` 是每区域独立密钥，至少 32 字符。轮换方案尚未实现，因此生产启用前必须确定双密钥验证窗口或强制重发流程。
+`AUTOMATION_API_KEY_SECRET` 是每区域独立的当前密钥，至少 32 字符。`AUTOMATION_API_KEY_SECRET_PREVIOUS` 可在轮换期间保存上一个密钥；两者必须不同。新 Key、请求指纹和幂等记录始终使用当前密钥，验证同时接受当前与上一个密钥。旧 Key 成功执行或幂等重试时会在事务内升级为当前 HMAC，不需要数据库迁移或重新向用户显示 Key。完整步骤见[区域 HMAC 零停机轮换](regional-hmac-rotation.md)。
 
 ## 请求与响应
 
@@ -90,10 +90,10 @@ Content-Type: application/json
 
 ## 启用门槛
 
-生产区必须先完成迁移 `006-automation-api.sql`，并同时配置完整区域身份、Stripe 账单、`IT_TOOLS_AUTOMATION_API_ENABLED=true` 和独立 `AUTOMATION_API_KEY_SECRET`。此外必须完成：
+生产区必须先完成迁移 `006-automation-api.sql`，并同时配置完整区域身份、Stripe 账单、`IT_TOOLS_AUTOMATION_API_ENABLED=true` 和独立 `AUTOMATION_API_KEY_SECRET`。轮换期还需配置该区域自己的 `AUTOMATION_API_KEY_SECRET_PREVIOUS`。此外必须完成：
 
 - 真实 PostgreSQL 并发限流与幂等压力测试；
 - 代理/CDN/APM 的请求体、响应体和 Authorization 零记录审计；
-- HMAC 密钥轮换与 Key 到期告警方案；
+- 按运行手册演练 HMAC 密钥轮换并验证 Key 到期告警；
 - 国际区隐私说明和删除/备份恢复验证；
 - 中国大陆区独立支付权益与合规评审（若启用）。

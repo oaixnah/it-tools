@@ -15,9 +15,9 @@ function createInput(overrides: Record<string, unknown> = {}) {
   return {
     accountId,
     requestId,
-    requestHash: "a".repeat(64),
+    requestHashes: ["a".repeat(64)],
     keyId,
-    keyHash: "b".repeat(64),
+    keyHashes: ["b".repeat(64)],
     name: "CI",
     displayPrefix: "itt_v1_00000000…",
     now,
@@ -56,12 +56,16 @@ describe("automation API repository", () => {
         accountId,
         keyId,
         requestId: "00000000-0000-4000-8000-000000000006",
-        requestHash: "c".repeat(64),
+        requestHashes: ["c".repeat(64)],
         now,
       }),
     ).resolves.toBe("accepted");
     await expect(
-      repository.authenticateKey({ keyId, keyHash: "b".repeat(64), now }),
+      repository.authenticateKey({
+        keyId,
+        keyHashes: ["b".repeat(64)],
+        now,
+      }),
     ).resolves.toBeNull();
   });
 
@@ -72,8 +76,9 @@ describe("automation API repository", () => {
       accountId,
       keyId,
       keyHash: "b".repeat(64),
+      replacementKeyHash: null,
       requestId: "00000000-0000-4000-8000-000000000007",
-      requestHash: "d".repeat(64),
+      requestHashes: ["d".repeat(64)],
       now,
       maximumKeyRunsPerHour: 1,
       maximumAccountRunsPerHour: 2,
@@ -114,12 +119,16 @@ describe("PostgreSQL automation API repository", () => {
   it("serializes account usage and stores only fingerprints and timestamps", async () => {
     let operationValues: unknown[] = [];
     let eventValues: unknown[] = [];
+    let updateValues: unknown[] = [];
     const { pool, query } = postgresPool((sql, values) => {
       if (
         sql.includes("pg_advisory_xact_lock") ||
-        sql.includes("DELETE FROM automation_run") ||
-        sql.includes("UPDATE automation_api_key")
+        sql.includes("DELETE FROM automation_run")
       ) {
+        return { rowCount: 1, rows: [{}] };
+      }
+      if (sql.includes("UPDATE automation_api_key")) {
+        updateValues = values ?? [];
         return { rowCount: 1, rows: [{}] };
       }
       if (
@@ -160,8 +169,9 @@ describe("PostgreSQL automation API repository", () => {
         accountId,
         keyId,
         keyHash: "b".repeat(64),
+        replacementKeyHash: "e".repeat(64),
         requestId,
-        requestHash: "d".repeat(64),
+        requestHashes: ["d".repeat(64)],
         now,
         maximumKeyRunsPerHour: 60,
         maximumAccountRunsPerHour: 120,
@@ -170,6 +180,7 @@ describe("PostgreSQL automation API repository", () => {
     expect(query.mock.calls[1]?.[1]).toEqual([accountId]);
     expect(operationValues).toContain("d".repeat(64));
     expect(eventValues).toEqual([keyId, accountId, new Date(now)]);
+    expect(updateValues).toEqual([keyId, new Date(now), "e".repeat(64)]);
     expect(JSON.stringify([...operationValues, ...eventValues])).not.toContain(
       privateInput,
     );
@@ -212,8 +223,9 @@ describe("PostgreSQL automation API repository", () => {
         accountId,
         keyId,
         keyHash: "b".repeat(64),
+        replacementKeyHash: null,
         requestId,
-        requestHash: "d".repeat(64),
+        requestHashes: ["d".repeat(64)],
         now,
         maximumKeyRunsPerHour: 60,
         maximumAccountRunsPerHour: 120,

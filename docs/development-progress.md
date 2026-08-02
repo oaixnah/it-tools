@@ -4,22 +4,22 @@
 
 ## 项目快照
 
-| 项目     | 当前值                       |
-| -------- | ---------------------------- |
-| 最近更新 | 2026-08-02                   |
-| 发布阶段 | 尚未公开发布                 |
-| 当前主线 | Pro/Team 区域服务基础         |
-| 最近完成 | Team 权限治理 V1              |
-| 下一交付 | 区域生产接入、安全与恢复演练 |
+| 项目     | 当前值                               |
+| -------- | ------------------------------------ |
+| 最近更新 | 2026-08-02                           |
+| 发布阶段 | 尚未公开发布                         |
+| 当前主线 | Pro/Team 区域服务基础                |
+| 最近完成 | Automation/Team 区域 HMAC 零停机轮换 |
+| 下一交付 | 区域生产接入、安全与恢复演练         |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
-| 维度 | 当前判定                                                   |
-| ---- | ---------------------------------------------------------- |
+| 维度 | 当前判定                                                          |
+| ---- | ----------------------------------------------------------------- |
 | 实现 | 本地工作流、账号/账单、E2EE、JSON API 与 Team 治理 V1；128 个工具 |
-| 验证 | Pro 契约/API、桌面/移动/axe、缓存、构建与生产 PWA 通过     |
-| 发布 | 候选；尚未形成 Go/No-Go 结论                               |
-| 产品 | 未验证；目前只有假设与内部证据                             |
+| 验证 | Pro 契约/API、桌面/移动/axe、缓存、构建与生产 PWA 通过            |
+| 发布 | 候选；尚未形成 Go/No-Go 结论                                      |
+| 产品 | 未验证；目前只有假设与内部证据                                    |
 
 没有目标用户证据时，产品状态不得提升为“试用验证”或“真实使用验证”。
 
@@ -55,8 +55,8 @@
 - 兼容文件结果只通过当前应用内存传递；待接收交接 10 分钟失效，文件字节、文件名和 MIME 不写入草稿、预设、历史或 Web Storage。
 - 已保存工作流只在独立 IndexedDB 保存名称、工具 slug、步骤 UUID 和端口连接；不读取或保存输入、结果、文件、密钥、草稿、预设或历史，导入制品也不包含内部 UUID 和时间戳。
 - Pro 首个切片已实现主动开启的已保存工作流配置 E2EE 同步：不可导出 AES-GCM 密钥保存在独立 IndexedDB，首次启用要求完整重输一次性恢复码，新设备先解密校验制品，增量协调支持离线重试、只读退出窗口和显式三选一冲突处理。恢复码、明文和工具内容不进入网络或同步状态。功能开关与销售仍关闭，也没有真实云端密文。
-- Pro 第二个切片已实现受控 JSON Automation API：国际区符合写权益的账号最多创建 10 个 90 天 Key，浏览器生成完整 Key 并只在页面内存显示一次；服务端只保存区域 HMAC 和安全前缀。`POST /api/v1/tools/json-formatter` 支持五类确定性操作，输入 64 KiB、输出 256 KiB；JSON 明文只在新加坡区域服务器内存处理，输入/输出不写数据库、日志、历史或同步，持久层仅保存幂等指纹和用量时间戳。账号锁保证多 Key 不能绕过总额度。开关默认关闭，中国大陆区等待独立支付权益和数据面。
-- Team 第一个切片已实现区域访问治理：Owner/Admin/Member/Viewer、七天一次性邀请、25 成员/25 待邀请额度、90 天元数据权限事件、角色和退出边界。邀请令牌只在浏览器页面内存显示一次，服务端只保存区域 HMAC；不共享工具输入、输出、文件、工作流、草稿、预设、历史或 API Key。受邀 Free 账号可加入，空间能力跟随所有者 Team 权益。开关默认关闭且仅允许国际区配置，中国大陆区必须使用独立身份、支付、数据库和密钥平面。
+- Pro 第二个切片已实现受控 JSON Automation API：国际区符合写权益的账号最多创建 10 个 90 天 Key，浏览器生成完整 Key 并只在页面内存显示一次；服务端只保存区域 HMAC 和安全前缀。当前/上一个区域密钥支持零停机验证，旧 Key 成功调用后在事务内升级到当前 HMAC，24 小时幂等重试跨轮换保持有效。`POST /api/v1/tools/json-formatter` 支持五类确定性操作，输入 64 KiB、输出 256 KiB；JSON 明文只在新加坡区域服务器内存处理，输入/输出不写数据库、日志、历史或同步，持久层仅保存幂等指纹和用量时间戳。账号锁保证多 Key 不能绕过总额度。开关默认关闭，中国大陆区等待独立支付权益和数据面。
+- Team 第一个切片已实现区域访问治理：Owner/Admin/Member/Viewer、七天一次性邀请、25 成员/25 待邀请额度、90 天元数据权限事件、角色和退出边界。邀请令牌只在浏览器页面内存显示一次，服务端只保存区域 HMAC；当前/上一个密钥允许旧邀请在七天有效期和 24 小时幂等窗口内继续验证。不共享工具输入、输出、文件、工作流、草稿、预设、历史或 API Key。受邀 Free 账号可加入，空间能力跟随所有者 Team 权益。开关默认关闭且仅允许国际区配置，中国大陆区必须使用独立身份、支付、数据库和密钥平面。
 - 最近验证保护的账号生命周期 V1 已实现：同步密钥重置原子删除云端密文/墓碑、递增服务端密钥纪元并撤销全部会话；账号删除在单个数据库事务内立即撤销会话、级联删除在线身份/权益/密文、Automation Key 与用量指纹，并创建区域耐久清理作业。作业先向同区域独立账本幂等投递不含邮箱、原始账号 ID、支付 ID、密文或 Automation JSON 的 HMAC 匿名标记，再清理支付客户资料；失败持续指数退避并报告超过 24 小时的积压。作业完成前原始账号 UUID 和支付客户 ID 仅暂存在同区域受限队列表，当前设备本地工作流始终保留。
 - 国际区已完成账号/会话与 Stripe 账单权益 V1：客户端只接收内部 UUID、认证方式、短期权益和白名单托管跳转，不含邮箱、令牌、IP、Customer/Subscription/Event ID。真实服务仍未连接，销售开关默认关闭；中国大陆区保持后续独立数据平面且不能启用 Stripe 运行时。
 - 反馈正文与获授权的可选邮箱经 Resend 投递；Turnstile 处理验证信息；Upstash 仅保存 HMAC 匿名限流计数且不启用 analytics。
@@ -70,13 +70,13 @@
 
 ### 平台能力
 
-| 模块                      | 实现         | 验证         | 发布 | 产品   | 主要缺口                                         |
-| ------------------------- | ------------ | ------------ | ---- | ------ | ------------------------------------------------ |
-| 通用工具体验              | 部分实现     | 工程基线通过 | 候选 | 未验证 | 通用粘贴/拖放、撤销重做、更多批处理工具          |
-| 本地工作区与连续工作流    | 部分实现     | 工程基线通过 | 候选 | 未验证 | 图形编排、跨刷新恢复、同步与自动化               |
-| PWA 与隐私边界            | 当前范围完整 | 工程基线通过 | 候选 | 未验证 | 发布前人工隐私复核                               |
+| 模块                      | 实现         | 验证         | 发布 | 产品   | 主要缺口                                            |
+| ------------------------- | ------------ | ------------ | ---- | ------ | --------------------------------------------------- |
+| 通用工具体验              | 部分实现     | 工程基线通过 | 候选 | 未验证 | 通用粘贴/拖放、撤销重做、更多批处理工具             |
+| 本地工作区与连续工作流    | 部分实现     | 工程基线通过 | 候选 | 未验证 | 图形编排、跨刷新恢复、同步与自动化                  |
+| PWA 与隐私边界            | 当前范围完整 | 工程基线通过 | 候选 | 未验证 | 发布前人工隐私复核                                  |
 | 账户、会员、团队与云同步  | Team 治理 V1 | 定向基线通过 | 候选 | 未验证 | 真实服务、区域作业调度/恢复演练、Passkey 与内容共享 |
-| API、监控、通知与运营后台 | JSON API V1  | 定向基线通过 | 候选 | 未验证 | 真实数据面、密钥轮换、定时/Webhook、监控与后台   |
+| API、监控、通知与运营后台 | JSON API V1  | 定向基线通过 | 候选 | 未验证 | 真实数据面、轮换演练、定时/Webhook、监控与后台      |
 
 首页已提供任务引导与默认折叠的完整目录，侧边栏使用单分类展开；工作区支持草稿、安全预设、可搜索的内存文本传递，以及图片、PDF、归档和通用文件检查的单文件结果交接。Archive Creator 可接收 25 MiB 任意单文件并输出最大 100 MiB 的 ZIP/TAR/Gzip；Inspector 与 Extractor 接收最大 100 MiB 归档，Extractor 输出最大 50 MiB 固定名二进制；File Type、Text Encoding 与 Hex Viewer 以 `*/*`/100 MiB 输入接收结果，但仍只读取受控切片。目标列表会按 MIME 和当前结果实际大小排除无法接收的工具。文件待接收交接只留在当前应用内存并于 10 分钟失效，目标已有文件时必须确认覆盖；离线工具壳会在同一文档内切换工具以保留交接。
 
@@ -84,11 +84,11 @@
 
 Pro 价值路径选择已保存工作流配置的端到端加密同步作为首个纵向切片。版本 1 wire contract 只接受 UUID 元数据、AES-256-GCM 密文或无密文墓碑，浏览器端随机 256 位密钥通过一次性恢复码交给用户；AAD 绑定资源、所有者、设备和版本元数据，错误密钥或任何篡改均失败关闭。服务端使用 30 天墓碑、强 ETag、幂等条件写、签名增量游标、短期权益和 50 条/24 KiB/2 MiB/120 次滚动小时额度；客户端在独立 IndexedDB 保存不可导出密钥和精确密文待办，校验恢复码后增量拉取，只读权益不推送，并将双端编辑/删除冲突交给用户选择本地、远端或副本。真实服务仍未连接。完整决策见[Pro 价值路径与加密工作流同步契约](pro-value-contract.md)。
 
-第二个 Pro 切片把服务端数据分类限制为调用者主动提交的 JSON：区域 API Key HMAC、幂等、账号级事务限流、五类 JSON 转换和账户页一次性 Key 体验已完成。与 E2EE 同步不同，JSON 明文进入区域服务器内存，因此生产启用前必须完成代理/CDN/APM 零正文审计、真实 PostgreSQL 并发压力测试和 HMAC 轮换方案；本地 JSON Formatter 不受权益影响。完整契约见 [JSON Automation API V1](automation-api.md)。
+第二个 Pro 切片把服务端数据分类限制为调用者主动提交的 JSON：区域 API Key HMAC、当前/上一个密钥的零停机轮换、幂等、账号级事务限流、五类 JSON 转换和账户页一次性 Key 体验已完成。与 E2EE 同步不同，JSON 明文进入区域服务器内存，因此生产启用前仍必须完成代理/CDN/APM 零正文审计、真实 PostgreSQL 并发压力测试和区域轮换演练；本地 JSON Formatter 不受权益影响。完整契约见 [JSON Automation API V1](automation-api.md)。
 
-Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、成员角色、一次性邀请、权限事件和账户生命周期级联。所有写入都要求同站精确 JSON；配额与权限变更以团队行锁串行，安全退出不因权益结束而阻断。生产启用前仍需真实 PostgreSQL 并发/死锁压力、邀请 HMAC 轮换、备份删除恢复演练与 Team 商业方案审批。完整契约见 [Team spaces access governance V1](team-spaces.md)。
+Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、成员角色、一次性邀请、权限事件、账户生命周期级联和双密钥邀请验证。所有写入都要求同站精确 JSON；配额与权限变更以团队行锁串行，安全退出不因权益结束而阻断。生产启用前仍需真实 PostgreSQL 并发/死锁压力、区域轮换演练、备份删除恢复演练与 Team 商业方案审批。完整契约见 [Team spaces access governance V1](team-spaces.md)。
 
-国际区供应商和商业边界已确认：Better Auth 在同源 Next.js 服务中管理 `HttpOnly` 会话，以 Supabase Pro 新加坡区 PostgreSQL 保存身份、账单投影、密文和 Automation HMAC/用量时间戳，Resend 发送登录邮件，Stripe 成为订阅事实来源；中国大陆区在主体、许可和国内供应商就绪后使用完全独立的数据与供应商平面。账号/会话、账单权益、E2EE 同步、JSON Automation API、生命周期和区域删除作业均已实现但保持配置关闭。真实数据库、邮件、OAuth、Stripe sandbox、外部账本和调度器尚未连接；备份恢复重放、自动化代理日志审计、HMAC 轮换、Passkey 与大陆供应商仍未上线。
+国际区供应商和商业边界已确认：Better Auth 在同源 Next.js 服务中管理 `HttpOnly` 会话，以 Supabase Pro 新加坡区 PostgreSQL 保存身份、账单投影、密文和 Automation HMAC/用量时间戳，Resend 发送登录邮件，Stripe 成为订阅事实来源；中国大陆区在主体、许可和国内供应商就绪后使用完全独立的数据与供应商平面。账号/会话、账单权益、E2EE 同步、JSON Automation API、生命周期、双密钥 HMAC 轮换和区域删除作业均已实现但保持配置关闭。真实数据库、邮件、OAuth、Stripe sandbox、外部账本和调度器尚未连接；备份恢复重放、自动化代理日志审计、区域轮换演练、Passkey 与大陆供应商仍未上线。
 
 ### 发布证据
 
@@ -116,113 +116,114 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 以下证据包含 2026-07-30 完成的文件检查基础模块治理和表单控件契约修复；未受影响的完整质量证据保持不变。
 
-| 检查                              | 当前结果                                                                                 |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm lint` / `pnpm format:check` | 通过                                                                                     |
-| `pnpm test:unit`                  | 89 个逻辑测试文件、1,328 项通过                                                          |
-| `pnpm test:component`             | 完整套件 99 个组件测试文件、447 项通过                                                   |
-| `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                                 |
-| 自动可访问性                      | 颜色四工具键盘/axe 定向 4 项通过；0 个 serious/critical 问题                             |
-| `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                   |
-| `pnpm test:e2e:pwa`               | 28 项通过、28 项按条件跳过；82 个工具双语冷启动离线、工作区和 Worker 家族通过            |
-| 账号生命周期定向验收              | Unit 16 文件 53 项、组件 2 文件 11 项；Chromium/Pixel 7 12 项、PWA 离线帮助 1 项通过     |
-| 区域账号删除作业定向验收          | Unit 8 文件 21 项、账号组件 7 项；Chromium/Pixel 7 10 项、PWA 离线帮助 1 项通过          |
-| JSON Automation API V1 定向验收   | Unit 11 文件 47 项、组件 3 文件 15 项；Chromium/Pixel 7 12 项、axe、缓存与离线帮助通过   |
-| Team 权限治理 V1 定向验收          | Unit 7 文件 22 项、组件 3 文件 14 项；Chromium/Pixel 7 12 项、axe、缓存、离线帮助与构建通过 |
-| Color Converter 定向验收          | Unit/平台注册 4 文件 100 项、组件/工作区 2 文件 15 项；Chromium、Pixel 7、axe、PWA 通过  |
-| Contrast Checker 定向验收         | Unit/平台注册 5 文件 115 项、组件/工作区 2 文件 9 项；Chromium、Pixel 7、axe、PWA 通过   |
-| 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                        |
-| 计算基础模块治理                  | Unit 6 文件 156 项、组件 4 文件 24 项；Chromium 8、Pixel 7 4 项通过                      |
-| 开发者表达式与权限模块治理        | Unit 5 文件 169 项、组件 4 文件 21 项；Chromium 10、Pixel 7 3 项通过                     |
-| 数字表示工具定向验收              | 核心 32 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                   |
-| 单位换算工具定向验收              | 核心 31 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                   |
-| 数学计算器定向验收                | 核心 33 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                   |
-| 网络计算器定向验收                | 核心 25 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                   |
-| Unix 权限定向验收                 | 核心 26 项、组件 5 项；Chromium 4 项、Pixel 7 1 项、PWA 1 项通过                         |
-| SemVer 定向验收                   | 核心 66 项、组件 6 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                         |
-| Cron 定向验收                     | 核心 27 项、组件 5 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                         |
-| HTTP Header/Cookie 定向验收       | 核心/平台注册 46 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
-| Cache-Control 定向验收            | 核心/平台注册 49 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
-| CORS 定向验收                     | 核心/平台注册 51 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                      |
-| `.env Inspector` 定向验收         | 核心/平台注册 54 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                  |
-| Dockerfile Analyzer 定向验收      | 核心/平台注册 62 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                  |
-| Docker Compose Analyzer 定向验收  | 核心/平台注册 62 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过   |
-| Kubernetes Analyzer 定向验收      | 核心/平台注册 64 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过   |
-| IP Address Inspector 定向验收     | 完整 Unit 974 项、组件 4 项；Chromium/Pixel 7 主流程、axe、PWA 各 1 项通过               |
-| CIDR & Subnet Calculator 定向验收 | 核心/注册/PWA 124 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过            |
-| IP Range Converter 定向验收       | 核心/注册/PWA 133 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过            |
-| CIDR Matcher 定向验收             | 核心/注册/搜索/PWA 146 项、组件 4 项；Chromium/Pixel 7、axe、全路由、PWA 通过            |
-| Meta Tag Generator 定向验收       | 核心/注册/搜索 64 项、组件 4 项；Chromium/Pixel 7、axe、生产离线各通过                   |
-| JSON-LD Workbench 定向验收        | 核心/注册/搜索 78 项、SEO 组件 9 项；Chromium/Pixel 7、axe、生产离线各通过               |
-| robots.txt Workbench 定向验收     | 核心/注册/搜索 71 项、组件 5 项；Chromium/Pixel 7、axe、全路由、生产离线各通过           |
-| Sitemap Workbench 定向验收        | 核心/注册/搜索 71 项、组件 4 项；Chromium/Pixel 7、axe、70 工具全路由、生产离线通过      |
-| URL Inspector 定向验收            | 核心/注册 59 项、组件 4 项；Chromium/Pixel 7、axe、隐私、下载、历史、生产离线通过        |
-| HTTP 策略诊断模块治理             | Unit 6 文件 59 项、组件 3 文件 6 项；Chromium 6、Pixel 7 3 项通过                        |
-| DevOps 配置卫生模块治理           | Unit 8 文件 93 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                       |
-| 网络地址基础模块治理              | Unit 定向 4 文件 151 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                 |
-| SEO 元数据模块治理                | Unit 定向 7 文件 108 项、组件 4 文件 18 项；Chromium 8、Pixel 7 4 项通过                 |
-| URL 与请求基础模块治理            | Unit 定向 6 文件 147 项、组件 4 文件 17 项；Chromium/Pixel 7 8 项通过                    |
-| 结构化二维码内容模块治理          | Unit 定向 6 文件 73 项、组件 4 文件 20 项；Chromium/Pixel 7 8 项通过                     |
-| 颜色与可访问性基础模块治理        | Unit 定向 8 文件 165 项、组件 4 文件 19 项；Chromium/Pixel 7 8 项、键盘/axe 4 项通过     |
-| 文件检查基础模块治理              | Unit 12 文件 183 项、组件 5 文件 19 项；Chromium 8、Pixel 7 4、键盘/axe 4 项通过         |
-| QR Code Generator 定向验收        | Unit 4 文件 91 项、组件 3 文件 16 项；Chromium、Pixel 7、axe、路由与生产离线通过         |
-| Wi-Fi QR Generator 定向验收       | Unit 5 文件 109 项、组件 3 文件 10 项；Chromium、Pixel 7、axe、76 工具路由及生产离线通过 |
-| 数据库连接串检查定向验收          | 核心/平台注册 3 文件 116 项、组件 4 项；Chromium、Pixel 7、键盘/axe、生产离线通过        |
-| Contact QR Generator 定向验收     | QR Unit 7 文件 145 项、四工具组件 20 项；Chromium、Pixel 7、axe 与生产离线通过           |
-| Calendar Event QR 定向验收        | 核心 17 项、组件 6 项；Chromium、Pixel 7、键盘/axe、历史、双下载与生产离线通过           |
-| Text Encoding Inspector 定向验收  | 相关 Unit/组件 10 文件 153 项；Chromium、Pixel 7、键盘/axe、84 路由与生产离线通过        |
-| Hex Viewer 定向验收               | 文件检查 14 文件 179 项；桌面、移动、axe、85 路由与生产离线通过                          |
-| Archive Inspector 定向验收        | 文件检查 15 文件 188 项；Chromium 2、Pixel 7、键盘/axe、86 路由与生产离线通过            |
-| LLM Tokenizer 定向验收            | 核心/组件/平台注册 6 文件 105 项；Chromium、Pixel 7、键盘/axe、生产离线通过              |
-| Prompt Diff 定向验收              | 核心/组件/平台注册 8 文件 111 项；Chromium、Pixel 7、键盘/axe、生产离线通过              |
-| Prompt Variable Template 定向验收 | 核心/组件/平台注册 4 文件 104 项；Chromium、Pixel 7、键盘/axe、生产离线通过              |
-| OpenAI 严格定义定向验收           | 核心/组件/平台注册 4 文件 107 项；Chromium、Pixel 7、键盘/axe、生产离线通过              |
-| SVG 安全处理模块治理              | 10 文件 176 项；桌面/Pixel 7 主流程 6 项、键盘/axe 3 项、完整 PWA 66 项通过              |
-| Archive Creator 定向验收          | 5 文件 160 项；桌面/Pixel 7 主流程、键盘/axe、真实 ZIP 回读与生产离线通过                |
-| Archive Entry Extractor 定向验收  | 8 文件 139 项；桌面/Pixel 7、键盘/axe、真实字节回读与生产离线通过                        |
-| 本地归档工作流模块治理            | 10 文件 148 项；桌面/Pixel 7 共 9 项、键盘/axe、完整 PWA 68 项通过                       |
-| Email QR Generator 定向验收       | 7 文件 146 项；桌面/Pixel 7、键盘/axe、下载、历史、网络哨兵与生产离线通过                |
-| Phone QR Generator 定向验收       | 7 文件 153 项；桌面/Pixel 7、键盘/axe、规范化、下载、历史、网络哨兵与生产离线通过        |
-| Geo QR Generator 定向验收         | 7 文件 160 项；桌面/Pixel 7、键盘/axe、规范坐标、下载、历史、网络哨兵与生产离线通过      |
-| 通信与位置 QR 模块治理            | 13 文件 210 项；桌面/Pixel 7 共 11 项、键盘/axe、隐私哨兵、完整 PWA 71 项通过            |
-| UX 与私密反馈闭环定向验收         | 反馈 Unit/组件 20 项、Chromium 5 项、axe 1 项、生产离线帮助 1 项通过                     |
-| 内存文件交接基础定向验收          | Unit/组件 9 文件 134 项；Chromium/Pixel 7 4 项、axe 1 项、生产离线 1 项通过              |
-| PDF 单文件交接定向验收            | Unit/组件 6 文件 124 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过              |
-| 归档单文件交接定向验收            | Unit/组件 6 文件 130 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过              |
-| 文件检查二进制交接定向验收        | Unit/组件 6 文件 139 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过              |
-| 纯内存多文件任务平台定向验收      | Unit/契约 2 文件 18 项；定向 lint、格式、源文件类型检查和生产构建通过                    |
-| Image Compressor 批处理定向验收   | 7 文件 134 项；Chromium/Pixel 7、axe、生产离线通过                                       |
-| Image Resizer 批处理定向验收      | 7 文件 140 项；Chromium/Pixel 7、axe、单文件/交接回归及生产离线通过                      |
-| Image Format Converter 批处理验收 | 7 文件 133 项；Chromium/Pixel 7、axe、单文件回归及生产离线通过                           |
-| Image Crop & Rotate 批处理验收    | 7 文件 145 项；Chromium/Pixel 7、axe、单文件回归及生产离线通过                           |
-| 图片批处理四工具模块治理          | 13 文件 150 项；桌面/Pixel 7 批次 8 项、单图与键盘/axe 8 项、完整 PWA 75 项通过          |
-| 本地可保存工作流 V1 定向验收      | Unit 16 项、组件 6 项；Chromium/Pixel 7 2 项、键盘/axe 1 项、生产离线 2 项通过           |
-| 本地工作流引导运行 V1 定向验收    | Run Unit 3 项、相关组件 21 项；Chromium/Pixel 7 2 项、axe 1 项、离线/手动回归 3 项通过   |
-| Pro 加密工作流同步契约定向验收    | 契约/客户端加密 Unit 2 文件 10 项及相关工作流 6 项通过；生产构建 272 页通过              |
-| Pro 会话与账单投影契约定向验收    | Pro/缓存 Unit 5 文件 25 项、相关回归共 6 文件 31 项及生产构建 272 页通过                 |
-| Pro 账号与会话 V1 定向验收        | Unit/组件 10 文件 50 项；Chromium/Pixel 7/axe 6 项、缓存边界与生产构建通过               |
-| Stripe 账单与权益 V1 定向验收     | Unit 10 文件 28 项、组件 5 项；Chromium/Pixel 7/axe 8 项、验签与缓存边界通过             |
-| E2EE 同步服务端 V1 定向验收       | 契约/服务/仓储/迁移/HTTP/路由/客户端 8 文件 32 项；并发、条件写、额度、墓碑与构建通过    |
-| E2EE 同步客户端 V1 定向验收       | Unit/组件 13 文件 47 项；Chromium/Pixel 7 2 项含 axe、生产离线 1 项及密文网络验证通过    |
-| `pnpm build`                      | 通过；274 个页面、账号/API Key/JSON API 等动态路由、47 个 Serwist 条目                   |
-| PWA 预缓存                        | 47 条、11,482,284 字节；条目和字节均为目标档                                             |
+| 检查                              | 当前结果                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm lint` / `pnpm format:check` | 通过                                                                                        |
+| `pnpm test:unit`                  | 89 个逻辑测试文件、1,328 项通过                                                             |
+| `pnpm test:component`             | 完整套件 99 个组件测试文件、447 项通过                                                      |
+| `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                                    |
+| 自动可访问性                      | 颜色四工具键盘/axe 定向 4 项通过；0 个 serious/critical 问题                                |
+| `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                      |
+| `pnpm test:e2e:pwa`               | 28 项通过、28 项按条件跳过；82 个工具双语冷启动离线、工作区和 Worker 家族通过               |
+| 账号生命周期定向验收              | Unit 16 文件 53 项、组件 2 文件 11 项；Chromium/Pixel 7 12 项、PWA 离线帮助 1 项通过        |
+| 区域账号删除作业定向验收          | Unit 8 文件 21 项、账号组件 7 项；Chromium/Pixel 7 10 项、PWA 离线帮助 1 项通过             |
+| JSON Automation API V1 定向验收   | Unit 11 文件 47 项、组件 3 文件 15 项；Chromium/Pixel 7 12 项、axe、缓存与离线帮助通过      |
+| Team 权限治理 V1 定向验收         | Unit 7 文件 22 项、组件 3 文件 14 项；Chromium/Pixel 7 12 项、axe、缓存、离线帮助与构建通过 |
+| 区域 HMAC 零停机轮换定向验收      | Unit 14 文件 45 项；配置、旧 Key 升级、跨轮换幂等与七天邀请兼容通过                         |
+| Color Converter 定向验收          | Unit/平台注册 4 文件 100 项、组件/工作区 2 文件 15 项；Chromium、Pixel 7、axe、PWA 通过     |
+| Contrast Checker 定向验收         | Unit/平台注册 5 文件 115 项、组件/工作区 2 文件 9 项；Chromium、Pixel 7、axe、PWA 通过      |
+| 日期工具模块治理                  | Unit 7 文件 121 项、组件 5 文件 25 项；Chromium/Pixel 7 10 项通过                           |
+| 计算基础模块治理                  | Unit 6 文件 156 项、组件 4 文件 24 项；Chromium 8、Pixel 7 4 项通过                         |
+| 开发者表达式与权限模块治理        | Unit 5 文件 169 项、组件 4 文件 21 项；Chromium 10、Pixel 7 3 项通过                        |
+| 数字表示工具定向验收              | 核心 32 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                      |
+| 单位换算工具定向验收              | 核心 31 项、组件 6 项；Chromium 3 项、Pixel 7 1 项通过                                      |
+| 数学计算器定向验收                | 核心 33 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                      |
+| 网络计算器定向验收                | 核心 25 项、组件 6 项；Chromium 5 项、Pixel 7 1 项通过                                      |
+| Unix 权限定向验收                 | 核心 26 项、组件 5 项；Chromium 4 项、Pixel 7 1 项、PWA 1 项通过                            |
+| SemVer 定向验收                   | 核心 66 项、组件 6 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                            |
+| Cron 定向验收                     | 核心 27 项、组件 5 项；Chromium 3 项、Pixel 7 1 项、PWA 1 项通过                            |
+| HTTP Header/Cookie 定向验收       | 核心/平台注册 46 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                         |
+| Cache-Control 定向验收            | 核心/平台注册 49 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                         |
+| CORS 定向验收                     | 核心/平台注册 51 项、组件 2 项；Chromium 2、Pixel 7 1、PWA 1 项通过                         |
+| `.env Inspector` 定向验收         | 核心/平台注册 54 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                     |
+| Dockerfile Analyzer 定向验收      | 核心/平台注册 62 项、组件 4 项；Chromium、Pixel 7、axe、PWA 各 1 项通过                     |
+| Docker Compose Analyzer 定向验收  | 核心/平台注册 62 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过      |
+| Kubernetes Analyzer 定向验收      | 核心/平台注册 64 项、组件 4 项；Chromium 主流程与 axe 2 项、Pixel 7 和 PWA 各 1 项通过      |
+| IP Address Inspector 定向验收     | 完整 Unit 974 项、组件 4 项；Chromium/Pixel 7 主流程、axe、PWA 各 1 项通过                  |
+| CIDR & Subnet Calculator 定向验收 | 核心/注册/PWA 124 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过               |
+| IP Range Converter 定向验收       | 核心/注册/PWA 133 项、组件 4 项；Chromium/Pixel 7 主流程、axe、路由、PWA 通过               |
+| CIDR Matcher 定向验收             | 核心/注册/搜索/PWA 146 项、组件 4 项；Chromium/Pixel 7、axe、全路由、PWA 通过               |
+| Meta Tag Generator 定向验收       | 核心/注册/搜索 64 项、组件 4 项；Chromium/Pixel 7、axe、生产离线各通过                      |
+| JSON-LD Workbench 定向验收        | 核心/注册/搜索 78 项、SEO 组件 9 项；Chromium/Pixel 7、axe、生产离线各通过                  |
+| robots.txt Workbench 定向验收     | 核心/注册/搜索 71 项、组件 5 项；Chromium/Pixel 7、axe、全路由、生产离线各通过              |
+| Sitemap Workbench 定向验收        | 核心/注册/搜索 71 项、组件 4 项；Chromium/Pixel 7、axe、70 工具全路由、生产离线通过         |
+| URL Inspector 定向验收            | 核心/注册 59 项、组件 4 项；Chromium/Pixel 7、axe、隐私、下载、历史、生产离线通过           |
+| HTTP 策略诊断模块治理             | Unit 6 文件 59 项、组件 3 文件 6 项；Chromium 6、Pixel 7 3 项通过                           |
+| DevOps 配置卫生模块治理           | Unit 8 文件 93 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                          |
+| 网络地址基础模块治理              | Unit 定向 4 文件 151 项、组件 4 文件 16 项；Chromium 9、Pixel 7 4 项通过                    |
+| SEO 元数据模块治理                | Unit 定向 7 文件 108 项、组件 4 文件 18 项；Chromium 8、Pixel 7 4 项通过                    |
+| URL 与请求基础模块治理            | Unit 定向 6 文件 147 项、组件 4 文件 17 项；Chromium/Pixel 7 8 项通过                       |
+| 结构化二维码内容模块治理          | Unit 定向 6 文件 73 项、组件 4 文件 20 项；Chromium/Pixel 7 8 项通过                        |
+| 颜色与可访问性基础模块治理        | Unit 定向 8 文件 165 项、组件 4 文件 19 项；Chromium/Pixel 7 8 项、键盘/axe 4 项通过        |
+| 文件检查基础模块治理              | Unit 12 文件 183 项、组件 5 文件 19 项；Chromium 8、Pixel 7 4、键盘/axe 4 项通过            |
+| QR Code Generator 定向验收        | Unit 4 文件 91 项、组件 3 文件 16 项；Chromium、Pixel 7、axe、路由与生产离线通过            |
+| Wi-Fi QR Generator 定向验收       | Unit 5 文件 109 项、组件 3 文件 10 项；Chromium、Pixel 7、axe、76 工具路由及生产离线通过    |
+| 数据库连接串检查定向验收          | 核心/平台注册 3 文件 116 项、组件 4 项；Chromium、Pixel 7、键盘/axe、生产离线通过           |
+| Contact QR Generator 定向验收     | QR Unit 7 文件 145 项、四工具组件 20 项；Chromium、Pixel 7、axe 与生产离线通过              |
+| Calendar Event QR 定向验收        | 核心 17 项、组件 6 项；Chromium、Pixel 7、键盘/axe、历史、双下载与生产离线通过              |
+| Text Encoding Inspector 定向验收  | 相关 Unit/组件 10 文件 153 项；Chromium、Pixel 7、键盘/axe、84 路由与生产离线通过           |
+| Hex Viewer 定向验收               | 文件检查 14 文件 179 项；桌面、移动、axe、85 路由与生产离线通过                             |
+| Archive Inspector 定向验收        | 文件检查 15 文件 188 项；Chromium 2、Pixel 7、键盘/axe、86 路由与生产离线通过               |
+| LLM Tokenizer 定向验收            | 核心/组件/平台注册 6 文件 105 项；Chromium、Pixel 7、键盘/axe、生产离线通过                 |
+| Prompt Diff 定向验收              | 核心/组件/平台注册 8 文件 111 项；Chromium、Pixel 7、键盘/axe、生产离线通过                 |
+| Prompt Variable Template 定向验收 | 核心/组件/平台注册 4 文件 104 项；Chromium、Pixel 7、键盘/axe、生产离线通过                 |
+| OpenAI 严格定义定向验收           | 核心/组件/平台注册 4 文件 107 项；Chromium、Pixel 7、键盘/axe、生产离线通过                 |
+| SVG 安全处理模块治理              | 10 文件 176 项；桌面/Pixel 7 主流程 6 项、键盘/axe 3 项、完整 PWA 66 项通过                 |
+| Archive Creator 定向验收          | 5 文件 160 项；桌面/Pixel 7 主流程、键盘/axe、真实 ZIP 回读与生产离线通过                   |
+| Archive Entry Extractor 定向验收  | 8 文件 139 项；桌面/Pixel 7、键盘/axe、真实字节回读与生产离线通过                           |
+| 本地归档工作流模块治理            | 10 文件 148 项；桌面/Pixel 7 共 9 项、键盘/axe、完整 PWA 68 项通过                          |
+| Email QR Generator 定向验收       | 7 文件 146 项；桌面/Pixel 7、键盘/axe、下载、历史、网络哨兵与生产离线通过                   |
+| Phone QR Generator 定向验收       | 7 文件 153 项；桌面/Pixel 7、键盘/axe、规范化、下载、历史、网络哨兵与生产离线通过           |
+| Geo QR Generator 定向验收         | 7 文件 160 项；桌面/Pixel 7、键盘/axe、规范坐标、下载、历史、网络哨兵与生产离线通过         |
+| 通信与位置 QR 模块治理            | 13 文件 210 项；桌面/Pixel 7 共 11 项、键盘/axe、隐私哨兵、完整 PWA 71 项通过               |
+| UX 与私密反馈闭环定向验收         | 反馈 Unit/组件 20 项、Chromium 5 项、axe 1 项、生产离线帮助 1 项通过                        |
+| 内存文件交接基础定向验收          | Unit/组件 9 文件 134 项；Chromium/Pixel 7 4 项、axe 1 项、生产离线 1 项通过                 |
+| PDF 单文件交接定向验收            | Unit/组件 6 文件 124 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过                 |
+| 归档单文件交接定向验收            | Unit/组件 6 文件 130 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过                 |
+| 文件检查二进制交接定向验收        | Unit/组件 6 文件 139 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过                 |
+| 纯内存多文件任务平台定向验收      | Unit/契约 2 文件 18 项；定向 lint、格式、源文件类型检查和生产构建通过                       |
+| Image Compressor 批处理定向验收   | 7 文件 134 项；Chromium/Pixel 7、axe、生产离线通过                                          |
+| Image Resizer 批处理定向验收      | 7 文件 140 项；Chromium/Pixel 7、axe、单文件/交接回归及生产离线通过                         |
+| Image Format Converter 批处理验收 | 7 文件 133 项；Chromium/Pixel 7、axe、单文件回归及生产离线通过                              |
+| Image Crop & Rotate 批处理验收    | 7 文件 145 项；Chromium/Pixel 7、axe、单文件回归及生产离线通过                              |
+| 图片批处理四工具模块治理          | 13 文件 150 项；桌面/Pixel 7 批次 8 项、单图与键盘/axe 8 项、完整 PWA 75 项通过             |
+| 本地可保存工作流 V1 定向验收      | Unit 16 项、组件 6 项；Chromium/Pixel 7 2 项、键盘/axe 1 项、生产离线 2 项通过              |
+| 本地工作流引导运行 V1 定向验收    | Run Unit 3 项、相关组件 21 项；Chromium/Pixel 7 2 项、axe 1 项、离线/手动回归 3 项通过      |
+| Pro 加密工作流同步契约定向验收    | 契约/客户端加密 Unit 2 文件 10 项及相关工作流 6 项通过；生产构建 272 页通过                 |
+| Pro 会话与账单投影契约定向验收    | Pro/缓存 Unit 5 文件 25 项、相关回归共 6 文件 31 项及生产构建 272 页通过                    |
+| Pro 账号与会话 V1 定向验收        | Unit/组件 10 文件 50 项；Chromium/Pixel 7/axe 6 项、缓存边界与生产构建通过                  |
+| Stripe 账单与权益 V1 定向验收     | Unit 10 文件 28 项、组件 5 项；Chromium/Pixel 7/axe 8 项、验签与缓存边界通过                |
+| E2EE 同步服务端 V1 定向验收       | 契约/服务/仓储/迁移/HTTP/路由/客户端 8 文件 32 项；并发、条件写、额度、墓碑与构建通过       |
+| E2EE 同步客户端 V1 定向验收       | Unit/组件 13 文件 47 项；Chromium/Pixel 7 2 项含 axe、生产离线 1 项及密文网络验证通过       |
+| `pnpm build`                      | 通过；274 个页面、账号/API Key/JSON API 等动态路由、47 个 Serwist 条目                      |
+| PWA 预缓存                        | 47 条、11,482,284 字节；条目和字节均为目标档                                                |
 
 ## 活跃风险
 
-| 风险                          | 当前状态                                 | 控制与下一步                                   |
-| ----------------------------- | ---------------------------------------- | ---------------------------------------------- |
-| 远端 CI 与分支保护证据缺失    | 仓库内基础设施已实现，当前环境无管理证据 | 管理员回填三次完整运行和两条分支保护证据       |
-| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发           | 日常定向验证；完整矩阵交给 CI 与发布节点       |
-| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本         | 已锁 Worker/上限；治理复核预算与排除项         |
-| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑     | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
-| PWA 预缓存膨胀                | 47 条、10.95 MiB，全部目标档             | 后续重型平台先锁定体积预算                     |
-| Automation API 明文与密钥轮换 | 代码默认关闭；代理与真实数据面尚未审计   | 启用前完成零正文日志、并发压力和双密钥轮换方案 |
-| Team 并发、邀请密钥与商业边界 | 代码默认关闭；未接真实数据库或可销售权益 | 启用前完成锁压力、HMAC 轮换、删除恢复和定价审批 |
-| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接      | 保持开关关闭；逐区完成归档与恢复重放审计       |
-| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                 | 将热点拆分作为独立技术检查点，不与新功能混做   |
-| 跨浏览器仅覆盖关键流程        | 持续存在                                 | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
-| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始             | 完成 5–8 名目标开发者试用                      |
-| 本地数据模型缺少长期升级样本  | 可控                                     | 保持版本化、严格校验，并为升级补兼容测试       |
+| 风险                          | 当前状态                                     | 控制与下一步                                   |
+| ----------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| 远端 CI 与分支保护证据缺失    | 仓库内基础设施已实现，当前环境无管理证据     | 管理员回填三次完整运行和两条分支保护证据       |
+| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发               | 日常定向验证；完整矩阵交给 CI 与发布节点       |
+| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本             | 已锁 Worker/上限；治理复核预算与排除项         |
+| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑         | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
+| PWA 预缓存膨胀                | 47 条、10.95 MiB，全部目标档                 | 后续重型平台先锁定体积预算                     |
+| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计   | 启用前完成零正文日志、并发压力和区域轮换演练   |
+| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益 | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
+| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接          | 保持开关关闭；逐区完成归档与恢复重放审计       |
+| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                     | 将热点拆分作为独立技术检查点，不与新功能混做   |
+| 跨浏览器仅覆盖关键流程        | 持续存在                                     | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
+| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                 | 完成 5–8 名目标开发者试用                      |
+| 本地数据模型缺少长期升级样本  | 可控                                         | 保持版本化、严格校验，并为升级补兼容测试       |
 
 ## 当前路线
 

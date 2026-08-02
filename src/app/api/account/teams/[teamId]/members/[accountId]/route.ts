@@ -93,7 +93,7 @@ export async function PATCH(
     request: body,
     repository: teams.repository,
     entitlements: teams.entitlements,
-    hmacSecret: teams.config.inviteHmacSecret,
+    hmacKeyring: teams.config.inviteHmacKeyring,
   });
   return respond(result, statusFor(result));
 }
@@ -140,7 +140,7 @@ export async function DELETE(
     request: body,
     repository: teams.repository,
     entitlements: teams.entitlements,
-    hmacSecret: teams.config.inviteHmacSecret,
+    hmacKeyring: teams.config.inviteHmacKeyring,
   });
   return respond(result, statusFor(result));
 }

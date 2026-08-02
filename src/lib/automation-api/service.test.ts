@@ -21,6 +21,7 @@ const requestId = "00000000-0000-4000-8000-000000000003";
 const keyId = "00000000-0000-4000-8000-000000000004";
 const secret = "A".repeat(43);
 const hmacSecret = "regional-automation-secret-value-123456";
+const hmacKeyring = { current: hmacSecret, previous: null };
 const now = 1_000_000;
 
 function session(createdAt = now - 1_000): AccountSessionSnapshot {
@@ -58,7 +59,7 @@ describe("automation API service", () => {
         request: creationRequest(),
         repository,
         entitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true, replayed: false });
@@ -89,7 +90,7 @@ describe("automation API service", () => {
         request: creationRequest(),
         repository,
         entitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({
@@ -104,7 +105,7 @@ describe("automation API service", () => {
         entitlements: {
           readEntitlement: async () => syncTestEntitlement("none", now),
         },
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: false, error: "ENTITLEMENT_REQUIRED" });
@@ -117,7 +118,7 @@ describe("automation API service", () => {
       request: creationRequest(),
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     const inactiveEntitlements = {
@@ -145,7 +146,7 @@ describe("automation API service", () => {
         },
         repository,
         entitlements: inactiveEntitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true });
@@ -158,7 +159,7 @@ describe("automation API service", () => {
       request: creationRequest(),
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     const input = '{"private":"value","a":1}';
@@ -172,7 +173,7 @@ describe("automation API service", () => {
       },
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     expect(result).toMatchObject({
@@ -185,6 +186,65 @@ describe("automation API service", () => {
     expect(JSON.stringify(repository.runEvents)).not.toContain("private");
   });
 
+  it("keeps replays valid across rotation and upgrades a previous key hash", async () => {
+    const repository = new MemoryAutomationApiRepository();
+    const previous = "previous-regional-automation-secret-123456";
+    const current = "current-regional-automation-secret-1234567";
+    const previousKeyring = { current: previous, previous: null };
+    const rotatedKeyring = { current, previous };
+    await createAutomationApiKey({
+      session: session(),
+      request: creationRequest(),
+      repository,
+      entitlements,
+      hmacKeyring: previousKeyring,
+      now,
+    });
+    const token = createAutomationApiToken(keyId, secret)!;
+    const request = {
+      schemaVersion: 1 as const,
+      requestId: "00000000-0000-4000-8000-000000000030",
+      operation: "format" as const,
+      input: '{"rotation":true}',
+    };
+    await expect(
+      runJsonAutomation({
+        token,
+        request,
+        repository,
+        entitlements,
+        hmacKeyring: previousKeyring,
+        now,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: false });
+    await expect(
+      runJsonAutomation({
+        token,
+        request,
+        repository,
+        entitlements,
+        hmacKeyring: rotatedKeyring,
+        now: now + 1,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: true });
+    expect(repository.keys.get(keyId)?.keyHash).toBe(
+      createAutomationApiKeyHash(current, token),
+    );
+    await expect(
+      runJsonAutomation({
+        token,
+        request: {
+          ...request,
+          requestId: "00000000-0000-4000-8000-000000000031",
+        },
+        repository,
+        entitlements,
+        hmacKeyring: { current, previous: null },
+        now: now + 2,
+      }),
+    ).resolves.toMatchObject({ ok: true });
+  });
+
   it("returns sanitized execution errors and revokes keys immediately", async () => {
     const repository = new MemoryAutomationApiRepository();
     await createAutomationApiKey({
@@ -192,7 +252,7 @@ describe("automation API service", () => {
       request: creationRequest(),
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     const token = createAutomationApiToken(keyId, secret)!;
@@ -206,7 +266,7 @@ describe("automation API service", () => {
       },
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     expect(failed).toMatchObject({
@@ -225,7 +285,7 @@ describe("automation API service", () => {
         },
         repository,
         entitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true });
@@ -240,7 +300,7 @@ describe("automation API service", () => {
         },
         repository,
         entitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: false, error: "UNAUTHENTICATED" });
@@ -253,7 +313,7 @@ describe("automation API service", () => {
       request: creationRequest(),
       repository,
       entitlements,
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     await expect(
@@ -267,7 +327,7 @@ describe("automation API service", () => {
         },
         repository,
         entitlements,
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: false, error: "INVALID_REQUEST" });

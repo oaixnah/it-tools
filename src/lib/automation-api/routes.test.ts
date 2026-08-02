@@ -43,7 +43,10 @@ function runtime() {
     authConfig: { baseUrl },
     config: {
       deploymentRegion: "global" as const,
-      hmacSecret: "regional-automation-secret-value-123456",
+      hmacKeyring: {
+        current: "regional-automation-secret-value-123456",
+        previous: null,
+      },
     },
     repository: new MemoryAutomationApiRepository(),
     entitlements: {

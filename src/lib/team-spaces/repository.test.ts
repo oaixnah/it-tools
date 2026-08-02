@@ -17,7 +17,13 @@ function mutation(
   requestId: string,
   requestHash = "a".repeat(64),
 ) {
-  return { actorAccountId, teamId, requestId, requestHash, now };
+  return {
+    actorAccountId,
+    teamId,
+    requestId,
+    requestHashes: [requestHash],
+    now,
+  };
 }
 
 async function createTeam(repository: MemoryTeamSpacesRepository) {
@@ -37,14 +43,23 @@ describe("Team spaces repository", () => {
       repository.createInvite({
         ...mutation(ownerId, "00000000-0000-4000-8000-000000000012"),
         inviteId,
-        tokenHash,
+        tokenHashes: [tokenHash],
         role: "admin",
         expiresAt: now + 60_000,
       }),
     ).resolves.toBe("accepted");
     await expect(
-      repository.inspectInvite({ inviteId, tokenHash, now }),
-    ).resolves.toEqual({ teamId, ownerAccountId: ownerId });
+      repository.inspectInvite({
+        inviteId,
+        tokenHashes: [tokenHash],
+        accountId: adminId,
+        now,
+      }),
+    ).resolves.toEqual({
+      teamId,
+      ownerAccountId: ownerId,
+      tokenHash,
+    });
     await expect(
       repository.redeemInvite({
         ...mutation(adminId, "00000000-0000-4000-8000-000000000013"),
@@ -75,7 +90,7 @@ describe("Team spaces repository", () => {
     await repository.createInvite({
       ...mutation(ownerId, "00000000-0000-4000-8000-000000000015"),
       inviteId: adminInviteId,
-      tokenHash: "c".repeat(64),
+      tokenHashes: ["c".repeat(64)],
       role: "admin",
       expiresAt: now + 60_000,
     });
@@ -88,7 +103,7 @@ describe("Team spaces repository", () => {
       repository.createInvite({
         ...mutation(adminId, "00000000-0000-4000-8000-000000000017"),
         inviteId: "00000000-0000-4000-8000-000000000018",
-        tokenHash: "d".repeat(64),
+        tokenHashes: ["d".repeat(64)],
         role: "admin",
         expiresAt: now + 60_000,
       }),
@@ -97,7 +112,7 @@ describe("Team spaces repository", () => {
     await repository.createInvite({
       ...mutation(adminId, "00000000-0000-4000-8000-000000000020"),
       inviteId: memberInviteId,
-      tokenHash: "e".repeat(64),
+      tokenHashes: ["e".repeat(64)],
       role: "member",
       expiresAt: now + 60_000,
     });

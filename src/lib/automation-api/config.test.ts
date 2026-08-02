@@ -4,6 +4,7 @@ import { readAutomationApiServerConfig } from "./config";
 
 function environment(overrides: Record<string, string> = {}) {
   return {
+    NODE_ENV: "test",
     IT_TOOLS_DEPLOYMENT_REGION: "global",
     DATABASE_URL: "postgres://user:pass@db.example/tools",
     BETTER_AUTH_URL: "https://tools.example",
@@ -24,7 +25,7 @@ describe("automation API config", () => {
   it("requires a global regional billing plane, explicit flag, and HMAC secret", () => {
     expect(readAutomationApiServerConfig(environment())).toEqual({
       deploymentRegion: "global",
-      hmacSecret: "k".repeat(32),
+      hmacKeyring: { current: "k".repeat(32), previous: null },
     });
     expect(
       readAutomationApiServerConfig(
@@ -39,6 +40,20 @@ describe("automation API config", () => {
     expect(
       readAutomationApiServerConfig(
         environment({ AUTOMATION_API_KEY_SECRET: "short" }),
+      ),
+    ).toBeNull();
+    expect(
+      readAutomationApiServerConfig(
+        environment({
+          AUTOMATION_API_KEY_SECRET_PREVIOUS: "p".repeat(32),
+        }),
+      )?.hmacKeyring,
+    ).toEqual({ current: "k".repeat(32), previous: "p".repeat(32) });
+    expect(
+      readAutomationApiServerConfig(
+        environment({
+          AUTOMATION_API_KEY_SECRET_PREVIOUS: "k".repeat(32),
+        }),
       ),
     ).toBeNull();
   });

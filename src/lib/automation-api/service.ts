@@ -9,6 +9,10 @@ import {
   getAutomationApiAccess,
   isProEntitlementSnapshot,
 } from "@/lib/pro/contracts";
+import {
+  uniqueHmacCandidates,
+  type RegionalHmacKeyring,
+} from "@/lib/security/regional-hmac";
 import { transformData } from "@/lib/tools/data-format/transform";
 import {
   automationApiDisplayPrefix,
@@ -67,6 +71,16 @@ function createRequestHash(secret: string, kind: string, value: unknown) {
   return hmac(secret, `request:${kind}`, JSON.stringify(value));
 }
 
+function requestHashCandidates(
+  keyring: RegionalHmacKeyring,
+  kind: string,
+  value: unknown,
+) {
+  return uniqueHmacCandidates(keyring, (secret) =>
+    createRequestHash(secret, kind, value),
+  );
+}
+
 async function entitlementAccess(
   entitlements: AutomationEntitlementAdapter,
   accountId: string,
@@ -115,7 +129,7 @@ export async function createAutomationApiKey(input: {
   request: CreateAutomationApiKeyRequest;
   repository: AutomationApiRepository;
   entitlements: AutomationEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -143,17 +157,21 @@ export async function createAutomationApiKey(input: {
     if (!token || !displayPrefix) {
       return error("INVALID_REQUEST", input.request.requestId);
     }
-    const keyHash = createAutomationApiKeyHash(input.hmacSecret, token);
+    const keyHashes = uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+      createAutomationApiKeyHash(secret, token),
+    );
     const result = await input.repository.createKey({
       accountId: input.session.accountId,
       requestId: input.request.requestId,
-      requestHash: createRequestHash(input.hmacSecret, "create-key", {
-        keyId: input.request.keyId,
-        name: input.request.name,
-        keyHash,
-      }),
+      requestHashes: uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+        createRequestHash(secret, "create-key", {
+          keyId: input.request.keyId,
+          name: input.request.name,
+          keyHash: createAutomationApiKeyHash(secret, token),
+        }),
+      ),
       keyId: input.request.keyId,
-      keyHash,
+      keyHashes,
       name: input.request.name,
       displayPrefix,
       now,
@@ -188,7 +206,7 @@ export async function revokeAutomationApiKey(input: {
   request: RevokeAutomationApiKeyRequest;
   repository: AutomationApiRepository;
   entitlements: AutomationEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -209,7 +227,7 @@ export async function revokeAutomationApiKey(input: {
       accountId: input.session.accountId,
       keyId: input.keyId,
       requestId: input.request.requestId,
-      requestHash: createRequestHash(input.hmacSecret, "revoke-key", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "revoke-key", {
         keyId: input.keyId,
       }),
       now,
@@ -233,7 +251,7 @@ export async function runJsonAutomation(input: {
   request: RunJsonAutomationRequest;
   repository: AutomationApiRepository;
   entitlements: AutomationEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -245,14 +263,13 @@ export async function runJsonAutomation(input: {
   }
   const parsedToken = parseAutomationApiToken(input.token);
   if (!parsedToken) return error("UNAUTHENTICATED", input.request.requestId);
-  const keyHash = createAutomationApiKeyHash(
-    input.hmacSecret,
-    parsedToken.token,
+  const keyHashes = uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+    createAutomationApiKeyHash(secret, parsedToken.token),
   );
   try {
     const key = await input.repository.authenticateKey({
       keyId: parsedToken.keyId,
-      keyHash,
+      keyHashes,
       now,
     });
     if (!key) return error("UNAUTHENTICATED", input.request.requestId);
@@ -265,16 +282,17 @@ export async function runJsonAutomation(input: {
     if (!access.write) {
       return error("ENTITLEMENT_REQUIRED", input.request.requestId);
     }
-    const requestHash = createRequestHash(input.hmacSecret, "run-json", {
+    const requestHashes = requestHashCandidates(input.hmacKeyring, "run-json", {
       operation: input.request.operation,
       input: input.request.input,
     });
     const reservation = await input.repository.reserveRun({
       accountId: key.accountId,
       keyId: parsedToken.keyId,
-      keyHash,
+      keyHash: key.keyHash,
+      replacementKeyHash: key.keyHash === keyHashes[0] ? null : keyHashes[0]!,
       requestId: input.request.requestId,
-      requestHash,
+      requestHashes,
       now,
       maximumKeyRunsPerHour: access.runsPerHour,
       maximumAccountRunsPerHour: access.runsPerHour * 2,

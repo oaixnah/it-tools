@@ -44,7 +44,7 @@ type MutationInput = {
   actorAccountId: string;
   teamId: string;
   requestId: string;
-  requestHash: string;
+  requestHashes: readonly string[];
   now: number;
 };
 
@@ -57,16 +57,21 @@ export interface TeamSpacesRepository {
   ): Promise<TeamAuthorization | null>;
   inspectInvite(input: {
     inviteId: string;
-    tokenHash: string;
+    tokenHashes: readonly string[];
+    accountId: string;
     now: number;
-  }): Promise<{ teamId: string; ownerAccountId: string } | null>;
+  }): Promise<{
+    teamId: string;
+    ownerAccountId: string;
+    tokenHash: string;
+  } | null>;
   createTeam(
     input: MutationInput & { name: string },
   ): Promise<TeamMutationStatus>;
   createInvite(
     input: MutationInput & {
       inviteId: string;
-      tokenHash: string;
+      tokenHashes: readonly string[];
       role: TeamInviteRole;
       expiresAt: number;
     },
@@ -188,7 +193,7 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
     return operation.actorAccountId === input.actorAccountId &&
       operation.teamId === input.teamId &&
       operation.kind === kind &&
-      operation.requestHash === input.requestHash
+      input.requestHashes.includes(operation.requestHash)
       ? "replayed"
       : "conflict";
   }
@@ -198,7 +203,7 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
       actorAccountId: input.actorAccountId,
       teamId: input.teamId,
       kind,
-      requestHash: input.requestHash,
+      requestHash: input.requestHashes[0]!,
       createdAt: input.now,
     });
   }
@@ -278,22 +283,28 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
 
   async inspectInvite(input: {
     inviteId: string;
-    tokenHash: string;
+    tokenHashes: readonly string[];
+    accountId: string;
     now: number;
   }) {
     const invite = this.invites.get(input.inviteId);
     if (
       !invite ||
-      invite.tokenHash !== input.tokenHash ||
+      !input.tokenHashes.includes(invite.tokenHash) ||
       invite.revokedAt !== null ||
-      invite.redeemedAt !== null ||
+      (invite.redeemedAt !== null &&
+        invite.redeemedByAccountId !== input.accountId) ||
       invite.expiresAt <= input.now
     ) {
       return null;
     }
     const team = this.teams.get(invite.teamId);
     return team
-      ? { teamId: team.id, ownerAccountId: team.ownerAccountId }
+      ? {
+          teamId: team.id,
+          ownerAccountId: team.ownerAccountId,
+          tokenHash: invite.tokenHash,
+        }
       : null;
   }
 
@@ -347,7 +358,7 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
   async createInvite(
     input: MutationInput & {
       inviteId: string;
-      tokenHash: string;
+      tokenHashes: readonly string[];
       role: TeamInviteRole;
       expiresAt: number;
     },
@@ -361,7 +372,7 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
     const existing = this.invites.get(input.inviteId);
     if (existing) {
       return existing.teamId === input.teamId &&
-        existing.tokenHash === input.tokenHash &&
+        input.tokenHashes.includes(existing.tokenHash) &&
         existing.role === input.role
         ? "replayed"
         : "conflict";
@@ -377,7 +388,7 @@ export class MemoryTeamSpacesRepository implements TeamSpacesRepository {
     this.invites.set(input.inviteId, {
       id: input.inviteId,
       teamId: input.teamId,
-      tokenHash: input.tokenHash,
+      tokenHash: input.tokenHashes[0]!,
       role: input.role,
       createdByAccountId: input.actorAccountId,
       createdAt: input.now,
@@ -577,7 +588,7 @@ async function replay(
   return row.actor_account_id === input.actorAccountId &&
     row.team_id === input.teamId &&
     row.kind === kind &&
-    row.request_hash === input.requestHash
+    input.requestHashes.includes(row.request_hash)
     ? ("replayed" as const)
     : ("conflict" as const);
 }
@@ -596,7 +607,7 @@ async function accept(
       input.actorAccountId,
       input.teamId,
       kind,
-      input.requestHash,
+      input.requestHashes[0],
       new Date(input.now),
     ],
   );
@@ -781,20 +792,26 @@ export function createPostgresTeamSpacesRepository(
 
     async inspectInvite(input) {
       const result = await pool.query(
-        `SELECT i.team_id, s.owner_account_id
+        `SELECT i.team_id, i.token_hash, s.owner_account_id
            FROM team_invite i
            JOIN team_space s ON s.id = i.team_id
           WHERE i.id = $1
-            AND i.token_hash = $2
+            AND i.token_hash = ANY($2::text[])
             AND i.revoked_at IS NULL
-            AND i.redeemed_at IS NULL
-            AND i.expires_at > $3`,
-        [input.inviteId, input.tokenHash, new Date(input.now)],
+            AND (i.redeemed_at IS NULL OR i.redeemed_by_account_id = $3)
+            AND i.expires_at > $4`,
+        [
+          input.inviteId,
+          input.tokenHashes,
+          input.accountId,
+          new Date(input.now),
+        ],
       );
       return result.rowCount
         ? {
             teamId: String(result.rows[0].team_id),
             ownerAccountId: String(result.rows[0].owner_account_id),
+            tokenHash: String(result.rows[0].token_hash),
           }
         : null;
     },
@@ -866,7 +883,7 @@ export function createPostgresTeamSpacesRepository(
         );
         if (existing.rowCount) {
           return existing.rows[0].team_id === input.teamId &&
-            existing.rows[0].token_hash === input.tokenHash &&
+            input.tokenHashes.includes(existing.rows[0].token_hash) &&
             existing.rows[0].role === input.role
             ? "replayed"
             : "conflict";
@@ -891,7 +908,7 @@ export function createPostgresTeamSpacesRepository(
           [
             input.inviteId,
             input.teamId,
-            input.tokenHash,
+            input.tokenHashes[0],
             input.role,
             input.actorAccountId,
             new Date(input.now),

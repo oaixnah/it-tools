@@ -1,9 +1,13 @@
 import { readAuthServerConfig } from "@/lib/auth/config";
 import { readBillingServerConfig } from "@/lib/billing/config";
+import {
+  readRegionalHmacKeyring,
+  type RegionalHmacKeyring,
+} from "@/lib/security/regional-hmac";
 
 export interface TeamSpacesServerConfig {
   deploymentRegion: "global";
-  inviteHmacSecret: string;
+  inviteHmacKeyring: RegionalHmacKeyring;
 }
 
 export function readTeamSpacesServerConfig(
@@ -11,15 +15,19 @@ export function readTeamSpacesServerConfig(
 ): TeamSpacesServerConfig | null {
   const auth = readAuthServerConfig(environment);
   const billing = readBillingServerConfig(environment);
-  const inviteHmacSecret = environment.TEAM_INVITE_SECRET?.trim() ?? "";
+  const inviteHmacKeyring = readRegionalHmacKeyring(
+    environment,
+    "TEAM_INVITE_SECRET",
+    "TEAM_INVITE_SECRET_PREVIOUS",
+  );
   if (
     environment.IT_TOOLS_TEAM_SPACES_ENABLED !== "true" ||
     !auth ||
     auth.deploymentRegion !== "global" ||
     !billing ||
-    inviteHmacSecret.length < 32
+    !inviteHmacKeyring
   ) {
     return null;
   }
-  return { deploymentRegion: "global", inviteHmacSecret };
+  return { deploymentRegion: "global", inviteHmacKeyring };
 }

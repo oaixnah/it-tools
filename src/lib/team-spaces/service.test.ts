@@ -13,6 +13,7 @@ import { createTeamInviteToken } from "./contracts";
 import { MemoryTeamSpacesRepository } from "./repository";
 import {
   createTeamInvite,
+  createTeamInviteHash,
   createTeamSpace,
   listTeamSpaces,
   redeemTeamInvite,
@@ -25,6 +26,7 @@ const teamId = "00000000-0000-4000-8000-000000000003";
 const inviteId = "00000000-0000-4000-8000-000000000004";
 const secret = "A".repeat(43);
 const hmacSecret = "regional-team-invite-secret-value-123456";
+const hmacKeyring = { current: hmacSecret, previous: null };
 const now = 1_000_000;
 
 function session(accountId: string): AccountSessionSnapshot {
@@ -91,7 +93,7 @@ describe("Team spaces service", () => {
         },
         repository,
         entitlements: entitlements(),
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true, teamId });
@@ -107,7 +109,7 @@ describe("Team spaces service", () => {
       },
       repository,
       entitlements: entitlements(),
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     expect(created).toMatchObject({ ok: true, inviteId });
@@ -138,7 +140,7 @@ describe("Team spaces service", () => {
       },
       repository,
       entitlements: entitlements(),
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     await createTeamInvite({
@@ -153,7 +155,7 @@ describe("Team spaces service", () => {
       },
       repository,
       entitlements: entitlements(),
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     await expect(
@@ -166,7 +168,7 @@ describe("Team spaces service", () => {
         },
         repository,
         entitlements: entitlements(),
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true, teamId });
@@ -184,6 +186,105 @@ describe("Team spaces service", () => {
     });
   });
 
+  it("preserves Team request and invite verification during key rotation", async () => {
+    const repository = new MemoryTeamSpacesRepository();
+    const previous = "previous-regional-team-secret-value-123456";
+    const current = "current-regional-team-secret-value-1234567";
+    const previousKeyring = { current: previous, previous: null };
+    const rotatedKeyring = { current, previous };
+    const createRequest = {
+      schemaVersion: 1 as const,
+      requestId: "00000000-0000-4000-8000-000000000032",
+      teamId,
+      name: "Platform",
+    };
+    await expect(
+      createTeamSpace({
+        session: session(ownerId),
+        request: createRequest,
+        repository,
+        entitlements: entitlements(),
+        hmacKeyring: previousKeyring,
+        now,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: false });
+    await expect(
+      createTeamSpace({
+        session: session(ownerId),
+        request: createRequest,
+        repository,
+        entitlements: entitlements(),
+        hmacKeyring: rotatedKeyring,
+        now: now + 1,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: true });
+    await createTeamInvite({
+      session: session(ownerId),
+      teamId,
+      request: {
+        schemaVersion: 1,
+        requestId: "00000000-0000-4000-8000-000000000033",
+        inviteId,
+        role: "member",
+        secret,
+      },
+      repository,
+      entitlements: entitlements(),
+      hmacKeyring: previousKeyring,
+      now,
+    });
+    const token = createTeamInviteToken(inviteId, secret)!;
+    const redeemRequest = {
+      schemaVersion: 1 as const,
+      requestId: "00000000-0000-4000-8000-000000000034",
+      token,
+    };
+    await expect(
+      redeemTeamInvite({
+        session: session(memberId),
+        request: redeemRequest,
+        repository,
+        entitlements: entitlements(),
+        hmacKeyring: previousKeyring,
+        now,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: false });
+    await expect(
+      redeemTeamInvite({
+        session: session(memberId),
+        request: redeemRequest,
+        repository,
+        entitlements: entitlements(),
+        hmacKeyring: rotatedKeyring,
+        now: now + 1,
+      }),
+    ).resolves.toMatchObject({ ok: true, replayed: true });
+
+    const nextInviteId = "00000000-0000-4000-8000-000000000035";
+    const nextSecret = "E".repeat(43);
+    await createTeamInvite({
+      session: session(ownerId),
+      teamId,
+      request: {
+        schemaVersion: 1,
+        requestId: "00000000-0000-4000-8000-000000000036",
+        inviteId: nextInviteId,
+        role: "viewer",
+        secret: nextSecret,
+      },
+      repository,
+      entitlements: entitlements(),
+      hmacKeyring: rotatedKeyring,
+      now: now + 2,
+    });
+    expect(repository.invites.get(nextInviteId)?.tokenHash).toBe(
+      createTeamInviteHash(
+        current,
+        createTeamInviteToken(nextInviteId, nextSecret)!,
+      ),
+    );
+  });
+
   it("blocks new collaboration without Team write access but preserves removal", async () => {
     const repository = new MemoryTeamSpacesRepository();
     await createTeamSpace({
@@ -196,7 +297,7 @@ describe("Team spaces service", () => {
       },
       repository,
       entitlements: entitlements(),
-      hmacSecret,
+      hmacKeyring,
       now,
     });
     repository.members.get(teamId)!.set(memberId, {
@@ -218,7 +319,7 @@ describe("Team spaces service", () => {
         },
         repository,
         entitlements: entitlements("free"),
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: false, error: "ENTITLEMENT_REQUIRED" });
@@ -233,7 +334,7 @@ describe("Team spaces service", () => {
         },
         repository,
         entitlements: entitlements("free"),
-        hmacSecret,
+        hmacKeyring,
         now,
       }),
     ).resolves.toMatchObject({ ok: true });

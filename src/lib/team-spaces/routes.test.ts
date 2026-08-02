@@ -87,7 +87,10 @@ function runtime() {
     authConfig: { baseUrl },
     config: {
       deploymentRegion: "global" as const,
-      inviteHmacSecret: "regional-team-invite-secret-value-123456",
+      inviteHmacKeyring: {
+        current: "regional-team-invite-secret-value-123456",
+        previous: null,
+      },
     },
     repository: new MemoryTeamSpacesRepository(),
     entitlements: { readEntitlement: async (id: string) => entitlement(id) },

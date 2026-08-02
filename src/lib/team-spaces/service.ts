@@ -10,6 +10,10 @@ import {
   isProEntitlementSnapshot,
 } from "@/lib/pro/contracts";
 import {
+  uniqueHmacCandidates,
+  type RegionalHmacKeyring,
+} from "@/lib/security/regional-hmac";
+import {
   createTeamInviteToken,
   parseTeamInviteToken,
   teamInviteLifetimeMs,
@@ -64,6 +68,16 @@ export function createTeamInviteHash(secret: string, token: string) {
 
 function requestHash(secret: string, kind: string, value: unknown) {
   return hmac(secret, `request:${kind}`, JSON.stringify(value));
+}
+
+function requestHashCandidates(
+  keyring: RegionalHmacKeyring,
+  kind: string,
+  value: unknown,
+) {
+  return uniqueHmacCandidates(keyring, (secret) =>
+    requestHash(secret, kind, value),
+  );
 }
 
 async function accessFor(
@@ -178,7 +192,7 @@ export async function createTeamSpace(input: {
   request: CreateTeamRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -201,7 +215,7 @@ export async function createTeamSpace(input: {
       teamId: input.request.teamId,
       name: input.request.name,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "create-team", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "create-team", {
         teamId: input.request.teamId,
         name: input.request.name,
       }),
@@ -227,7 +241,7 @@ export async function createTeamInvite(input: {
   request: CreateTeamInviteRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -255,18 +269,22 @@ export async function createTeamInvite(input: {
       input.request.secret,
     );
     if (!token) return error("INVALID_REQUEST", input.request.requestId);
-    const tokenHash = createTeamInviteHash(input.hmacSecret, token);
+    const tokenHashes = uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+      createTeamInviteHash(secret, token),
+    );
     const status = await input.repository.createInvite({
       actorAccountId: input.session.accountId,
       teamId: input.teamId,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "create-invite", {
-        inviteId: input.request.inviteId,
-        role: input.request.role,
-        tokenHash,
-      }),
+      requestHashes: uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+        requestHash(secret, "create-invite", {
+          inviteId: input.request.inviteId,
+          role: input.request.role,
+          tokenHash: createTeamInviteHash(secret, token),
+        }),
+      ),
       inviteId: input.request.inviteId,
-      tokenHash,
+      tokenHashes,
       role: input.request.role,
       now,
       expiresAt: now + teamInviteLifetimeMs,
@@ -291,7 +309,7 @@ export async function redeemTeamInvite(input: {
   request: RedeemTeamInviteRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -304,13 +322,13 @@ export async function redeemTeamInvite(input: {
   const parsed = parseTeamInviteToken(input.request.token);
   if (!parsed) return error("INVALID_REQUEST", input.request.requestId);
   try {
-    const tokenHash = createTeamInviteHash(
-      input.hmacSecret,
-      input.request.token,
+    const tokenHashes = uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+      createTeamInviteHash(secret, input.request.token),
     );
     const invitation = await input.repository.inspectInvite({
       inviteId: parsed.inviteId,
-      tokenHash,
+      tokenHashes,
+      accountId: input.session.accountId,
       now,
     });
     if (!invitation) return error("INVITE_EXPIRED", input.request.requestId);
@@ -325,12 +343,14 @@ export async function redeemTeamInvite(input: {
       actorAccountId: input.session.accountId,
       teamId: invitation.teamId,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "redeem-invite", {
-        inviteId: parsed.inviteId,
-        tokenHash,
-      }),
+      requestHashes: uniqueHmacCandidates(input.hmacKeyring, (secret) =>
+        requestHash(secret, "redeem-invite", {
+          inviteId: parsed.inviteId,
+          tokenHash: createTeamInviteHash(secret, input.request.token),
+        }),
+      ),
       inviteId: parsed.inviteId,
-      tokenHash,
+      tokenHash: invitation.tokenHash,
       now,
     });
     const failed = resultError(status, input.request.requestId);
@@ -389,7 +409,7 @@ export async function updateTeamMemberRole(input: {
   request: UpdateTeamMemberRoleRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -407,7 +427,7 @@ export async function updateTeamMemberRole(input: {
       targetAccountId: input.targetAccountId,
       role: input.request.role,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "change-role", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "change-role", {
         targetAccountId: input.targetAccountId,
         role: input.request.role,
       }),
@@ -434,7 +454,7 @@ export async function removeTeamMember(input: {
   request: TeamMutationRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -451,7 +471,7 @@ export async function removeTeamMember(input: {
       teamId: input.teamId,
       targetAccountId: input.targetAccountId,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "remove-member", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "remove-member", {
         targetAccountId: input.targetAccountId,
       }),
       now,
@@ -477,7 +497,7 @@ export async function revokeTeamInvite(input: {
   request: TeamMutationRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -494,7 +514,7 @@ export async function revokeTeamInvite(input: {
       teamId: input.teamId,
       inviteId: input.inviteId,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "revoke-invite", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "revoke-invite", {
         inviteId: input.inviteId,
       }),
       now,
@@ -519,7 +539,7 @@ export async function deleteTeamSpace(input: {
   request: DeleteTeamRequest;
   repository: TeamSpacesRepository;
   entitlements: TeamEntitlementAdapter;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -535,7 +555,7 @@ export async function deleteTeamSpace(input: {
       actorAccountId: authorized.session!.accountId,
       teamId: input.teamId,
       requestId: input.request.requestId,
-      requestHash: requestHash(input.hmacSecret, "delete-team", {
+      requestHashes: requestHashCandidates(input.hmacKeyring, "delete-team", {
         teamId: input.teamId,
         confirmation: input.request.confirmation,
       }),

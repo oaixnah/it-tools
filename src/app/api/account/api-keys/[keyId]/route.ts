@@ -77,7 +77,7 @@ export async function DELETE(
     request: body,
     repository: automation.repository,
     entitlements: automation.entitlements,
-    hmacSecret: automation.config.hmacSecret,
+    hmacKeyring: automation.config.hmacKeyring,
   });
   return respond(result, result.ok ? 202 : statusFor(result.error));
 }

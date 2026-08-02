@@ -3,10 +3,14 @@ import {
   type AuthDeploymentRegion,
 } from "@/lib/auth/config";
 import { readBillingServerConfig } from "@/lib/billing/config";
+import {
+  readRegionalHmacKeyring,
+  type RegionalHmacKeyring,
+} from "@/lib/security/regional-hmac";
 
 export interface AutomationApiServerConfig {
   deploymentRegion: AuthDeploymentRegion;
-  hmacSecret: string;
+  hmacKeyring: RegionalHmacKeyring;
 }
 
 export function readAutomationApiServerConfig(
@@ -14,15 +18,19 @@ export function readAutomationApiServerConfig(
 ): AutomationApiServerConfig | null {
   const auth = readAuthServerConfig(environment);
   const billing = readBillingServerConfig(environment);
-  const hmacSecret = environment.AUTOMATION_API_KEY_SECRET?.trim() ?? "";
+  const hmacKeyring = readRegionalHmacKeyring(
+    environment,
+    "AUTOMATION_API_KEY_SECRET",
+    "AUTOMATION_API_KEY_SECRET_PREVIOUS",
+  );
   if (
     environment.IT_TOOLS_AUTOMATION_API_ENABLED !== "true" ||
     !auth ||
     auth.deploymentRegion !== "global" ||
     !billing ||
-    hmacSecret.length < 32
+    !hmacKeyring
   ) {
     return null;
   }
-  return { deploymentRegion: auth.deploymentRegion, hmacSecret };
+  return { deploymentRegion: auth.deploymentRegion, hmacKeyring };
 }

@@ -25,7 +25,10 @@ describe("Team spaces config", () => {
   it("requires global billing, an explicit flag, and a regional invite secret", () => {
     expect(readTeamSpacesServerConfig(environment())).toEqual({
       deploymentRegion: "global",
-      inviteHmacSecret: "t".repeat(32),
+      inviteHmacKeyring: {
+        current: "t".repeat(32),
+        previous: null,
+      },
     });
     expect(
       readTeamSpacesServerConfig(
@@ -39,6 +42,21 @@ describe("Team spaces config", () => {
     ).toBeNull();
     expect(
       readTeamSpacesServerConfig(environment({ TEAM_INVITE_SECRET: "short" })),
+    ).toBeNull();
+    expect(
+      readTeamSpacesServerConfig(
+        environment({ TEAM_INVITE_SECRET_PREVIOUS: "p".repeat(32) }),
+      ),
+    ).toMatchObject({
+      inviteHmacKeyring: {
+        current: "t".repeat(32),
+        previous: "p".repeat(32),
+      },
+    });
+    expect(
+      readTeamSpacesServerConfig(
+        environment({ TEAM_INVITE_SECRET_PREVIOUS: "t".repeat(32) }),
+      ),
     ).toBeNull();
   });
 });

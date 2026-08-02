@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     request: body,
     repository: teams.repository,
     entitlements: teams.entitlements,
-    hmacSecret: teams.config.inviteHmacSecret,
+    hmacKeyring: teams.config.inviteHmacKeyring,
   });
   return respond(result, result.ok ? 201 : statusFor(result.error));
 }

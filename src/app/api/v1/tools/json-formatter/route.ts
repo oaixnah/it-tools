@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     request: body,
     repository: automation.repository,
     entitlements: automation.entitlements,
-    hmacSecret: automation.config.hmacSecret,
+    hmacKeyring: automation.config.hmacKeyring,
   });
   return respond(
     result,

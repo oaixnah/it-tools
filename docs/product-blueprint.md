@@ -230,7 +230,7 @@
 
 ## API、监控与通知
 
-- JSON Formatter REST API、一次性显示的区域 HMAC API Key、90 天到期、撤销、幂等和滚动小时限流已实现；多工具作用域、无中断轮换和 IP 白名单仍规划中。
+- JSON Formatter REST API、一次性显示的区域 HMAC API Key、90 天到期、撤销、幂等、滚动小时限流和当前/上一个密钥的无中断轮换已实现；多工具作用域和 IP 白名单仍规划中。
 - SDK、OpenAPI 文档、代码示例、请求日志和用量面板。
 - 幂等键、版本管理、速率限制和错误码规范。
 - 网站/API 可用性、SSL、域名、DNS、Cron Heartbeat、关键字监控。

@@ -23,9 +23,9 @@ export interface AutomationApiRepository {
   createKey(input: {
     accountId: string;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     keyId: string;
-    keyHash: string;
+    keyHashes: readonly string[];
     name: string;
     displayPrefix: string;
     now: number;
@@ -37,20 +37,21 @@ export interface AutomationApiRepository {
     accountId: string;
     keyId: string;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     now: number;
   }): Promise<AutomationKeyMutationResult>;
   authenticateKey(input: {
     keyId: string;
-    keyHash: string;
+    keyHashes: readonly string[];
     now: number;
-  }): Promise<{ accountId: string } | null>;
+  }): Promise<{ accountId: string; keyHash: string } | null>;
   reserveRun(input: {
     accountId: string;
     keyId: string;
     keyHash: string;
+    replacementKeyHash: string | null;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     now: number;
     maximumKeyRunsPerHour: number;
     maximumAccountRunsPerHour: number;
@@ -93,9 +94,9 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
   async createKey(input: {
     accountId: string;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     keyId: string;
-    keyHash: string;
+    keyHashes: readonly string[];
     name: string;
     displayPrefix: string;
     now: number;
@@ -107,14 +108,14 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
       return operation.accountId === input.accountId &&
         operation.keyId === input.keyId &&
         operation.kind === "create" &&
-        operation.requestHash === input.requestHash
+        input.requestHashes.includes(operation.requestHash)
         ? "replayed"
         : "conflict";
     }
     const existing = this.keys.get(input.keyId);
     if (existing) {
       return existing.accountId === input.accountId &&
-        existing.keyHash === input.keyHash &&
+        input.keyHashes.includes(existing.keyHash) &&
         existing.name === input.name
         ? "replayed"
         : "conflict";
@@ -129,7 +130,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
     this.keys.set(input.keyId, {
       id: input.keyId,
       accountId: input.accountId,
-      keyHash: input.keyHash,
+      keyHash: input.keyHashes[0]!,
       name: input.name,
       displayPrefix: input.displayPrefix,
       createdAt: input.now,
@@ -141,7 +142,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
       accountId: input.accountId,
       keyId: input.keyId,
       kind: "create",
-      requestHash: input.requestHash,
+      requestHash: input.requestHashes[0]!,
       createdAt: input.now,
     });
     return "accepted";
@@ -163,7 +164,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
     accountId: string;
     keyId: string;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     now: number;
   }): Promise<AutomationKeyMutationResult> {
     const operation = this.keyOperations.get(input.requestId);
@@ -171,7 +172,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
       return operation.accountId === input.accountId &&
         operation.keyId === input.keyId &&
         operation.kind === "revoke" &&
-        operation.requestHash === input.requestHash
+        input.requestHashes.includes(operation.requestHash)
         ? "replayed"
         : "conflict";
     }
@@ -183,7 +184,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
       accountId: input.accountId,
       keyId: input.keyId,
       kind: "revoke",
-      requestHash: input.requestHash,
+      requestHash: input.requestHashes[0]!,
       createdAt: input.now,
     });
     return "accepted";
@@ -191,15 +192,15 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
 
   async authenticateKey(input: {
     keyId: string;
-    keyHash: string;
+    keyHashes: readonly string[];
     now: number;
   }) {
     const key = this.keys.get(input.keyId);
     return key &&
-      key.keyHash === input.keyHash &&
+      input.keyHashes.includes(key.keyHash) &&
       key.revokedAt === null &&
       key.expiresAt > input.now
-      ? { accountId: key.accountId }
+      ? { accountId: key.accountId, keyHash: key.keyHash }
       : null;
   }
 
@@ -207,8 +208,9 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
     accountId: string;
     keyId: string;
     keyHash: string;
+    replacementKeyHash: string | null;
     requestId: string;
-    requestHash: string;
+    requestHashes: readonly string[];
     now: number;
     maximumKeyRunsPerHour: number;
     maximumAccountRunsPerHour: number;
@@ -225,10 +227,13 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
     }
     const existing = this.runOperations.get(input.requestId);
     if (existing) {
-      return existing.keyId === input.keyId &&
-        existing.requestHash === input.requestHash
-        ? { status: "replayed" }
-        : { status: "conflict" };
+      const replayed =
+        existing.keyId === input.keyId &&
+        input.requestHashes.includes(existing.requestHash);
+      if (replayed && input.replacementKeyHash) {
+        key.keyHash = input.replacementKeyHash;
+      }
+      return replayed ? { status: "replayed" } : { status: "conflict" };
     }
     const cutoff = input.now - rateWindowMs;
     const recent = this.runEvents.filter((event) => event.occurredAt > cutoff);
@@ -265,7 +270,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
     }
     this.runOperations.set(input.requestId, {
       keyId: input.keyId,
-      requestHash: input.requestHash,
+      requestHash: input.requestHashes[0]!,
       createdAt: input.now,
     });
     this.runEvents.push({
@@ -274,6 +279,7 @@ export class MemoryAutomationApiRepository implements AutomationApiRepository {
       occurredAt: input.now,
     });
     key.lastUsedAt = input.now;
+    if (input.replacementKeyHash) key.keyHash = input.replacementKeyHash;
     return { status: "accepted" };
   }
 }
@@ -334,7 +340,7 @@ export function createPostgresAutomationApiRepository(
           return row.account_id === input.accountId &&
             row.key_id === input.keyId &&
             row.kind === "create" &&
-            row.request_hash === input.requestHash
+            input.requestHashes.includes(row.request_hash)
             ? "replayed"
             : "conflict";
         }
@@ -347,7 +353,7 @@ export function createPostgresAutomationApiRepository(
         if (existing.rowCount) {
           const row = existing.rows[0];
           return row.account_id === input.accountId &&
-            row.key_hash === input.keyHash &&
+            input.keyHashes.includes(row.key_hash) &&
             row.name === input.name
             ? "replayed"
             : "conflict";
@@ -372,7 +378,7 @@ export function createPostgresAutomationApiRepository(
             input.keyId,
             input.accountId,
             input.name,
-            input.keyHash,
+            input.keyHashes[0],
             input.displayPrefix,
             new Date(input.now),
             new Date(input.expiresAt),
@@ -386,7 +392,7 @@ export function createPostgresAutomationApiRepository(
             input.requestId,
             input.accountId,
             input.keyId,
-            input.requestHash,
+            input.requestHashes[0],
             new Date(input.now),
           ],
         );
@@ -428,7 +434,7 @@ export function createPostgresAutomationApiRepository(
           return row.account_id === input.accountId &&
             row.key_id === input.keyId &&
             row.kind === "revoke" &&
-            row.request_hash === input.requestHash
+            input.requestHashes.includes(row.request_hash)
             ? "replayed"
             : "conflict";
         }
@@ -455,7 +461,7 @@ export function createPostgresAutomationApiRepository(
             input.requestId,
             input.accountId,
             input.keyId,
-            input.requestHash,
+            input.requestHashes[0],
             new Date(input.now),
           ],
         );
@@ -465,16 +471,19 @@ export function createPostgresAutomationApiRepository(
 
     async authenticateKey(input) {
       const result = await pool.query(
-        `SELECT account_id
+        `SELECT account_id, key_hash
            FROM automation_api_key
           WHERE id = $1
-            AND key_hash = $2
+            AND key_hash = ANY($2::text[])
             AND revoked_at IS NULL
             AND expires_at > $3`,
-        [input.keyId, input.keyHash, new Date(input.now)],
+        [input.keyId, input.keyHashes, new Date(input.now)],
       );
       return result.rowCount
-        ? { accountId: String(result.rows[0].account_id) }
+        ? {
+            accountId: String(result.rows[0].account_id),
+            keyHash: String(result.rows[0].key_hash),
+          }
         : null;
     },
 
@@ -512,10 +521,16 @@ export function createPostgresAutomationApiRepository(
         );
         if (existing.rowCount) {
           const row = existing.rows[0];
-          return row.api_key_id === input.keyId &&
-            row.request_hash === input.requestHash
-            ? { status: "replayed" }
-            : { status: "conflict" };
+          const replayed =
+            row.api_key_id === input.keyId &&
+            input.requestHashes.includes(row.request_hash);
+          if (replayed && input.replacementKeyHash) {
+            await client.query(
+              "UPDATE automation_api_key SET key_hash = $2 WHERE id = $1",
+              [input.keyId, input.replacementKeyHash],
+            );
+          }
+          return replayed ? { status: "replayed" } : { status: "conflict" };
         }
         const cutoff = new Date(input.now - rateWindowMs);
         const usage = await client.query(
@@ -561,7 +576,7 @@ export function createPostgresAutomationApiRepository(
           [
             input.requestId,
             input.keyId,
-            input.requestHash,
+            input.requestHashes[0],
             new Date(input.now),
           ],
         );
@@ -573,9 +588,10 @@ export function createPostgresAutomationApiRepository(
         );
         await client.query(
           `UPDATE automation_api_key
-              SET last_used_at = $2
+              SET last_used_at = $2,
+                  key_hash = COALESCE($3, key_hash)
             WHERE id = $1`,
-          [input.keyId, new Date(input.now)],
+          [input.keyId, new Date(input.now), input.replacementKeyHash],
         );
         return { status: "accepted" };
       });
