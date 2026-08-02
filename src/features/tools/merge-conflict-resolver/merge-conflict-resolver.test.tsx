@@ -113,12 +113,14 @@ describe("MergeConflictResolver", () => {
     const file = new File(["const clean = true;\n"], "app.ts", {
       type: "text/typescript",
     });
-    Object.defineProperty(file, "text", {
-      value: async () => "const clean = true;\n",
-    });
     await user.upload(screen.getByLabelText("Upload conflicted file"), file);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “Conflicted text”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
     await user.click(screen.getByRole("button", { name: "Parse conflicts" }));
     expect(await screen.findByText("No conflicts found")).toBeVisible();
+    expect(history.recordSuccess).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Download" }));
     expect(click).toHaveBeenCalledOnce();
     expect(click.mock.instances[0]?.getAttribute("download")).toBe(

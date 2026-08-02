@@ -2,7 +2,6 @@
 
 import { Clipboard, Download, FileUp, Play, Square } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
@@ -28,8 +27,17 @@ import type {
   SqlKeywordCase,
 } from "@/lib/tools/code-format/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import {
+  getStrictTextFileAccept,
+  readStrictTextFile,
+  type StrictTextFilePolicy,
+} from "@/lib/tools/text/file-import";
 import { getCodeLanguage } from "../data-format/editor-language";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { codeFormatWorkerExecutor } from "./worker-executor";
 
 const languages: CodeFormatLanguage[] = [
@@ -46,6 +54,40 @@ const extensions: Record<CodeFormatLanguage, string> = {
   sql: "sql",
   markdown: "md",
 };
+const filePolicies = {
+  html: {
+    extensions: [".html", ".htm"],
+    mimeTypes: ["text/html", "text/plain"],
+  },
+  css: {
+    extensions: [".css"],
+    mimeTypes: ["text/css", "text/plain"],
+  },
+  javascript: {
+    extensions: [".js", ".jsx", ".mjs", ".cjs"],
+    mimeTypes: [
+      "text/javascript",
+      "application/javascript",
+      "text/ecmascript",
+      "application/ecmascript",
+      "text/plain",
+    ],
+  },
+  sql: {
+    extensions: [".sql"],
+    mimeTypes: ["application/sql", "text/sql", "text/plain"],
+  },
+  markdown: {
+    extensions: [".md", ".markdown"],
+    mimeTypes: ["text/markdown", "text/x-markdown", "text/plain"],
+  },
+} as const satisfies Record<CodeFormatLanguage, StrictTextFilePolicy>;
+const codeFileAccept = getStrictTextFileAccept({
+  extensions: Object.values(filePolicies).flatMap((item) => item.extensions),
+  mimeTypes: [
+    ...new Set(Object.values(filePolicies).flatMap((item) => item.mimeTypes)),
+  ],
+});
 const examples: Record<CodeFormatLanguage, string> = {
   html: "<main><h1>IT Tools</h1><p>Local and private.</p></main>",
   css: ".card{display:grid;gap:8px;color:rgb(30,41,59)}",
@@ -85,6 +127,13 @@ export function CodeFormatter({
   });
   const [result, setResult] = React.useState<CodeFormatResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
+  const [pendingImport, setPendingImport] = React.useState<{
+    text: string;
+    fileName: string;
+    language: CodeFormatLanguage;
+  } | null>(null);
   const [running, setRunning] = React.useState(false);
   const [fileName, setFileName] = React.useState("snippet.js");
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -131,6 +180,7 @@ export function CodeFormatter({
           if (languages.includes(state.language as CodeFormatLanguage))
             setLanguage(state.language as CodeFormatLanguage);
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           if (state.options && typeof state.options === "object")
             setOptions(state.options as CodeFormatOptions);
           const restoredOutput =
@@ -179,6 +229,7 @@ export function CodeFormatter({
   function selectLanguage(next: CodeFormatLanguage) {
     setLanguage(next);
     setResult(null);
+    setFileError(null);
     setFileName(`snippet.${extensions[next]}`);
   }
   async function run(operation: CodeFormatOperation) {
@@ -188,6 +239,7 @@ export function CodeFormatter({
     setRunning(true);
     setError(null);
     const startedAt = Date.now();
+    const sourceWasImportedSnapshot = sourceWasImported;
     const nextRequest: CodeFormatRequest = { ...request, operation };
     const next = await executor.execute(nextRequest, {
       signal: controller.signal,
@@ -204,6 +256,7 @@ export function CodeFormatter({
       return;
     }
     setResult(next.value);
+    if (sourceWasImportedSnapshot) return;
     await recordSuccess({
       action: operation,
       startedAt,
@@ -225,19 +278,34 @@ export function CodeFormatter({
     });
   }
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    try {
-      const value = await readTextFile(file);
-      const inferred = inferLanguage(file.name);
-      if (inferred) setLanguage(inferred);
-      setSource(value);
-      setResult(null);
-      setFileName(file.name);
-    } catch {
-      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
+    if (files.length === 0) return;
+    const inferred = files.length === 1 ? inferLanguage(files[0].name) : null;
+    const readResult = inferred
+      ? await readStrictTextFile(files, filePolicies[inferred])
+      : { ok: false as const, error: "UNSUPPORTED_FILE" as const };
+    if (!readResult.ok) {
+      setFileError(strictTextFileErrorMessage(readResult.error, locale));
+      return;
     }
+    const next = {
+      text: readResult.text,
+      fileName: files[0].name,
+      language: inferred!,
+    };
+    setFileError(null);
+    if (source.length > 0) setPendingImport(next);
+    else applyImport(next);
+  }
+
+  function applyImport(next: NonNullable<typeof pendingImport>) {
+    setLanguage(next.language);
+    setSource(next.text);
+    setSourceWasImported(true);
+    setResult(null);
+    setError(null);
+    setFileName(next.fileName);
   }
 
   return (
@@ -405,7 +473,7 @@ export function CodeFormatter({
           ref={fileRef}
           type="file"
           className="sr-only"
-          accept=".html,.htm,.css,.js,.jsx,.mjs,.cjs,.sql,.md,.markdown,text/*"
+          accept={codeFileAccept}
           aria-label={zh ? "上传代码文件" : "Upload code file"}
           onChange={(event) => void upload(event)}
         />
@@ -440,12 +508,12 @@ export function CodeFormatter({
           </Button>
         ) : null}
       </div>
-      {error ? (
+      {fileError || error ? (
         <p
           role="alert"
           className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
         >
-          {error}
+          {fileError ?? error}
         </p>
       ) : null}
       {result?.warnings.map((warning) => (
@@ -468,7 +536,12 @@ export function CodeFormatter({
           </div>
           <CodeEditor
             value={source}
-            onChange={setSource}
+            onChange={(value) => {
+              setSource(value);
+              setSourceWasImported(false);
+              setFileError(null);
+            }}
+            workspacePersistenceDisabled={sourceWasImported}
             language={getCodeLanguage(language)}
             languageName={language}
             ariaLabelledBy="formatter-input-label"
@@ -534,6 +607,16 @@ export function CodeFormatter({
           />
         </section>
       </div>
+      <TextFileOverwriteDialog
+        locale={locale}
+        open={pendingImport !== null}
+        targetLabel={zh ? "代码输入" : "Code input"}
+        onCancel={() => setPendingImport(null)}
+        onReplace={() => {
+          if (pendingImport) applyImport(pendingImport);
+          setPendingImport(null);
+        }}
+      />
     </div>
   );
 }

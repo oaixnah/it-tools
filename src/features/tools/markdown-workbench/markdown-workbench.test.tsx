@@ -186,4 +186,39 @@ describe("MarkdownWorkbench", () => {
     );
     await waitFor(() => expect(aborted).toBe(1));
   });
+
+  it("confirms each import target and keeps imported text out of history", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownWorkbench locale="en" executor={executor} />);
+
+    await user.upload(
+      screen.getByLabelText("Upload Markdown file"),
+      new File(["# Imported"], "imported.md", { type: "text/markdown" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Replace “Markdown input”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(
+      screen.getByRole("textbox", { name: /Markdown · imported.md/ }),
+    ).toHaveValue("# Imported");
+    await user.click(screen.getByRole("button", { name: "Copy Markdown" }));
+    expect(history.recordSuccess).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Convert" }));
+    await user.click(screen.getByRole("tab", { name: "HTML → Markdown" }));
+    const html = screen.getByRole("textbox", { name: /HTML · example.html/ });
+    const htmlBefore = (html as HTMLTextAreaElement).value;
+    await user.upload(
+      screen.getByLabelText("Upload HTML file"),
+      new File(["<h1>Imported</h1>"], "imported.html", {
+        type: "text/html",
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Replace “HTML input”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(html).toHaveValue(htmlBefore);
+  });
 });

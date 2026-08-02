@@ -689,6 +689,28 @@ test("imports a structured text file while offline", async ({
   );
 });
 
+test("imports a code file with confirmation while offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/code-formatter");
+  await page.getByLabel("Upload code file").setInputFiles({
+    name: "offline.js",
+    mimeType: "text/javascript",
+    buffer: Buffer.from('const offlineImport="CODE_OFFLINE_42"'),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Code input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByRole("textbox", { name: /Input/u })).toContainText(
+    "CODE_OFFLINE_42",
+  );
+});
+
 test("keeps advanced data edit history available offline", async ({
   page,
   context,

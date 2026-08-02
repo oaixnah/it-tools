@@ -10,7 +10,6 @@ import {
   Square,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
@@ -25,8 +24,17 @@ import type {
   MergeConflictResponse,
 } from "@/lib/tools/merge-conflict/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import {
+  getStrictTextFileAccept,
+  readStrictTextFile,
+  type StrictTextFilePolicy,
+} from "@/lib/tools/text/file-import";
 import { cn } from "@/lib/utils";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { mergeConflictWorkerExecutor } from "./worker-executor";
 
 const example = [
@@ -40,6 +48,29 @@ const example = [
   ">>>>>>> feature/friendly-greeting\n",
   "}\n",
 ].join("");
+const conflictFilePolicy = {
+  extensions: [
+    ".txt",
+    ".md",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".css",
+    ".html",
+    ".json",
+    ".yaml",
+    ".yml",
+  ],
+  mimeTypes: [
+    "application/javascript",
+    "application/json",
+    "application/yaml",
+    "application/x-yaml",
+    "text/plain",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 function resolvedFileName(fileName: string) {
   if (!fileName) return "resolved.txt";
@@ -73,6 +104,12 @@ export function MergeConflictResolver({
   >({});
   const [result, setResult] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
+  const [pendingImport, setPendingImport] = React.useState<{
+    text: string;
+    fileName: string;
+  } | null>(null);
   const [running, setRunning] = React.useState<"parse" | "resolve" | null>(
     null,
   );
@@ -90,8 +127,10 @@ export function MergeConflictResolver({
   }, []);
 
   const updateSource = React.useCallback(
-    (value: string) => {
+    (value: string, imported = false) => {
       setSource(value);
+      setSourceWasImported(imported);
+      setFileError(null);
       resetAnalysis();
     },
     [resetAnalysis],
@@ -112,6 +151,7 @@ export function MergeConflictResolver({
             return;
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           if (typeof state.fileName === "string") setFileName(state.fileName);
           if (isDocument(state.document)) setDocument(state.document);
           if (state.resolutions && typeof state.resolutions === "object") {
@@ -157,6 +197,7 @@ export function MergeConflictResolver({
     setDocument(response.document);
     if (response.conflictCount === 0) {
       setResult(source);
+      if (sourceWasImported) return;
       await recordSuccess({
         action: "validate",
         startedAt,
@@ -188,6 +229,7 @@ export function MergeConflictResolver({
     });
     if (!response || response.operation !== "resolve") return;
     setResult(response.text);
+    if (sourceWasImported) return;
     await recordSuccess({
       action: "resolve",
       startedAt,
@@ -237,24 +279,23 @@ export function MergeConflictResolver({
   }
 
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    try {
-      const text = await readTextFile(file);
-      setFileName(file.name);
-      updateSource(text);
-    } catch (uploadError) {
-      toast.error(
-        zh &&
-          uploadError instanceof Error &&
-          uploadError.message.includes("5 MiB")
-          ? "文本输入不能超过 5 MiB。"
-          : zh
-            ? "无法读取该文本文件"
-            : "Could not read the text file",
-      );
+    if (files.length === 0) return;
+    const readResult = await readStrictTextFile(files, conflictFilePolicy);
+    if (!readResult.ok) {
+      setFileError(strictTextFileErrorMessage(readResult.error, locale));
+      return;
     }
+    setFileError(null);
+    const next = { text: readResult.text, fileName: files[0].name };
+    if (source.length > 0) setPendingImport(next);
+    else applyImport(next);
+  }
+
+  function applyImport(next: NonNullable<typeof pendingImport>) {
+    setFileName(next.fileName);
+    updateSource(next.text, true);
   }
 
   const conflictCount = document?.conflicts.length ?? 0;
@@ -289,7 +330,7 @@ export function MergeConflictResolver({
           ref={fileRef}
           className="sr-only"
           type="file"
-          accept="text/*,.txt,.md,.js,.jsx,.ts,.tsx,.css,.html,.json,.yaml,.yml"
+          accept={getStrictTextFileAccept(conflictFilePolicy)}
           aria-label={zh ? "上传冲突文件" : "Upload conflicted file"}
           onChange={(event) => void upload(event)}
         />
@@ -340,6 +381,7 @@ export function MergeConflictResolver({
             aria-label={zh ? "冲突文本" : "Conflicted text"}
             value={source}
             onChange={(event) => updateSource(event.target.value)}
+            workspacePersistenceDisabled={sourceWasImported}
             className="min-h-[320px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
             spellCheck={false}
           />
@@ -391,12 +433,12 @@ export function MergeConflictResolver({
         </div>
       </section>
 
-      {error ? (
+      {fileError || error ? (
         <p
           role="alert"
           className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
         >
-          {error}
+          {fileError ?? error}
         </p>
       ) : null}
 
@@ -570,6 +612,16 @@ export function MergeConflictResolver({
           </div>
         </section>
       ) : null}
+      <TextFileOverwriteDialog
+        locale={locale}
+        open={pendingImport !== null}
+        targetLabel={zh ? "冲突文本" : "Conflicted text"}
+        onCancel={() => setPendingImport(null)}
+        onReplace={() => {
+          if (pendingImport) applyImport(pendingImport);
+          setPendingImport(null);
+        }}
+      />
     </div>
   );
 }

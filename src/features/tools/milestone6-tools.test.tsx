@@ -20,6 +20,16 @@ import { TextDiffTool } from "./text-diff/text-diff-tool";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const history = vi.hoisted(() => ({
+  recordSuccess: vi.fn(async () => undefined),
+}));
+vi.mock("@/components/layout/tool-history-provider", () => ({
+  useToolExecutionHistory: () => ({
+    recordSuccess: history.recordSuccess,
+    registerRestore: vi.fn(() => () => undefined),
+  }),
+}));
+
 const regexExecutor: ToolExecutor<RegexRequest, RegexResponse> = {
   execute: async (input) => executeRegex(input),
 };
@@ -33,6 +43,7 @@ const formatExecutor: ToolExecutor<CodeFormatRequest, CodeFormatResponse> = {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  history.recordSuccess.mockClear();
 });
 
 describe("milestone 6 text and code tools", () => {
@@ -86,10 +97,11 @@ describe("milestone 6 text and code tools", () => {
     const file = new File(['const message="hello"'], "sample.jsx", {
       type: "text/javascript",
     });
-    Object.defineProperty(file, "text", {
-      value: async () => 'const message="hello"',
-    });
     await user.upload(screen.getByLabelText("Upload code file"), file);
+    expect(
+      screen.getByRole("dialog", { name: "Replace “Code input”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
     expect(screen.getByLabelText("Language")).toHaveTextContent(
       "JavaScript / JSX",
     );
@@ -99,5 +111,33 @@ describe("milestone 6 text and code tools", () => {
     await waitFor(() =>
       expect(output).toHaveTextContent("const message = 'hello';"),
     );
+    expect(history.recordSuccess).not.toHaveBeenCalled();
+  });
+
+  it("confirms the selected Text Diff field without changing its peer", async () => {
+    const user = userEvent.setup();
+    render(<TextDiffTool locale="en" executor={diffExecutor} />);
+    const original = screen.getByLabelText("Original");
+    const changed = screen.getByLabelText("Changed");
+    const originalBefore = (original as HTMLTextAreaElement).value;
+    const changedBefore = (changed as HTMLTextAreaElement).value;
+
+    await user.upload(
+      screen.getByLabelText("right upload"),
+      new File(["replacement"], "changed.txt", { type: "text/plain" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Replace “Changed text”?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(changed).toHaveValue(changedBefore);
+
+    await user.upload(
+      screen.getByLabelText("right upload"),
+      new File(["replacement"], "changed.txt", { type: "text/plain" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(original).toHaveValue(originalBefore);
+    expect(changed).toHaveValue("replacement");
   });
 });

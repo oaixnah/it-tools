@@ -275,6 +275,77 @@ test("confirms a dropped file before replacing structured input", async ({
   await expect(input).toContainText('"dropped":true');
 });
 
+test("imports strict UTF-8 files into explicit text fields", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/code-formatter");
+  await page.getByLabel("Upload code file").setInputFiles({
+    name: "private.jsx",
+    mimeType: "text/javascript",
+    buffer: Buffer.from('const privateMarker="CODE_FILE_42"'),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Code input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByRole("textbox", { name: /Input/u })).toContainText(
+    "CODE_FILE_42",
+  );
+
+  await page.goto("/en/tools/markdown-workbench");
+  await page.getByLabel("Upload Markdown file").setInputFiles({
+    name: "private.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# MARKDOWN_FILE_42"),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Markdown input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(
+    page.getByRole("textbox", { name: /Markdown · private.md/u }),
+  ).toContainText("MARKDOWN_FILE_42");
+
+  await page.goto("/en/tools/text-diff");
+  const left = page.getByLabel("Original");
+  const right = page.getByLabel("Changed");
+  const leftBefore = await left.inputValue();
+  const rightBefore = await right.inputValue();
+  const rightFile = {
+    name: "changed.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("TEXT_DIFF_FILE_42"),
+  };
+  await page.getByLabel("right upload").setInputFiles(rightFile);
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Changed text”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(right).toHaveValue(rightBefore);
+  await page.getByLabel("right upload").setInputFiles(rightFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(left).toHaveValue(leftBefore);
+  await expect(right).toHaveValue("TEXT_DIFF_FILE_42");
+
+  await page.goto("/en/tools/merge-conflict-resolver");
+  await page.getByLabel("Upload conflicted file").setInputFiles({
+    name: "conflicted.ts",
+    mimeType: "text/typescript",
+    buffer: Buffer.from("MERGE_FILE_42"),
+  });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Conflicted text”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(page.getByLabel("Conflicted text")).toHaveValue("MERGE_FILE_42");
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

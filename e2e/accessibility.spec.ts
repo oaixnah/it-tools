@@ -163,6 +163,26 @@ test("keeps structured file import and overwrite confirmation accessible", async
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
 });
 
+test("keeps explicit multi-input file confirmation accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/text-diff");
+  await page.getByLabel("right upload").setInputFiles({
+    name: "accessible.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("accessible replacement"),
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Replace “Changed text”?",
+  });
+  await expect(dialog).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Replace field" }).focus();
+  await expect(
+    dialog.getByRole("button", { name: "Replace field" }),
+  ).toBeFocused();
+});
+
 test("keeps advanced data editor history keyboard accessible", async ({
   page,
 }) => {

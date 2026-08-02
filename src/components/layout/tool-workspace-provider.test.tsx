@@ -105,6 +105,29 @@ function WorkspaceHarness() {
   );
 }
 
+function ImportedDraftHarness() {
+  const [input, setInput] = React.useState("IMPORTED_PRIVATE_42");
+  const [imported, setImported] = React.useState(true);
+  return (
+    <WorkspaceProvider>
+      <ToolHandoffProvider>
+        <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
+          <ToolWorkspaceButton />
+          <WorkspaceTextarea
+            aria-label="imported input"
+            value={input}
+            workspacePersistenceDisabled={imported}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setImported(false);
+            }}
+          />
+        </ToolWorkspaceProvider>
+      </ToolHandoffProvider>
+    </WorkspaceProvider>
+  );
+}
+
 function ToolHarness({
   slug,
   initialInput,
@@ -295,6 +318,31 @@ describe("ToolWorkspaceProvider", () => {
     expect(
       await screen.findByDisplayValue("saved draft", {}, { timeout: 2_000 }),
     ).toBeVisible();
+  });
+
+  it("pauses draft capture for an unedited import and resumes after editing", async () => {
+    const user = userEvent.setup();
+    render(<ImportedDraftHarness />);
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    expect(
+      await getSessionWorkspaceDataStore().getDraft("json-formatter"),
+    ).toBeUndefined();
+
+    const input = screen.getByRole("textbox", { name: "imported input" });
+    await user.type(input, " edited");
+    await waitFor(
+      async () =>
+        expect(
+          (await getSessionWorkspaceDataStore().getDraft("json-formatter"))
+            ?.text,
+        ).toBe("IMPORTED_PRIVATE_42 edited"),
+      { timeout: 2_000 },
+    );
   });
 
   it("stores only declared preset settings and applies an updated preset", async () => {

@@ -1,7 +1,12 @@
-import { maxTextInputBytes } from "@/lib/tools/text/types";
+import {
+  getStrictTextFileAccept,
+  maximumTextFileBytes,
+  readStrictTextFile,
+  type StrictTextFile,
+} from "@/lib/tools/text/file-import";
 import type { StructuredDataFormat } from "./types";
 
-export const maximumStructuredDataFileBytes = maxTextInputBytes;
+export const maximumStructuredDataFileBytes = maximumTextFileBytes;
 
 interface StructuredDataFileMetadata {
   extensions: readonly string[];
@@ -51,72 +56,23 @@ export type StructuredDataFileReadResult =
   | { ok: true; text: string }
   | { ok: false; error: StructuredDataFileReadError };
 
-interface StructuredDataTextFile {
-  readonly name: string;
-  readonly type: string;
-  readonly size: number;
-  arrayBuffer(): Promise<ArrayBuffer>;
-}
-
 export function getStructuredDataFileAccept(format: StructuredDataFormat) {
-  const metadata = structuredDataFileMetadata[format];
-  return [...metadata.extensions, ...metadata.mimeTypes].join(",");
-}
-
-function matchesFormat(
-  file: StructuredDataTextFile,
-  format: StructuredDataFormat,
-) {
-  const metadata = structuredDataFileMetadata[format];
-  const lowerName = file.name.toLowerCase();
-  const extensionMatches = metadata.extensions.some((extension) =>
-    lowerName.endsWith(extension),
-  );
-  if (!extensionMatches) return false;
-
-  const mimeType = file.type.toLowerCase().split(";", 1)[0]?.trim() ?? "";
-  return (
-    !mimeType || (metadata.mimeTypes as readonly string[]).includes(mimeType)
-  );
+  return getStrictTextFileAccept(structuredDataFileMetadata[format]);
 }
 
 export async function readStructuredDataFile(
-  files: readonly StructuredDataTextFile[],
+  files: readonly StrictTextFile[],
   format: StructuredDataFormat,
   maximumBytes = maximumStructuredDataFileBytes,
 ): Promise<StructuredDataFileReadResult> {
-  if (files.length !== 1) {
-    return {
-      ok: false,
-      error: files.length > 1 ? "TOO_MANY_FILES" : "READ_FAILED",
-    };
-  }
-
-  const file = files[0];
-  if (!matchesFormat(file, format)) {
-    return { ok: false, error: "UNSUPPORTED_FILE" };
-  }
-  if (file.size > maximumBytes) {
-    return { ok: false, error: "FILE_TOO_LARGE" };
-  }
-
-  let bytes: ArrayBuffer;
-  try {
-    bytes = await file.arrayBuffer();
-  } catch {
-    return { ok: false, error: "READ_FAILED" };
-  }
-
-  if (bytes.byteLength > maximumBytes) {
-    return { ok: false, error: "FILE_TOO_LARGE" };
-  }
-
-  try {
-    return {
-      ok: true,
-      text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-    };
-  } catch {
+  const result = await readStrictTextFile(
+    files,
+    structuredDataFileMetadata[format],
+    maximumBytes,
+  );
+  if (result.ok) return result;
+  if (result.error === "BINARY_TEXT") {
     return { ok: false, error: "INVALID_UTF8" };
   }
+  return { ok: false, error: result.error };
 }

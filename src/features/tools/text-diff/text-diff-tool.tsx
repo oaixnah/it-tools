@@ -9,7 +9,6 @@ import {
   Square,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
@@ -30,13 +29,36 @@ import type {
   TextDiffResponse,
 } from "@/lib/tools/text-diff/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import {
+  getStrictTextFileAccept,
+  readStrictTextFile,
+  type StrictTextFilePolicy,
+} from "@/lib/tools/text/file-import";
 import { cn } from "@/lib/utils";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { textDiffWorkerExecutor } from "./worker-executor";
 
 const leftExample = "function greet(name) {\n  return `Hello ${name}`;\n}\n";
 const rightExample =
   "function greet(name) {\n  return `Hello, ${name}!`;\n}\nexport { greet };\n";
+const diffFilePolicy = {
+  extensions: [".txt", ".md", ".js", ".ts", ".css", ".html", ".sql"],
+  mimeTypes: [
+    "application/javascript",
+    "application/sql",
+    "text/plain",
+    "text/markdown",
+    "text/javascript",
+    "text/css",
+    "text/html",
+    "text/sql",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 export function TextDiffTool({
   locale,
@@ -56,6 +78,17 @@ export function TextDiffTool({
   const [ignoreCase, setIgnoreCase] = React.useState(false);
   const [result, setResult] = React.useState<TextDiffResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [leftFileError, setLeftFileError] = React.useState<string | null>(null);
+  const [rightFileError, setRightFileError] = React.useState<string | null>(
+    null,
+  );
+  const [leftWasImported, setLeftWasImported] = React.useState(false);
+  const [rightWasImported, setRightWasImported] = React.useState(false);
+  const [pendingImport, setPendingImport] = React.useState<{
+    side: "left" | "right";
+    text: string;
+    fileName: string;
+  } | null>(null);
   const [running, setRunning] = React.useState(false);
   const controllerRef = React.useRef<AbortController | null>(null);
   const leftFileRef = React.useRef<HTMLInputElement>(null);
@@ -115,6 +148,8 @@ export function TextDiffTool({
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.left === "string") setLeft(state.left);
           if (typeof state.right === "string") setRight(state.right);
+          setLeftWasImported(false);
+          setRightWasImported(false);
           if (typeof state.leftFileName === "string")
             setLeftFileName(state.leftFileName);
           if (typeof state.rightFileName === "string")
@@ -139,6 +174,7 @@ export function TextDiffTool({
     setRunning(true);
     setError(null);
     const startedAt = Date.now();
+    const hasImportedInput = leftWasImported || rightWasImported;
     const next = await executor.execute(request, { signal: controller.signal });
     if (controller.signal.aborted) return;
     setRunning(false);
@@ -148,6 +184,7 @@ export function TextDiffTool({
       return;
     }
     setResult(next.value);
+    if (hasImportedInput) return;
     await recordSuccess({
       action: "compare",
       startedAt,
@@ -166,21 +203,36 @@ export function TextDiffTool({
     side: "left" | "right",
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    try {
-      const value = await readTextFile(file);
-      if (side === "left") {
-        setLeft(value);
-        setLeftFileName(file.name);
-      } else {
-        setRight(value);
-        setRightFileName(file.name);
-      }
-    } catch {
-      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
+    if (files.length === 0) return;
+    const readResult = await readStrictTextFile(files, diffFilePolicy);
+    if (!readResult.ok) {
+      const message = strictTextFileErrorMessage(readResult.error, locale);
+      if (side === "left") setLeftFileError(message);
+      else setRightFileError(message);
+      return;
     }
+    if (side === "left") setLeftFileError(null);
+    else setRightFileError(null);
+    const next = { side, text: readResult.text, fileName: files[0].name };
+    const occupied = side === "left" ? left.length > 0 : right.length > 0;
+    if (occupied) setPendingImport(next);
+    else applyImport(next);
+  }
+
+  function applyImport(next: NonNullable<typeof pendingImport>) {
+    if (next.side === "left") {
+      setLeft(next.text);
+      setLeftFileName(next.fileName);
+      setLeftWasImported(true);
+    } else {
+      setRight(next.text);
+      setRightFileName(next.fileName);
+      setRightWasImported(true);
+    }
+    setResult(null);
+    setError(null);
   }
 
   function swap() {
@@ -188,6 +240,10 @@ export function TextDiffTool({
     setRight(left);
     setLeftFileName(rightFileName);
     setRightFileName(leftFileName);
+    setLeftWasImported(rightWasImported);
+    setRightWasImported(leftWasImported);
+    setLeftFileError(null);
+    setRightFileError(null);
     setResult(null);
   }
 
@@ -287,18 +343,35 @@ export function TextDiffTool({
                   ref={fileRef}
                   className="sr-only"
                   type="file"
-                  accept="text/*,.txt,.md,.js,.ts,.css,.html,.sql"
+                  accept={getStrictTextFileAccept(diffFilePolicy)}
                   aria-label={`${side} ${zh ? "上传" : "upload"}`}
                   onChange={(event) => void upload(side, event)}
                 />
               </div>
+              {(side === "left" ? leftFileError : rightFileError) ? (
+                <p
+                  role="alert"
+                  className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+                >
+                  {side === "left" ? leftFileError : rightFileError}
+                </p>
+              ) : null}
               <Textarea
                 aria-label={label}
                 value={value}
-                onChange={(event) =>
-                  side === "left"
-                    ? setLeft(event.target.value)
-                    : setRight(event.target.value)
+                onChange={(event) => {
+                  if (side === "left") {
+                    setLeft(event.target.value);
+                    setLeftWasImported(false);
+                    setLeftFileError(null);
+                  } else {
+                    setRight(event.target.value);
+                    setRightWasImported(false);
+                    setRightFileError(null);
+                  }
+                }}
+                workspacePersistenceDisabled={
+                  side === "left" ? leftWasImported : rightWasImported
                 }
                 className="min-h-[260px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
                 spellCheck={false}
@@ -376,6 +449,24 @@ export function TextDiffTool({
           ))}
         </pre>
       </section>
+      <TextFileOverwriteDialog
+        locale={locale}
+        open={pendingImport !== null}
+        targetLabel={
+          pendingImport?.side === "right"
+            ? zh
+              ? "新文本"
+              : "Changed text"
+            : zh
+              ? "原始文本"
+              : "Original text"
+        }
+        onCancel={() => setPendingImport(null)}
+        onReplace={() => {
+          if (pendingImport) applyImport(pendingImport);
+          setPendingImport(null);
+        }}
+      />
     </div>
   );
 }

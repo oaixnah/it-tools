@@ -22,9 +22,18 @@ import type {
   MarkdownResponse,
 } from "@/lib/tools/markdown/types";
 import type { ToolExecutor, ToolWarning } from "@/lib/tools/types";
+import {
+  getStrictTextFileAccept,
+  readStrictTextFile,
+  type StrictTextFilePolicy,
+} from "@/lib/tools/text/file-import";
 
 import { getCodeLanguage } from "../data-format/editor-language";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { markdownWorkerExecutor } from "./worker-executor";
 
 type MainTab = "preview" | "convert";
@@ -62,6 +71,15 @@ const htmlExample = `<article>
   <p>Convert <strong>semantic HTML</strong> to Markdown.</p>
   <ul><li>Private</li><li>Offline</li></ul>
 </article>`;
+
+const markdownFilePolicy = {
+  extensions: [".md", ".markdown", ".txt"],
+  mimeTypes: ["text/markdown", "text/x-markdown", "text/plain"],
+} as const satisfies StrictTextFilePolicy;
+const htmlFilePolicy = {
+  extensions: [".html", ".htm", ".txt"],
+  mimeTypes: ["text/html", "text/plain"],
+} as const satisfies StrictTextFilePolicy;
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -156,6 +174,15 @@ export function MarkdownWorkbench({
   >([]);
   const [renderError, setRenderError] = React.useState<string>();
   const [conversionError, setConversionError] = React.useState<string>();
+  const [markdownFileError, setMarkdownFileError] = React.useState<string>();
+  const [htmlFileError, setHtmlFileError] = React.useState<string>();
+  const [markdownWasImported, setMarkdownWasImported] = React.useState(false);
+  const [htmlWasImported, setHtmlWasImported] = React.useState(false);
+  const [pendingImport, setPendingImport] = React.useState<{
+    target: "markdown" | "html";
+    text: string;
+    fileName: string;
+  } | null>(null);
   const [rendering, setRendering] = React.useState(false);
   const [converting, setConverting] = React.useState(false);
   const [markdownFileName, setMarkdownFileName] = React.useState("example.md");
@@ -240,6 +267,8 @@ export function MarkdownWorkbench({
             setMarkdownSource(state.markdownSource);
           if (typeof state.htmlSource === "string")
             setHtmlSource(state.htmlSource);
+          setMarkdownWasImported(false);
+          setHtmlWasImported(false);
           if (typeof state.convertedMarkdown === "string")
             setConvertedMarkdown(state.convertedMarkdown);
           if (typeof state.markdownFileName === "string")
@@ -271,6 +300,7 @@ export function MarkdownWorkbench({
   }
 
   async function recordExport(format: string, length: number) {
+    if (markdownWasImported || htmlWasImported) return;
     const startedAt = Date.now();
     await recordSuccess({
       action: "export",
@@ -302,27 +332,56 @@ export function MarkdownWorkbench({
   }
 
   async function uploadMarkdown(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    try {
-      setMarkdownSource(await readTextFile(file));
-      setMarkdownFileName(file.name);
-    } catch {
-      toast.error(copy.fileError);
+    if (files.length === 0) return;
+    const result = await readStrictTextFile(files, markdownFilePolicy);
+    if (!result.ok) {
+      setMarkdownFileError(strictTextFileErrorMessage(result.error, locale));
+      return;
     }
+    setMarkdownFileError(undefined);
+    const next = {
+      target: "markdown" as const,
+      text: result.text,
+      fileName: files[0].name,
+    };
+    if (markdownSource.length > 0) setPendingImport(next);
+    else applyImport(next);
   }
 
   async function uploadHtml(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    try {
-      setHtmlSource(await readTextFile(file));
-      setHtmlFileName(file.name);
+    if (files.length === 0) return;
+    const result = await readStrictTextFile(files, htmlFilePolicy);
+    if (!result.ok) {
+      setHtmlFileError(strictTextFileErrorMessage(result.error, locale));
+      return;
+    }
+    setHtmlFileError(undefined);
+    const next = {
+      target: "html" as const,
+      text: result.text,
+      fileName: files[0].name,
+    };
+    if (htmlSource.length > 0) setPendingImport(next);
+    else applyImport(next);
+  }
+
+  function applyImport(next: NonNullable<typeof pendingImport>) {
+    if (next.target === "markdown") {
+      setMarkdownSource(next.text);
+      setMarkdownFileName(next.fileName);
+      setMarkdownWasImported(true);
+      setRenderError(undefined);
+    } else {
+      setHtmlSource(next.text);
+      setHtmlFileName(next.fileName);
+      setHtmlWasImported(true);
       setConvertedMarkdown("");
-    } catch {
-      toast.error(copy.fileError);
+      setConversionWarnings([]);
+      setConversionError(undefined);
     }
   }
 
@@ -348,6 +407,7 @@ export function MarkdownWorkbench({
     if (result.value.operation !== "html-to-markdown") return;
     setConvertedMarkdown(result.value.markdown);
     setConversionWarnings(result.value.warnings);
+    if (markdownWasImported || htmlWasImported) return;
     await recordSuccess({
       action: "convert",
       startedAt,
@@ -449,7 +509,11 @@ export function MarkdownWorkbench({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setMarkdownSource(markdownExample)}
+                onClick={() => {
+                  setMarkdownSource(markdownExample);
+                  setMarkdownWasImported(false);
+                  setMarkdownFileError(undefined);
+                }}
               >
                 {copy.example}
               </Button>
@@ -465,7 +529,7 @@ export function MarkdownWorkbench({
                 ref={markdownFileRef}
                 type="file"
                 className="sr-only"
-                accept=".md,.markdown,.txt,text/*"
+                accept={getStrictTextFileAccept(markdownFilePolicy)}
                 aria-label={
                   locale === "zh"
                     ? "上传 Markdown 文件"
@@ -477,7 +541,11 @@ export function MarkdownWorkbench({
                 size="sm"
                 variant="ghost"
                 disabled={!markdownSource}
-                onClick={() => setMarkdownSource("")}
+                onClick={() => {
+                  setMarkdownSource("");
+                  setMarkdownWasImported(false);
+                  setMarkdownFileError(undefined);
+                }}
               >
                 <Eraser />
                 {copy.clear}
@@ -503,9 +571,22 @@ export function MarkdownWorkbench({
                 <Download />
               </Button>
             </div>
+            {markdownFileError ? (
+              <p
+                role="alert"
+                className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+              >
+                {markdownFileError}
+              </p>
+            ) : null}
             <CodeEditor
               value={markdownSource}
-              onChange={setMarkdownSource}
+              onChange={(value) => {
+                setMarkdownSource(value);
+                setMarkdownWasImported(false);
+                setMarkdownFileError(undefined);
+              }}
+              workspacePersistenceDisabled={markdownWasImported}
               language={getCodeLanguage("markdown")}
               languageName="markdown"
               ariaLabelledBy="markdown-source-label"
@@ -712,7 +793,11 @@ export function MarkdownWorkbench({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setHtmlSource(htmlExample)}
+                    onClick={() => {
+                      setHtmlSource(htmlExample);
+                      setHtmlWasImported(false);
+                      setHtmlFileError(undefined);
+                    }}
                   >
                     {copy.example}
                   </Button>
@@ -728,7 +813,7 @@ export function MarkdownWorkbench({
                     ref={htmlFileRef}
                     type="file"
                     className="sr-only"
-                    accept=".html,.htm,.txt,text/html,text/plain"
+                    accept={getStrictTextFileAccept(htmlFilePolicy)}
                     aria-label={
                       locale === "zh" ? "上传 HTML 文件" : "Upload HTML file"
                     }
@@ -756,14 +841,25 @@ export function MarkdownWorkbench({
                     </Button>
                   ) : null}
                 </div>
+                {htmlFileError ? (
+                  <p
+                    role="alert"
+                    className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+                  >
+                    {htmlFileError}
+                  </p>
+                ) : null}
                 <CodeEditor
                   value={htmlSource}
                   onChange={(value) => {
                     setHtmlSource(value);
+                    setHtmlWasImported(false);
+                    setHtmlFileError(undefined);
                     setConvertedMarkdown("");
                     setConversionWarnings([]);
                     setConversionError(undefined);
                   }}
+                  workspacePersistenceDisabled={htmlWasImported}
                   language={getCodeLanguage("html")}
                   languageName="html"
                   ariaLabelledBy="html-source-label"
@@ -819,6 +915,24 @@ export function MarkdownWorkbench({
           )}
         </div>
       )}
+      <TextFileOverwriteDialog
+        locale={locale}
+        open={pendingImport !== null}
+        targetLabel={
+          pendingImport?.target === "html"
+            ? locale === "zh"
+              ? "HTML 输入"
+              : "HTML input"
+            : locale === "zh"
+              ? "Markdown 输入"
+              : "Markdown input"
+        }
+        onCancel={() => setPendingImport(null)}
+        onReplace={() => {
+          if (pendingImport) applyImport(pendingImport);
+          setPendingImport(null);
+        }}
+      />
     </div>
   );
 }
