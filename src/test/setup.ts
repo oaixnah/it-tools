@@ -57,4 +57,15 @@ Object.defineProperties(Element.prototype, {
   },
 });
 
+Object.defineProperties(Range.prototype, {
+  getBoundingClientRect: {
+    configurable: true,
+    value: () => new DOMRect(),
+  },
+  getClientRects: {
+    configurable: true,
+    value: () => [],
+  },
+});
+
 afterEach(() => cleanup());

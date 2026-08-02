@@ -1,5 +1,11 @@
 import { EditorView } from "@codemirror/view";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
@@ -84,5 +90,48 @@ describe("CodeEditor", () => {
 
     unmount();
     expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it("provides discoverable in-memory undo and redo controls", async () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <span id="history-input-label">Input · JSON</span>
+        <CodeEditor
+          value=""
+          language={getDataFormatLanguage("json")}
+          languageName="json"
+          ariaLabelledBy="history-input-label"
+          onChange={onChange}
+          historyControls={{
+            label: "Edit history",
+            undo: "Undo",
+            redo: "Redo",
+          }}
+        />
+      </>,
+    );
+
+    const editor = screen.getByRole("textbox", { name: "Input · JSON" });
+    const undoButton = screen.getByRole("button", { name: "Undo" });
+    const redoButton = screen.getByRole("button", { name: "Redo" });
+    expect(screen.getByRole("toolbar", { name: "Edit history" })).toBeVisible();
+    expect(undoButton).toBeDisabled();
+    expect(redoButton).toBeDisabled();
+
+    const view = editorViewFor(editor);
+    act(() => {
+      view.dispatch({ changes: { from: 0, insert: '{"ok":true}' } });
+    });
+    await waitFor(() => expect(undoButton).toBeEnabled());
+
+    fireEvent.click(undoButton);
+    expect(view.state.doc.toString()).toBe("");
+    expect(onChange).toHaveBeenLastCalledWith("");
+    await waitFor(() => expect(redoButton).toBeEnabled());
+
+    fireEvent.click(redoButton);
+    expect(view.state.doc.toString()).toBe('{"ok":true}');
+    expect(onChange).toHaveBeenLastCalledWith('{"ok":true}');
   });
 });

@@ -123,6 +123,11 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   page,
 }) => {
   await page.goto("/en/tools/json-formatter");
+  await page.getByRole("textbox", { name: /Input/u }).fill('{"undo":true}');
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeEnabled();
+  await undo.focus();
+  await expect(undo).toBeFocused();
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Privacy & data handling" }).click();
   await expectNoSeriousViolations(page);

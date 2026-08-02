@@ -635,6 +635,11 @@ export function DataFormatter({
             languageName={sourceFormat}
             ariaLabelledBy={inputLabelId}
             placeholder={copy.inputPlaceholder}
+            historyControls={{
+              label: copy.editHistory,
+              undo: copy.undo,
+              redo: copy.redo,
+            }}
             className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>

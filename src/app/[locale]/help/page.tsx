@@ -42,8 +42,8 @@ function helpCopy(locale: "zh" | "en") {
       : "Accounts are only for Pro/Team access, encrypted workflow sync you explicitly enable, Automation API keys, and Team access management. Global identity, sessions, billing projections, workflow ciphertext, API/invite HMACs, anonymous usage timestamps, and Team metadata use Singapore PostgreSQL; Resend delivers Magic Links and GitHub sign-in communicates with GitHub. Once sales open, Stripe Checkout and Portal process payment, invoice, and required billing data; Stripe receives an internal account identifier but never tool content, workflow plaintext, Automation API JSON, or session tokens. The server retains IP and User-Agent metadata for rate limiting and device security while a session is active; account, billing, sync, Automation, and Team APIs stay out of PWA caches. Once its entity, filing, and domestic providers are ready, mainland China will use a separate app, database, email, verification, payment, feedback, backup, and logging plane. V1 does not provide cross-region sign-in, teams, or automatic sync.",
     historyTitle: zh ? "历史、草稿与预设" : "History, drafts, and presets",
     historyBody: zh
-      ? "这些功能默认不保存工具输入。你可以按工具开启草稿或历史；机密工具只允许当前会话存储。预设仅包含工具声明为安全的配置字段。"
-      : "These features do not save tool input by default. Drafts and history are enabled per tool; secret tools use session-only storage. Presets contain only settings declared safe by the tool.",
+      ? "这些功能默认不保存工具输入。你可以按工具开启草稿或历史；机密工具只允许当前会话存储。预设仅包含工具声明为安全的配置字段。JSON、YAML、XML、TOML、INI 与 Properties 输入编辑器提供撤销/重做，编辑栈只存在于当前页面内存，刷新后清空且不上传。"
+      : "These features do not save tool input by default. Drafts and history are enabled per tool; secret tools use session-only storage. Presets contain only settings declared safe by the tool. JSON, YAML, XML, TOML, INI, and Properties input editors provide undo and redo; the edit stack stays only in current page memory, clears on reload, and is never uploaded.",
     workspaceTitle: zh ? "连续工作区" : "Continuous workspace",
     workspaceBody: zh
       ? "生成文本或受支持的文件结果后，打开连续工作区，搜索兼容工具并发送。传递内容仅保留在当前应用内存中，文件 10 分钟后失效且不写入本地存储；目标已有输入时会先请求确认。"

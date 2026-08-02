@@ -25,6 +25,9 @@ export interface DataFormatterDictionary {
   copy: string;
   download: string;
   cancel: string;
+  editHistory: string;
+  undo: string;
+  redo: string;
   processing: string;
   copySuccess: string;
   copyError: string;
@@ -269,6 +272,9 @@ const zhFormatterCommon = {
   copy: "复制",
   download: "下载",
   cancel: "取消",
+  editHistory: "编辑历史",
+  undo: "撤销",
+  redo: "重做",
   processing: "处理中…",
   copySuccess: "已复制到剪贴板",
   copyError: "复制失败，请手动复制",
@@ -307,6 +313,9 @@ const enFormatterCommon = {
   copy: "Copy",
   download: "Download",
   cancel: "Cancel",
+  editHistory: "Edit history",
+  undo: "Undo",
+  redo: "Redo",
   processing: "Processing…",
   copySuccess: "Copied to clipboard",
   copyError: "Could not copy. Please copy manually.",

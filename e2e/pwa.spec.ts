@@ -651,6 +651,26 @@ test("keeps recommendations honest when opening a cached tool offline", async ({
   );
 });
 
+test("keeps structured edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/json-formatter");
+  const input = page.getByRole("textbox", { name: /Input/u });
+  const undo = page.getByRole("button", { name: "Undo" });
+  const redo = page.getByRole("button", { name: "Redo" });
+  await input.fill('{"offlineUndo":true}');
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(input).not.toContainText("offlineUndo");
+  await expect(redo).toBeEnabled();
+  await redo.click();
+  await expect(input).toContainText("offlineUndo");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

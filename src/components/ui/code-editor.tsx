@@ -1,8 +1,10 @@
 "use client";
 
 import { classHighlighter } from "@lezer/highlight";
+import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
 import * as React from "react";
 import { minimalSetup } from "codemirror";
+import { Redo2, Undo2 } from "lucide-react";
 import { bracketMatching, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import {
@@ -21,6 +23,7 @@ import {
 } from "@codemirror/view";
 
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
 
 const externalValueUpdate = Annotation.define<boolean>();
 
@@ -85,6 +88,11 @@ export type CodeEditorProps = {
   placeholder?: string;
   readOnly?: boolean;
   className?: string;
+  historyControls?: {
+    label: string;
+    undo: string;
+    redo: string;
+  };
 };
 
 function editableExtensions(readOnly: boolean): Extension {
@@ -125,10 +133,16 @@ export function CodeEditor({
   placeholder,
   readOnly = false,
   className,
+  historyControls,
 }: CodeEditorProps) {
   const mountRef = React.useRef<HTMLDivElement>(null);
   const viewRef = React.useRef<EditorView | null>(null);
   const onChangeRef = React.useRef(onChange);
+  const historyControlsRef = React.useRef(historyControls);
+  const [historyAvailability, setHistoryAvailability] = React.useState({
+    undo: false,
+    redo: false,
+  });
   const compartmentsRef = React.useRef({
     language: new Compartment(),
     editable: new Compartment(),
@@ -137,6 +151,7 @@ export function CodeEditor({
   });
 
   onChangeRef.current = onChange;
+  historyControlsRef.current = historyControls;
 
   React.useEffect(() => {
     if (!mountRef.current) return;
@@ -169,6 +184,18 @@ export function CodeEditor({
 
           if (update.docChanged && !isExternalUpdate) {
             onChangeRef.current?.(update.state.doc.toString());
+          }
+
+          if (historyControlsRef.current && update.transactions.length > 0) {
+            const next = {
+              undo: undoDepth(update.state) > 0,
+              redo: redoDepth(update.state) > 0,
+            };
+            setHistoryAvailability((current) =>
+              current.undo === next.undo && current.redo === next.redo
+                ? current
+                : next,
+            );
           }
         }),
       ],
@@ -220,10 +247,52 @@ export function CodeEditor({
     });
   }, [ariaLabelledBy, languageName, placeholder, readOnly]);
 
+  function runHistoryCommand(command: typeof undo) {
+    const view = viewRef.current;
+    if (!view) return;
+    command(view);
+  }
+
   return (
     <div
-      ref={mountRef}
-      className={cn("code-editor min-w-0 overflow-hidden", className)}
-    />
+      className={cn(
+        "code-editor flex min-w-0 flex-col overflow-hidden",
+        className,
+      )}
+    >
+      {historyControls && !readOnly ? (
+        <div
+          role="toolbar"
+          aria-label={historyControls.label}
+          className="bg-muted/25 flex shrink-0 justify-end gap-1 border-b px-2 py-1"
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            aria-label={historyControls.undo}
+            disabled={!historyAvailability.undo}
+            onClick={() => runHistoryCommand(undo)}
+          >
+            <Undo2 />
+            <span className="hidden sm:inline">{historyControls.undo}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            aria-label={historyControls.redo}
+            disabled={!historyAvailability.redo}
+            onClick={() => runHistoryCommand(redo)}
+          >
+            <Redo2 />
+            <span className="hidden sm:inline">{historyControls.redo}</span>
+          </Button>
+        </div>
+      ) : null}
+      <div ref={mountRef} className="min-h-0 flex-1" />
+    </div>
   );
 }

@@ -108,6 +108,40 @@ test("uses mobile editor panels and the compact tool action menu", async ({
   ).toBeVisible();
 });
 
+test("undoes and redoes structured input without persisting it", async ({
+  page,
+}, testInfo) => {
+  const marker = "SESSION_ONLY_UNDO_42";
+  await page.goto("/en/tools/json-formatter");
+  const input = page.getByRole("textbox", { name: /Input/u });
+  const undo = page.getByRole("button", { name: "Undo" });
+  const redo = page.getByRole("button", { name: "Redo" });
+  await expect(
+    page.getByRole("toolbar", { name: "Edit history" }),
+  ).toBeVisible();
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+
+  await input.fill(`{"value":"${marker}"}`);
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(input).not.toContainText(marker);
+  await expect(redo).toBeEnabled();
+  await redo.click();
+  await expect(input).toContainText(marker);
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(stored).not.toContain(marker);
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("keeps content recommendations within the Pixel 7 viewport", async ({
   page,
 }, testInfo) => {

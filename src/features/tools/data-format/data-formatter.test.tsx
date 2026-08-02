@@ -35,6 +35,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder,
     ariaLabelledBy,
     languageName,
+    historyControls,
   }: {
     value: string;
     onChange?: (value: string) => void;
@@ -42,6 +43,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder?: string;
     ariaLabelledBy: string;
     languageName: string;
+    historyControls?: { label: string };
   }) => (
     <textarea
       value={value}
@@ -50,6 +52,7 @@ vi.mock("@/components/ui/code-editor", () => ({
       placeholder={placeholder}
       aria-labelledby={ariaLabelledBy}
       data-language={languageName}
+      data-history-controls={historyControls?.label}
     />
   ),
 }));
@@ -111,6 +114,7 @@ describe("DataFormatter", () => {
     const user = userEvent.setup();
     renderFormatter();
     const input = screen.getByLabelText(/Input/);
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
 
     for (const name of [
       "Format",
@@ -144,6 +148,20 @@ describe("DataFormatter", () => {
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByRole("button", { name: "Format" })).toBeDisabled();
   });
+
+  it.each(["json", "yaml", "xml", "toml", "ini", "properties"] as const)(
+    "exposes session edit history for %s input",
+    (sourceFormat) => {
+      renderFormatter(sourceFormat);
+      expect(screen.getByLabelText(/Input/)).toHaveAttribute(
+        "data-history-controls",
+        "Edit history",
+      );
+      expect(screen.getByLabelText(/Output/)).not.toHaveAttribute(
+        "data-history-controls",
+      );
+    },
+  );
 
   it("formats and minifies JSON", async () => {
     const user = userEvent.setup();
