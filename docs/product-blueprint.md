@@ -55,7 +55,7 @@
 - RSA/SSH 密钥、CSR、自签名证书生成。
 - TOTP/HOTP 密钥与验证码。
 - 密码强度、熵和泄露风险提示。
-- SRI Hash、CSP Nonce、API Secret 生成。
+- SRI Hash、CSP Nonce、API Secret 生成；SRI 批量生成只应用于独立文件，不把单条校验 metadata 误用于整批。
 - 敏感工具强制本地处理、禁用第三方广告和输入埋点。
 
 ### 5. 日期、数字与计算

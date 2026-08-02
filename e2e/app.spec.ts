@@ -912,7 +912,7 @@ test("calculates and compares local Hash/HMAC values for text, files, and batche
   expect(externalized).not.toContain("batch-first.bin");
 });
 
-test("generates and verifies SRI metadata locally for text and files", async ({
+test("generates and verifies SRI metadata locally for text, files, and batches", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -963,11 +963,47 @@ test("generates and verifies SRI metadata locally for text and files", async ({
     page.getByText("Input bytes: 21 · asset.js", { exact: true }),
   ).toBeVisible();
 
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose SRI batch files").setInputFiles([
+    {
+      name: "batch-app.js",
+      mimeType: "application/javascript",
+      buffer: Buffer.from("PRIVATE_SRI_BATCH_APP_31"),
+    },
+    {
+      name: "batch-style.css",
+      mimeType: "text/css",
+      buffer: Buffer.from("PRIVATE_SRI_BATCH_CSS_31"),
+    },
+    {
+      name: "batch-worker.js",
+      mimeType: "application/javascript",
+      buffer: Buffer.from("PRIVATE_SRI_BATCH_WORKER_31"),
+    },
+  ]);
+  await page.getByRole("button", { name: "Generate batch metadata" }).click();
+  await expect(
+    page.getByText("3 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download manifest" }),
+  ).toBeEnabled();
+  await expect(page.getByText(/^sha256-/u)).toHaveCount(3);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
   const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
     JSON.stringify({ ...window.localStorage }),
   )}`;
   expect(externalized).not.toContain(privateText);
   expect(externalized).not.toContain("PRIVATE_SRI_FILE_4c0a");
+  expect(externalized).not.toContain("PRIVATE_SRI_BATCH_APP_31");
+  expect(externalized).not.toContain("batch-app.js");
 });
 
 test("round-trips AES-GCM text locally with copy, download, and localization", async ({

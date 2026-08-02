@@ -2363,8 +2363,8 @@ export const toolRegistry = [
       en: "SRI Integrity Generator & Verifier",
     },
     description: {
-      zh: "在本地为文本或文件生成并校验 SHA-256/384/512 Subresource Integrity metadata。",
-      en: "Generate and verify SHA-256/384/512 Subresource Integrity metadata for text or files locally.",
+      zh: "在本地为文本、单文件或最多 100 个文件批次生成 SHA-256/384/512 SRI metadata，并校验单项输入。",
+      en: "Generate SHA-256/384/512 SRI metadata locally for text, one file, or batches of up to 100 files, and verify individual inputs.",
     },
     formatLabel: { zh: "SRI metadata", en: "SRI metadata" },
     keywords: {
@@ -2380,6 +2380,8 @@ export const toolRegistry = [
         "脚本",
         "样式表",
         "文件校验",
+        "批量 SRI",
+        "批量文件完整性",
       ],
       en: [
         "SRI",
@@ -2392,6 +2394,8 @@ export const toolRegistry = [
         "script",
         "stylesheet",
         "file verification",
+        "batch SRI",
+        "batch file integrity",
       ],
     },
     executionMode: "local",

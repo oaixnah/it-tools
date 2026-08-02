@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SriRequest, SriResult } from "@/lib/tools/sri-integrity/types";
-import type { ToolExecutor } from "@/lib/tools/types";
+import type {
+  ToolExecutionOptions,
+  ToolExecutionResult,
+  ToolExecutor,
+} from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { chooseSelectOption } from "@/test/select";
 import { SriIntegrityTool } from "./sri-integrity";
@@ -20,7 +24,7 @@ const hooks = vi.hoisted(() => ({
     capture: () => unknown;
     apply: (value: unknown) => boolean;
   },
-  recordSuccess: vi.fn(async () => undefined),
+  recordSuccess: vi.fn(async (_entry: unknown) => undefined),
 }));
 
 vi.mock("@/components/layout/tool-history-provider", () => ({
@@ -189,6 +193,133 @@ describe("SriIntegrityTool", () => {
       JSON.stringify(hooks.recordSuccess.mock.calls[0]?.[0]),
     ).not.toContain("PRIVATE_FILE_BYTES");
     expect(screen.getByText("Input bytes: 18 · asset.js")).toBeVisible();
+  });
+
+  it("generates a bounded file batch with partial failure and private history summaries", async () => {
+    const user = userEvent.setup();
+    const downloadNames: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function captureDownloadName() {
+        downloadNames.push(this.download);
+      },
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sri-batch");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const executor: ToolExecutor<SriRequest, SriResult> = {
+      execute: vi.fn(async (request) =>
+        request.input.kind === "file" && request.input.fileName === "broken.js"
+          ? {
+              ok: false as const,
+              error: {
+                code: "INTERNAL_ERROR" as const,
+                message: "Synthetic SRI failure.",
+              },
+            }
+          : { ok: true as const, value: responseFor(request) },
+      ),
+    };
+    render(<SriIntegrityTool locale="en" executor={executor} />);
+
+    await user.click(screen.getByLabelText("sha512"));
+    await chooseSelectOption(user, "Input type", "File batch");
+    await user.upload(screen.getByLabelText("Choose SRI batch files"), [
+      new File(["PRIVATE_BATCH_A"], "first.js"),
+      new File(["PRIVATE_BATCH_B"], "second.js"),
+      new File(["PRIVATE_BATCH_C"], "broken.js"),
+    ]);
+
+    expect(hooks.historyAdapter?.hasContent()).toBe(true);
+    await user.click(
+      screen.getByRole("button", { name: "Generate batch metadata" }),
+    );
+    await expect(
+      screen.findByText("2 succeeded · 1 failed · 0 cancelled"),
+    ).resolves.toBeVisible();
+    expect(screen.getByText("Synthetic SRI failure.")).toBeVisible();
+    expect(screen.getAllByText(/sha384-sha384-digest/)).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Download manifest" }),
+    ).toBeEnabled();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Download SRI metadata for first.js",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Download manifest" }));
+    expect(downloadNames).toEqual([
+      "it-tools-sri-batch-001.txt",
+      "it-tools-sri-batch.json",
+    ]);
+    await waitFor(() => expect(hooks.recordSuccess).toHaveBeenCalledOnce());
+    expect(hooks.recordSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "generate",
+        input: expect.objectContaining({
+          inputKind: "batch",
+          algorithms: ["sha384", "sha512"],
+          files: 3,
+          byteLength: 45,
+        }),
+        output: { succeeded: 2, failed: 1, cancelled: 0 },
+      }),
+    );
+    const persisted = JSON.stringify(hooks.recordSuccess.mock.calls[0]?.[0]);
+    for (const privateValue of [
+      "PRIVATE_BATCH_A",
+      "first.js",
+      "sha384-sha384-digest",
+    ]) {
+      expect(persisted).not.toContain(privateValue);
+    }
+  });
+
+  it("keeps batch generation out of Verify and cancels active batch items", async () => {
+    const user = userEvent.setup();
+    const execute = vi.fn(
+      (_request: SriRequest, options?: ToolExecutionOptions) =>
+        new Promise<ToolExecutionResult<SriResult>>((resolve) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () =>
+              resolve({
+                ok: false,
+                error: {
+                  code: "CANCELLED",
+                  message: "Processing cancelled.",
+                },
+              }),
+            { once: true },
+          );
+        }),
+    );
+    render(<SriIntegrityTool locale="en" executor={{ execute }} />);
+
+    await chooseSelectOption(user, "Input type", "File batch");
+    const input = screen.getByLabelText("Choose SRI batch files");
+    await user.upload(input, new File(["one"], "one.js"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Batch mode needs at least 2 files",
+    );
+    await user.upload(input, [
+      new File(["first"], "first.js"),
+      new File(["second"], "second.js"),
+    ]);
+    await user.click(
+      screen.getByRole("button", { name: "Generate batch metadata" }),
+    );
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Cancel all" }));
+    await expect(
+      screen.findByText("0 succeeded · 0 failed · 2 cancelled"),
+    ).resolves.toBeVisible();
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+
+    await chooseSelectOption(user, "Mode", "Verify");
+    expect(screen.getByLabelText("Input type")).toHaveTextContent("Text");
+    await user.click(screen.getByLabelText("Input type"));
+    expect(screen.queryByRole("option", { name: "File batch" })).toBeNull();
+    await user.keyboard("{Escape}");
   });
 
   it("localizes errors and cancels active calculations", async () => {

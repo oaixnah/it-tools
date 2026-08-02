@@ -124,6 +124,33 @@ test("keeps Hash file batch selection and results accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps SRI file batch selection and results accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/sri-integrity");
+  await page.getByLabel("Input type").click();
+  await page.getByRole("option", { name: "File batch" }).click();
+  await page.getByLabel("Choose SRI batch files").setInputFiles([
+    {
+      name: "app.js",
+      mimeType: "application/javascript",
+      buffer: Buffer.from("app"),
+    },
+    {
+      name: "style.css",
+      mimeType: "text/css",
+      buffer: Buffer.from("style"),
+    },
+  ]);
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Generate batch metadata" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps number representation modes keyboard accessible", async ({
   page,
 }) => {

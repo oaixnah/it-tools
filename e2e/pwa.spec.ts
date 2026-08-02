@@ -758,6 +758,44 @@ test("runs a Hash file batch from a cold offline tool shell", async ({
   expect(localStorage).not.toContain("offline-first.bin");
 });
 
+test("runs an SRI file batch from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/sri-integrity");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "sri-integrity",
+  );
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose SRI batch files").setInputFiles([
+    {
+      name: "offline-app.js",
+      mimeType: "application/javascript",
+      buffer: Buffer.from("PWA_PRIVATE_SRI_BATCH_14"),
+    },
+    {
+      name: "offline-style.css",
+      mimeType: "text/css",
+      buffer: Buffer.from("PWA_PRIVATE_SRI_STYLE_14"),
+    },
+  ]);
+  await page.getByRole("button", { name: "Generate batch metadata" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(page.getByText(/^sha384-/u)).toHaveCount(2);
+  const localStorage = await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  );
+  expect(localStorage).not.toContain("PWA_PRIVATE_SRI_BATCH_14");
+  expect(localStorage).not.toContain("offline-app.js");
+});
+
 test("runs the Database Connection Inspector from a cold offline tool shell", async ({
   page,
   context,
