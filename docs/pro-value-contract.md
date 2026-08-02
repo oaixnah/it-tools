@@ -70,13 +70,13 @@
 - 登录会话推荐使用同源 Better Auth 和 `Secure`、`HttpOnly`、`SameSite=Lax` Cookie，不把会话令牌写入 Local Storage；Supabase 只作为 PostgreSQL，不使用其需要浏览器访问刷新令牌的标准 Auth SSR 流程。
 - 写请求限制同站来源并包含 CSRF 防护；所有输入继续使用精确字段和大小校验。
 - `/api` 与认证响应不进入 Service Worker 缓存；断网时本地工作流继续可用，同步显示暂停而不阻断编辑。
-- 身份、PostgreSQL、邮件和账单保持适配器边界，供应商 ID 不得渗入客户端权益或加密资源模型；推荐组合和待确认商业参数见[Pro 供应商决策](pro-provider-decision.md)。
+- 身份、PostgreSQL、邮件和账单保持适配器边界，供应商 ID 不得渗入客户端权益或加密资源模型；已确认组合和商业参数见[Pro 供应商决策](pro-provider-decision.md)。
 
 统一错误码为 `INVALID_REQUEST`、`UNAUTHENTICATED`、`ENTITLEMENT_REQUIRED`、`PRECONDITION_REQUIRED`、`SYNC_CONFLICT`、`QUOTA_EXCEEDED`、`RATE_LIMITED` 和 `UNAVAILABLE`。服务端内部错误不得暴露供应商响应或用户数据。
 
-## 下一决策门
+## 已确认决策与下一实施门
 
-开始真实服务实现前，产品负责人需要确认：
+产品负责人已确认：
 
 1. Better Auth + Supabase PostgreSQL + Resend + Stripe 的推荐组合；
 2. 新加坡主区域、7 天日备份、在线删除 24 小时和正常备份 8 天的边界；
@@ -84,7 +84,7 @@
 4. 恢复码完整重新输入、设备撤销和不可恢复的密钥重置流程；
 5. Pro 月付 5 美元、年付 48 美元及现有同步额度是否作为首发承诺。
 
-在这些选择完成前，可以继续实现 provider-neutral 的会话、权益和同步适配器测试替身，但不得接真实账号、支付或云存储。
+账号/会话 V1 已按这些选择实现 provider-neutral 适配器、PostgreSQL 迁移、登录/设备界面和只读免费权益，但尚未连接真实账号或数据库。下一独立交付是 Stripe 账单与权益投影；同步写入、Passkey 和真实云项目继续后置，接入前仍需生产凭据、域名和部署授权。
 
 ## 规范依据
 

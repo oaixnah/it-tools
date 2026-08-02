@@ -4,6 +4,7 @@ import {
   History,
   Search,
   ShieldCheck,
+  UserRound,
   Workflow,
 } from "lucide-react";
 import type { Metadata, Route } from "next";
@@ -28,8 +29,14 @@ function helpCopy(locale: "zh" | "en") {
       : "Start from a task card on the home page or use the search field in the header. Search matches names, descriptions, and keywords in both languages.",
     privacyTitle: zh ? "本地、离线与隐私" : "Local, offline, and private",
     privacyBody: zh
-      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。除你主动提交的反馈外，工具内容不会发送到服务器。反馈经 Resend 发给维护邮箱，Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
-      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Tool content is never sent to a server unless you actively submit feedback. Resend delivers feedback to the maintainer, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
+      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。工具输入、输出、文件、密钥、草稿和历史不会因为登录而上传。你主动提交反馈时，Resend 会投递正文；Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
+      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Signing in never uploads tool input, output, files, keys, drafts, or history. When you actively submit feedback, Resend delivers its content, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
+    accountTitle: zh
+      ? "账号、设备与数据区域"
+      : "Account, devices, and data region",
+    accountBody: zh
+      ? "账号功能仅用于 Pro 权益和你主动开启的端到端加密工作流同步。国际区身份、会话和未来密文存储在新加坡 PostgreSQL；Magic Link 经 Resend 投递，GitHub 登录会与 GitHub 通信。服务器会在会话有效期内保存 IP 与 User-Agent 用于限流和设备安全，但账号 API 不显示 IP、原始 User-Agent 或会话令牌，也不进入 PWA 缓存。中国大陆区将在主体、备案和国内供应商就绪后独立部署，首版不跨区自动同步。"
+      : "Accounts are only for Pro access and encrypted workflow sync you explicitly enable. Global identity, sessions, and future ciphertext live in Singapore PostgreSQL; Resend delivers Magic Links and GitHub sign-in communicates with GitHub. The server retains IP and User-Agent metadata for rate limiting and device security while a session is active, but account APIs expose no IP, raw User-Agent, or session token and never enter the PWA cache. A mainland China deployment will remain separate once its entity, filing, and domestic providers are ready; V1 does not sync across regions automatically.",
     historyTitle: zh ? "历史、草稿与预设" : "History, drafts, and presets",
     historyBody: zh
       ? "这些功能默认不保存工具输入。你可以按工具开启草稿或历史；机密工具只允许当前会话存储。预设仅包含工具声明为安全的配置字段。"
@@ -82,6 +89,7 @@ export default async function HelpPage({
   const sections = [
     [Search, copy.quickTitle, copy.quickBody],
     [ShieldCheck, copy.privacyTitle, copy.privacyBody],
+    [UserRound, copy.accountTitle, copy.accountBody],
     [History, copy.historyTitle, copy.historyBody],
     [BriefcaseBusiness, copy.workspaceTitle, copy.workspaceBody],
     [Workflow, copy.workflowsTitle, copy.workflowsBody],

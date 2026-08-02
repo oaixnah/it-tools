@@ -162,6 +162,7 @@ export interface Dictionary {
   navigation: {
     home: string;
     workflows: string;
+    account: string;
     help: string;
     dataTools: string;
     openMenu: string;
@@ -397,6 +398,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     navigation: {
       home: "首页",
       workflows: "已保存工作流",
+      account: "账号与设备",
       help: "帮助与反馈",
       dataTools: "数据与转换",
       openMenu: "打开导航",
@@ -595,6 +597,7 @@ const dictionaries: Record<Locale, Dictionary> = {
     navigation: {
       home: "Home",
       workflows: "Saved workflows",
+      account: "Account & devices",
       help: "Help & feedback",
       dataTools: "Data & conversion",
       openMenu: "Open navigation",

@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  UserRound,
   Workflow,
 } from "lucide-react";
 import type { Route } from "next";
@@ -41,6 +42,7 @@ export function SidebarContent({
   const pathname = usePathname();
   const homeHref = `/${locale}` as Route;
   const workflowsHref = `/${locale}/workflows` as Route;
+  const accountHref = `/${locale}/account` as Route;
   const helpHref = `/${locale}/help` as Route;
   const activeTool = toolRegistry.find(
     (tool) => pathname === getToolHref(locale, tool.slug),
@@ -130,19 +132,34 @@ export function SidebarContent({
         </OfflineLink>
 
         {!collapsed ? (
-          <OfflineLink
-            href={workflowsHref}
-            onClick={onNavigate}
-            aria-label={dictionary.navigation.workflows}
-            className={cn(
-              "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative mt-1 flex h-10 items-center gap-2 rounded-[4px] px-2 text-[13px] transition-colors lg:h-8",
-              pathname === workflowsHref &&
-                "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
-            )}
-          >
-            <Workflow className="size-3.5 shrink-0" />
-            {dictionary.navigation.workflows}
-          </OfflineLink>
+          <>
+            <OfflineLink
+              href={workflowsHref}
+              onClick={onNavigate}
+              aria-label={dictionary.navigation.workflows}
+              className={cn(
+                "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative mt-1 flex h-10 items-center gap-2 rounded-[4px] px-2 text-[13px] transition-colors lg:h-8",
+                pathname === workflowsHref &&
+                  "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
+              )}
+            >
+              <Workflow className="size-3.5 shrink-0" />
+              {dictionary.navigation.workflows}
+            </OfflineLink>
+            <OfflineLink
+              href={accountHref}
+              onClick={onNavigate}
+              aria-label={dictionary.navigation.account}
+              className={cn(
+                "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative mt-1 flex h-10 items-center gap-2 rounded-[4px] px-2 text-[13px] transition-colors lg:h-8",
+                pathname === accountHref &&
+                  "bg-sidebar-accent text-sidebar-accent-foreground before:bg-primary before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-r",
+              )}
+            >
+              <UserRound className="size-3.5 shrink-0" />
+              {dictionary.navigation.account}
+            </OfflineLink>
+          </>
         ) : null}
 
         {collapsed ? (

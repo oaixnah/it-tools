@@ -1,0 +1,420 @@
+"use client";
+
+import {
+  CircleAlert,
+  GitBranch,
+  Laptop,
+  LoaderCircle,
+  LogOut,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+import * as React from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { authClient } from "@/lib/auth/client";
+import type {
+  AccountAccessApiResponse,
+  AccountDeviceSnapshot,
+  AccountSessionsApiResponse,
+} from "@/lib/auth/account-api";
+import type { Locale } from "@/lib/i18n/config";
+
+function copy(locale: Locale) {
+  const zh = locale === "zh";
+  return {
+    title: zh ? "账号与设备" : "Account & devices",
+    description: zh
+      ? "登录仅用于 Pro 权益与主动开启的加密同步；本地工具继续无需账号。"
+      : "Sign-in is only for Pro access and opt-in encrypted sync. Local tools remain account-free.",
+    loading: zh ? "正在读取账号状态…" : "Loading account status…",
+    unavailable: zh ? "账号服务暂不可用" : "Account service unavailable",
+    unavailableBody: zh
+      ? "本地工具不受影响。部署方完成账号环境配置后，此处会自动启用。"
+      : "Local tools are unaffected. This area will activate when the deployment configures account services.",
+    offline: zh
+      ? "离线时不能登录或管理会话。"
+      : "Sign-in and session management require a connection.",
+    signInTitle: zh ? "登录或创建账号" : "Sign in or create an account",
+    signInBody: zh
+      ? "Magic Link 五分钟内有效且只能使用一次。邮箱只用于登录和你明确授权的联系。"
+      : "Magic Links expire after five minutes and are single-use. Your email is used only for sign-in and contact you explicitly authorize.",
+    email: zh ? "邮箱" : "Email",
+    emailPlaceholder: "name@example.com",
+    sendLink: zh ? "发送 Magic Link" : "Send Magic Link",
+    sent: zh
+      ? "登录链接已发送，请检查邮箱。"
+      : "Sign-in link sent. Check your email.",
+    sendFailed: zh
+      ? "发送失败，请稍后重试。"
+      : "Could not send the link. Try again later.",
+    or: zh ? "或者" : "or",
+    github: zh ? "使用 GitHub 继续" : "Continue with GitHub",
+    signedIn: zh ? "已登录" : "Signed in",
+    accountId: zh ? "账号 ID" : "Account ID",
+    dataRegion: zh ? "数据区域" : "Data region",
+    globalRegion: zh
+      ? "非中国大陆 · 新加坡"
+      : "Outside mainland China · Singapore",
+    chinaRegion: zh ? "中国大陆" : "Mainland China",
+    plan: zh ? "当前方案" : "Current plan",
+    free: zh ? "免费" : "Free",
+    pro: "Pro",
+    sync: zh ? "加密工作流同步" : "Encrypted workflow sync",
+    syncUnavailable: zh ? "尚未开放" : "Not enabled",
+    devices: zh ? "登录设备" : "Signed-in devices",
+    current: zh ? "当前设备" : "Current device",
+    expires: zh ? "到期" : "Expires",
+    noDevices: zh ? "没有可显示的活动会话。" : "No active sessions to display.",
+    signOut: zh ? "退出当前设备" : "Sign out this device",
+    revokeAll: zh ? "撤销全部会话" : "Revoke all sessions",
+    revokeConfirm: zh
+      ? "这会立即退出所有设备。确定继续吗？"
+      : "This signs out every device immediately. Continue?",
+    actionFailed: zh ? "操作失败，请重试。" : "The action failed. Try again.",
+    refresh: zh ? "重新加载" : "Reload",
+    privacy: zh
+      ? "设备列表不会显示会话令牌或 IP 地址。账号 API 永不进入 PWA 缓存。"
+      : "The device list never exposes session tokens or IP addresses. Account APIs are never stored in the PWA cache.",
+  };
+}
+
+function methodLabel(
+  method: AccountDeviceSnapshot["authenticationMethod"],
+  locale: Locale,
+) {
+  if (method === "github-oauth") return "GitHub OAuth";
+  if (method === "passkey") return "Passkey";
+  return locale === "zh" ? "邮箱 Magic Link" : "Email Magic Link";
+}
+
+export function AccountWorkbench({ locale }: { locale: Locale }) {
+  const text = copy(locale);
+  const [access, setAccess] = React.useState<AccountAccessApiResponse | null>(
+    null,
+  );
+  const [devices, setDevices] = React.useState<AccountDeviceSnapshot[]>([]);
+  const [email, setEmail] = React.useState("");
+  const [notice, setNotice] = React.useState<"sent" | "error" | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [online, setOnline] = React.useState(true);
+
+  const load = React.useCallback(async () => {
+    setAccess(null);
+    try {
+      const response = await fetch("/api/account/access", {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const value = (await response.json()) as AccountAccessApiResponse;
+      setAccess(value);
+      if (value.ok && value.authenticated) {
+        const sessionsResponse = await fetch("/api/account/sessions", {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        const sessions =
+          (await sessionsResponse.json()) as AccountSessionsApiResponse;
+        setDevices(sessions.ok ? sessions.sessions : []);
+      } else {
+        setDevices([]);
+      }
+    } catch {
+      setAccess({ ok: false, code: "UNAVAILABLE" });
+      setDevices([]);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    setOnline(window.navigator.onLine);
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    void load();
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [load]);
+
+  async function sendMagicLink(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    const { error } = await authClient.signIn.magicLink({
+      email,
+      callbackURL: `/${locale}/account`,
+      errorCallbackURL: `/${locale}/account`,
+    });
+    setNotice(error ? "error" : "sent");
+    setBusy(false);
+  }
+
+  async function signInWithGithub() {
+    setBusy(true);
+    setNotice(null);
+    const { error } = await authClient.signIn.social({
+      provider: "github",
+      callbackURL: `/${locale}/account`,
+      errorCallbackURL: `/${locale}/account`,
+    });
+    if (error) {
+      setNotice("error");
+      setBusy(false);
+    }
+  }
+
+  async function signOutCurrent() {
+    setBusy(true);
+    const { error } = await authClient.signOut();
+    if (error) {
+      setNotice("error");
+      setBusy(false);
+      return;
+    }
+    await load();
+    setBusy(false);
+  }
+
+  async function revokeAll() {
+    if (!window.confirm(text.revokeConfirm)) return;
+    setBusy(true);
+    const { error } = await authClient.revokeSessions();
+    if (error) {
+      setNotice("error");
+      setBusy(false);
+      return;
+    }
+    await load();
+    setBusy(false);
+  }
+
+  return (
+    <div className="mx-auto min-h-[calc(100svh-3rem)] max-w-4xl px-4 py-6 sm:px-6 sm:py-9">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
+        <Badge variant="outline" className="gap-1.5">
+          <ShieldCheck className="size-3.5" />
+          {locale === "zh" ? "同源安全会话" : "Same-origin secure session"}
+        </Badge>
+      </div>
+      <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
+        {text.description}
+      </p>
+      {!online ? (
+        <p
+          className="mt-4 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300"
+          role="status"
+        >
+          <CircleAlert className="size-4" />
+          {text.offline}
+        </p>
+      ) : null}
+
+      {access === null ? (
+        <div
+          className="text-muted-foreground mt-10 flex items-center gap-2 text-sm"
+          role="status"
+        >
+          <LoaderCircle className="size-4 animate-spin" />
+          {text.loading}
+        </div>
+      ) : !access.ok ? (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CircleAlert className="size-4" />
+              {text.unavailable}
+            </CardTitle>
+            <CardDescription>{text.unavailableBody}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              variant="outline"
+              onClick={() => void load()}
+              disabled={!online}
+            >
+              <RefreshCw /> {text.refresh}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !access.authenticated ? (
+        <Card className="mt-8 max-w-xl">
+          <CardHeader>
+            <CardTitle className="text-base">{text.signInTitle}</CardTitle>
+            <CardDescription>{text.signInBody}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {access.methods.emailMagicLink ? (
+              <form className="space-y-3" onSubmit={sendMagicLink}>
+                <label htmlFor="account-email" className="text-xs font-medium">
+                  {text.email}
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="account-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={320}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder={text.emailPlaceholder}
+                  />
+                  <Button type="submit" disabled={busy || !online}>
+                    <Mail /> {text.sendLink}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+            {access.methods.emailMagicLink && access.methods.github ? (
+              <div
+                className="text-muted-foreground flex items-center gap-3 text-[11px]"
+                aria-hidden="true"
+              >
+                <span className="bg-border h-px flex-1" /> {text.or}{" "}
+                <span className="bg-border h-px flex-1" />
+              </div>
+            ) : null}
+            {access.methods.github ? (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => void signInWithGithub()}
+                disabled={busy || !online}
+              >
+                <GitBranch /> {text.github}
+              </Button>
+            ) : null}
+            {notice ? (
+              <p
+                className={
+                  notice === "sent"
+                    ? "text-xs text-emerald-700 dark:text-emerald-300"
+                    : "text-destructive text-xs"
+                }
+                role="status"
+              >
+                {notice === "sent" ? text.sent : text.sendFailed}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="mt-8 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{text.signedIn}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              <div>
+                <div className="text-muted-foreground">{text.accountId}</div>
+                <div className="mt-1 font-mono break-all">
+                  {access.session.accountId}
+                </div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">{text.dataRegion}</div>
+                <div className="mt-1">
+                  {access.deploymentRegion === "cn"
+                    ? text.chinaRegion
+                    : text.globalRegion}
+                </div>
+              </div>
+              <div className="flex justify-between gap-3 border-t pt-3">
+                <span className="text-muted-foreground">{text.plan}</span>
+                <strong>
+                  {access.entitlement.plan === "free" ? text.free : text.pro}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">{text.sync}</span>
+                <span>
+                  {access.workflowSync.read
+                    ? access.workflowSync.write
+                      ? "Read / write"
+                      : "Read only"
+                    : text.syncUnavailable}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => void signOutCurrent()}
+                disabled={busy || !online}
+              >
+                <LogOut /> {text.signOut}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Laptop className="size-4" /> {text.devices}
+              </CardTitle>
+              <CardDescription>{text.privacy}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {devices.length === 0 ? (
+                <p className="text-muted-foreground text-xs">
+                  {text.noDevices}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {devices.map((device) => (
+                    <li
+                      key={device.sessionId}
+                      className="rounded-md border p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <strong>{device.deviceLabel}</strong>
+                        {device.current ? (
+                          <Badge variant="secondary">{text.current}</Badge>
+                        ) : null}
+                      </div>
+                      <div className="text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <span>
+                          {methodLabel(device.authenticationMethod, locale)}
+                        </span>
+                        <span>
+                          {text.expires}:{" "}
+                          {new Intl.DateTimeFormat(locale, {
+                            dateStyle: "medium",
+                          }).format(device.expiresAt)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button
+                variant="destructive"
+                onClick={() => void revokeAll()}
+                disabled={busy || !online}
+              >
+                <LogOut /> {text.revokeAll}
+              </Button>
+              {notice === "error" ? (
+                <p className="text-destructive text-xs" role="status">
+                  {text.actionFailed}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
