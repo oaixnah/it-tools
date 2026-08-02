@@ -1,14 +1,18 @@
 export const proContractSchemaVersion = 1 as const;
-export const proEntitlementSchemaVersion = 2 as const;
+export const proEntitlementSchemaVersion = 3 as const;
 export const workflowSyncContentVersion = 1 as const;
 export const workflowSyncAlgorithm = "A256GCM" as const;
 export const workflowSyncFeature = "encrypted-workflow-sync" as const;
+export const automationApiFeature = "automation-api" as const;
 export const entitlementSnapshotMaximumLifetimeMs = 15 * 60 * 1000;
 export const workflowSyncMaximumRecords = 50;
 export const workflowSyncMaximumCiphertextBytes = 24 * 1024;
 export const workflowSyncMaximumAccountBytes = 2 * 1024 * 1024;
 export const workflowSyncMaximumWritesPerHour = 120;
 export const workflowSyncTombstoneRetentionDays = 30;
+export const automationApiMaximumKeys = 10;
+export const automationApiProRunsPerHour = 60;
+export const automationApiTeamRunsPerHour = 600;
 
 export type WorkflowSyncEntitlementAccess = "none" | "read" | "write";
 
@@ -21,15 +25,18 @@ export interface ProEntitlementSnapshot {
   accountId: string;
   plan: ProPlan;
   billingState: BillingState;
-  features: Array<typeof workflowSyncFeature>;
+  features: Array<typeof workflowSyncFeature | typeof automationApiFeature>;
   access: {
     workflowSync: WorkflowSyncEntitlementAccess;
     workflowSyncEndsAt: number | null;
+    automationApi: "none" | "write";
   };
   limits: {
     workflowSyncRecords: number;
     workflowSyncBytes: number;
     workflowSyncWritesPerHour: number;
+    automationApiKeys: number;
+    automationApiRunsPerHour: number;
   };
   revision: number;
   issuedAt: number;
@@ -179,11 +186,19 @@ export function isProEntitlementSnapshot(
       String(value.billingState),
     ) ||
     !Array.isArray(value.features) ||
-    value.features.some((feature) => feature !== workflowSyncFeature) ||
+    value.features.some(
+      (feature) =>
+        feature !== workflowSyncFeature && feature !== automationApiFeature,
+    ) ||
     new Set(value.features).size !== value.features.length ||
     !isRecord(value.access) ||
-    !hasExactKeys(value.access, ["workflowSync", "workflowSyncEndsAt"]) ||
+    !hasExactKeys(value.access, [
+      "workflowSync",
+      "workflowSyncEndsAt",
+      "automationApi",
+    ]) ||
     !["none", "read", "write"].includes(String(value.access.workflowSync)) ||
+    !["none", "write"].includes(String(value.access.automationApi)) ||
     (value.access.workflowSyncEndsAt !== null &&
       !isSafeTimestamp(value.access.workflowSyncEndsAt)) ||
     !isRecord(value.limits) ||
@@ -191,6 +206,8 @@ export function isProEntitlementSnapshot(
       "workflowSyncRecords",
       "workflowSyncBytes",
       "workflowSyncWritesPerHour",
+      "automationApiKeys",
+      "automationApiRunsPerHour",
     ]) ||
     !Number.isSafeInteger(value.revision) ||
     Number(value.revision) < 1 ||
@@ -206,6 +223,7 @@ export function isProEntitlementSnapshot(
   const plan = value.plan as ProPlan;
   const billingState = value.billingState as BillingState;
   const hasSync = value.features.includes(workflowSyncFeature);
+  const hasAutomation = value.features.includes(automationApiFeature);
   const access = value.access.workflowSync as WorkflowSyncEntitlementAccess;
   const accessEndsAt = value.access.workflowSyncEndsAt;
   const hasAccountPlan = plan === "pro" || plan === "team";
@@ -227,14 +245,30 @@ export function isProEntitlementSnapshot(
       hasAccountPlan &&
       (billingState === "past_due" || billingState === "canceled"));
   const limits = value.limits;
+  const automationAccess = value.access.automationApi;
+  const automationMatchesAccess =
+    (access === "write" &&
+      automationAccess === "write" &&
+      hasAutomation &&
+      hasAccountPlan) ||
+    (access !== "write" && automationAccess === "none" && !hasAutomation);
   return (
     stateMatchesAccess &&
+    automationMatchesAccess &&
     Number(limits.workflowSyncRecords) ===
       (access === "none" ? 0 : workflowSyncMaximumRecords) &&
     Number(limits.workflowSyncBytes) ===
       (access === "none" ? 0 : workflowSyncMaximumAccountBytes) &&
     Number(limits.workflowSyncWritesPerHour) ===
-      (access === "write" ? workflowSyncMaximumWritesPerHour : 0)
+      (access === "write" ? workflowSyncMaximumWritesPerHour : 0) &&
+    Number(limits.automationApiKeys) ===
+      (automationAccess === "write" ? automationApiMaximumKeys : 0) &&
+    Number(limits.automationApiRunsPerHour) ===
+      (automationAccess === "write"
+        ? plan === "team"
+          ? automationApiTeamRunsPerHour
+          : automationApiProRunsPerHour
+        : 0)
   );
 }
 
@@ -256,6 +290,23 @@ export function getWorkflowSyncAccess(
   return {
     read: true,
     write: snapshot.access.workflowSync === "write",
+  } as const;
+}
+
+export function getAutomationApiAccess(
+  snapshot: ProEntitlementSnapshot,
+  now = Date.now(),
+) {
+  const valid =
+    isProEntitlementSnapshot(snapshot) &&
+    now >= snapshot.issuedAt &&
+    now < snapshot.expiresAt &&
+    snapshot.features.includes(automationApiFeature) &&
+    snapshot.access.automationApi === "write";
+  return {
+    write: valid,
+    maximumKeys: valid ? snapshot.limits.automationApiKeys : 0,
+    runsPerHour: valid ? snapshot.limits.automationApiRunsPerHour : 0,
   } as const;
 }
 

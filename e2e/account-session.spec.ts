@@ -69,10 +69,12 @@ test("never permits account or auth API responses to enter shared caches", async
   for (const path of [
     "/api/account/sync-key",
     "/api/account/delete",
+    "/api/account/api-keys",
     "/api/internal/account-deletions/run",
     "/api/billing/checkout",
     "/api/billing/portal",
     "/api/billing/webhook",
+    "/api/v1/tools/json-formatter",
   ]) {
     const response = await request.post(path, {
       headers: {
@@ -117,16 +119,22 @@ test("shows the gated Pro offer without exposing provider identifiers", async ({
           expiresAt: Date.now() + 60_000,
         },
         entitlement: {
-          schemaVersion: 2,
+          schemaVersion: 3,
           accountId,
           plan: "free",
           billingState: "none",
           features: [],
-          access: { workflowSync: "none", workflowSyncEndsAt: null },
+          access: {
+            workflowSync: "none",
+            workflowSyncEndsAt: null,
+            automationApi: "none",
+          },
           limits: {
             workflowSyncRecords: 0,
             workflowSyncBytes: 0,
             workflowSyncWritesPerHour: 0,
+            automationApiKeys: 0,
+            automationApiRunsPerHour: 0,
           },
           revision: 1,
           issuedAt: Date.now(),
@@ -197,16 +205,22 @@ test("requires explicit confirmation and signs every device out after sync-key r
           expiresAt: now + 60_000,
         },
         entitlement: {
-          schemaVersion: 2,
+          schemaVersion: 3,
           accountId,
           plan: "free",
           billingState: "none",
           features: [],
-          access: { workflowSync: "none", workflowSyncEndsAt: null },
+          access: {
+            workflowSync: "none",
+            workflowSyncEndsAt: null,
+            automationApi: "none",
+          },
           limits: {
             workflowSyncRecords: 0,
             workflowSyncBytes: 0,
             workflowSyncWritesPerHour: 0,
+            automationApiKeys: 0,
+            automationApiRunsPerHour: 0,
           },
           revision: 1,
           issuedAt: now,

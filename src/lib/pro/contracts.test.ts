@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  automationApiFeature,
+  automationApiMaximumKeys,
+  automationApiProRunsPerHour,
   createWorkflowSyncTombstone,
+  getAutomationApiAccess,
   getWorkflowSyncAccess,
   isEncryptedWorkflowSyncEnvelope,
   isProApiError,
@@ -20,16 +24,22 @@ const deviceId = "00000000-0000-4000-8000-000000000003";
 
 function entitlement(overrides: Record<string, unknown> = {}) {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     accountId,
     plan: "pro",
     billingState: "active",
-    features: ["encrypted-workflow-sync"],
-    access: { workflowSync: "write", workflowSyncEndsAt: null },
+    features: ["encrypted-workflow-sync", automationApiFeature],
+    access: {
+      workflowSync: "write",
+      workflowSyncEndsAt: null,
+      automationApi: "write",
+    },
     limits: {
       workflowSyncRecords: workflowSyncMaximumRecords,
       workflowSyncBytes: workflowSyncMaximumAccountBytes,
       workflowSyncWritesPerHour: workflowSyncMaximumWritesPerHour,
+      automationApiKeys: automationApiMaximumKeys,
+      automationApiRunsPerHour: automationApiProRunsPerHour,
     },
     revision: 1,
     issuedAt: 1_000,
@@ -66,22 +76,35 @@ describe("Pro entitlement contract", () => {
     const active = entitlement();
     const pastDue = entitlement({
       billingState: "past_due",
-      access: { workflowSync: "read", workflowSyncEndsAt: 500_000 },
+      features: ["encrypted-workflow-sync"],
+      access: {
+        workflowSync: "read",
+        workflowSyncEndsAt: 500_000,
+        automationApi: "none",
+      },
       limits: {
         workflowSyncRecords: workflowSyncMaximumRecords,
         workflowSyncBytes: workflowSyncMaximumAccountBytes,
         workflowSyncWritesPerHour: 0,
+        automationApiKeys: 0,
+        automationApiRunsPerHour: 0,
       },
     });
     const free = entitlement({
       plan: "free",
       billingState: "none",
       features: [],
-      access: { workflowSync: "none", workflowSyncEndsAt: null },
+      access: {
+        workflowSync: "none",
+        workflowSyncEndsAt: null,
+        automationApi: "none",
+      },
       limits: {
         workflowSyncRecords: 0,
         workflowSyncBytes: 0,
         workflowSyncWritesPerHour: 0,
+        automationApiKeys: 0,
+        automationApiRunsPerHour: 0,
       },
     });
     expect(isProEntitlementSnapshot(active)).toBe(true);
@@ -90,6 +113,11 @@ describe("Pro entitlement contract", () => {
     expect(access(active, 2_000)).toEqual({
       read: true,
       write: true,
+    });
+    expect(getAutomationApiAccess(active as never, 2_000)).toEqual({
+      write: true,
+      maximumKeys: automationApiMaximumKeys,
+      runsPerHour: automationApiProRunsPerHour,
     });
     expect(access(pastDue, 2_000)).toEqual({
       read: true,
@@ -117,7 +145,11 @@ describe("Pro entitlement contract", () => {
       isProEntitlementSnapshot(
         entitlement({
           billingState: "past_due",
-          access: { workflowSync: "read", workflowSyncEndsAt: 500_000 },
+          access: {
+            workflowSync: "read",
+            workflowSyncEndsAt: 500_000,
+            automationApi: "none",
+          },
         }),
       ),
     ).toBe(false);

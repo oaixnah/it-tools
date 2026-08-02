@@ -1,4 +1,7 @@
 import {
+  automationApiFeature,
+  automationApiMaximumKeys,
+  automationApiProRunsPerHour,
   proContractSchemaVersion,
   proEntitlementSchemaVersion,
   workflowSyncAlgorithm,
@@ -64,10 +67,16 @@ export function syncTestEntitlement(
     accountId: syncTestAccountId,
     plan: access === "none" ? "free" : "pro",
     billingState: access === "none" ? "none" : readOnly ? "canceled" : "active",
-    features: access === "none" ? [] : [workflowSyncFeature],
+    features:
+      access === "write"
+        ? [workflowSyncFeature, automationApiFeature]
+        : access === "read"
+          ? [workflowSyncFeature]
+          : [],
     access: {
       workflowSync: access,
       workflowSyncEndsAt: readOnly ? now + 60_000 : null,
+      automationApi: access === "write" ? "write" : "none",
     },
     limits: {
       workflowSyncRecords: access === "none" ? 0 : workflowSyncMaximumRecords,
@@ -75,6 +84,9 @@ export function syncTestEntitlement(
         access === "none" ? 0 : workflowSyncMaximumAccountBytes,
       workflowSyncWritesPerHour:
         access === "write" ? workflowSyncMaximumWritesPerHour : 0,
+      automationApiKeys: access === "write" ? automationApiMaximumKeys : 0,
+      automationApiRunsPerHour:
+        access === "write" ? automationApiProRunsPerHour : 0,
     },
     revision: 1,
     issuedAt: now - 1_000,

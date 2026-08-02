@@ -8,6 +8,9 @@ import {
   resolveAccountAccess,
 } from "./account-session";
 import {
+  automationApiFeature,
+  automationApiMaximumKeys,
+  automationApiProRunsPerHour,
   proEntitlementSchemaVersion,
   workflowSyncFeature,
   workflowSyncMaximumAccountBytes,
@@ -37,12 +40,18 @@ function entitlement(overrides: Record<string, unknown> = {}) {
     accountId,
     plan: "pro",
     billingState: "active",
-    features: [workflowSyncFeature],
-    access: { workflowSync: "write", workflowSyncEndsAt: null },
+    features: [workflowSyncFeature, automationApiFeature],
+    access: {
+      workflowSync: "write",
+      workflowSyncEndsAt: null,
+      automationApi: "write",
+    },
     limits: {
       workflowSyncRecords: workflowSyncMaximumRecords,
       workflowSyncBytes: workflowSyncMaximumAccountBytes,
       workflowSyncWritesPerHour: workflowSyncMaximumWritesPerHour,
+      automationApiKeys: automationApiMaximumKeys,
+      automationApiRunsPerHour: automationApiProRunsPerHour,
     },
     revision: 1,
     issuedAt: 2_000,
@@ -115,16 +124,22 @@ describe("provider-neutral account session contract", () => {
 
   it("creates an exact free snapshot for a signed-in non-subscriber", () => {
     expect(createFreeEntitlementSnapshot(accountId, 4_000)).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       accountId,
       plan: "free",
       billingState: "none",
       features: [],
-      access: { workflowSync: "none", workflowSyncEndsAt: null },
+      access: {
+        workflowSync: "none",
+        workflowSyncEndsAt: null,
+        automationApi: "none",
+      },
       limits: {
         workflowSyncRecords: 0,
         workflowSyncBytes: 0,
         workflowSyncWritesPerHour: 0,
+        automationApiKeys: 0,
+        automationApiRunsPerHour: 0,
       },
       revision: 1,
       issuedAt: 4_000,

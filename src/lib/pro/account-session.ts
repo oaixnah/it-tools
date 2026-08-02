@@ -160,11 +160,17 @@ export function createFreeEntitlementSnapshot(
     plan: "free",
     billingState: "none",
     features: [],
-    access: { workflowSync: "none", workflowSyncEndsAt: null },
+    access: {
+      workflowSync: "none",
+      workflowSyncEndsAt: null,
+      automationApi: "none",
+    },
     limits: {
       workflowSyncRecords: 0,
       workflowSyncBytes: 0,
       workflowSyncWritesPerHour: 0,
+      automationApiKeys: 0,
+      automationApiRunsPerHour: 0,
     },
     revision: 1,
     issuedAt: now,

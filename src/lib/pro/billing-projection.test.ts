@@ -6,7 +6,7 @@ import {
   deriveProEntitlementSnapshot,
   isBillingSubscriptionProjection,
 } from "./billing-projection";
-import { getWorkflowSyncAccess } from "./contracts";
+import { getAutomationApiAccess, getWorkflowSyncAccess } from "./contracts";
 
 const accountId = "00000000-0000-4000-8000-000000000001";
 
@@ -72,15 +72,16 @@ describe("billing subscription projection contract", () => {
     );
     expect(trial).toMatchObject({
       billingState: "trialing",
-      access: { workflowSync: "write" },
+      access: { workflowSync: "write", automationApi: "write" },
     });
     expect(getWorkflowSyncAccess(trial, 10_001)).toEqual({
       read: true,
       write: true,
     });
+    expect(getAutomationApiAccess(trial, 10_001).write).toBe(true);
     expect(derived(projection(), 10_000)).toMatchObject({
       billingState: "active",
-      access: { workflowSync: "write" },
+      access: { workflowSync: "write", automationApi: "write" },
     });
   });
 
@@ -95,6 +96,7 @@ describe("billing subscription projection contract", () => {
       access: {
         workflowSync: "read",
         workflowSyncEndsAt: statusChangedAt + billingPastDueReadGraceMs,
+        automationApi: "none",
       },
       limits: { workflowSyncWritesPerHour: 0 },
     });

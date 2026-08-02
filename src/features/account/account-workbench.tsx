@@ -42,14 +42,15 @@ import type {
 import type { Locale } from "@/lib/i18n/config";
 import { accountSessionFreshAuthenticationMs } from "@/lib/pro/account-session";
 import { removeLocalWorkflowSyncState } from "@/lib/workflow-sync/state-storage";
+import { AutomationApiKeys } from "./automation-api-keys";
 
 function copy(locale: Locale) {
   const zh = locale === "zh";
   return {
     title: zh ? "账号与设备" : "Account & devices",
     description: zh
-      ? "登录仅用于 Pro 权益与主动开启的加密同步；本地工具继续无需账号。"
-      : "Sign-in is only for Pro access and opt-in encrypted sync. Local tools remain account-free.",
+      ? "登录仅用于 Pro 权益、主动开启的加密同步和 Automation API；本地工具继续无需账号。"
+      : "Sign-in is only for Pro access, opt-in encrypted sync, and the Automation API. Local tools remain account-free.",
     loading: zh ? "正在读取账号状态…" : "Loading account status…",
     unavailable: zh ? "账号服务暂不可用" : "Account service unavailable",
     unavailableBody: zh
@@ -95,8 +96,8 @@ function copy(locale: Locale) {
       canceled: zh ? "已取消" : "Canceled",
     },
     proOffer: zh
-      ? "Pro 提供 50 条已保存工作流的端到端加密同步。首次符合条件的账号含 14 天无卡试用；本地工具始终免费。"
-      : "Pro adds end-to-end encrypted sync for 50 saved workflows. Eligible accounts get one 14-day trial without a card; local tools always stay free.",
+      ? "Pro 提供 50 条已保存工作流的端到端加密同步，以及受控 JSON Automation API。首次符合条件的账号含 14 天无卡试用；本地工具始终免费。"
+      : "Pro adds end-to-end encrypted sync for 50 saved workflows plus the controlled JSON Automation API. Eligible accounts get one 14-day trial without a card; local tools always stay free.",
     monthly: zh ? "月付 USD 5" : "USD 5 monthly",
     yearly: zh ? "年付 USD 48" : "USD 48 yearly",
     manageBilling: zh ? "管理账单" : "Manage billing",
@@ -133,8 +134,8 @@ function copy(locale: Locale) {
       : "Permanently deletes this account's cloud workflow ciphertext and tombstones, revokes every device session, and removes this device's sync key. Local workflows remain; sign in again to create a new key.",
     deleteTitle: zh ? "删除账号" : "Delete account",
     deleteBody: zh
-      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影和工作流密文。区域清理作业会在 24 小时目标内归档匿名删除标记并清理支付客户资料；依法保留的账务记录不受此操作控制。本设备的本地工作流不会删除。"
-      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, and workflow ciphertext. A regional cleanup job targets 24 hours to archive the anonymous deletion marker and remove payment customer data; legally retained billing records remain outside this operation. Local workflows on this device are not deleted.",
+      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影、工作流密文、Automation API Key 及其用量指纹。区域清理作业会在 24 小时目标内归档匿名删除标记并清理支付客户资料；依法保留的账务记录不受此操作控制。本设备的本地工作流不会删除。"
+      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, workflow ciphertext, Automation API keys, and their usage fingerprints. A regional cleanup job targets 24 hours to archive the anonymous deletion marker and remove payment customer data; legally retained billing records remain outside this operation. Local workflows on this device are not deleted.",
     typePhrase: (phrase: string) =>
       zh ? `完整输入：${phrase}` : `Type exactly: ${phrase}`,
     resetAction: zh ? "永久重置同步" : "Permanently reset sync",
@@ -696,6 +697,12 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
               ) : null}
             </CardContent>
           </Card>
+
+          <AutomationApiKeys
+            locale={locale}
+            recentlyVerified={recentlyVerified}
+            online={online}
+          />
 
           {access.accountLifecycle?.resetSyncKey ||
           access.accountLifecycle?.deleteAccount ? (

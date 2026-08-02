@@ -53,16 +53,22 @@ function lifecycleAccess() {
       expiresAt: now + 60_000,
     },
     entitlement: {
-      schemaVersion: 2,
+      schemaVersion: 3,
       accountId,
       plan: "free",
       billingState: "none",
       features: [],
-      access: { workflowSync: "none", workflowSyncEndsAt: null },
+      access: {
+        workflowSync: "none",
+        workflowSyncEndsAt: null,
+        automationApi: "none",
+      },
       limits: {
         workflowSyncRecords: 0,
         workflowSyncBytes: 0,
         workflowSyncWritesPerHour: 0,
+        automationApiKeys: 0,
+        automationApiRunsPerHour: 0,
       },
       revision: 1,
       issuedAt: now,
@@ -70,6 +76,16 @@ function lifecycleAccess() {
     },
     workflowSync: { read: false, write: false },
   };
+}
+
+function noAutomationKeys() {
+  return Response.json({
+    schemaVersion: 1,
+    ok: true,
+    access: "none",
+    limits: { maximumKeys: 0, runsPerHour: 0 },
+    keys: [],
+  });
 }
 
 describe("AccountWorkbench", () => {
@@ -134,16 +150,22 @@ describe("AccountWorkbench", () => {
             expiresAt: Date.now() + 10_000,
           },
           entitlement: {
-            schemaVersion: 2,
+            schemaVersion: 3,
             accountId,
             plan: "free",
             billingState: "none",
             features: [],
-            access: { workflowSync: "none", workflowSyncEndsAt: null },
+            access: {
+              workflowSync: "none",
+              workflowSyncEndsAt: null,
+              automationApi: "none",
+            },
             limits: {
               workflowSyncRecords: 0,
               workflowSyncBytes: 0,
               workflowSyncWritesPerHour: 0,
+              automationApiKeys: 0,
+              automationApiRunsPerHour: 0,
             },
             revision: 1,
             issuedAt: Date.now(),
@@ -166,7 +188,8 @@ describe("AccountWorkbench", () => {
             },
           ],
         }),
-      );
+      )
+      .mockResolvedValueOnce(noAutomationKeys());
     vi.stubGlobal("fetch", fetcher);
     render(<AccountWorkbench locale="en" />);
     expect(await screen.findByText(accountId)).toBeVisible();
@@ -201,16 +224,22 @@ describe("AccountWorkbench", () => {
             expiresAt: Date.now() + 10_000,
           },
           entitlement: {
-            schemaVersion: 2,
+            schemaVersion: 3,
             accountId,
             plan: "free",
             billingState: "none",
             features: [],
-            access: { workflowSync: "none", workflowSyncEndsAt: null },
+            access: {
+              workflowSync: "none",
+              workflowSyncEndsAt: null,
+              automationApi: "none",
+            },
             limits: {
               workflowSyncRecords: 0,
               workflowSyncBytes: 0,
               workflowSyncWritesPerHour: 0,
+              automationApiKeys: 0,
+              automationApiRunsPerHour: 0,
             },
             revision: 1,
             issuedAt: Date.now(),
@@ -220,6 +249,7 @@ describe("AccountWorkbench", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(noAutomationKeys())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -236,7 +266,7 @@ describe("AccountWorkbench", () => {
     await user.click(
       await screen.findByRole("button", { name: "USD 5 monthly" }),
     );
-    const [path, init] = fetcher.mock.calls[2] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
     expect(path).toBe("/api/billing/checkout");
     expect(JSON.parse(String(init.body))).toMatchObject({
       schemaVersion: 1,
@@ -269,7 +299,7 @@ describe("AccountWorkbench", () => {
             expiresAt: Date.now() + 10_000,
           },
           entitlement: {
-            schemaVersion: 2,
+            schemaVersion: 3,
             accountId,
             plan: "pro",
             billingState: "past_due",
@@ -277,11 +307,14 @@ describe("AccountWorkbench", () => {
             access: {
               workflowSync: "read",
               workflowSyncEndsAt: Date.now() + 60_000,
+              automationApi: "none",
             },
             limits: {
               workflowSyncRecords: 50,
               workflowSyncBytes: 2 * 1_024 * 1_024,
               workflowSyncWritesPerHour: 0,
+              automationApiKeys: 0,
+              automationApiRunsPerHour: 0,
             },
             revision: 2,
             issuedAt: Date.now(),
@@ -291,6 +324,7 @@ describe("AccountWorkbench", () => {
         }),
       )
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(noAutomationKeys())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -305,7 +339,7 @@ describe("AccountWorkbench", () => {
     render(<AccountWorkbench locale="en" />);
     expect(await screen.findByText("Past due · read only")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Manage billing" }));
-    const [path, init] = fetcher.mock.calls[2] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
     expect(path).toBe("/api/billing/portal");
     expect(JSON.parse(String(init.body))).toMatchObject({
       schemaVersion: 1,
@@ -338,6 +372,7 @@ describe("AccountWorkbench", () => {
       .fn()
       .mockResolvedValueOnce(Response.json(lifecycleAccess()))
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(noAutomationKeys())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -370,7 +405,7 @@ describe("AccountWorkbench", () => {
       screen.getByRole("heading", { name: "Sign in or create an account" }),
     ).toBeVisible();
     expect(lifecycleMocks.removeLocalState).toHaveBeenCalledWith(accountId);
-    const [path, init] = fetcher.mock.calls[2] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
     expect(path).toBe("/api/account/sync-key");
     const body = String(init.body);
     expect(body).toContain("RESET ENCRYPTED SYNC");
@@ -383,6 +418,7 @@ describe("AccountWorkbench", () => {
       .fn()
       .mockResolvedValueOnce(Response.json(lifecycleAccess()))
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
+      .mockResolvedValueOnce(noAutomationKeys())
       .mockResolvedValueOnce(
         Response.json(
           {

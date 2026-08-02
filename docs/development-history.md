@@ -1052,3 +1052,4 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-02 | 完成不可导出密钥、恢复校验、离线增量协调与显式冲突处理的 E2EE 同步客户端 V1        |
 | 2026-08-02 | 完成密钥纪元强制失效、最近验证重置、账号级联删除与区域匿名删除重放契约             |
 | 2026-08-02 | 完成区域耐久账号删除队列、匿名账本投递、支付清理重试与 24 小时积压信号             |
+| 2026-08-02 | 完成区域 HMAC Key、事务配额、一次性密钥体验与零正文持久化的 JSON Automation API V1 |

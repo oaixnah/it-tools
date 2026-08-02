@@ -1,4 +1,8 @@
 import {
+  automationApiFeature,
+  automationApiMaximumKeys,
+  automationApiProRunsPerHour,
+  automationApiTeamRunsPerHour,
   entitlementSnapshotMaximumLifetimeMs,
   isProEntitlementSnapshot,
   isUuid,
@@ -156,21 +160,33 @@ function createSnapshot({
   accessEndsAt: number | null;
 }) {
   const hasAccess = access !== "none";
+  const hasAutomation = access === "write";
+  const plan = projection?.plan ?? "free";
   const snapshot: ProEntitlementSnapshot = {
     schemaVersion: proEntitlementSchemaVersion,
     accountId,
-    plan: projection?.plan ?? "free",
+    plan,
     billingState,
-    features: hasAccess ? [workflowSyncFeature] : [],
+    features: [
+      ...(hasAccess ? [workflowSyncFeature] : []),
+      ...(hasAutomation ? [automationApiFeature] : []),
+    ],
     access: {
       workflowSync: access,
       workflowSyncEndsAt: accessEndsAt,
+      automationApi: hasAutomation ? "write" : "none",
     },
     limits: {
       workflowSyncRecords: hasAccess ? workflowSyncMaximumRecords : 0,
       workflowSyncBytes: hasAccess ? workflowSyncMaximumAccountBytes : 0,
       workflowSyncWritesPerHour:
         access === "write" ? workflowSyncMaximumWritesPerHour : 0,
+      automationApiKeys: hasAutomation ? automationApiMaximumKeys : 0,
+      automationApiRunsPerHour: hasAutomation
+        ? plan === "team"
+          ? automationApiTeamRunsPerHour
+          : automationApiProRunsPerHour
+        : 0,
     },
     revision: projection?.revision ?? 1,
     issuedAt: now,
