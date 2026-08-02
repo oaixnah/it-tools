@@ -1,5 +1,6 @@
 import type { Locale } from "./config";
 import type { DataFormat } from "@/lib/tools/data-format/types";
+import type { ContentRecommendationKind } from "@/lib/tools/content-recommendation";
 
 export interface DataFormatterDictionary {
   name: string;
@@ -217,6 +218,24 @@ export interface Dictionary {
     taskGroups: string;
     browseAll: string;
     browseAllDescription: string;
+    contentRecommendation: {
+      title: string;
+      description: string;
+      inputLabel: string;
+      placeholder: string;
+      privacy: string;
+      offlineNotice: string;
+      clear: string;
+      detected: string;
+      highConfidence: string;
+      mediumConfidence: string;
+      sensitive: string;
+      unknown: string;
+      tooLarge: string;
+      openWithContent: string;
+      openTool: string;
+      kinds: Record<ContentRecommendationKind, string>;
+    };
   };
   formats: Record<DataFormat, string>;
   jsonFormatter: DataFormatterDictionary & JsonExplorerDictionary;
@@ -456,6 +475,42 @@ const dictionaries: Record<Locale, Dictionary> = {
       taskGroups: "按任务开始",
       browseAll: "浏览全部工具",
       browseAllDescription: "展开 128 个本地工具的完整分类目录",
+      contentRecommendation: {
+        title: "从手头内容开始",
+        description: "主动粘贴一段文本，立即获得适合的本地工具建议。",
+        inputLabel: "需要识别的文本",
+        placeholder: "粘贴 JSON、URL、JWT、CSV、YAML、PEM、.env 等…",
+        privacy:
+          "只分析你主动粘贴的内容；不读取剪贴板、不联网，也不写入草稿、历史或本地存储。",
+        offlineNotice:
+          "当前离线：建议仍可使用，但打开缓存工具会重新载入页面，因此不会携带这段内容。",
+        clear: "清空内容",
+        detected: "识别为",
+        highConfidence: "高置信度",
+        mediumConfidence: "可能匹配",
+        sensitive: "可能包含敏感内容",
+        unknown: "暂时无法可靠识别。你仍可使用顶部搜索按名称或关键词查找工具。",
+        tooLarge: "内容超过 64 KiB，本入口不会读取或保留它。请缩小后重试。",
+        openWithContent: "携带内容打开",
+        openTool: "打开工具",
+        kinds: {
+          json: "JSON",
+          jwt: "JWT / JWS",
+          "database-connection": "数据库连接串",
+          url: "HTTP(S) URL",
+          svg: "SVG",
+          xml: "XML",
+          certificate: "X.509 PEM 证书",
+          csr: "PKCS#10 CSR",
+          "private-key": "PEM 私钥",
+          dotenv: "dotenv 配置",
+          curl: "cURL 命令",
+          csv: "CSV 数据",
+          tsv: "TSV 数据",
+          "ip-cidr": "IP 地址或 CIDR",
+          yaml: "YAML",
+        },
+      },
     },
     formats: {
       json: "JSON",
@@ -661,6 +716,45 @@ const dictionaries: Record<Locale, Dictionary> = {
       taskGroups: "Start by task",
       browseAll: "Browse all tools",
       browseAllDescription: "Expand the full catalog of 128 local tools",
+      contentRecommendation: {
+        title: "Start from content you have",
+        description:
+          "Paste text intentionally to get immediate recommendations for local tools.",
+        inputLabel: "Text to recognize",
+        placeholder: "Paste JSON, a URL, JWT, CSV, YAML, PEM, .env, and more…",
+        privacy:
+          "Only content you paste is analyzed. The app does not read your clipboard, connect to the network, or write this content to drafts, history, or local storage.",
+        offlineNotice:
+          "You are offline. Recommendations still work, but opening a cached tool reloads the page, so this content will not be carried across.",
+        clear: "Clear content",
+        detected: "Detected as",
+        highConfidence: "High confidence",
+        mediumConfidence: "Possible match",
+        sensitive: "May contain sensitive content",
+        unknown:
+          "No reliable match yet. You can still use search in the header to find a tool by name or keyword.",
+        tooLarge:
+          "Content exceeds 64 KiB. This entry point will not read or retain it. Reduce the input and try again.",
+        openWithContent: "Open with content",
+        openTool: "Open tool",
+        kinds: {
+          json: "JSON",
+          jwt: "JWT / JWS",
+          "database-connection": "Database connection string",
+          url: "HTTP(S) URL",
+          svg: "SVG",
+          xml: "XML",
+          certificate: "X.509 PEM certificate",
+          csr: "PKCS#10 CSR",
+          "private-key": "PEM private key",
+          dotenv: "dotenv configuration",
+          curl: "cURL command",
+          csv: "CSV data",
+          tsv: "TSV data",
+          "ip-cidr": "IP address or CIDR",
+          yaml: "YAML",
+        },
+      },
     },
     formats: {
       json: "JSON",

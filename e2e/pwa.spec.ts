@@ -629,6 +629,28 @@ test("keeps localized help readable offline", async ({
   ).toBeVisible();
 });
 
+test("keeps recommendations honest when opening a cached tool offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en");
+  await page
+    .getByRole("textbox", { name: "Text to recognize" })
+    .fill('{"offlineRecommendation":true}');
+  await expect(page.getByText("Detected as JSON")).toBeVisible();
+  await expect(
+    page.getByText(/You are offline\. Recommendations still work/u),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open tool: JSON Formatter" }).click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/u);
+  await expect(page.getByRole("textbox", { name: /Input/u })).not.toContainText(
+    '"offlineRecommendation":true',
+  );
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

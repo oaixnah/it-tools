@@ -96,6 +96,14 @@ export function ToolHandoffProvider({
   );
 }
 
+export function useToolHandoffSender() {
+  const context = React.useContext(HandoffContext);
+  if (!context) {
+    throw new Error("useToolHandoffSender requires ToolHandoffProvider");
+  }
+  return context.setHandoff;
+}
+
 interface RegisteredTextField {
   id: string;
   readOnly: boolean;

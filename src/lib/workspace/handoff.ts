@@ -4,9 +4,11 @@ import { isToolSlug, type ToolSlug } from "@/lib/tools/registry";
 export const workspaceHandoffLifetimeMs = 10 * 60 * 1000;
 export const maximumWorkspaceFileBytes = 100 * 1024 * 1024;
 
+export type ToolHandoffSource = ToolSlug | "home-discovery";
+
 interface ToolHandoffBase {
   version: 1;
-  sourceTool: ToolSlug;
+  sourceTool: ToolHandoffSource;
   outputPortId: string;
   createdAt: number;
 }
@@ -28,7 +30,7 @@ function hasFreshBase(value: Record<string, unknown>, now: number): boolean {
   return (
     value.version === 1 &&
     typeof value.sourceTool === "string" &&
-    isToolSlug(value.sourceTool) &&
+    (isToolSlug(value.sourceTool) || value.sourceTool === "home-discovery") &&
     typeof value.outputPortId === "string" &&
     value.outputPortId.length > 0 &&
     typeof value.createdAt === "number" &&

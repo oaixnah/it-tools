@@ -41,6 +41,16 @@ test.beforeEach(({ page }, testInfo) => {
 test("keeps the home page and search accessible", async ({ page }) => {
   await page.goto("/en");
   await expectNoSeriousViolations(page);
+  await page
+    .getByRole("textbox", { name: "Text to recognize" })
+    .fill('{"accessible":true}');
+  const recommendation = page.getByRole("button", {
+    name: "Open with content: JSON Formatter",
+  });
+  await expect(recommendation).toBeVisible();
+  await recommendation.focus();
+  await expect(recommendation).toBeFocused();
+  await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Search tools" }).click();
   await expect(
     page.getByRole("dialog", { name: "Search tools" }),

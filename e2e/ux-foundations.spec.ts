@@ -17,6 +17,50 @@ test("starts from task cards and keeps the full catalog collapsed", async ({
   ).toBeVisible();
 });
 
+test("recognizes pasted content and carries it into a recommended tool", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  const input = page.getByRole("textbox", { name: "Text to recognize" });
+  await input.fill('{"name":"IT Tools","local":true}');
+  await expect(page.getByText("Detected as JSON")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open with content: JSON Formatter" })
+    .click();
+  await expect(page).toHaveURL(/\/en\/tools\/json-formatter$/u);
+  await expect(page.getByRole("textbox", { name: /Input/u })).toContainText(
+    '"name":"IT Tools"',
+  );
+});
+
+test("keeps recognized content off the network and out of storage", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  const marker = "HOME_RECOMMENDER_PRIVATE_42";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const body = request.postData();
+    if (body) requests.push(body);
+  });
+  await page.goto("/en");
+  await page
+    .getByRole("textbox", { name: "Text to recognize" })
+    .fill(`API_KEY=${marker}\nMODE=local`);
+  await expect(
+    page.getByText("Detected as dotenv configuration"),
+  ).toBeVisible();
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  expect(`${requests.join("\n")} ${stored}`).not.toContain(marker);
+  await page.getByRole("button", { name: "Clear content" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Text to recognize" }),
+  ).toHaveValue("");
+});
+
 test("searches continuous-workspace targets before handing off", async ({
   page,
 }) => {
@@ -61,6 +105,23 @@ test("uses mobile editor panels and the compact tool action menu", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Open continuous workspace" }),
+  ).toBeVisible();
+});
+
+test("keeps content recommendations within the Pixel 7 viewport", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile");
+  await page.goto("/en");
+  await page
+    .getByRole("textbox", { name: "Text to recognize" })
+    .fill("https://example.com/path?q=1");
+  await expect(page.getByText("Detected as HTTP(S) URL")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(430);
+  await expect(
+    page.getByRole("button", { name: "Open with content: URL Inspector" }),
   ).toBeVisible();
 });
 

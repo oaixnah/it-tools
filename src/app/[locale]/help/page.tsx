@@ -28,12 +28,12 @@ function helpCopy(locale: "zh" | "en") {
     back: zh ? "返回首页" : "Back to home",
     quickTitle: zh ? "快速开始" : "Quick start",
     quickBody: zh
-      ? "从首页的任务卡开始，或使用顶部搜索。搜索同时匹配中英文名称、描述与关键词。"
-      : "Start from a task card on the home page or use the search field in the header. Search matches names, descriptions, and keywords in both languages.",
+      ? "从首页的任务卡开始，或主动粘贴最多 64 KiB 的文本，让浏览器识别 JSON、URL、JWT、表格、配置与常见安全格式并推荐工具；兼容工具可直接接收当前内存中的内容。顶部搜索同时匹配中英文名称、描述与关键词。"
+      : "Start from a task card, or intentionally paste up to 64 KiB of text so the browser can recognize JSON, URLs, JWTs, tabular data, configuration, and common security formats. Compatible tools can receive that content directly from current app memory. Header search matches names, descriptions, and keywords in both languages.",
     privacyTitle: zh ? "本地、离线与隐私" : "Local, offline, and private",
     privacyBody: zh
-      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。交互式本地工具的输入、输出、文件、密钥、草稿、预设和历史不会因为登录而上传。只有在你主动开启工作流同步后，浏览器才会发送已保存工作流配置的 AES-GCM 密文与无密文删除墓碑；服务器不会取得恢复码或工作流明文。Automation API 仅处理你明确发送到其端点的 JSON。你主动提交反馈时，Resend 会投递正文；Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
-      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Signing in never uploads input, output, files, keys, drafts, presets, or history from interactive local tools. Only after you explicitly enable workflow sync does the browser send AES-GCM ciphertext for saved workflow configurations and content-free deletion tombstones; the server never receives the recovery code or workflow plaintext. The Automation API processes only JSON you explicitly send to its endpoint. When you actively submit feedback, Resend delivers its content, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
+      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。首页内容识别不会读取系统剪贴板，只分析你主动粘贴的文本，并且不联网、不写入草稿、历史或本地存储；只有具备声明文本端口的工具才会通过当前应用内存接收内容。交互式本地工具的输入、输出、文件、密钥、草稿、预设和历史不会因为登录而上传。只有在你主动开启工作流同步后，浏览器才会发送已保存工作流配置的 AES-GCM 密文与无密文删除墓碑；服务器不会取得恢复码或工作流明文。Automation API 仅处理你明确发送到其端点的 JSON。你主动提交反馈时，Resend 会投递正文；Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
+      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Home-page content recognition never reads the system clipboard: it analyzes only text you intentionally paste, without network access or writes to drafts, history, or local storage. Only tools with a declared text port receive that content through current app memory. Signing in never uploads input, output, files, keys, drafts, presets, or history from interactive local tools. Only after you explicitly enable workflow sync does the browser send AES-GCM ciphertext for saved workflow configurations and content-free deletion tombstones; the server never receives the recovery code or workflow plaintext. The Automation API processes only JSON you explicitly send to its endpoint. When you actively submit feedback, Resend delivers its content, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
     accountTitle: zh
       ? "账号、设备与数据区域"
       : "Account, devices, and data region",

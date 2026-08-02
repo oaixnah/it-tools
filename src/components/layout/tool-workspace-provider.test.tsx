@@ -254,6 +254,9 @@ describe("ToolWorkspaceProvider", () => {
       createdAt: now,
     };
     expect(isFreshToolTextHandoff(valid, now)).toBe(true);
+    expect(
+      isFreshToolTextHandoff({ ...valid, sourceTool: "home-discovery" }, now),
+    ).toBe(true);
     expect(isFreshToolTextHandoff(null, now)).toBe(false);
     expect(isFreshToolTextHandoff({ ...valid, version: 2 }, now)).toBe(false);
     expect(
