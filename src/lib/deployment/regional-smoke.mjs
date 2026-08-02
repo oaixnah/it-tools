@@ -28,6 +28,22 @@ const expectedCapabilityIds = [
   "team-spaces",
 ];
 
+export const regionalSmokeCheckedPaths = [
+  "/api/health",
+  "/api/internal/deployment-readiness",
+  "/en",
+  "/zh",
+  "/en/help",
+  "/zh/help",
+  "/en/pro",
+  "/zh/pro",
+  "/en/offline-tools",
+  "/zh/offline-tools",
+  "/en/manifest.webmanifest",
+  "/zh/manifest.webmanifest",
+  "/serwist/sw.js",
+];
+
 export async function verifyRegionalDeployment(
   { baseUrl, region, revision, readinessSecret, forbiddenOrigin },
   fetcher = fetch,
@@ -196,15 +212,9 @@ export async function verifyRegionalDeployment(
     ok: true,
     region,
     revision,
+    origin: base.origin,
     serverCapabilities: "disabled",
-    checkedPaths: [
-      "/api/health",
-      "/api/internal/deployment-readiness",
-      ...Object.keys(documents),
-      "/en/manifest.webmanifest",
-      "/zh/manifest.webmanifest",
-      "/serwist/sw.js",
-    ],
+    checkedPaths: regionalSmokeCheckedPaths,
     crossRegionReferenceFound: false,
   };
 }

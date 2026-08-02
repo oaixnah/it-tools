@@ -59,6 +59,8 @@
 
 两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 示例 origin 只证明构建契约。真实发布仍须用计划中的本区域名、registry digest 和 readiness 密钥重跑，并附 CDN/入口层没有跨区回退的证据。
 
+真实两区报告必须通过 `deployment:verify-promotion` 与同一份不可变计划绑定；证据中的 origin、revision、区域、13 路覆盖和服务关闭态必须匹配，且结论只能是 `eligible-for-regional-manual-approval`。将 localhost、CI 示例域名、不同候选 SHA 或被改写的计划用作晋级证据均为失败。
+
 ### 分支保护
 
 由具有 GitHub 仓库管理权限的人员逐项确认，并附设置页脱敏截图或 API 响应摘要。

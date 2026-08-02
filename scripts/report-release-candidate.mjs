@@ -17,6 +17,7 @@ const requiredScripts = [
   "test:coverage",
   "deployment:check",
   "deployment:smoke",
+  "deployment:verify-promotion",
   "build",
   "test:e2e",
   "test:e2e:pwa",

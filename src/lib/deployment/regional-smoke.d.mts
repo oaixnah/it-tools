@@ -11,10 +11,13 @@ export interface RegionalSmokeReport {
   ok: true;
   region: "global" | "cn";
   revision: string;
+  origin: string;
   serverCapabilities: "disabled";
   checkedPaths: string[];
   crossRegionReferenceFound: false;
 }
+
+export const regionalSmokeCheckedPaths: readonly string[];
 
 export function verifyRegionalDeployment(
   options: RegionalSmokeOptions,

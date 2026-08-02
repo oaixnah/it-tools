@@ -102,6 +102,7 @@ describe("regional deployment smoke contract", () => {
         ok: true,
         region,
         revision,
+        origin: "http://127.0.0.1:3100",
         serverCapabilities: "disabled",
         crossRegionReferenceFound: false,
       });

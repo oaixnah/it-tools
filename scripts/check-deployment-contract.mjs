@@ -52,6 +52,8 @@ async function main() {
     containerEntrypoint,
     dockerignore,
     regionalSmoke,
+    regionalPromotion,
+    regionalPromotionCore,
     regionalContainerWorkflow,
   ] = await Promise.all([
     readFile(join(root, "config/deployment-regions.json"), "utf8"),
@@ -63,6 +65,8 @@ async function main() {
     readFile(join(root, "deploy/start-container.mjs"), "utf8"),
     readFile(join(root, ".dockerignore"), "utf8"),
     readFile(join(root, "scripts/smoke-regional-deployment.mjs"), "utf8"),
+    readFile(join(root, "scripts/verify-regional-promotion.mjs"), "utf8"),
+    readFile(join(root, "src/lib/deployment/promotion-evidence.mjs"), "utf8"),
     readFile(join(root, ".github/workflows/regional-container.yml"), "utf8"),
   ]);
   const contract = JSON.parse(contractSource);
@@ -122,6 +126,20 @@ async function main() {
     regionalSmoke,
     ["verifyRegionalDeployment", "REGIONAL_SMOKE_READINESS_SECRET"],
     "scripts/smoke-regional-deployment.mjs",
+  );
+  assertIncludes(
+    regionalPromotion,
+    ["createRegionalPromotionEvidence", "regional-promotion-evidence.json"],
+    "scripts/verify-regional-promotion.mjs",
+  );
+  assertIncludes(
+    regionalPromotionCore,
+    [
+      "eligible-for-regional-manual-approval",
+      "manualApprovalRequired: true",
+      "crossRegionFallback: false",
+    ],
+    "src/lib/deployment/promotion-evidence.mjs",
   );
   assertIncludes(
     regionalContainerWorkflow,

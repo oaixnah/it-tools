@@ -441,6 +441,8 @@ Matrix Barcode Generator 已纵向交付：版本 1 支持 Data Matrix ECC 200 �
 
 区域容器矩阵进一步从单一 health 扩展为完整只读 smoke：每个 global/cn 镜像必须以独立 readiness 密钥启动，公开 GET/HEAD health 匹配区域和完整 SHA，未授权 readiness 返回 401，授权报告为本区且八项服务能力全部 disabled；中英文首页、帮助、Pro、离线目录、Manifest 和 Service Worker 共 13 条路径必须可用且不引用对侧域名。global 构建只显示未开放销售的方案预览，cn 构建只显示大陆 Pro 暂不可用和免费入口，均不得出现开始试用动作。两次独立 production build 与真实 standalone smoke 均通过；全量 384 文件 2,926 项，PWA 49 条、11,712,172 字节 target。报告按区域单独上传且不含 readiness 密钥。真实 registry/digest、区域 CDN 网络观测和回滚仍待 staging 权限，不提升状态。
 
+区域晋级证据现把不可变部署计划与两份真实域名 smoke 报告失败关闭地绑定：重新生成规范计划以拒绝字段增删或跨区开关篡改，并逐区要求区域、完整 revision、计划 origin、精确 13 条路径、服务全关闭和无跨区引用一致。输出只选择公开制品、origin 和检查结果，不接受或复制 readiness 密钥；稳定结论仅为可进入区域人工批准，不能替代网络观测、切流、回滚和最终 Go/No-Go。全量 385 文件 2,930 项、lint、格式、部署检查和 276 页 global production build 通过；PWA 49 条、11,712,060 字节 target。真实 staging 报告仍待区域权限执行，不提升发布状态。
+
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
 ### 明确后置

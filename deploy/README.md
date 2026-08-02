@@ -42,6 +42,31 @@ pnpm deployment:plan -- \
 
 计划要求域名和镜像仓库跨区不同、镜像按 digest 固定、提交为 40 位完整 SHA，并明确写入 `crossRegionFallback: false` 和 `crossRegionDataSync: false`。
 
+## 绑定晋级证据
+
+候选在两区零流量入口启动后，分别以计划中的真实 HTTPS origin 和本区 readiness 密钥运行 `pnpm deployment:smoke`。报告会记录被验证的公开 origin，但不会记录 Bearer 密钥；localhost 或 CI 示例 origin 只能作为构建证据，不能进入真实晋级证据。
+
+```sh
+REGIONAL_SMOKE_BASE_URL=https://<global-domain> \
+REGIONAL_SMOKE_REGION=global \
+REGIONAL_SMOKE_REVISION=<full-commit-sha> \
+REGIONAL_SMOKE_READINESS_SECRET=<global-readiness-secret> \
+REGIONAL_SMOKE_FORBIDDEN_ORIGIN=https://<cn-domain> \
+REGIONAL_SMOKE_OUTPUT=.next/deployment/global-smoke.json \
+pnpm deployment:smoke
+```
+
+大陆区使用本区域名、密钥、对侧禁用域名和独立输出重复执行。两份报告完成后，将它们与不可变部署计划绑定：
+
+```sh
+pnpm deployment:verify-promotion -- \
+  --plan .next/deployment/regional-deployment-plan.json \
+  --global-smoke .next/deployment/global-smoke.json \
+  --cn-smoke .next/deployment/cn-smoke.json
+```
+
+校验器重新规范化整个计划，并要求两份报告的区域、完整 SHA、真实 origin、13 条路径、服务关闭态和禁止跨区结果完全匹配；输出只会给出 `eligible-for-regional-manual-approval`，仍需两区分别人工批准、网络观测和回滚演练，不能解释为 Go 或已上线。
+
 ## 上线与探针
 
 每个区域独立执行以下顺序，不能用另一区域成功代替：

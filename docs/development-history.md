@@ -915,6 +915,12 @@ Hash/HMAC、SRI 与 File Type Inspector 的批量文件选择、数量/单项/�
 
 global 构建必须显示“方案预览、尚未销售”，cn 构建必须显示“大陆 Pro 暂不可用”；两者均只提供免费工具入口且不得出现开始试用动作。两次独立 production build 和 standalone 真实 smoke 均通过；全量 384 文件 2,926 项、lint、格式、部署报告通过，PWA 保持 49 条、11,712,172 字节 target。真实镜像 registry、CDN 网络捕获和回滚未执行，状态不提升。
 
+### 里程碑 DG：双区域晋级证据绑定
+
+区域 smoke 报告新增实际验证的公开 origin，晋级校验器把不可变计划与 global/cn 两份报告绑定到同一完整 SHA、各自计划 origin、精确 13 路 PWA 覆盖、全服务关闭态和无跨区引用。校验会重新生成规范计划，拒绝字段增删、跨区开关、错区域、错 revision、CI/localhost 报告和不完整路径；输出只选择公开制品与检查结果，不复制 readiness 密钥。
+
+机器结论固定为 `eligible-for-regional-manual-approval`，不代表 Go、切流或上线。全量 385 文件 2,930 项、lint、格式、部署检查和 276 页 global production build 通过；PWA 为 49 条、11,712,060 字节 target。真实 registry、CDN/入口网络证据、分区人工批准和回滚仍需在 staging 完成，状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1119,3 +1125,4 @@ global 构建必须显示“方案预览、尚未销售”，cn 构建必须显�
 | 2026-08-03 | 完成发布候选机器报告、全矩阵回归和国际/大陆独立数据平面发布边界                    |
 | 2026-08-03 | 完成 Node 24 OCI 双区域制品、启动门禁、健康探针、不可变晋级计划和回滚契约          |
 | 2026-08-03 | 完成 global/cn 独立构建的区域文案、受保护 readiness 与 13 路 PWA smoke 契约        |
+| 2026-08-03 | 完成不可变计划与 global/cn 真实 origin smoke 的晋级证据绑定                        |
