@@ -439,6 +439,8 @@ Matrix Barcode Generator 已纵向交付：版本 1 支持 Data Matrix ECC 200 �
 
 双区域部署已从说明升级为 Node 24 OCI 机器契约：Next.js 生成 standalone 非 root 容器，启动前验证区域、HTTPS origin、完整 revision、严格功能开关、认证/删除账本归属和大陆国际供应商禁入；公开 no-store 健康端点只返回区域与 revision，受保护 readiness 继续承担配置与迁移。部署计划要求同一提交、两个独立域名、不同本区镜像仓库、不可变 digest 和各区回滚 digest，没有旧镜像必须显式声明首次部署；计划固定禁止跨区回退与数据同步。CI 新增 global/cn 双镜像实际构建和健康矩阵。383 文件 2,920 项、lint、格式、部署契约、计划 CLI、276 页 standalone 生产构建及本地真实启动/大陆失败关闭均通过；PWA 49 条、11,712,060 字节保持 target。当前 Docker Desktop daemon 未运行，故本机未完成镜像层构建；新增远端容器矩阵和真实本区仓库推送、域名、密钥、探针及回滚仍待有权限环境执行，不提升发布状态。
 
+区域容器矩阵进一步从单一 health 扩展为完整只读 smoke：每个 global/cn 镜像必须以独立 readiness 密钥启动，公开 GET/HEAD health 匹配区域和完整 SHA，未授权 readiness 返回 401，授权报告为本区且八项服务能力全部 disabled；中英文首页、帮助、Pro、离线目录、Manifest 和 Service Worker 共 13 条路径必须可用且不引用对侧域名。global 构建只显示未开放销售的方案预览，cn 构建只显示大陆 Pro 暂不可用和免费入口，均不得出现开始试用动作。两次独立 production build 与真实 standalone smoke 均通过；全量 384 文件 2,926 项，PWA 49 条、11,712,172 字节 target。报告按区域单独上传且不含 readiness 密钥。真实 registry/digest、区域 CDN 网络观测和回滚仍待 staging 权限，不提升状态。
+
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
 ### 明确后置

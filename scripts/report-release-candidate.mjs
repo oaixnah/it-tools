@@ -16,6 +16,7 @@ const requiredScripts = [
   "format:check",
   "test:coverage",
   "deployment:check",
+  "deployment:smoke",
   "build",
   "test:e2e",
   "test:e2e:pwa",
@@ -51,11 +52,13 @@ const workflowContracts = [
     required: [
       "pull_request:",
       "matrix:",
-      "region: [global, cn]",
+      "region: global",
+      "region: cn",
       "docker build",
       "IT_TOOLS_DEPLOYMENT_REGION",
       "IT_TOOLS_APP_REVISION",
       "/api/health",
+      "smoke-regional-deployment.mjs",
     ],
   },
 ];

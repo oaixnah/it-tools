@@ -51,6 +51,8 @@ async function main() {
     cnTemplate,
     containerEntrypoint,
     dockerignore,
+    regionalSmoke,
+    regionalContainerWorkflow,
   ] = await Promise.all([
     readFile(join(root, "config/deployment-regions.json"), "utf8"),
     readFile(join(root, "Dockerfile"), "utf8"),
@@ -60,6 +62,8 @@ async function main() {
     readFile(join(root, "deploy/cn.runtime.example"), "utf8"),
     readFile(join(root, "deploy/start-container.mjs"), "utf8"),
     readFile(join(root, ".dockerignore"), "utf8"),
+    readFile(join(root, "scripts/smoke-regional-deployment.mjs"), "utf8"),
+    readFile(join(root, ".github/workflows/regional-container.yml"), "utf8"),
   ]);
   const contract = JSON.parse(contractSource);
   const revision = "a".repeat(40);
@@ -113,6 +117,21 @@ async function main() {
       "!deploy/start-container.mjs",
     ],
     ".dockerignore",
+  );
+  assertIncludes(
+    regionalSmoke,
+    ["verifyRegionalDeployment", "REGIONAL_SMOKE_READINESS_SECRET"],
+    "scripts/smoke-regional-deployment.mjs",
+  );
+  assertIncludes(
+    regionalContainerWorkflow,
+    [
+      "region: global",
+      "region: cn",
+      "DEPLOYMENT_READINESS_SECRET",
+      "smoke-regional-deployment.mjs",
+    ],
+    ".github/workflows/regional-container.yml",
   );
   for (const [region, source] of [
     ["global", globalTemplate],

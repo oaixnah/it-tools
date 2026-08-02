@@ -909,6 +909,12 @@ Hash/HMAC、SRI 与 File Type Inspector 的批量文件选择、数量/单项/�
 
 机器计划要求两个独立 HTTPS origin、两个本区 registry、同一 40 位 SHA、候选与旧稳定 digest；首次部署必须显式承认没有回滚镜像。计划只包含公开制品元数据和关闭态功能开关，并固定不跨区回退或同步。公开 health 仅返回区域/revision，私有 readiness 继续检查配置/迁移；手册锁定零流量验证、分区批准、逐步切流和仅本区回滚。Unit 383 文件 2,920 项、lint、格式、计划 smoke、standalone 生产构建和本地启动/失败关闭通过；PWA 49 条、11,712,060 字节 target。Docker daemon 未启动，真实镜像构建由新增 PR 双区域容器矩阵和有权限的本区流水线回填，发布状态不提升。
 
+### 里程碑 DF：双区域用户表面与离线 Smoke
+
+区域容器 PR 矩阵在每个独立构建中注入本区 origin 和只用于 CI 的独立 readiness 密钥，除 OCI label/health 外新增 13 路只读 smoke。验证覆盖 GET/HEAD health 的区域/完整 revision、readiness 未授权 401 与授权全 disabled、中英文首页/帮助/Pro/离线目录、双语 Manifest 和 Service Worker 安全头；任一文档或 Worker 出现对侧 origin 立即失败。输出报告只含区域、revision、路径和服务关闭状态，不含密钥。
+
+global 构建必须显示“方案预览、尚未销售”，cn 构建必须显示“大陆 Pro 暂不可用”；两者均只提供免费工具入口且不得出现开始试用动作。两次独立 production build 和 standalone 真实 smoke 均通过；全量 384 文件 2,926 项、lint、格式、部署报告通过，PWA 保持 49 条、11,712,172 字节 target。真实镜像 registry、CDN 网络捕获和回滚未执行，状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1112,3 +1118,4 @@ Hash/HMAC、SRI 与 File Type Inspector 的批量文件选择、数量/单项/�
 | 2026-08-03 | 首组三个通用文件批次统一共享工作台、终态契约、隐私与完整生产 PWA 治理              |
 | 2026-08-03 | 完成发布候选机器报告、全矩阵回归和国际/大陆独立数据平面发布边界                    |
 | 2026-08-03 | 完成 Node 24 OCI 双区域制品、启动门禁、健康探针、不可变晋级计划和回滚契约          |
+| 2026-08-03 | 完成 global/cn 独立构建的区域文案、受保护 readiness 与 13 路 PWA smoke 契约        |

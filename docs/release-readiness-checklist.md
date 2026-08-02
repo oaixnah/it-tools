@@ -57,6 +57,8 @@
 
 三次完整运行必须连续成功、对应候选提交或其未改变应用代码的后继提交，并至少包含一次定时运行。取消、跳过整个工作流或仅手动重跑失败 job 不计为一次成功运行。
 
+两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 示例 origin 只证明构建契约。真实发布仍须用计划中的本区域名、registry digest 和 readiness 密钥重跑，并附 CDN/入口层没有跨区回退的证据。
+
 ### 分支保护
 
 由具有 GitHub 仓库管理权限的人员逐项确认，并附设置页脱敏截图或 API 响应摘要。

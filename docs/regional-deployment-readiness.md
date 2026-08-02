@@ -25,6 +25,8 @@ DNS 或入口层只能把用户带到对应区域域名，不能把失败的写�
 
 公开 `GET/HEAD /api/health` 只证明容器启动契约、区域和完整 revision，失败时不返回配置细节。它不能替代下方受 Bearer 保护的配置/迁移 readiness；上线必须先零流量验证两者，再执行本区 smoke test 和人工批准。失败只回滚当前区域到计划中的旧 digest，首次部署没有旧制品时关闭入口，禁止临时跨区转发。
 
+PR 的 `Regional container` 矩阵会分别构建 global/cn 镜像，并运行 `pnpm deployment:smoke`。它要求 readiness 未授权返回 401、授权后所有服务能力保持 disabled；验证中英文首页、帮助、Pro、离线目录、Manifest 和 Service Worker 共 13 条路径，并拒绝任何对侧 origin。global 只能显示销售关闭的方案预览，cn 只能显示大陆 Pro 暂不可用和免费入口；区域报告不含 Bearer 密钥。真实上线需用本区域名和密钥重复执行，CI 示例域名不能作为生产证据。
+
 ## 鉴权与响应
 
 每一区域配置独立、至少 32 字符且不与其他应用密钥复用的 `DEPLOYMENT_READINESS_SECRET`。监控凭据轮换时，新凭据放入当前变量，旧凭据暂存 `DEPLOYMENT_READINESS_SECRET_PREVIOUS`；端点在重叠期接受两者，新监控稳定后移除上一值。
