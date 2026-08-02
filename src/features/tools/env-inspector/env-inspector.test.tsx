@@ -13,6 +13,7 @@ const hooks = vi.hoisted(() => ({
   },
   output: "",
   recordSuccess: vi.fn(async () => undefined),
+  workspacePersistable: true,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -45,6 +46,9 @@ vi.mock(
       useToolTextOutput: (value: string) => {
         hooks.output = value;
       },
+      useToolWorkspaceTextField: (field: { persistable: boolean }) => {
+        hooks.workspacePersistable = field.persistable;
+      },
     };
   },
 );
@@ -53,6 +57,7 @@ beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
   hooks.recordSuccess.mockClear();
+  hooks.workspacePersistable = true;
   hooks.toastSuccess.mockClear();
   hooks.toastError.mockClear();
   vi.restoreAllMocks();
@@ -186,6 +191,44 @@ describe("EnvInspector", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "文件必须是有效的 UTF-8 文本。",
       ),
+    );
+
+    await user.upload(
+      screen.getByLabelText("导入 .env 文件"),
+      new File(["ignored"], "config.txt", { type: "text/plain" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "请选择此输入支持的文件类型。",
+    );
+  });
+
+  it("confirms overwrite and keeps an unedited import out of drafts and history", async () => {
+    const user = userEvent.setup();
+    render(<EnvInspector locale="en" />);
+    const source = screen.getByLabelText("dotenv input");
+    await user.type(source, "NAME=manual");
+    const file = new File(
+      ["API_TOKEN=IMPORTED_ENV_PRIVATE_42"],
+      "private.env",
+      { type: "text/plain" },
+    );
+
+    await user.upload(screen.getByLabelText("Upload .env file"), file);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(source).toHaveValue("NAME=manual");
+    await user.upload(screen.getByLabelText("Upload .env file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(source).toHaveValue("API_TOKEN=IMPORTED_ENV_PRIVATE_42");
+    expect(hooks.workspacePersistable).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+    await user.type(source, "\nNEXT=value");
+    expect(hooks.workspacePersistable).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(hooks.recordSuccess).toHaveBeenCalledOnce();
+    expect(JSON.stringify(hooks.recordSuccess.mock.calls[0])).not.toContain(
+      "IMPORTED_ENV_PRIVATE_42",
     );
   });
 });

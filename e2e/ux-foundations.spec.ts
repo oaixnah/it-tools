@@ -924,6 +924,169 @@ test("imports sensitive scanner text with confirmation and zero implicit persist
   }
 });
 
+test("imports DevOps configuration files without implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const markers = {
+    env: "DEVOPS_ENV_FILE_PRIVATE_42",
+    dockerfile: "DEVOPS_DOCKERFILE_FILE_PRIVATE_42",
+    compose: "DEVOPS_COMPOSE_FILE_PRIVATE_42",
+    kubernetes: "DEVOPS_KUBERNETES_FILE_PRIVATE_42",
+  };
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+
+  async function enablePersistence() {
+    if (testInfo.project.name !== "chromium") return;
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    const draftConfirmation = page.getByRole("dialog", {
+      name: "Confirm local draft storage",
+    });
+    if (await draftConfirmation.isVisible()) {
+      await draftConfirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    await workspace.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Open execution history" }).click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    const historyConfirmation = page.getByRole("dialog", {
+      name: "Confirm history access",
+    });
+    if (await historyConfirmation.isVisible()) {
+      await historyConfirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    await page.keyboard.press("Escape");
+  }
+
+  await page.goto("/en/tools/env-inspector");
+  await enablePersistence();
+  const envSource = page.getByLabel("dotenv input");
+  await envSource.fill("NAME=existing");
+  const envFile = {
+    name: "private.env",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`API_TOKEN=${markers.env}`),
+  };
+  await page.getByLabel("Upload .env file").setInputFiles(envFile);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(envSource).toHaveValue("NAME=existing");
+  await page.getByLabel("Upload .env file").setInputFiles(envFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByText("DOTENV_SENSITIVE_VALUE")).toBeVisible();
+
+  await page.goto("/en/tools/dockerfile-analyzer");
+  await enablePersistence();
+  await page.getByLabel("Dockerfile input").fill("FROM scratch");
+  await page.getByLabel("Upload Dockerfile").setInputFiles({
+    name: "Dockerfile",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      `FROM alpine:3.21\nENV API_TOKEN=${markers.dockerfile}\nUSER 1000`,
+    ),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("DOCKERFILE_SECRET_IN_ARG_OR_ENV")).toBeVisible();
+
+  await page.goto("/en/tools/docker-compose-analyzer");
+  await enablePersistence();
+  await page
+    .getByLabel("Docker Compose YAML input")
+    .fill("services:\n  existing:");
+  await page.getByLabel("Upload Compose file").setInputFiles({
+    name: "compose.yaml",
+    mimeType: "application/yaml",
+    buffer: Buffer.from(
+      `services:\n  web:\n    image: nginx:1.27\n    environment:\n      API_TOKEN: ${markers.compose}`,
+    ),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("COMPOSE_SENSITIVE_ENVIRONMENT")).toBeVisible();
+
+  await page.goto("/en/tools/kubernetes-manifest-analyzer");
+  await enablePersistence();
+  await page.getByLabel("Kubernetes YAML input").fill("apiVersion: v1");
+  await page.getByLabel("Upload Kubernetes file").setInputFiles({
+    name: "manifest.yaml",
+    mimeType: "application/yaml",
+    buffer: Buffer.from(
+      `apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\nspec:\n  containers:\n    - name: web\n      image: nginx:1.27\n      env:\n        - name: API_TOKEN\n          value: ${markers.kubernetes}`,
+    ),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByText("K8S_SENSITIVE_ENV_VALUE")).toBeVisible();
+
+  if (testInfo.project.name === "chromium") await page.waitForTimeout(800);
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of Object.values(markers)) {
+    expect(externalized).not.toContain(marker);
+  }
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

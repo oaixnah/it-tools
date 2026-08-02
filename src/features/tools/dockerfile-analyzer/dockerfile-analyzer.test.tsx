@@ -15,6 +15,7 @@ const hooks = vi.hoisted(() => ({
   recordSuccess: vi.fn(
     async (_event: { snapshot: ToolHistorySnapshot }) => undefined,
   ),
+  workspacePersistable: true,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -47,6 +48,9 @@ vi.mock(
       useToolTextOutput: (value: string) => {
         hooks.output = value;
       },
+      useToolWorkspaceTextField: (field: { persistable: boolean }) => {
+        hooks.workspacePersistable = field.persistable;
+      },
     };
   },
 );
@@ -55,6 +59,7 @@ beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
   hooks.recordSuccess.mockClear();
+  hooks.workspacePersistable = true;
   hooks.toastSuccess.mockClear();
   hooks.toastError.mockClear();
   vi.restoreAllMocks();
@@ -195,6 +200,41 @@ describe("DockerfileAnalyzer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "文件必须是有效的 UTF-8 文本。",
       ),
+    );
+  });
+
+  it("confirms exact-name Dockerfile overwrite and skips unedited import history", async () => {
+    const user = userEvent.setup();
+    render(<DockerfileAnalyzer locale="en" />);
+    const source = screen.getByLabelText("Dockerfile input");
+    await user.type(source, "FROM scratch");
+    const file = new File(
+      [
+        [
+          "FROM alpine:3.21",
+          "ENV API_TOKEN=IMPORTED_DOCKERFILE_PRIVATE_42",
+          "USER 1000",
+        ].join("\n"),
+      ],
+      "Dockerfile",
+      { type: "text/plain" },
+    );
+
+    await user.upload(screen.getByLabelText("Upload Dockerfile"), file);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(source).toHaveValue("FROM scratch");
+    await user.upload(screen.getByLabelText("Upload Dockerfile"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(hooks.workspacePersistable).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Analyze" }));
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+
+    await user.type(source, "\nRUN true");
+    expect(hooks.workspacePersistable).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Analyze" }));
+    expect(hooks.recordSuccess).toHaveBeenCalledOnce();
+    expect(JSON.stringify(hooks.recordSuccess.mock.calls[0])).not.toContain(
+      "IMPORTED_DOCKERFILE_PRIVATE_42",
     );
   });
 });

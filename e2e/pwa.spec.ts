@@ -1733,9 +1733,15 @@ test("runs the Dockerfile analyzer from a cold offline tool shell", async ({
     "data-tool-slug",
     "dockerfile-analyzer",
   );
-  await page
-    .getByLabel("Dockerfile input")
-    .fill("FROM alpine:latest\nENV API_TOKEN=offline-secret\nUSER 1000");
+  await page.getByLabel("Dockerfile input").fill("FROM scratch");
+  await page.getByLabel("Upload Dockerfile").setInputFiles({
+    name: "Dockerfile",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      "FROM alpine:latest\nENV API_TOKEN=offline-secret\nUSER 1000",
+    ),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
   const results = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Analysis results" }),

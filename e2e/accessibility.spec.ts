@@ -941,6 +941,13 @@ test("keeps Dockerfile analysis keyboard accessible", async ({ page }) => {
   await page.keyboard.type("FROM alpine:3.21");
   await page.keyboard.press("Enter");
   await page.keyboard.type("USER 1000");
+  await page.getByLabel("Upload Dockerfile").setInputFiles({
+    name: "Dockerfile",
+    mimeType: "text/plain",
+    buffer: Buffer.from("FROM scratch"),
+  });
+  await expectNoSeriousViolations(page, '[role="dialog"]');
+  await page.getByRole("button", { name: "Cancel" }).click();
   const analyze = page.getByRole("button", { name: "Analyze" });
   await analyze.focus();
   await page.keyboard.press("Enter");

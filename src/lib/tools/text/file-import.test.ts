@@ -10,6 +10,7 @@ import {
 
 const policy = {
   extensions: [".txt", ".md"],
+  fileNames: ["Dockerfile"],
   mimeTypes: ["text/plain", "text/markdown"],
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
@@ -42,11 +43,17 @@ describe("strict text file import", () => {
     await expect(
       readStrictTextFile([file("notes.md", "")], policy),
     ).resolves.toEqual({ ok: true, text: "hello" });
+    await expect(
+      readStrictTextFile([file("Dockerfile", "text/plain")], policy),
+    ).resolves.toEqual({ ok: true, text: "hello" });
   });
 
   it("rejects mismatched extensions, MIME, and multiple files", async () => {
     expect(
       await readStrictTextFile([file("notes.csv", "text/plain")], policy),
+    ).toEqual({ ok: false, error: "UNSUPPORTED_FILE" });
+    expect(
+      await readStrictTextFile([file("NotDockerfile", "text/plain")], policy),
     ).toEqual({ ok: false, error: "UNSUPPORTED_FILE" });
     expect(
       await readStrictTextFile([file("notes.txt", "application/json")], policy),

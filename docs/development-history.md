@@ -975,6 +975,12 @@ Secret Scanner、Personal Data Scanner、Text Redactor 与 Database Connection I
 
 数据库连接检查器的未编辑导入暂停工作区草稿并跳过执行历史，主动编辑后才恢复原有脱敏历史。真实浏览器在主动开启数据库草稿/历史后依次导入四类敏感文本，原文均未进入请求正文、Web Storage 或 IndexedDB；取消覆盖保持原输入。全量 389 文件 3,013 项、定向组件 14 项、Chromium/Pixel 7 2 项、覆盖弹窗键盘/axe 1 项、生产断网文件导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,831,822 字节，保持 target。
 
+### 里程碑 DQ：DevOps 配置严格文件导入
+
+Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 将原有宽松文件事件统一到共享严格读取和覆盖控制器，要求名称与 MIME 策略、512 KiB 读取前后限制、fatal UTF-8、NUL 拒绝、字段侧错误和非空覆盖确认。共享策略新增精确文件名白名单，使标准无扩展名 `Dockerfile` 可用而 `NotDockerfile` 不会被后缀误接受；`.dockerfile`、`.env`、`.yaml` 与 `.yml` 继续按各工具白名单工作。
+
+四工具未编辑导入暂停工作区草稿并跳过执行历史，主动编辑后才恢复始终脱敏的报告、历史和恢复快照。真实浏览器在主动开启四工具草稿/历史后导入的原文均未进入请求正文、Web Storage 或 IndexedDB；取消覆盖保持原输入。全量 389 文件 3,017 项、核心/组件 5 文件 26 项、Chromium/Pixel 7 2 项、Dockerfile 覆盖弹窗键盘/axe 1 项、生产断网精确文件名导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,834,489 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1189,3 +1195,4 @@ Secret Scanner、Personal Data Scanner、Text Redactor 与 Database Connection I
 | 2026-08-03 | Regex、Escape、Text Generator 与 URL Encoder 统一严格文件选择和派生数据隐私        |
 | 2026-08-03 | JOSE、Punycode 与 AES Envelope 统一严格文件选择并保留 AES 大包边界                 |
 | 2026-08-03 | Scanner、Text Redactor 与数据库连接串统一严格文件覆盖和零隐式持久化                |
+| 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 统一严格文件覆盖和脱敏历史边界              |

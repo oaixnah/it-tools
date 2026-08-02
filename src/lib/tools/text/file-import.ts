@@ -4,6 +4,7 @@ export const maximumTextFileBytes = maxTextInputBytes;
 
 export interface StrictTextFilePolicy {
   extensions: readonly string[];
+  fileNames?: readonly string[];
   mimeTypes: readonly string[];
   mimePrefixes?: readonly string[];
 }
@@ -39,7 +40,11 @@ export function getStrictTextFileAccept(policy: StrictTextFilePolicy) {
 
 function matchesPolicy(file: StrictTextFile, policy: StrictTextFilePolicy) {
   const lowerName = file.name.toLowerCase();
+  const matchesFileName = (policy.fileNames ?? []).some(
+    (fileName) => lowerName === fileName.toLowerCase(),
+  );
   if (
+    !matchesFileName &&
     !policy.extensions.some((extension) =>
       lowerName.endsWith(extension.toLowerCase()),
     )

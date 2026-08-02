@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值               |
-| -------- | -------------------- |
-| 最近更新 | 2026-08-03           |
-| 发布阶段 | 尚未公开发布         |
-| 当前主线 | 发布与用户试用证据   |
-| 最近完成 | 敏感扫描入口隐私对齐 |
-| 下一交付 | DevOps 配置严格导入  |
+| 项目     | 当前值              |
+| -------- | ------------------- |
+| 最近更新 | 2026-08-03          |
+| 发布阶段 | 尚未公开发布        |
+| 当前主线 | 发布与用户试用证据  |
+| 最近完成 | DevOps 配置严格导入 |
+| 下一交付 | SVG 严格文件导入    |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -88,7 +88,7 @@
 
 共享 CodeMirror 现提供可发现、带禁用状态的会话级撤销/重做控件。除 JSON、YAML、XML、TOML、INI 与 Properties 六个结构化格式化器外，Data Diff 的左右/基础/Patch、Query Transform Lab 的来源/表达式、JSON Schema Mock 的 Schema/数据/样例，以及 Data Structure Generator 的来源输入均已接入；只读 Patch/查询/Schema/模型代码输出不显示编辑历史。按钮与原生快捷键共用 CodeMirror 页面会话状态，刷新后清空且不写草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 
-严格文本导入现已覆盖二十四个编辑器。JSON、YAML、XML、TOML、INI 与 Properties 支持单文件拖放/选择；Code Formatter、Markdown Workbench、Text Diff、Merge Conflict Resolver、Text Case Converter、Line Processor、Text Statistics、Regex Tester、Text Escape、Text Generator、URL Encoder、JOSE Inspector、Punycode Converter、AES-GCM Envelope、Secret Scanner、Personal Data Scanner、Text Redactor 与 Database Connection Inspector 支持把单文件选择到明确字段；Markdown/HTML 和 Diff 左右输入分别确认目标，不会改动同工具其他字段。共享读取器与 React 导入控制器要求扩展名和浏览器声明的 MIME 符合字段策略，空 MIME 仅在扩展名匹配时接受，并以 fatal UTF-8 解码及拒绝 NUL 二进制迹象。前十九个入口为 5 MiB；AES-GCM JSON 包约 66.75 MiB；三个敏感扫描/脱敏入口为 1 MiB；数据库连接串为 512 KiB。非空字段必须确认覆盖，错误在对应输入侧显示。未编辑的导入值暂停自动草稿捕获，相关复制、下载、执行或转换也不写历史；URL Encoder 由导入来源解析且尚未编辑的查询参数延续同一边界。三个敏感扫描/脱敏入口始终排除草稿、预设、历史和工作区；数据库连接检查器只在主动编辑后恢复脱敏历史。待确认正文只在当前页面内存，不写 Web Storage、IndexedDB、同步或网络；六个结构化格式化器也不保留文件名。Base Encoder、Mail Encoding 与 Binary Serialization 的 `File.text()` 仅用于用户明确选择文本模式后的二进制/文本双路径，继续保留原始字节语义；DevOps 配置与 SVG 敏感文件入口仍需逐批对齐。
+严格文本导入现已覆盖二十八个编辑器。JSON、YAML、XML、TOML、INI 与 Properties 支持单文件拖放/选择；Code Formatter、Markdown Workbench、Text Diff、Merge Conflict Resolver、Text Case Converter、Line Processor、Text Statistics、Regex Tester、Text Escape、Text Generator、URL Encoder、JOSE Inspector、Punycode Converter、AES-GCM Envelope、Secret Scanner、Personal Data Scanner、Text Redactor、Database Connection Inspector、Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 支持把单文件选择到明确字段；Markdown/HTML 和 Diff 左右输入分别确认目标，不会改动同工具其他字段。共享读取器与 React 导入控制器要求扩展名或精确文件名以及浏览器声明的 MIME 符合字段策略，空 MIME 仅在名称策略匹配时接受，并以 fatal UTF-8 解码及拒绝 NUL 二进制迹象。前十九个入口为 5 MiB；AES-GCM JSON 包约 66.75 MiB；三个敏感扫描/脱敏入口为 1 MiB；数据库连接串与四个 DevOps 配置入口为 512 KiB。无扩展名 `Dockerfile` 只按精确名称接受。非空字段必须确认覆盖，错误在对应输入侧显示。未编辑的导入值暂停自动草稿捕获，相关复制、下载、执行或转换也不写历史；URL Encoder 由导入来源解析且尚未编辑的查询参数延续同一边界。三个敏感扫描/脱敏入口始终排除草稿、预设、历史和工作区；数据库与 DevOps 检查器只在主动编辑后恢复脱敏历史。待确认正文只在当前页面内存，不写 Web Storage、IndexedDB、同步或网络；六个结构化格式化器也不保留文件名。Base Encoder、Mail Encoding 与 Binary Serialization 的 `File.text()` 仅用于用户明确选择文本模式后的二进制/文本双路径，继续保留原始字节语义；三个 SVG 入口仍需对齐。
 
 版本 1 多文件任务底座现已提供纯内存队列、稳定条目身份、1–4 并发、单项与汇总进度、取消、部分失败和 Blob 结果释放；共享图片批次硬上限为 100 项、单项 25 MiB、100 MiB 总输入/留存输出和并发 2。Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotate 已完成模块治理，共用归档验证/命名/ZIP 核心及队列工作台。Hash/HMAC、SRI Generate 与 File Type Inspector 已成为前三个非图片采用者：公共工作台统一文件选择、结果释放、进度、状态行、取消和清单操作，核心契约统一 2–100 项、100 MiB 总输入、并发 2、终态汇总和换行 JSON 制品；各工具继续保留不同的单项上限、读取方式、算法、历史摘要、schema 与固定文件名。独立的本地工作流 V1 允许保存 2–8 个兼容主文本端口形成的线性工具顺序，每设备最多 50 个、单记录/导入制品最多 16 KiB，支持双语创建、编辑、复制、删除、启动及严格 JSON 导入/导出；IndexedDB 不可用时只降级到当前会话。启动后，当前文档内存保存运行步骤，工具头部显示进度、下一步和显式发送动作；目标输入仍沿用 10 分钟载荷与覆盖确认，最后一步需手动完成。一次性 URL fragment 只用于断网文档导航且进入工具后立即移除，刷新不会恢复运行。工作流不保存内容或自动执行；符合权益且用户主动启用时，客户端只上传加密后的工作流配置和无密文墓碑，并在离线后重试或出现并发修改时暂停等待明确选择。图形编排、其余多数非图片工具批处理和云端执行仍未实现。
 
@@ -207,6 +207,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | 自定义文本入口严格导入验收        | 全量 389 文件 3,007 项；定向组件 24 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过  |
 | 敏感文本包严格导入验收            | 全量 389 文件 3,009 项；定向组件 23 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过  |
 | 敏感扫描入口隐私对齐验收          | 全量 389 文件 3,013 项；定向组件 14 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过  |
+| DevOps 配置严格导入验收           | 全量 3,017 项；定向 5 文件 26 项、Chromium/Pixel 7 2 项、axe 与生产离线通过                 |
 | 内存文件交接基础定向验收          | Unit/组件 9 文件 134 项；Chromium/Pixel 7 4 项、axe 1 项、生产离线 1 项通过                 |
 | PDF 单文件交接定向验收            | Unit/组件 6 文件 124 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过                 |
 | 归档单文件交接定向验收            | Unit/组件 6 文件 130 项；Chromium/Pixel 7 8 项、axe 1 项、生产离线 1 项通过                 |

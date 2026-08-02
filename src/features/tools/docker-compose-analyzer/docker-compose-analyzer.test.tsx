@@ -15,6 +15,7 @@ const hooks = vi.hoisted(() => ({
   recordSuccess: vi.fn(
     async (_event: { snapshot: ToolHistorySnapshot }) => undefined,
   ),
+  workspacePersistable: true,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -47,6 +48,9 @@ vi.mock(
       useToolTextOutput: (value: string) => {
         hooks.output = value;
       },
+      useToolWorkspaceTextField: (field: { persistable: boolean }) => {
+        hooks.workspacePersistable = field.persistable;
+      },
     };
   },
 );
@@ -55,6 +59,7 @@ beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
   hooks.recordSuccess.mockClear();
+  hooks.workspacePersistable = true;
   hooks.toastSuccess.mockClear();
   hooks.toastError.mockClear();
   vi.restoreAllMocks();
@@ -201,6 +206,43 @@ describe("DockerComposeAnalyzer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "文件必须是有效的 UTF-8 文本。",
       ),
+    );
+  });
+
+  it("confirms overwrite and skips unedited Compose imports in drafts and history", async () => {
+    const user = userEvent.setup();
+    render(<DockerComposeAnalyzer locale="en" />);
+    const source = screen.getByLabelText("Docker Compose YAML input");
+    await user.type(source, "services:\n  manual:");
+    const marker = "IMPORTED_COMPOSE_PRIVATE_42";
+    const file = new File(
+      [
+        [
+          `services:`,
+          `  web:`,
+          `    image: ${marker}`,
+          `    user: "1000"`,
+        ].join("\n"),
+      ],
+      "compose.yaml",
+      { type: "application/yaml" },
+    );
+
+    await user.upload(screen.getByLabelText("Upload Compose file"), file);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(source).toHaveValue("services:\n  manual:");
+    await user.upload(screen.getByLabelText("Upload Compose file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(hooks.workspacePersistable).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Analyze" }));
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+
+    await user.type(source, "\n    init: true");
+    expect(hooks.workspacePersistable).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Analyze" }));
+    expect(hooks.recordSuccess).toHaveBeenCalledOnce();
+    expect(JSON.stringify(hooks.recordSuccess.mock.calls[0])).not.toContain(
+      marker,
     );
   });
 });

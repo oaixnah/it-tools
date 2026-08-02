@@ -18,7 +18,6 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
-import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import {
   inspectKubernetesManifest,
   maximumKubernetesInputBytes,
@@ -29,6 +28,12 @@ import type {
   RedactedKubernetesInspection,
 } from "@/lib/tools/kubernetes/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  strictTextFileErrorMessage,
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const sample = [
@@ -55,6 +60,11 @@ const sample = [
   "  ports:",
   "    - port: 80",
 ].join("\n");
+
+const filePolicy = {
+  extensions: [".yaml", ".yml"],
+  mimeTypes: ["application/yaml", "text/yaml", "text/plain"],
+} as const satisfies StrictTextFilePolicy;
 
 const diagnosticCopy: Record<string, { zh: string; en: string }> = {
   K8S_MISSING_API_VERSION: {
@@ -308,6 +318,7 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
     null,
   );
   const [error, setError] = React.useState<string | null>(null);
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [revealed, setRevealed] = React.useState<Set<number>>(new Set());
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   useToolTextOutput(inspection?.report ?? "");
@@ -317,9 +328,29 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
     setError(null);
     setRevealed(new Set());
   }, []);
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: copy.source,
+    policy: filePolicy,
+    maximumBytes: maximumKubernetesInputBytes,
+    errorMessage: (fileError) =>
+      fileError === "FILE_TOO_LARGE"
+        ? copy.tooLarge
+        : fileError === "INVALID_UTF8" || fileError === "READ_FAILED"
+          ? copy.invalidText
+          : strictTextFileErrorMessage(fileError, locale),
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      resetResult();
+    },
+  });
 
   function updateSource(next: string) {
     setSource(next);
+    setSourceWasImported(false);
+    fileImport.clearFileError();
     resetResult();
   }
 
@@ -337,6 +368,7 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
             return;
           }
           setSource("");
+          setSourceWasImported(false);
           setInspection(snapshot.state);
           setError(null);
           setRevealed(new Set());
@@ -363,6 +395,7 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
     const workloadCount = redacted.resources.filter(
       (resource) => resource.category === "workload",
     ).length;
+    if (sourceWasImported) return;
     void recordSuccess({
       action: "analyze",
       startedAt,
@@ -382,25 +415,6 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
         state: redacted,
       },
     });
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const result = await readStrictUtf8ConfigFile(
-      file,
-      maximumKubernetesInputBytes,
-    );
-    if (!result.ok) {
-      setError(
-        result.error === "FILE_TOO_LARGE" ? copy.tooLarge : copy.invalidText,
-      );
-      setInspection(null);
-      setRevealed(new Set());
-      return;
-    }
-    updateSource(result.text);
   }
 
   async function copyReport() {
@@ -453,9 +467,9 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
           ref={fileInputRef}
           className="sr-only"
           type="file"
-          accept=".yaml,.yml,application/yaml,text/yaml,text/plain"
+          accept={fileImport.accept}
           aria-label={copy.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           type="button"
@@ -463,6 +477,8 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
           variant="ghost"
           onClick={() => {
             setSource("");
+            setSourceWasImported(false);
+            fileImport.clearFileError();
             resetResult();
           }}
         >
@@ -485,8 +501,17 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
             placeholder={copy.sourcePlaceholder}
             className="min-h-80 flex-1 resize-none font-mono text-xs"
             spellCheck={false}
+            workspacePersistenceDisabled={sourceWasImported}
             onChange={(event) => updateSource(event.target.value)}
           />
+          {fileImport.fileError ? (
+            <p
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
+            >
+              {fileImport.fileError}
+            </p>
+          ) : null}
           {error ? (
             <p
               role="alert"
@@ -636,6 +661,7 @@ export function KubernetesManifestAnalyzer({ locale }: { locale: Locale }) {
           )}
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }
