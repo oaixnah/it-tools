@@ -1,15 +1,21 @@
 import {
-  fileBatchItemStatuses,
-  type FileBatchItemStatus,
-} from "@/lib/tools/file-batch/types";
+  createNonImageFileBatchArtifact,
+  isSafeFileBatchErrorCode,
+  isTerminalFileBatchStatus,
+  maximumNonImageFileBatchInputBytes,
+  maximumNonImageFileBatchItems,
+  nonImageFileBatchConcurrency,
+  summarizeNonImageFileBatch,
+} from "@/lib/tools/file-batch/non-image-contract";
+import type { FileBatchItemStatus } from "@/lib/tools/file-batch/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { isHashAlgorithm, supportsHashMode } from "./algorithms";
 import type { HashAlgorithm, HashMode, HashOutputEncoding } from "./types";
 
 export const hashBatchSchemaVersion = 1 as const;
-export const maximumHashBatchItems = 100;
-export const maximumHashBatchInputBytes = 100 * 1024 * 1024;
-export const hashBatchConcurrency = 2;
+export const maximumHashBatchItems = maximumNonImageFileBatchItems;
+export const maximumHashBatchInputBytes = maximumNonImageFileBatchInputBytes;
+export const hashBatchConcurrency = nonImageFileBatchConcurrency;
 export const maximumHashBatchRetainedOutputBytes = 1024 * 1024;
 
 const outputEncodings = ["hex", "base64", "base64url"] as const;
@@ -67,7 +73,6 @@ function containsControlCharacter(value: string) {
 }
 
 function validReportItem(item: HashBatchReportItem, index: number) {
-  const terminal = ["succeeded", "failed", "cancelled"] as const;
   return (
     item &&
     typeof item === "object" &&
@@ -78,13 +83,11 @@ function validReportItem(item: HashBatchReportItem, index: number) {
     !containsControlCharacter(item.fileName) &&
     Number.isSafeInteger(item.byteLength) &&
     item.byteLength >= 0 &&
-    fileBatchItemStatuses.includes(item.status) &&
-    terminal.includes(item.status as (typeof terminal)[number]) &&
+    isTerminalFileBatchStatus(item.status) &&
     (item.digest === undefined ||
       (typeof item.digest === "string" && item.digest.length > 0)) &&
     (item.errorCode === undefined ||
-      (typeof item.errorCode === "string" &&
-        /^[A-Z][A-Z0-9_]{0,63}$/u.test(item.errorCode))) &&
+      isSafeFileBatchErrorCode(item.errorCode)) &&
     (item.status === "succeeded"
       ? item.digest !== undefined && item.errorCode === undefined
       : item.digest === undefined && item.errorCode !== undefined)
@@ -144,11 +147,7 @@ export function createHashBatchManifest(input: {
     .filter((group) => group.files.length > 1)
     .sort((left, right) => left.files[0]!.ordinal - right.files[0]!.ordinal);
   const summary = {
-    total: input.items.length,
-    succeeded: input.items.filter((item) => item.status === "succeeded").length,
-    failed: input.items.filter((item) => item.status === "failed").length,
-    cancelled: input.items.filter((item) => item.status === "cancelled").length,
-    inputBytes: input.items.reduce((sum, item) => sum + item.byteLength, 0),
+    ...summarizeNonImageFileBatch(input.items),
     duplicateCandidateGroups: duplicateCandidates.length,
   };
   const manifest: HashBatchManifest = {
@@ -162,12 +161,11 @@ export function createHashBatchManifest(input: {
   };
   return {
     ok: true,
-    value: {
+    value: createNonImageFileBatchArtifact(
       manifest,
-      text: `${JSON.stringify(manifest, null, 2)}\n`,
-      downloadName: `it-tools-${input.mode}-batch-${input.algorithm
+      `it-tools-${input.mode}-batch-${input.algorithm
         .toLowerCase()
         .replaceAll(/[^a-z0-9]+/gu, "-")}.json`,
-    },
+    ),
   };
 }

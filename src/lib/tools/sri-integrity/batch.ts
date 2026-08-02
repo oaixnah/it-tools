@@ -1,14 +1,20 @@
 import {
-  fileBatchItemStatuses,
-  type FileBatchItemStatus,
-} from "@/lib/tools/file-batch/types";
+  createNonImageFileBatchArtifact,
+  isSafeFileBatchErrorCode,
+  isTerminalFileBatchStatus,
+  maximumNonImageFileBatchInputBytes,
+  maximumNonImageFileBatchItems,
+  nonImageFileBatchConcurrency,
+  summarizeNonImageFileBatch,
+} from "@/lib/tools/file-batch/non-image-contract";
+import type { FileBatchItemStatus } from "@/lib/tools/file-batch/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { sriAlgorithms, type SriAlgorithm } from "./types";
 
 export const sriBatchSchemaVersion = 1 as const;
-export const maximumSriBatchItems = 100;
-export const maximumSriBatchInputBytes = 100 * 1024 * 1024;
-export const sriBatchConcurrency = 2;
+export const maximumSriBatchItems = maximumNonImageFileBatchItems;
+export const maximumSriBatchInputBytes = maximumNonImageFileBatchInputBytes;
+export const sriBatchConcurrency = nonImageFileBatchConcurrency;
 export const maximumSriBatchRetainedOutputBytes = 1024 * 1024;
 
 export interface SriBatchReportItem {
@@ -63,7 +69,6 @@ function safeFileName(value: unknown): value is string {
 }
 
 function validItem(item: SriBatchReportItem, index: number) {
-  const terminal = ["succeeded", "failed", "cancelled"] as const;
   return (
     item &&
     typeof item === "object" &&
@@ -71,15 +76,13 @@ function validItem(item: SriBatchReportItem, index: number) {
     safeFileName(item.fileName) &&
     Number.isSafeInteger(item.byteLength) &&
     item.byteLength >= 0 &&
-    fileBatchItemStatuses.includes(item.status) &&
-    terminal.includes(item.status as (typeof terminal)[number]) &&
+    isTerminalFileBatchStatus(item.status) &&
     (item.metadata === undefined ||
       (typeof item.metadata === "string" &&
         item.metadata.length > 0 &&
         item.metadata.length <= 1024)) &&
     (item.errorCode === undefined ||
-      (typeof item.errorCode === "string" &&
-        /^[A-Z][A-Z0-9_]{0,63}$/u.test(item.errorCode))) &&
+      isSafeFileBatchErrorCode(item.errorCode)) &&
     (item.status === "succeeded"
       ? item.metadata !== undefined && item.errorCode === undefined
       : item.metadata === undefined && item.errorCode !== undefined)
@@ -121,13 +124,7 @@ export function createSriBatchManifest(input: {
       return failure("An SRI batch report item is invalid.", `items.${index}`);
     }
   }
-  const summary = {
-    total: input.items.length,
-    succeeded: input.items.filter((item) => item.status === "succeeded").length,
-    failed: input.items.filter((item) => item.status === "failed").length,
-    cancelled: input.items.filter((item) => item.status === "cancelled").length,
-    inputBytes: input.items.reduce((sum, item) => sum + item.byteLength, 0),
-  };
+  const summary = summarizeNonImageFileBatch(input.items);
   const manifest: SriBatchManifest = {
     schemaVersion: sriBatchSchemaVersion,
     mode: "generate",
@@ -137,10 +134,9 @@ export function createSriBatchManifest(input: {
   };
   return {
     ok: true,
-    value: {
+    value: createNonImageFileBatchArtifact(
       manifest,
-      text: `${JSON.stringify(manifest, null, 2)}\n`,
-      downloadName: "it-tools-sri-batch.json",
-    },
+      "it-tools-sri-batch.json" as const,
+    ),
   };
 }

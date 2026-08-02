@@ -1,7 +1,13 @@
 import {
-  fileBatchItemStatuses,
-  type FileBatchItemStatus,
-} from "@/lib/tools/file-batch/types";
+  createNonImageFileBatchArtifact,
+  isSafeFileBatchErrorCode,
+  isTerminalFileBatchStatus,
+  maximumNonImageFileBatchInputBytes,
+  maximumNonImageFileBatchItems,
+  nonImageFileBatchConcurrency,
+  summarizeNonImageFileBatch,
+} from "@/lib/tools/file-batch/non-image-contract";
+import type { FileBatchItemStatus } from "@/lib/tools/file-batch/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
   maximumMagicBytes,
@@ -10,10 +16,11 @@ import {
 } from "./types";
 
 export const fileTypeBatchSchemaVersion = 1 as const;
-export const maximumFileTypeBatchItems = 100;
-export const maximumFileTypeBatchInputBytes = 100 * 1024 * 1024;
+export const maximumFileTypeBatchItems = maximumNonImageFileBatchItems;
+export const maximumFileTypeBatchInputBytes =
+  maximumNonImageFileBatchInputBytes;
 export const maximumFileTypeBatchInputBytesPerItem = 100 * 1024 * 1024;
-export const fileTypeBatchConcurrency = 2;
+export const fileTypeBatchConcurrency = nonImageFileBatchConcurrency;
 export const maximumFileTypeBatchOutputBytesPerItem = 64 * 1024;
 export const maximumFileTypeBatchRetainedOutputBytes = 8 * 1024 * 1024;
 
@@ -101,7 +108,6 @@ function validReport(report: FileTypeInspectionReport, byteLength: number) {
 }
 
 function validItem(item: FileTypeBatchReportItem, index: number) {
-  const terminal = ["succeeded", "failed", "cancelled"] as const;
   return (
     item &&
     typeof item === "object" &&
@@ -110,11 +116,9 @@ function validItem(item: FileTypeBatchReportItem, index: number) {
     Number.isSafeInteger(item.byteLength) &&
     item.byteLength >= 0 &&
     item.byteLength <= maximumFileTypeBatchInputBytesPerItem &&
-    fileBatchItemStatuses.includes(item.status) &&
-    terminal.includes(item.status as (typeof terminal)[number]) &&
+    isTerminalFileBatchStatus(item.status) &&
     (item.errorCode === undefined ||
-      (typeof item.errorCode === "string" &&
-        /^[A-Z][A-Z0-9_]{0,63}$/u.test(item.errorCode))) &&
+      isSafeFileBatchErrorCode(item.errorCode)) &&
     (item.status === "succeeded"
       ? item.report !== undefined &&
         validReport(item.report, item.byteLength) &&
@@ -164,13 +168,7 @@ export function createFileTypeBatchManifest(input: {
     schemaVersion: fileTypeBatchSchemaVersion,
     task: "file-type",
     summary: {
-      total: input.items.length,
-      succeeded: input.items.filter((item) => item.status === "succeeded")
-        .length,
-      failed: input.items.filter((item) => item.status === "failed").length,
-      cancelled: input.items.filter((item) => item.status === "cancelled")
-        .length,
-      inputBytes,
+      ...summarizeNonImageFileBatch(input.items),
       consistencyCounts,
     },
     items: input.items.map((item) => ({
@@ -197,10 +195,9 @@ export function createFileTypeBatchManifest(input: {
   };
   return {
     ok: true,
-    value: {
+    value: createNonImageFileBatchArtifact(
       manifest,
-      text: `${JSON.stringify(manifest, null, 2)}\n`,
-      downloadName: "it-tools-file-type-batch.json",
-    },
+      "it-tools-file-type-batch.json" as const,
+    ),
   };
 }
