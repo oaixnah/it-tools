@@ -70,6 +70,8 @@ test("never permits account or auth API responses to enter shared caches", async
     "/api/account/sync-key",
     "/api/account/delete",
     "/api/account/api-keys",
+    "/api/account/teams",
+    "/api/account/team-invites/redeem",
     "/api/internal/account-deletions/run",
     "/api/billing/checkout",
     "/api/billing/portal",

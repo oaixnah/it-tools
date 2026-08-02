@@ -4,8 +4,10 @@ import {
   automationApiFeature,
   automationApiMaximumKeys,
   automationApiProRunsPerHour,
+  automationApiTeamRunsPerHour,
   createWorkflowSyncTombstone,
   getAutomationApiAccess,
+  getTeamSpaceAccess,
   getWorkflowSyncAccess,
   isEncryptedWorkflowSyncEnvelope,
   isProApiError,
@@ -164,6 +166,48 @@ describe("Pro entitlement contract", () => {
       isProEntitlementSnapshot({ ...entitlement(), serverRole: "admin" }),
     ).toBe(false);
     expect(getWorkflowSyncAccess(entitlement() as never, 901_000)).toEqual({
+      read: false,
+      write: false,
+    });
+  });
+
+  it("derives Team space access only from a valid Team billing state", () => {
+    const activeTeam = entitlement({
+      plan: "team",
+      limits: {
+        workflowSyncRecords: workflowSyncMaximumRecords,
+        workflowSyncBytes: workflowSyncMaximumAccountBytes,
+        workflowSyncWritesPerHour: workflowSyncMaximumWritesPerHour,
+        automationApiKeys: automationApiMaximumKeys,
+        automationApiRunsPerHour: automationApiTeamRunsPerHour,
+      },
+    });
+    const readOnlyTeam = entitlement({
+      plan: "team",
+      billingState: "past_due",
+      features: ["encrypted-workflow-sync"],
+      access: {
+        workflowSync: "read",
+        workflowSyncEndsAt: 500_000,
+        automationApi: "none",
+      },
+      limits: {
+        workflowSyncRecords: workflowSyncMaximumRecords,
+        workflowSyncBytes: workflowSyncMaximumAccountBytes,
+        workflowSyncWritesPerHour: 0,
+        automationApiKeys: 0,
+        automationApiRunsPerHour: 0,
+      },
+    });
+    expect(getTeamSpaceAccess(activeTeam as never, 2_000)).toEqual({
+      read: true,
+      write: true,
+    });
+    expect(getTeamSpaceAccess(readOnlyTeam as never, 2_000)).toEqual({
+      read: true,
+      write: false,
+    });
+    expect(getTeamSpaceAccess(entitlement() as never, 2_000)).toEqual({
       read: false,
       write: false,
     });

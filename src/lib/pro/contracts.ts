@@ -310,6 +310,19 @@ export function getAutomationApiAccess(
   } as const;
 }
 
+export function getTeamSpaceAccess(
+  snapshot: ProEntitlementSnapshot,
+  now = Date.now(),
+) {
+  const sync = getWorkflowSyncAccess(snapshot, now);
+  const eligible =
+    isProEntitlementSnapshot(snapshot) && snapshot.plan === "team" && sync.read;
+  return {
+    read: eligible,
+    write: eligible && sync.write,
+  } as const;
+}
+
 export function isEncryptedWorkflowSyncEnvelope(
   value: unknown,
 ): value is EncryptedWorkflowSyncEnvelope {

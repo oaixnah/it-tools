@@ -1,13 +1,13 @@
 # Pro 供应商、商业状态与删除恢复决策
 
-> 状态：产品负责人已确认国际区与中国大陆两套独立环境、商业边界和供应商方向；账号/会话、Stripe 账单权益、供应商无关的 E2EE 同步、受控 JSON Automation API 及账号生命周期 V1 已实现但尚未连接真实服务。资料核对日期：2026-08-02。价格和供应商能力会变化，接入前必须再次核对官方页面。
+> 状态：产品负责人已确认国际区与中国大陆两套独立环境、商业边界和供应商方向；账号/会话、Stripe 账单权益、供应商无关的 E2EE 同步、受控 JSON Automation API、Team 权限治理及账号生命周期 V1 已实现但尚未连接真实服务。资料核对日期：2026-08-02。价格和供应商能力会变化，接入前必须再次核对官方页面。
 
 ## 推荐结论
 
 首发推荐组合为：
 
 - **Better Auth（同源 Next.js 服务内）**：管理账号、会话、邮箱 Magic Link、GitHub OAuth 和已登录用户的 Passkey 注册；会话记录保存在项目数据库。
-- **Supabase Pro 的 PostgreSQL（仅数据库）**：保存内部账号 UUID、会话、Passkey 公钥、账单投影、幂等事件、密文工作流/墓碑，以及 Automation API Key HMAC 与用量时间戳；不使用 Supabase Auth，不保存 Automation API 输入或输出。
+- **Supabase Pro 的 PostgreSQL（仅数据库）**：保存内部账号 UUID、会话、Passkey 公钥、账单投影、幂等事件、密文工作流/墓碑、Automation API Key HMAC/用量时间戳，以及 Team 空间/成员/邀请 HMAC/权限事件；不使用 Supabase Auth，不保存 Automation API 输入输出或 Team 内容。
 - **Resend**：复用现有已验证发件域名发送 Magic Link 和账户安全通知；不建立营销联系人或广播。
 - **Stripe Billing + Checkout/Customer Portal**：成为订阅、发票和支付状态的外部事实来源；内部权益只由验签、去重后的 webhook 投影产生。
 
@@ -55,7 +55,7 @@
 | 取消     | 默认当前周期结束时取消；周期内保持读写，不自动按比例退款           |
 | 欠费     | 最多 7 天只读并引导更新付款方式；Stripe 重试结束后转为取消/未支付  |
 | 退出窗口 | 取消、未支付或暂停后 30 天只读和导出，不允许新写入                 |
-| Team     | 不出售；组织、角色、群组密钥和审计完成后再定价                     |
+| Team     | 不出售；区域角色治理已完成，内容共享、群组密钥、生产验证和定价仍待决 |
 
 无卡试用由服务端记录“已使用试用”，不能通过删除 Stripe Customer 或重复 OAuth 身份重新获得。试用结束关闭云同步写入和 Automation API；所有本地工具和本地工作流继续可用。Stripe 当前按 Billing 交易量收费，支付手续费因注册地区和支付方式变化，定价复核必须同时计算固定支付手续费对低客单月付的影响。
 
@@ -92,6 +92,7 @@ Stripe 明确说明订阅活动是异步的、webhook 不保证事件顺序，�
 | Automation API Key HMAC、前缀与时间         | PostgreSQL                   | Key 最长 90 天             | 撤销即失效；账号删除时随账号事务硬删除                 |
 | Automation 请求指纹与用量时间戳             | PostgreSQL                   | 幂等 24 小时；用量 24 小时 | 定期清理；账号删除时随账号事务硬删除                   |
 | Automation API JSON 输入与输出              | 区域服务器内存               | 仅请求执行期间             | 不写数据库、日志、历史、同步或 PWA 缓存                |
+| Team 空间、成员、邀请 HMAC、权限事件         | PostgreSQL                   | 空间存在期间；事件 90 天   | 成员删除级联/匿名化；所有者删除时空间及事件级联删除     |
 | Magic Link 和安全邮件                       | Resend                       | 供应商当前邮件保留边界     | 由供应商政策控制并在隐私说明披露                       |
 | 备份                                        | Supabase Pro 日备份          | 当前 7 天                  | 在线删除后最多 8 天离开正常备份轮换                    |
 

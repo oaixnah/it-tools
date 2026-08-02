@@ -13,8 +13,8 @@ export async function generateMetadata({
     title: locale === "zh" ? "账号与设备" : "Account & devices",
     description:
       locale === "zh"
-        ? "管理 IT Tools 的安全登录、Pro 权益和活动设备。"
-        : "Manage secure sign-in, Pro access, and active IT Tools devices.",
+        ? "管理 IT Tools 的安全登录、Pro/Team 权益、团队空间和活动设备。"
+        : "Manage secure sign-in, Pro/Team access, Team spaces, and active IT Tools devices.",
   };
 }
 

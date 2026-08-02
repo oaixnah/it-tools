@@ -43,14 +43,15 @@ import type { Locale } from "@/lib/i18n/config";
 import { accountSessionFreshAuthenticationMs } from "@/lib/pro/account-session";
 import { removeLocalWorkflowSyncState } from "@/lib/workflow-sync/state-storage";
 import { AutomationApiKeys } from "./automation-api-keys";
+import { TeamSpaces } from "./team-spaces";
 
 function copy(locale: Locale) {
   const zh = locale === "zh";
   return {
     title: zh ? "账号与设备" : "Account & devices",
     description: zh
-      ? "登录仅用于 Pro 权益、主动开启的加密同步和 Automation API；本地工具继续无需账号。"
-      : "Sign-in is only for Pro access, opt-in encrypted sync, and the Automation API. Local tools remain account-free.",
+      ? "登录仅用于 Pro/Team 权益、主动开启的加密同步、Automation API 和团队权限；本地工具继续无需账号。"
+      : "Sign-in is only for Pro/Team access, opt-in encrypted sync, the Automation API, and Team governance. Local tools remain account-free.",
     loading: zh ? "正在读取账号状态…" : "Loading account status…",
     unavailable: zh ? "账号服务暂不可用" : "Account service unavailable",
     unavailableBody: zh
@@ -84,6 +85,7 @@ function copy(locale: Locale) {
     plan: zh ? "当前方案" : "Current plan",
     free: zh ? "免费" : "Free",
     pro: "Pro",
+    teamPlan: "Team",
     sync: zh ? "加密工作流同步" : "Encrypted workflow sync",
     syncUnavailable: zh ? "尚未开放" : "Not enabled",
     billing: zh ? "Pro 与账单" : "Pro & billing",
@@ -134,8 +136,8 @@ function copy(locale: Locale) {
       : "Permanently deletes this account's cloud workflow ciphertext and tombstones, revokes every device session, and removes this device's sync key. Local workflows remain; sign in again to create a new key.",
     deleteTitle: zh ? "删除账号" : "Delete account",
     deleteBody: zh
-      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影、工作流密文、Automation API Key 及其用量指纹。区域清理作业会在 24 小时目标内归档匿名删除标记并清理支付客户资料；依法保留的账务记录不受此操作控制。本设备的本地工作流不会删除。"
-      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, workflow ciphertext, Automation API keys, and their usage fingerprints. A regional cleanup job targets 24 hours to archive the anonymous deletion marker and remove payment customer data; legally retained billing records remain outside this operation. Local workflows on this device are not deleted.",
+      ? "立即撤销全部会话并删除在线账号、身份关联、权益投影、工作流密文、Automation API Key、团队成员关系及其用量指纹；由此账号拥有的团队空间也会删除。区域清理作业会在 24 小时目标内归档匿名删除标记并清理支付客户资料；依法保留的账务记录不受此操作控制。本设备的本地工作流不会删除。"
+      : "Immediately revokes every session and deletes the online account, identity links, entitlement projection, workflow ciphertext, Automation API keys, Team memberships, and usage fingerprints; Team spaces owned by this account are also deleted. A regional cleanup job targets 24 hours to archive the anonymous deletion marker and remove payment customer data; legally retained billing records remain outside this operation. Local workflows on this device are not deleted.",
     typePhrase: (phrase: string) =>
       zh ? `完整输入：${phrase}` : `Type exactly: ${phrase}`,
     resetAction: zh ? "永久重置同步" : "Permanently reset sync",
@@ -194,6 +196,7 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
     | "local-cleanup-error"
   >(null);
   const billingRequestIds = React.useRef<Record<string, string>>({});
+  const initialLoadStarted = React.useRef(false);
   const lifecycleRequestIds = React.useRef<
     Partial<Record<AccountLifecycleOperation, string>>
   >({});
@@ -230,7 +233,10 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
     const handleOffline = () => setOnline(false);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
-    void load();
+    if (!initialLoadStarted.current) {
+      initialLoadStarted.current = true;
+      void load();
+    }
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
@@ -558,7 +564,11 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
               <div className="flex justify-between gap-3 border-t pt-3">
                 <span className="text-muted-foreground">{text.plan}</span>
                 <strong>
-                  {access.entitlement.plan === "free" ? text.free : text.pro}
+                  {access.entitlement.plan === "free"
+                    ? text.free
+                    : access.entitlement.plan === "team"
+                      ? text.teamPlan
+                      : text.pro}
                 </strong>
               </div>
               <div className="flex justify-between gap-3">
@@ -699,6 +709,12 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
           </Card>
 
           <AutomationApiKeys
+            locale={locale}
+            recentlyVerified={recentlyVerified}
+            online={online}
+          />
+
+          <TeamSpaces
             locale={locale}
             recentlyVerified={recentlyVerified}
             online={online}

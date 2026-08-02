@@ -88,6 +88,20 @@ function noAutomationKeys() {
   });
 }
 
+function noTeamSpaces() {
+  return Response.json({
+    schemaVersion: 1,
+    ok: true,
+    canCreate: false,
+    limits: {
+      maximumOwnedSpaces: 3,
+      maximumMembers: 25,
+      maximumPendingInvites: 25,
+    },
+    teams: [],
+  });
+}
+
 describe("AccountWorkbench", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -189,7 +203,8 @@ describe("AccountWorkbench", () => {
           ],
         }),
       )
-      .mockResolvedValueOnce(noAutomationKeys());
+      .mockResolvedValueOnce(noAutomationKeys())
+      .mockResolvedValueOnce(noTeamSpaces());
     vi.stubGlobal("fetch", fetcher);
     render(<AccountWorkbench locale="en" />);
     expect(await screen.findByText(accountId)).toBeVisible();
@@ -250,6 +265,7 @@ describe("AccountWorkbench", () => {
       )
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
       .mockResolvedValueOnce(noAutomationKeys())
+      .mockResolvedValueOnce(noTeamSpaces())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -266,7 +282,7 @@ describe("AccountWorkbench", () => {
     await user.click(
       await screen.findByRole("button", { name: "USD 5 monthly" }),
     );
-    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[4] as [string, RequestInit];
     expect(path).toBe("/api/billing/checkout");
     expect(JSON.parse(String(init.body))).toMatchObject({
       schemaVersion: 1,
@@ -325,6 +341,7 @@ describe("AccountWorkbench", () => {
       )
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
       .mockResolvedValueOnce(noAutomationKeys())
+      .mockResolvedValueOnce(noTeamSpaces())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -339,7 +356,7 @@ describe("AccountWorkbench", () => {
     render(<AccountWorkbench locale="en" />);
     expect(await screen.findByText("Past due · read only")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Manage billing" }));
-    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[4] as [string, RequestInit];
     expect(path).toBe("/api/billing/portal");
     expect(JSON.parse(String(init.body))).toMatchObject({
       schemaVersion: 1,
@@ -373,6 +390,7 @@ describe("AccountWorkbench", () => {
       .mockResolvedValueOnce(Response.json(lifecycleAccess()))
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
       .mockResolvedValueOnce(noAutomationKeys())
+      .mockResolvedValueOnce(noTeamSpaces())
       .mockResolvedValueOnce(
         Response.json(
           {
@@ -405,7 +423,7 @@ describe("AccountWorkbench", () => {
       screen.getByRole("heading", { name: "Sign in or create an account" }),
     ).toBeVisible();
     expect(lifecycleMocks.removeLocalState).toHaveBeenCalledWith(accountId);
-    const [path, init] = fetcher.mock.calls[3] as [string, RequestInit];
+    const [path, init] = fetcher.mock.calls[4] as [string, RequestInit];
     expect(path).toBe("/api/account/sync-key");
     const body = String(init.body);
     expect(body).toContain("RESET ENCRYPTED SYNC");
@@ -419,6 +437,7 @@ describe("AccountWorkbench", () => {
       .mockResolvedValueOnce(Response.json(lifecycleAccess()))
       .mockResolvedValueOnce(Response.json({ ok: true, sessions: [] }))
       .mockResolvedValueOnce(noAutomationKeys())
+      .mockResolvedValueOnce(noTeamSpaces())
       .mockResolvedValueOnce(
         Response.json(
           {

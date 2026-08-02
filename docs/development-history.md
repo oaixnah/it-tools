@@ -1053,3 +1053,4 @@ Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotat
 | 2026-08-02 | 完成密钥纪元强制失效、最近验证重置、账号级联删除与区域匿名删除重放契约             |
 | 2026-08-02 | 完成区域耐久账号删除队列、匿名账本投递、支付清理重试与 24 小时积压信号             |
 | 2026-08-02 | 完成区域 HMAC Key、事务配额、一次性密钥体验与零正文持久化的 JSON Automation API V1 |
+| 2026-08-02 | 完成区域 Team 空间、四角色、一次性邀请、元数据审计与账户生命周期级联治理 V1       |
