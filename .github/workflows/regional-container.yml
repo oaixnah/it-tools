@@ -1,0 +1,44 @@
+name: Regional container
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: image (${{ matrix.region }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [global, cn]
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          docker build
+          --build-arg IT_TOOLS_DEPLOYMENT_REGION=${{ matrix.region }}
+          --build-arg IT_TOOLS_APP_REVISION=${{ github.sha }}
+          --tag it-tools:${{ github.sha }}-${{ matrix.region }}
+          .
+      - run: >-
+          docker image inspect it-tools:${{ github.sha }}-${{ matrix.region }}
+          --format '{{ index .Config.Labels "org.opencontainers.image.revision" }} {{ index .Config.Labels "com.it-tools.deployment-region" }}'
+      - run: >-
+          docker run --detach --name it-tools
+          --publish 127.0.0.1:3100:3000
+          --env IT_TOOLS_PUBLIC_ORIGIN=https://${{ matrix.region }}.ci.invalid
+          it-tools:${{ github.sha }}-${{ matrix.region }}
+      - run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3100/api/health > .next-health.json; then
+              break
+            fi
+            sleep 1
+          done
+          EXPECTED_REGION=${{ matrix.region }} EXPECTED_REVISION=${{ github.sha }} node -e "const fs=require('node:fs'); const body=JSON.parse(fs.readFileSync('.next-health.json','utf8')); if (!body.ok || body.region !== process.env.EXPECTED_REGION || body.revision !== process.env.EXPECTED_REVISION) process.exit(1)"
+      - if: always()
+        run: docker logs it-tools || true

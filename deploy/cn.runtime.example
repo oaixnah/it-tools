@@ -1,0 +1,12 @@
+# Public, non-secret mainland China deployment identity. Replace origin/revision.
+NODE_ENV=production
+IT_TOOLS_DEPLOYMENT_REGION=cn
+IT_TOOLS_PUBLIC_ORIGIN=https://cn.example.cn
+IT_TOOLS_APP_REVISION=0000000000000000000000000000000000000000
+
+# Current mainland image is local-only. These values must remain false.
+IT_TOOLS_PRO_SALES_ENABLED=false
+IT_TOOLS_WORKFLOW_SYNC_ENABLED=false
+IT_TOOLS_AUTOMATION_API_ENABLED=false
+IT_TOOLS_TEAM_SPACES_ENABLED=false
+IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED=false

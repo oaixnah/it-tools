@@ -6,12 +6,14 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const pwaRevision =
+  process.env.IT_TOOLS_APP_REVISION ??
   process.env.VERCEL_GIT_COMMIT_SHA ??
   process.env.GITHUB_SHA ??
   process.env.CF_PAGES_COMMIT_SHA ??
   randomUUID();
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   allowedDevOrigins: ["127.0.0.1"],
   typedRoutes: true,
   env: {

@@ -15,6 +15,7 @@ const requiredScripts = [
   "lint",
   "format:check",
   "test:coverage",
+  "deployment:check",
   "build",
   "test:e2e",
   "test:e2e:pwa",
@@ -28,6 +29,7 @@ const workflowContracts = [
       "pnpm lint",
       "pnpm format:check",
       "pnpm test:coverage",
+      "pnpm deployment:check",
       "pnpm build",
       "pnpm release:report",
       "pnpm test:e2e:chromium",
@@ -40,7 +42,20 @@ const workflowContracts = [
       "schedule:",
       "pnpm test:e2e",
       "pnpm test:e2e:pwa",
+      "pnpm deployment:check",
       "pnpm release:report",
+    ],
+  },
+  {
+    file: ".github/workflows/regional-container.yml",
+    required: [
+      "pull_request:",
+      "matrix:",
+      "region: [global, cn]",
+      "docker build",
+      "IT_TOOLS_DEPLOYMENT_REGION",
+      "IT_TOOLS_APP_REVISION",
+      "/api/health",
     ],
   },
 ];
@@ -108,12 +123,14 @@ async function getTrackedChanges() {
 export async function createReleaseCandidateReport({
   allowDirty = false,
 } = {}) {
-  const [packageJson, pwaConfig, pwaReport, workflows] = await Promise.all([
-    readJson("package.json"),
-    readJson("config/pwa-budget.json"),
-    readJson(".next/pwa-budget-report.json"),
-    verifyWorkflowContracts(),
-  ]);
+  const [packageJson, pwaConfig, pwaReport, deploymentReport, workflows] =
+    await Promise.all([
+      readJson("package.json"),
+      readJson("config/pwa-budget.json"),
+      readJson(".next/pwa-budget-report.json"),
+      readJson(".next/deployment-contract-report.json"),
+      verifyWorkflowContracts(),
+    ]);
 
   const missingScripts = requiredScripts.filter(
     (script) => typeof packageJson.scripts?.[script] !== "string",
@@ -136,11 +153,17 @@ export async function createReleaseCandidateReport({
     !pwaReport.status?.hardLimitExceeded,
     "PWA hard budget is exceeded; this commit cannot be a release candidate.",
   );
+  const commit = run("git", ["rev-parse", "HEAD"]);
+  assert(
+    deploymentReport.ok === true &&
+      (allowDirty || deploymentReport.commit === commit),
+    "Deployment contract report is missing or stale; run pnpm deployment:check again.",
+  );
 
   const report = {
     schemaVersion: 1,
     candidate: {
-      commit: run("git", ["rev-parse", "HEAD"]),
+      commit,
       branch:
         process.env.GITHUB_HEAD_REF ||
         process.env.GITHUB_REF_NAME ||
@@ -162,6 +185,7 @@ export async function createReleaseCandidateReport({
       thresholds: pwaReport.thresholds,
       status: pwaReport.status,
     },
+    deployment: deploymentReport,
   };
 
   await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);

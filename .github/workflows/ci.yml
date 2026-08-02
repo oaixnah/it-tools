@@ -24,6 +24,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test:coverage
+      - run: pnpm deployment:check
       - run: pnpm build
       - run: pnpm release:report
       - if: always()
@@ -32,6 +33,7 @@ jobs:
           name: release-candidate-reports
           path: |
             .next/pwa-budget-report.json
+            .next/deployment-contract-report.json
             .next/release-candidate-report.json
           if-no-files-found: ignore
       - run: pnpm exec playwright install --with-deps chromium

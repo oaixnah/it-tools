@@ -21,7 +21,7 @@
 
 结果统一填写 `通过`、`失败`、`阻塞` 或 `不适用`；`不适用` 必须说明原因。
 
-生产构建完成后运行 `pnpm release:report`。它会拒绝有已跟踪业务改动或 PWA 硬预算失败的工作树，并把完整提交 SHA、分支、Node/pnpm 版本、CI 契约和 PWA 指标写入 `.next/release-candidate-report.json`。唯一例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI / quality` 与 `Full browser and PWA / browser` 都上传这份报告和 PWA 预算报告；报告只证明仓库自动化契约及构建指标，不替代命令结果、区域探针、人工检查或用户试用。
+先运行 `pnpm deployment:check`，再完成生产构建并运行 `pnpm release:report`。后者会拒绝缺失/过期的部署契约报告、已跟踪业务改动或 PWA 硬预算失败，并把完整提交 SHA、分支、Node/pnpm 版本、CI/区域容器契约、部署契约和 PWA 指标写入 `.next/release-candidate-report.json`。唯一允许的工作树例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI / quality` 与 `Full browser and PWA / browser` 上传部署、候选和 PWA 三份报告；`Regional container` 分别实际构建 global/cn 镜像并验证运行身份。报告只证明仓库自动化契约及构建指标，不替代真实镜像仓库 digest、区域探针、人工检查或用户试用。
 
 ## 自动化与仓库保护
 
@@ -32,6 +32,7 @@
 | `pnpm lint`                            | 未执行 |      |                                |
 | `pnpm format:check`                    | 未执行 |      |                                |
 | `pnpm test:coverage`，不得降低当前阈值 | 未执行 |      |                                |
+| `pnpm deployment:check`                | 未执行 |      | 保存 deployment contract 报告  |
 | `pnpm build`                           | 未执行 |      |                                |
 | `pnpm test:e2e`                        | 未执行 |      |                                |
 | `pnpm test:e2e:pwa`                    | 未执行 |      |                                |
@@ -48,6 +49,8 @@
 | 检查                                    | 触发方式          | 运行链接 | 结论   |
 | --------------------------------------- | ----------------- | -------- | ------ |
 | 候选 PR 的 `CI / quality`               | `pull_request`    | 待填写   | 未验证 |
+| `Regional container / image (global)`   | `pull_request`    | 待填写   | 未验证 |
+| `Regional container / image (cn)`       | `pull_request`    | 待填写   | 未验证 |
 | `Full browser and PWA / browser` 运行 1 | 待填写            | 待填写   | 未验证 |
 | `Full browser and PWA / browser` 运行 2 | 待填写            | 待填写   | 未验证 |
 | `Full browser and PWA / browser` 运行 3 | 必须为 `schedule` | 待填写   | 未验证 |
@@ -58,10 +61,10 @@
 
 由具有 GitHub 仓库管理权限的人员逐项确认，并附设置页脱敏截图或 API 响应摘要。
 
-| 分支        | 必需检查       | 已启用 | 证据           |
-| ----------- | -------------- | ------ | -------------- |
-| `main`      | `CI / quality` | 未验证 | 需要管理员权限 |
-| `codex/dev` | `CI / quality` | 未验证 | 需要管理员权限 |
+| 分支        | 必需检查                                          | 已启用 | 证据           |
+| ----------- | ------------------------------------------------- | ------ | -------------- |
+| `main`      | `CI / quality`、两项 `Regional container / image` | 未验证 | 需要管理员权限 |
+| `codex/dev` | `CI / quality`、两项 `Regional container / image` | 未验证 | 需要管理员权限 |
 
 任一分支未启用、无法读取设置或没有证据时，本轮发布结论不得为 Go。
 
@@ -154,6 +157,7 @@
 | -------------------------------------- | ---------------- | ------ |
 | 本地质量基线全绿                       | 本文自动化记录   | 未验证 |
 | 候选 PR `CI / quality` 成功            | GitHub Actions   | 未验证 |
+| 国际与大陆 OCI 镜像构建/健康检查成功   | GitHub Actions   | 未验证 |
 | 三次连续完整运行成功，至少一次定时运行 | GitHub Actions   | 未验证 |
 | `main` 与 `codex/dev` 分支保护已启用   | GitHub 设置      | 未验证 |
 | 隐私关键检查 100% 通过                 | 本文人工隐私记录 | 未验证 |

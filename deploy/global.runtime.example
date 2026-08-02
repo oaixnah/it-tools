@@ -1,0 +1,12 @@
+# Public, non-secret deployment identity. Replace the example origin and revision.
+NODE_ENV=production
+IT_TOOLS_DEPLOYMENT_REGION=global
+IT_TOOLS_PUBLIC_ORIGIN=https://global.example.com
+IT_TOOLS_APP_REVISION=0000000000000000000000000000000000000000
+
+# Server capabilities remain off until this region passes its independent gates.
+IT_TOOLS_PRO_SALES_ENABLED=false
+IT_TOOLS_WORKFLOW_SYNC_ENABLED=false
+IT_TOOLS_AUTOMATION_API_ENABLED=false
+IT_TOOLS_TEAM_SPACES_ENABLED=false
+IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED=false

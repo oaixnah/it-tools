@@ -17,6 +17,14 @@
 
 DNS 或入口层只能把用户带到对应区域域名，不能把失败的写请求静默转发到另一地区。需要跨区访问时由用户显式切换站点，并按目标区域重新建立账号或提交反馈；本轮不提供跨区账号、草稿、工作流或团队同步。
 
+## OCI 制品与晋级
+
+运行平台统一为 Node 24 OCI standalone 容器，但两区必须在本区受控构建环境从同一个 40 位完整提交分别构建，并推入不同的本区镜像仓库。`Dockerfile` 固定非 root 用户、端口 3000、公开健康探针和启动前区域门禁；`config/deployment-regions.json` 是运行平台、探针、功能开关和区域模式的机器契约。镜像仓库、运行平台账号和制品供应链不跨区共用。
+
+部署只接受带 `sha256:` digest 的不可变镜像引用。`pnpm deployment:plan` 要求两个独立 HTTPS 域名、两个不同的本区镜像仓库、同一完整提交，以及各区独立的旧稳定 digest；没有旧镜像时必须显式声明首次部署。生成计划不含密钥，并固定 `crossRegionFallback: false` 与 `crossRegionDataSync: false`。完整构建、探针、晋级和回滚步骤见[双区域 OCI 运行手册](../deploy/README.md)。
+
+公开 `GET/HEAD /api/health` 只证明容器启动契约、区域和完整 revision，失败时不返回配置细节。它不能替代下方受 Bearer 保护的配置/迁移 readiness；上线必须先零流量验证两者，再执行本区 smoke test 和人工批准。失败只回滚当前区域到计划中的旧 digest，首次部署没有旧制品时关闭入口，禁止临时跨区转发。
+
 ## 鉴权与响应
 
 每一区域配置独立、至少 32 字符且不与其他应用密钥复用的 `DEPLOYMENT_READINESS_SECRET`。监控凭据轮换时，新凭据放入当前变量，旧凭据暂存 `DEPLOYMENT_READINESS_SECRET_PREVIOUS`；端点在重叠期接受两者，新监控稳定后移除上一值。
