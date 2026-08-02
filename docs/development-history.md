@@ -957,6 +957,12 @@ Text Case Converter、Line Processor 与 Text Statistics 通过共用 InputPanel
 
 三工具的未编辑导入值暂停自动草稿，并在复制或下载时跳过历史；首次主动编辑、示例或恢复既有草稿后恢复原有规则。全量 389 文件 3,003 项、定向组件 32 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,824,428 字节，保持 target。
 
+### 里程碑 DN：自定义文本入口严格文件导入
+
+Regex Tester、Text Escape、Text Generator 与 URL Encoder 通过共享 React 导入控制器采用按工具声明的扩展名/MIME 策略、5 MiB 读取前后限制、fatal UTF-8、NUL 拒绝、字段侧错误和非空覆盖确认；旧的宽松 `File.text()` 公共入口已移除。源码生成器显式兼容浏览器为 TypeScript 提供的 `video/mp2t` MIME，仍要求匹配源码扩展名。
+
+四工具未编辑的导入来源暂停自动草稿并跳过运行历史；URL Encoder 进一步区分来源导入和解析得到的查询参数，参数未编辑时重建仍不落历史，主动编辑参数后恢复原规则。全量 389 文件 3,007 项、定向组件 24 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,827,366 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1168,3 +1174,4 @@ Text Case Converter、Line Processor 与 Text Statistics 通过共用 InputPanel
 | 2026-08-03 | Data Diff、Query Lab、Schema Mock 与模型生成器新增会话撤销/重做及离线验收          |
 | 2026-08-03 | Code、Markdown、Text Diff 与冲突辅助统一严格 UTF-8、逐字段覆盖与零隐式持久化       |
 | 2026-08-03 | Text Case、Line Processor 与 Text Statistics 统一严格文件选择和零隐式持久化        |
+| 2026-08-03 | Regex、Escape、Text Generator 与 URL Encoder 统一严格文件选择和派生数据隐私        |

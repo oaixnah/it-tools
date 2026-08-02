@@ -6,21 +6,21 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | 共享文本面板严格文件导入已完成                  |
+| 状态     | 自定义文本入口严格文件导入已完成                |
 | 当前模块 | 易发现性与连续工作区                            |
-| 当前任务 | 三个通用 InputPanel 文件入口统一                |
-| PWA 累计 | 51 条、11,824,428 字节；entries/bytes 均 target |
-| 基线提交 | `2764021`（本任务启动基线）                     |
+| 当前任务 | 四个自定义文本文件入口统一                      |
+| PWA 累计 | 51 条、11,827,366 字节；entries/bytes 均 target |
+| 基线提交 | `1e395e9`（本任务启动基线）                     |
 | 开始日期 | 2026-08-03                                      |
 
 ## 本次完成
 
-- 通用 InputPanel 接入共享严格读取器，允许匹配的文本、Markdown、日志与 CSV 单文件，统一 5 MiB、fatal UTF-8、NUL 拒绝和字段侧错误。
-- Text Case Converter、Line Processor 与 Text Statistics 在非空输入覆盖前确认；取消保持原输入，待确认正文只在当前页面内存。
-- 三工具未编辑导入暂停自动草稿，并在复制/下载时跳过历史；用户主动编辑、示例或草稿恢复后回到原有语义。
-- 帮助页更新十三工具隐私边界；定向组件 32 项、全量 389 文件 3,003 项通过。
-- Chromium/Pixel 7 三工具流程 2 项、键盘/axe 1 项、生产断网 1 项通过；lint、格式和 276 页 build 通过。
-- PWA 为 51 条、11,824,428 字节，entries/bytes 均为 target；未跟踪示例文件未修改、未暂存、未提交。
+- Regex Tester、Text Escape、Text Generator 与 URL Encoder 使用共享严格导入控制器，按工具声明匹配扩展名/MIME，统一 5 MiB、fatal UTF-8、NUL 拒绝、字段侧错误与非空覆盖确认。
+- 四工具未编辑导入暂停自动草稿并跳过运行历史；URL Encoder 同时追踪由文件解析且未编辑的查询参数，主动编辑参数后恢复历史。
+- 旧宽松 `readTextFile` 已移除；待确认正文只在当前页面内存，TypeScript 浏览器 MIME `video/mp2t` 仍需源码扩展名匹配。
+- 帮助页更新十七工具隐私边界；定向组件 24 项、全量 389 文件 3,007 项通过。
+- Chromium/Pixel 7 四工具流程 2 项、键盘/axe 1 项、生产断网 1 项通过；lint、格式和 276 页 build 通过。
+- PWA 为 51 条、11,827,366 字节，entries/bytes 均为 target；未跟踪示例文件未修改、未暂存、未提交。
 
 ## 风险与锁定边界
 
@@ -30,4 +30,4 @@
 
 ## 下一任务目标
 
-审计 Regex Tester、Text Escape、Text Generator 与 URL Encoder 四个自定义文件入口，分别确认扩展名/MIME、字段目标、示例/生成状态和历史触发点；继续复用共享严格读取、逐字段覆盖和未编辑导入零隐式持久化契约。真实双区域 staging 演练继续作为权限到位后的发布旁线。
+审计 JOSE Inspector、Punycode Converter 与 AES-GCM Envelope 三个仍直接调用 `File.text()` 的敏感/编码文本入口，并区分 Base Encoder、Mail Encoding 与 Binary Serialization 的刻意二进制读取；按各工具现有限制、字段覆盖和历史脱敏语义锁定下一批。真实双区域 staging 演练继续作为权限到位后的发布旁线。

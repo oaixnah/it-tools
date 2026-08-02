@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { executeEncoding } from "@/lib/tools/encoding/transform";
 import type {
@@ -19,6 +19,22 @@ const executor: ToolExecutor<EncodingRequest, EncodingResponse> = {
     return executeEncoding(input);
   },
 };
+
+const history = vi.hoisted(() => ({
+  recordSuccess: vi.fn(async () => undefined),
+}));
+vi.mock("@/components/layout/tool-history-provider", () => ({
+  useToolExecutionHistory: () => ({
+    recordSuccess: history.recordSuccess,
+    registerRestore: vi.fn(() => () => undefined),
+  }),
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  history.recordSuccess.mockClear();
+});
 
 describe("encoding tools", () => {
   it("encodes a binary file and previews non-UTF-8 decoded bytes", async () => {
@@ -94,6 +110,49 @@ describe("encoding tools", () => {
     await user.type(input, "😀");
     await user.click(screen.getByRole("button", { name: "Escape" }));
     expect(screen.getByLabelText("Output")).toHaveValue("\\u{1F600}");
+  });
+
+  it("keeps an unedited escape file import out of history", async () => {
+    const user = userEvent.setup();
+    render(<TextEscape locale="en" executor={executor} />);
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["<strong>private</strong>"], "private.html", {
+        type: "text/html",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await user.click(screen.getByRole("button", { name: "Escape" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Output")).toHaveValue(
+        "&lt;strong&gt;private&lt;/strong&gt;",
+      ),
+    );
+    expect(history.recordSuccess).not.toHaveBeenCalled();
+  });
+
+  it("tracks query parameters derived from an imported URL", async () => {
+    const user = userEvent.setup();
+    render(<UrlEncoder locale="en" executor={executor} />);
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["?secret=private"], "private.uri", {
+        type: "text/uri-list",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await user.click(screen.getByRole("button", { name: "Query string" }));
+    await user.click(screen.getByRole("button", { name: "Parse" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Value 1")).toHaveValue("private"),
+    );
+    expect(history.recordSuccess).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Value 1"));
+    await user.type(screen.getByLabelText("Value 1"), "edited");
+    await user.click(screen.getByRole("button", { name: "Build" }));
+    await waitFor(() => expect(history.recordSuccess).toHaveBeenCalledTimes(1));
+    expect(screen.getByLabelText("Output")).toHaveValue("?secret=edited");
   });
 
   it("encodes quoted-printable and MIME Header values", async () => {

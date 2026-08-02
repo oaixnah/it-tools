@@ -74,6 +74,31 @@ describe("milestone 6 text and code tools", () => {
     expect(screen.getByText(/user="ada"/)).toBeVisible();
   });
 
+  it("keeps an unedited regex text import out of history", async () => {
+    const user = userEvent.setup();
+    render(<RegexTester locale="en" executor={regexExecutor} />);
+    const file = new File(["ada@example.com"], "private.log", {
+      type: "text/plain",
+    });
+    await user.upload(screen.getByLabelText("Upload text file"), file);
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace “Test text”?",
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Test text")).toHaveValue(
+      "Contact ada@example.com or linus@example.org.\nOrder: IT-2026-1042",
+    );
+    await user.upload(screen.getByLabelText("Upload text file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await user.click(screen.getByRole("button", { name: "Run regex" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Replacement preview")).toHaveValue(
+        "ada at example.com",
+      ),
+    );
+    expect(history.recordSuccess).not.toHaveBeenCalled();
+  });
+
   it("compares, swaps, and exports exact text differences", async () => {
     const user = userEvent.setup();
     render(<TextDiffTool locale="en" executor={diffExecutor} />);

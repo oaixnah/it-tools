@@ -467,6 +467,140 @@ test("imports shared text files without implicit persistence", async ({
   }
 });
 
+test("imports custom text files without implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const marker = "CUSTOM_TEXT_FILE_PRIVATE_42";
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+
+  async function enablePersistence() {
+    if (testInfo.project.name !== "chromium") return;
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    await workspace.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Open execution history" }).click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    await page.keyboard.press("Escape");
+  }
+
+  async function importFile(
+    targetLabel: string,
+    file: { name: string; mimeType: string; buffer: Buffer },
+  ) {
+    await page.getByLabel("Upload text file").setInputFiles(file);
+    await expect(
+      page.getByRole("dialog", { name: `Replace “${targetLabel}”?` }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Replace field" }).click();
+  }
+
+  await page.goto("/en/tools/regex-tester");
+  await enablePersistence();
+  await importFile("Test text", {
+    name: "regex.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`${marker} ada@example.com`),
+  });
+  await page.getByRole("button", { name: "Run regex" }).click();
+  await expect(page.getByLabel("Replacement preview")).toContainText(marker);
+
+  await page.goto("/en/tools/text-escape");
+  await enablePersistence();
+  await importFile("Input", {
+    name: "escape.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(`<p>${marker}&</p>`),
+  });
+  await page.getByRole("button", { name: "Escape", exact: true }).click();
+  await expect(page.getByLabel("Output")).toContainText(marker);
+
+  await page.goto("/en/tools/text-generator");
+  await enablePersistence();
+  await importFile("Input", {
+    name: "generator.ts",
+    mimeType: "video/mp2t",
+    buffer: Buffer.from(marker),
+  });
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByLabel("Generated output")).toContainText(
+    "custom-text-file-private-42",
+  );
+
+  await page.goto("/en/tools/url-encoder");
+  await enablePersistence();
+  await importFile("Input", {
+    name: "query.uri",
+    mimeType: "text/uri-list",
+    buffer: Buffer.from(`?secret=${marker}`),
+  });
+  await page.getByRole("button", { name: "Query string" }).click();
+  await page.getByRole("button", { name: "Parse" }).click();
+  await expect(page.getByLabel("Value 1")).toHaveValue(marker);
+  await page.getByRole("button", { name: "Build" }).click();
+  await expect(page.getByLabel("Output")).toContainText(marker);
+
+  if (testInfo.project.name === "chromium") await page.waitForTimeout(800);
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(`${requestBodies.join("\n")} ${stored}`).not.toContain(marker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

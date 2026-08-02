@@ -2,7 +2,6 @@
 
 import { Clipboard, Download, FileUp, Play, Square } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
@@ -24,10 +23,69 @@ import type {
   TextGeneratorResponse,
 } from "@/lib/tools/text-generator/types";
 import type { ToolExecutor } from "@/lib/tools/types";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { textGeneratorWorkerExecutor } from "./worker-executor";
 
 const kinds: TextGeneratorKind[] = ["slug", "lorem", "ascii-art", "snippet"];
+const generatorSourceFilePolicy = {
+  extensions: [
+    ".txt",
+    ".md",
+    ".markdown",
+    ".log",
+    ".csv",
+    ".tsv",
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".xml",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".ini",
+    ".properties",
+    ".sql",
+    ".py",
+    ".rb",
+    ".go",
+    ".rs",
+    ".java",
+    ".kt",
+    ".swift",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".ps1",
+  ],
+  mimeTypes: [
+    "text/plain",
+    "text/markdown",
+    "text/x-markdown",
+    "text/csv",
+    "text/tab-separated-values",
+    "application/javascript",
+    "application/typescript",
+    "application/json",
+    "application/xml",
+    "application/yaml",
+    "application/toml",
+    "application/sql",
+    "video/mp2t",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 function labels(locale: Locale) {
   const zh = locale === "zh";
@@ -49,6 +107,7 @@ export function TextGenerator({
   const zh = locale === "zh";
   const [kind, setKind] = React.useState<TextGeneratorKind>("slug");
   const [source, setSource] = React.useState("Privacy First IT Tools");
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [separator, setSeparator] = React.useState<"-" | "_">("-");
   const [lowercase, setLowercase] = React.useState(true);
   const [asciiOnly, setAsciiOnly] = React.useState(false);
@@ -78,6 +137,19 @@ export function TextGenerator({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const sourceLabel =
+    kind === "snippet" ? (zh ? "代码" : "Code") : zh ? "输入" : "Input";
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: sourceLabel,
+    policy: generatorSourceFilePolicy,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      setResult(null);
+    },
+  });
 
   useToolPresetAdapter({
     kind: "text-generator",
@@ -166,6 +238,7 @@ export function TextGenerator({
           if (kinds.includes(state.kind as TextGeneratorKind))
             setKind(state.kind as TextGeneratorKind);
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           if (state.result && typeof state.result === "object")
             setResult(state.result as TextGeneratorResponse);
         },
@@ -174,7 +247,9 @@ export function TextGenerator({
   );
 
   function selectKind(next: TextGeneratorKind) {
+    fileImport.clearFileError();
     setKind(next);
+    setSourceWasImported(false);
     setResult(null);
     setError(null);
     if (next === "ascii-art") setSource("IT TOOLS");
@@ -209,6 +284,7 @@ export function TextGenerator({
       return;
     }
     setResult(next.value);
+    if (sourceWasImported && effectiveRequest.kind !== "lorem") return;
     await recordSuccess({
       action: "generate",
       startedAt,
@@ -221,18 +297,6 @@ export function TextGenerator({
         state: { kind, source, result: next.value },
       },
     });
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setSource(await readTextFile(file));
-      setResult(null);
-    } catch {
-      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
-    }
   }
 
   return (
@@ -482,9 +546,9 @@ export function TextGenerator({
               ref={fileRef}
               type="file"
               className="sr-only"
-              accept="text/*"
+              accept={fileImport.accept}
               aria-label={zh ? "上传文本文件" : "Upload text file"}
-              onChange={(event) => void upload(event)}
+              onChange={(event) => void fileImport.upload(event)}
             />
           </>
         ) : null}
@@ -506,6 +570,14 @@ export function TextGenerator({
           </Button>
         ) : null}
       </div>
+      {fileImport.fileError ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {fileImport.fileError}
+        </p>
+      ) : null}
       {error ? (
         <p
           role="alert"
@@ -549,9 +621,12 @@ export function TextGenerator({
               className="min-h-72 flex-1 resize-none font-mono text-sm"
               value={source}
               onChange={(event) => {
+                fileImport.clearFileError();
                 setSource(event.target.value);
+                setSourceWasImported(false);
                 setResult(null);
               }}
+              workspacePersistenceDisabled={sourceWasImported}
             />
           )}
         </section>
@@ -595,6 +670,7 @@ export function TextGenerator({
           />
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

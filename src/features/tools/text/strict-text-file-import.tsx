@@ -11,7 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Locale } from "@/lib/i18n/config";
-import type { StrictTextFileReadError } from "@/lib/tools/text/file-import";
+import {
+  getStrictTextFileAccept,
+  readStrictTextFile,
+  type StrictTextFilePolicy,
+  type StrictTextFileReadError,
+} from "@/lib/tools/text/file-import";
 
 export function strictTextFileErrorMessage(
   error: StrictTextFileReadError,
@@ -75,4 +80,59 @@ export function TextFileOverwriteDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+export function useStrictTextFileImport({
+  locale,
+  value,
+  targetLabel,
+  policy,
+  onImport,
+}: {
+  locale: Locale;
+  value: string;
+  targetLabel: string;
+  policy: StrictTextFilePolicy;
+  onImport: (value: string) => void;
+}) {
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [pendingFileText, setPendingFileText] = React.useState<string | null>(
+    null,
+  );
+
+  function applyImport(text: string) {
+    onImport(text);
+    setFileError(null);
+  }
+
+  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (files.length === 0) return;
+    const result = await readStrictTextFile(files, policy);
+    if (!result.ok) {
+      setFileError(strictTextFileErrorMessage(result.error, locale));
+      return;
+    }
+    setFileError(null);
+    if (value.length > 0) setPendingFileText(result.text);
+    else applyImport(result.text);
+  }
+
+  return {
+    accept: getStrictTextFileAccept(policy),
+    fileError,
+    clearFileError: () => setFileError(null),
+    upload,
+    overwriteDialogProps: {
+      locale,
+      open: pendingFileText !== null,
+      targetLabel,
+      onCancel: () => setPendingFileText(null),
+      onReplace: () => {
+        if (pendingFileText !== null) applyImport(pendingFileText);
+        setPendingFileText(null);
+      },
+    },
+  };
 }

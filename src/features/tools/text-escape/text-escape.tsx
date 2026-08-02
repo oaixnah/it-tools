@@ -9,7 +9,6 @@ import {
   Trash2,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
@@ -31,11 +30,48 @@ import type {
   EscapeFormat,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
-import { copyText, readTextFile } from "../text/text-tool-shared";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
+import { copyText } from "../text/text-tool-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { downloadEncodingResult, restoreResponse } from "../encoding/shared";
 
 const formats: EscapeFormat[] = ["html", "unicode", "javascript"];
+const escapeTextFilePolicy = {
+  extensions: [
+    ".txt",
+    ".html",
+    ".htm",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".ts",
+    ".tsx",
+    ".json",
+    ".xml",
+    ".css",
+    ".md",
+    ".markdown",
+    ".log",
+  ],
+  mimeTypes: [
+    "text/plain",
+    "text/html",
+    "text/javascript",
+    "application/javascript",
+    "application/json",
+    "application/xml",
+    "text/xml",
+    "text/css",
+    "text/markdown",
+    "text/x-markdown",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 export function TextEscape({
   locale,
@@ -52,6 +88,7 @@ export function TextEscape({
   const [source, setSource] = React.useState(
     '<p title="你好">Tom & Jerry 😀</p>',
   );
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [htmlAllNonAscii, setHtmlAllNonAscii] = React.useState(false);
   const [unicodeAll, setUnicodeAll] = React.useState(false);
   const [unicodeSurrogatePairs, setUnicodeSurrogatePairs] =
@@ -71,6 +108,17 @@ export function TextEscape({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: zh ? "输入" : "Input",
+    policy: escapeTextFilePolicy,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      setResult(null);
+    },
+  });
 
   useToolPresetAdapter({
     kind: "text-escape",
@@ -128,6 +176,7 @@ export function TextEscape({
           if (state.operation === "escape" || state.operation === "unescape")
             setOperation(state.operation);
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
           if (typeof state.htmlAllNonAscii === "boolean")
             setHtmlAllNonAscii(state.htmlAllNonAscii);
           if (typeof state.unicodeAll === "boolean")
@@ -175,6 +224,7 @@ export function TextEscape({
     }
     if (next.value.kind !== "text") return;
     setResult(next.value);
+    if (sourceWasImported) return;
     await recordSuccess({
       action: operation,
       startedAt,
@@ -198,18 +248,6 @@ export function TextEscape({
         },
       },
     });
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setSource(await readTextFile(file));
-      setResult(null);
-    } catch {
-      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
-    }
   }
 
   function selectFormat(next: EscapeFormat) {
@@ -348,10 +386,10 @@ export function TextEscape({
         <input
           ref={fileRef}
           type="file"
-          accept="text/*"
+          accept={fileImport.accept}
           className="sr-only"
           aria-label={zh ? "上传文本文件" : "Upload text file"}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           size="sm"
@@ -384,7 +422,9 @@ export function TextEscape({
           size="sm"
           variant="ghost"
           onClick={() => {
+            fileImport.clearFileError();
             setSource("");
+            setSourceWasImported(false);
             setResult(null);
             setError(null);
           }}
@@ -393,6 +433,14 @@ export function TextEscape({
           {zh ? "清空" : "Clear"}
         </Button>
       </div>
+      {fileImport.fileError ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {fileImport.fileError}
+        </p>
+      ) : null}
       {error ? (
         <p
           role="alert"
@@ -415,9 +463,12 @@ export function TextEscape({
             className="min-h-72 flex-1 resize-none font-mono text-sm"
             value={source}
             onChange={(event) => {
+              fileImport.clearFileError();
               setSource(event.target.value);
+              setSourceWasImported(false);
               setResult(null);
             }}
+            workspacePersistenceDisabled={sourceWasImported}
           />
         </section>
         <section className="flex min-h-96 min-w-0 flex-col p-3">
@@ -456,6 +507,7 @@ export function TextEscape({
           />
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
@@ -35,9 +34,36 @@ import type {
   UrlMode,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
-import { copyText, readTextFile } from "../text/text-tool-shared";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
+import { copyText } from "../text/text-tool-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { downloadEncodingResult, restoreResponse } from "../encoding/shared";
+
+const urlTextFilePolicy = {
+  extensions: [
+    ".txt",
+    ".url",
+    ".uri",
+    ".md",
+    ".markdown",
+    ".log",
+    ".csv",
+    ".tsv",
+  ],
+  mimeTypes: [
+    "text/plain",
+    "text/uri-list",
+    "text/markdown",
+    "text/x-markdown",
+    "text/csv",
+    "text/tab-separated-values",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 export function UrlEncoder({
   locale,
@@ -53,10 +79,12 @@ export function UrlEncoder({
   );
   const [urlMode, setUrlMode] = React.useState<UrlMode>("component");
   const [source, setSource] = React.useState("https://example.com/你好?q=a b");
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [compatible, setCompatible] = React.useState(false);
   const [entries, setEntries] = React.useState<QueryEntry[]>([
     { key: "q", value: "a b" },
   ]);
+  const [entriesWereImported, setEntriesWereImported] = React.useState(false);
   const [includeQuestionMark, setIncludeQuestionMark] = React.useState(true);
   const [result, setResult] = React.useState<EncodingResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -64,6 +92,25 @@ export function UrlEncoder({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const sourceLabel =
+    tab === "query"
+      ? zh
+        ? "URL 或查询字符串"
+        : "URL or query string"
+      : zh
+        ? "输入"
+        : "Input";
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: sourceLabel,
+    policy: urlTextFilePolicy,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      setResult(null);
+    },
+  });
 
   useToolPresetAdapter({
     kind: "url-encoder",
@@ -114,6 +161,8 @@ export function UrlEncoder({
           if (state.urlMode === "uri" || state.urlMode === "component")
             setUrlMode(state.urlMode);
           if (typeof state.source === "string") setSource(state.source);
+          setSourceWasImported(false);
+          setEntriesWereImported(false);
           if (typeof state.compatible === "boolean")
             setCompatible(state.compatible);
           if (Array.isArray(state.entries))
@@ -127,6 +176,8 @@ export function UrlEncoder({
   );
 
   async function execute(request: EncodingRequest, action: string) {
+    const usesImportedInput =
+      request.kind === "query-build" ? entriesWereImported : sourceWasImported;
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -142,7 +193,11 @@ export function UrlEncoder({
       return;
     }
     setResult(next.value);
-    if (next.value.kind === "query") setEntries(next.value.entries);
+    if (next.value.kind === "query") {
+      setEntries(next.value.entries);
+      setEntriesWereImported(sourceWasImported);
+    }
+    if (usesImportedInput) return;
     await recordSuccess({
       action,
       startedAt,
@@ -164,18 +219,6 @@ export function UrlEncoder({
         },
       },
     });
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setSource(await readTextFile(file));
-      setResult(null);
-    } catch {
-      toast.error(zh ? "无法读取该文本文件" : "Could not read the text file");
-    }
   }
 
   const outputText = result?.kind === "text" ? result.text : "";
@@ -283,10 +326,10 @@ export function UrlEncoder({
             <input
               ref={fileRef}
               type="file"
-              accept="text/*"
+              accept={fileImport.accept}
               className="sr-only"
               aria-label={zh ? "上传文本文件" : "Upload text file"}
-              onChange={(event) => void upload(event)}
+              onChange={(event) => void fileImport.upload(event)}
             />
             <Button
               size="sm"
@@ -383,8 +426,11 @@ export function UrlEncoder({
           size="sm"
           variant="ghost"
           onClick={() => {
+            fileImport.clearFileError();
             setSource("");
+            setSourceWasImported(false);
             setEntries([]);
+            setEntriesWereImported(false);
             setResult(null);
             setError(null);
           }}
@@ -393,6 +439,14 @@ export function UrlEncoder({
           {zh ? "清空" : "Clear"}
         </Button>
       </div>
+      {fileImport.fileError ? (
+        <p
+          role="alert"
+          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+        >
+          {fileImport.fileError}
+        </p>
+      ) : null}
       {error ? (
         <p
           role="alert"
@@ -437,9 +491,12 @@ export function UrlEncoder({
             className="min-h-48 resize-none font-mono text-sm"
             value={source}
             onChange={(event) => {
+              fileImport.clearFileError();
               setSource(event.target.value);
+              setSourceWasImported(false);
               setResult(null);
             }}
+            workspacePersistenceDisabled={sourceWasImported}
           />
           {tab === "query" ? (
             <div
@@ -452,39 +509,42 @@ export function UrlEncoder({
                     aria-label={`${zh ? "键" : "Key"} ${index + 1}`}
                     className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.key}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      setEntriesWereImported(false);
                       setEntries((current) =>
                         current.map((item, itemIndex) =>
                           itemIndex === index
                             ? { ...item, key: event.target.value }
                             : item,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   />
                   <Input
                     aria-label={`${zh ? "值" : "Value"} ${index + 1}`}
                     className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.value}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      setEntriesWereImported(false);
                       setEntries((current) =>
                         current.map((item, itemIndex) =>
                           itemIndex === index
                             ? { ...item, value: event.target.value }
                             : item,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   />
                   <Button
                     size="icon"
                     variant="ghost"
                     aria-label={zh ? "删除参数" : "Remove parameter"}
-                    onClick={() =>
+                    onClick={() => {
+                      setEntriesWereImported(false);
                       setEntries((current) =>
                         current.filter((_, itemIndex) => itemIndex !== index),
-                      )
-                    }
+                      );
+                    }}
                   >
                     <Minus />
                   </Button>
@@ -493,9 +553,10 @@ export function UrlEncoder({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  setEntries((current) => [...current, { key: "", value: "" }])
-                }
+                onClick={() => {
+                  setEntriesWereImported(false);
+                  setEntries((current) => [...current, { key: "", value: "" }]);
+                }}
               >
                 <Plus />
                 {zh ? "添加参数" : "Add parameter"}
@@ -541,6 +602,7 @@ export function UrlEncoder({
           />
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

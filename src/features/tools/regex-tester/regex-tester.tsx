@@ -9,7 +9,6 @@ import {
   Square,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
@@ -30,13 +29,29 @@ import {
   type RegexResponse,
 } from "@/lib/tools/regex/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import { cn } from "@/lib/utils";
-import { copyText, downloadText, readTextFile } from "../text/text-tool-shared";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
+import { copyText, downloadText } from "../text/text-tool-shared";
 import { regexWorkerExecutor } from "./worker-executor";
 
 const flags: RegexFlag[] = ["g", "i", "m", "s", "u", "y"];
 const example =
   "Contact ada@example.com or linus@example.org.\nOrder: IT-2026-1042";
+const regexTextFilePolicy = {
+  extensions: [".txt", ".md", ".markdown", ".log", ".csv", ".tsv"],
+  mimeTypes: [
+    "text/plain",
+    "text/markdown",
+    "text/x-markdown",
+    "text/csv",
+    "text/tab-separated-values",
+  ],
+  mimePrefixes: ["text/"],
+} as const satisfies StrictTextFilePolicy;
 
 const copy = {
   zh: {
@@ -95,6 +110,7 @@ export function RegexTester({
   );
   const [activeFlags, setActiveFlags] = React.useState<RegexFlag[]>(["g", "i"]);
   const [text, setText] = React.useState(example);
+  const [textWasImported, setTextWasImported] = React.useState(false);
   const [replacement, setReplacement] = React.useState("$<user> at $<host>");
   const [result, setResult] = React.useState<RegexResponse | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -102,6 +118,16 @@ export function RegexTester({
   const controllerRef = React.useRef<AbortController | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: text,
+    targetLabel: t.text,
+    policy: regexTextFilePolicy,
+    onImport: (value) => {
+      setText(value);
+      setTextWasImported(true);
+    },
+  });
 
   const request = React.useMemo<RegexRequest>(
     () => ({
@@ -146,6 +172,7 @@ export function RegexTester({
           const state = snapshot.state as Record<string, unknown>;
           if (typeof state.pattern === "string") setPattern(state.pattern);
           if (typeof state.text === "string") setText(state.text);
+          setTextWasImported(false);
           if (typeof state.replacement === "string")
             setReplacement(state.replacement);
           if (Array.isArray(state.flags))
@@ -173,6 +200,7 @@ export function RegexTester({
       return;
     }
     setResult(next.value);
+    if (textWasImported) return;
     await recordSuccess({
       action: "run",
       startedAt,
@@ -197,19 +225,6 @@ export function RegexTester({
     controllerRef.current?.abort();
     controllerRef.current = null;
     setRunning(false);
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      setText(await readTextFile(file));
-    } catch {
-      toast.error(
-        locale === "zh" ? "无法读取该文本文件" : "Could not read the text file",
-      );
-    }
   }
 
   function loadTemplate(id: string) {
@@ -315,15 +330,28 @@ export function RegexTester({
               ref={fileRef}
               className="sr-only"
               type="file"
-              accept="text/*,.txt,.log,.md"
+              accept={fileImport.accept}
               aria-label={t.upload}
-              onChange={(event) => void upload(event)}
+              onChange={(event) => void fileImport.upload(event)}
             />
           </div>
+          {fileImport.fileError ? (
+            <p
+              role="alert"
+              className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
+            >
+              {fileImport.fileError}
+            </p>
+          ) : null}
           <Textarea
             aria-label={t.text}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              fileImport.clearFileError();
+              setText(event.target.value);
+              setTextWasImported(false);
+            }}
+            workspacePersistenceDisabled={textWasImported}
             className="min-h-[300px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
             spellCheck={false}
           />
@@ -414,6 +442,7 @@ export function RegexTester({
           />
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

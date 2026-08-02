@@ -13,17 +13,12 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
-import {
-  getStrictTextFileAccept,
-  readStrictTextFile,
-  type StrictTextFilePolicy,
-} from "@/lib/tools/text/file-import";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
-import { maxTextInputBytes } from "@/lib/tools/text/types";
 import { textWorkerExecutor } from "./worker-executor";
 import {
-  strictTextFileErrorMessage,
   TextFileOverwriteDialog,
+  useStrictTextFileImport,
 } from "./strict-text-file-import";
 
 const commonTextFilePolicy = {
@@ -114,20 +109,6 @@ export function useTextToolExecution(
   return { result, error, processing };
 }
 
-export async function readTextFile(file: File) {
-  if (file.size > maxTextInputBytes) {
-    throw new Error("Text input must not exceed 5 MiB.");
-  }
-  const text = await file.text();
-  if (text.includes("\0")) {
-    throw new Error("The input appears to contain binary data.");
-  }
-  if (new TextEncoder().encode(text).byteLength > maxTextInputBytes) {
-    throw new Error("Text input must not exceed 5 MiB.");
-  }
-  return text;
-}
-
 export function downloadText(
   text: string,
   fileName: string,
@@ -160,29 +141,13 @@ export function InputPanel({
 }) {
   const t = commonLabels[locale];
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [fileError, setFileError] = React.useState<string | null>(null);
-  const [pendingFileText, setPendingFileText] = React.useState<string | null>(
-    null,
-  );
-
-  function applyImport(text: string) {
-    (onImport ?? onChange)(text);
-    setFileError(null);
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    if (files.length === 0) return;
-    const result = await readStrictTextFile(files, commonTextFilePolicy);
-    if (!result.ok) {
-      setFileError(strictTextFileErrorMessage(result.error, locale));
-      return;
-    }
-    setFileError(null);
-    if (value.length > 0) setPendingFileText(result.text);
-    else applyImport(result.text);
-  }
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value,
+    targetLabel: label ?? t.input,
+    policy: commonTextFilePolicy,
+    onImport: onImport ?? onChange,
+  });
   return (
     <section className="flex min-h-[360px] flex-col">
       <div className="bg-muted/35 flex min-h-10 flex-wrap items-center gap-1 border-b px-2 py-1.5">
@@ -193,7 +158,7 @@ export function InputPanel({
           size="sm"
           variant="ghost"
           onClick={() => {
-            setFileError(null);
+            fileImport.clearFileError();
             onExample();
           }}
         >
@@ -211,16 +176,16 @@ export function InputPanel({
           ref={inputRef}
           className="sr-only"
           type="file"
-          accept={getStrictTextFileAccept(commonTextFilePolicy)}
+          accept={fileImport.accept}
           aria-label={t.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           size="sm"
           variant="ghost"
           disabled={!value}
           onClick={() => {
-            setFileError(null);
+            fileImport.clearFileError();
             onChange("");
           }}
         >
@@ -228,35 +193,26 @@ export function InputPanel({
           {t.clear}
         </Button>
       </div>
-      {fileError ? (
+      {fileImport.fileError ? (
         <p
           role="alert"
           className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
         >
-          {fileError}
+          {fileImport.fileError}
         </p>
       ) : null}
       <Textarea
         aria-labelledby="text-input-label"
         value={value}
         onChange={(event) => {
-          setFileError(null);
+          fileImport.clearFileError();
           onChange(event.target.value);
         }}
         workspacePersistenceDisabled={workspacePersistenceDisabled}
         className="min-h-[320px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-xs shadow-none focus-visible:ring-0"
         spellCheck={false}
       />
-      <TextFileOverwriteDialog
-        locale={locale}
-        open={pendingFileText !== null}
-        targetLabel={label ?? t.input}
-        onCancel={() => setPendingFileText(null)}
-        onReplace={() => {
-          if (pendingFileText !== null) applyImport(pendingFileText);
-          setPendingFileText(null);
-        }}
-      />
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </section>
   );
 }

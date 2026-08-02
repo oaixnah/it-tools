@@ -26,9 +26,20 @@ const unicodeExecutor: ToolExecutor<UnicodeToolRequest, UnicodeToolResponse> = {
   execute: async (input) => executeUnicodeTool(input),
 };
 
+const history = vi.hoisted(() => ({
+  recordSuccess: vi.fn(async () => undefined),
+}));
+vi.mock("@/components/layout/tool-history-provider", () => ({
+  useToolExecutionHistory: () => ({
+    recordSuccess: history.recordSuccess,
+    registerRestore: vi.fn(() => () => undefined),
+  }),
+}));
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  history.recordSuccess.mockClear();
 });
 
 describe("milestone 8 tools", () => {
@@ -51,6 +62,23 @@ describe("milestone 8 tools", () => {
           .value,
       ).toContain("$P1$"),
     );
+  });
+
+  it("keeps an unedited generator source import out of history", async () => {
+    const user = userEvent.setup();
+    render(<TextGenerator locale="en" executor={generatorExecutor} />);
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["PRIVATE IMPORT"], "private.ts", { type: "video/mp2t" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    await user.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Generated output")).toHaveValue(
+        "private-import",
+      ),
+    );
+    expect(history.recordSuccess).not.toHaveBeenCalled();
   });
 
   it("looks up Unicode 17 characters and exposes invisible text", async () => {

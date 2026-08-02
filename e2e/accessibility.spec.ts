@@ -197,6 +197,24 @@ test("keeps shared text file confirmation accessible", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
 });
 
+test("keeps custom text file confirmation accessible", async ({ page }) => {
+  await page.goto("/en/tools/regex-tester");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "accessible.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from("accessible regex text"),
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Replace “Test text”?",
+  });
+  await expect(dialog).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Replace field" }).focus();
+  await expect(
+    dialog.getByRole("button", { name: "Replace field" }),
+  ).toBeFocused();
+});
+
 test("keeps advanced data editor history keyboard accessible", async ({
   page,
 }) => {
