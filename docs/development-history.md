@@ -987,6 +987,12 @@ SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 移除宽松
 
 三工具保持 `secret` 零持久化，不新增草稿、预设、历史或工作区端口；文件名、原文和待确认正文不进入请求、Web Storage 或 IndexedDB。全量 389 文件 3,017 项、组件 3 文件 9 项、Chromium/Pixel 7 2 项、覆盖弹窗键盘/axe 1 项、生产断网导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,835,488 字节，保持 target。
 
+### 里程碑 DS：严格文本文件入口模块治理
+
+新增三十一个已注册严格文本编辑器的可执行治理矩阵，逐工具锁定字段、扩展名/精确文件名、MIME、读取上限和导入后的持久化边界；人类可审计文档按策略键汇总同一事实。防回归契约逐策略验证名称与 MIME 双匹配、错误扩展名/MIME、NUL 拒绝，并精确锁定 React 严格采用者清单。旧 `readStrictUtf8ConfigFile` 不得回流工具入口；Base Encoder、Mail Encoding 与 Binary Serialization 是仅有的直接 `File.text()` 例外，且继续限定在用户明确选择文本模式后的二进制/文本双路径。
+
+治理 Unit 4 项、全量 390 文件 3,021 项、Chromium/Pixel 7 八组入口 16 项、七类覆盖弹窗键盘/axe 7 项、完整生产 PWA 87 项通过且另 87 项按项目条件跳过；276 页构建通过。PWA 为 51 条、11,835,488 字节，保持 target，证明治理矩阵未进入运行时包；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1203,3 +1209,4 @@ SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 移除宽松
 | 2026-08-03 | Scanner、Text Redactor 与数据库连接串统一严格文件覆盖和零隐式持久化                |
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 统一严格文件覆盖和脱敏历史边界              |
 | 2026-08-03 | SVG 净化、格式压缩与转换统一严格文件覆盖并保持净化先行和零持久化                   |
+| 2026-08-03 | 三十一个严格文本入口完成字段、类型、上限、持久化矩阵与完整 PWA 模块治理            |

@@ -9,8 +9,8 @@
 | 最近更新 | 2026-08-03           |
 | 发布阶段 | 尚未公开发布         |
 | 当前主线 | 发布与用户试用证据   |
-| 最近完成 | SVG 严格文件导入     |
-| 下一交付 | 严格文件入口治理复核 |
+| 最近完成 | 严格文件入口模块治理 |
+| 下一交付 | 高级文本编辑历史审计 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -76,19 +76,19 @@
 
 ### 平台能力
 
-| 模块                      | 实现         | 验证         | 发布 | 产品   | 主要缺口                                                 |
-| ------------------------- | ------------ | ------------ | ---- | ------ | -------------------------------------------------------- |
-| 通用工具体验              | 部分实现     | 工程基线通过 | 候选 | 未验证 | 严格文件入口治理复核、其余编辑器撤销重做、更多批处理工具 |
-| 本地工作区与连续工作流    | 部分实现     | 工程基线通过 | 候选 | 未验证 | 图形编排、跨刷新恢复、同步与自动化                       |
-| PWA 与隐私边界            | 当前范围完整 | 工程基线通过 | 候选 | 未验证 | 发布前人工隐私复核                                       |
-| 账户、会员、团队与云同步  | Team 治理 V1 | 定向基线通过 | 候选 | 未验证 | 真实服务、区域作业调度/恢复演练、Passkey 与内容共享      |
-| API、监控、通知与运营后台 | JSON API V1  | 定向基线通过 | 候选 | 未验证 | 真实数据面、轮换演练、定时/Webhook、监控与后台           |
+| 模块                      | 实现         | 验证         | 发布 | 产品   | 主要缺口                                            |
+| ------------------------- | ------------ | ------------ | ---- | ------ | --------------------------------------------------- |
+| 通用工具体验              | 部分实现     | 工程基线通过 | 候选 | 未验证 | 其余编辑器撤销重做、更多批处理工具                  |
+| 本地工作区与连续工作流    | 部分实现     | 工程基线通过 | 候选 | 未验证 | 图形编排、跨刷新恢复、同步与自动化                  |
+| PWA 与隐私边界            | 当前范围完整 | 工程基线通过 | 候选 | 未验证 | 发布前人工隐私复核                                  |
+| 账户、会员、团队与云同步  | Team 治理 V1 | 定向基线通过 | 候选 | 未验证 | 真实服务、区域作业调度/恢复演练、Passkey 与内容共享 |
+| API、监控、通知与运营后台 | JSON API V1  | 定向基线通过 | 候选 | 未验证 | 真实数据面、轮换演练、定时/Webhook、监控与后台      |
 
 首页已提供任务引导与默认折叠的完整目录，侧边栏使用单分类展开；用户还可主动粘贴最大 64 KiB 文本，在本地识别 JSON、JWT、数据库连接串、URL、SVG/XML、PEM、dotenv、cURL、CSV/TSV、IP/CIDR 与 YAML 等 15 类内容，并按敏感性和兼容端口推荐已注册工具。识别入口不读取剪贴板、不联网、不写草稿、历史或 Web Storage；在线时只向声明主文本输入的工具执行当前文档内存交接，离线文档导航会明确降级为只打开缓存工具，不虚假承诺携带内容。工作区同时支持草稿、安全预设、可搜索的内存文本传递，以及图片、PDF、归档和通用文件检查的单文件结果交接。Archive Creator 可接收 25 MiB 任意单文件并输出最大 100 MiB 的 ZIP/TAR/Gzip；Inspector 与 Extractor 接收最大 100 MiB 归档，Extractor 输出最大 50 MiB 固定名二进制；File Type、Text Encoding 与 Hex Viewer 以 `*/*`/100 MiB 输入接收结果，但仍只读取受控切片。目标列表会按 MIME 和当前结果实际大小排除无法接收的工具。文件待接收交接只留在当前应用内存并于 10 分钟失效，目标已有文件时必须确认覆盖；离线工具壳会在同一文档内切换工具以保留交接。
 
 共享 CodeMirror 现提供可发现、带禁用状态的会话级撤销/重做控件。除 JSON、YAML、XML、TOML、INI 与 Properties 六个结构化格式化器外，Data Diff 的左右/基础/Patch、Query Transform Lab 的来源/表达式、JSON Schema Mock 的 Schema/数据/样例，以及 Data Structure Generator 的来源输入均已接入；只读 Patch/查询/Schema/模型代码输出不显示编辑历史。按钮与原生快捷键共用 CodeMirror 页面会话状态，刷新后清空且不写草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 
-严格文本导入现已覆盖三十一个编辑器。JSON、YAML、XML、TOML、INI 与 Properties 支持单文件拖放/选择；Code Formatter、Markdown Workbench、Text Diff、Merge Conflict Resolver、Text Case Converter、Line Processor、Text Statistics、Regex Tester、Text Escape、Text Generator、URL Encoder、JOSE Inspector、Punycode Converter、AES-GCM Envelope、Secret Scanner、Personal Data Scanner、Text Redactor、Database Connection Inspector、Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer、Kubernetes Manifest Analyzer、SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 支持把单文件选择到明确字段；Markdown/HTML 和 Diff 左右输入分别确认目标，不会改动同工具其他字段。共享读取器与 React 导入控制器要求扩展名或精确文件名以及浏览器声明的 MIME 符合字段策略，空 MIME 仅在名称策略匹配时接受，并以 fatal UTF-8 解码及拒绝 NUL 二进制迹象。前十九个入口为 5 MiB；AES-GCM JSON 包约 66.75 MiB；三个敏感扫描/脱敏入口为 1 MiB；数据库连接串与四个 DevOps 配置入口为 512 KiB；三个 SVG 入口为 2 MiB。无扩展名 `Dockerfile` 只按精确名称接受。非空字段必须确认覆盖，错误在对应输入侧显示。未编辑的导入值暂停自动草稿捕获，相关复制、下载、执行或转换也不写历史；URL Encoder 由导入来源解析且尚未编辑的查询参数延续同一边界。三个敏感扫描/脱敏入口与三个 `secret` SVG 工具始终排除草稿、预设、历史和工作区；数据库与 DevOps 检查器只在主动编辑后恢复脱敏历史。SVG 仍先经 allowlist 净化再显示、格式化或发送到受控 Worker，原文、文件名和待确认正文不持久化。待确认正文只在当前页面内存，不写 Web Storage、IndexedDB、同步或网络；六个结构化格式化器也不保留文件名。Base Encoder、Mail Encoding 与 Binary Serialization 的 `File.text()` 仅用于用户明确选择文本模式后的二进制/文本双路径，继续保留原始字节语义。
+严格文本导入现已覆盖三十一个编辑器。JSON、YAML、XML、TOML、INI 与 Properties 支持单文件拖放/选择；Code Formatter、Markdown Workbench、Text Diff、Merge Conflict Resolver、Text Case Converter、Line Processor、Text Statistics、Regex Tester、Text Escape、Text Generator、URL Encoder、JOSE Inspector、Punycode Converter、AES-GCM Envelope、Secret Scanner、Personal Data Scanner、Text Redactor、Database Connection Inspector、Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer、Kubernetes Manifest Analyzer、SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 支持把单文件选择到明确字段；Markdown/HTML 和 Diff 左右输入分别确认目标，不会改动同工具其他字段。共享读取器与 React 导入控制器要求扩展名或精确文件名以及浏览器声明的 MIME 符合字段策略，空 MIME 仅在名称策略匹配时接受，并以 fatal UTF-8 解码及拒绝 NUL 二进制迹象。前十九个入口为 5 MiB；AES-GCM JSON 包约 66.75 MiB；三个敏感扫描/脱敏入口为 1 MiB；数据库连接串与四个 DevOps 配置入口为 512 KiB；三个 SVG 入口为 2 MiB。无扩展名 `Dockerfile` 只按精确名称接受。非空字段必须确认覆盖，错误在对应输入侧显示。未编辑的导入值暂停自动草稿捕获，相关复制、下载、执行或转换也不写历史；URL Encoder 由导入来源解析且尚未编辑的查询参数延续同一边界。三个敏感扫描/脱敏入口与三个 `secret` SVG 工具始终排除草稿、预设、历史和工作区；数据库与 DevOps 检查器只在主动编辑后恢复脱敏历史。SVG 仍先经 allowlist 净化再显示、格式化或发送到受控 Worker，原文、文件名和待确认正文不持久化。待确认正文只在当前页面内存，不写 Web Storage、IndexedDB、同步或网络；六个结构化格式化器也不保留文件名。Base Encoder、Mail Encoding 与 Binary Serialization 的 `File.text()` 仅用于用户明确选择文本模式后的二进制/文本双路径，继续保留原始字节语义。完整字段、扩展名/精确文件名、MIME、上限和持久化矩阵见[严格文本文件导入治理矩阵](strict-text-file-import-governance.md)。
 
 版本 1 多文件任务底座现已提供纯内存队列、稳定条目身份、1–4 并发、单项与汇总进度、取消、部分失败和 Blob 结果释放；共享图片批次硬上限为 100 项、单项 25 MiB、100 MiB 总输入/留存输出和并发 2。Image Compressor、Image Resizer、Image Format Converter 与 Image Crop & Rotate 已完成模块治理，共用归档验证/命名/ZIP 核心及队列工作台。Hash/HMAC、SRI Generate 与 File Type Inspector 已成为前三个非图片采用者：公共工作台统一文件选择、结果释放、进度、状态行、取消和清单操作，核心契约统一 2–100 项、100 MiB 总输入、并发 2、终态汇总和换行 JSON 制品；各工具继续保留不同的单项上限、读取方式、算法、历史摘要、schema 与固定文件名。独立的本地工作流 V1 允许保存 2–8 个兼容主文本端口形成的线性工具顺序，每设备最多 50 个、单记录/导入制品最多 16 KiB，支持双语创建、编辑、复制、删除、启动及严格 JSON 导入/导出；IndexedDB 不可用时只降级到当前会话。启动后，当前文档内存保存运行步骤，工具头部显示进度、下一步和显式发送动作；目标输入仍沿用 10 分钟载荷与覆盖确认，最后一步需手动完成。一次性 URL fragment 只用于断网文档导航且进入工具后立即移除，刷新不会恢复运行。工作流不保存内容或自动执行；符合权益且用户主动启用时，客户端只上传加密后的工作流配置和无密文墓碑，并在离线后重试或出现并发修改时暂停等待明确选择。图形编排、其余多数非图片工具批处理和云端执行仍未实现。
 
@@ -135,7 +135,8 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | `pnpm test:coverage`              | 94 个文件、706 项通过；73.68% / 65.06% / 72.98% / 75.86%                                    |
 | 自动可访问性                      | 颜色四工具键盘/axe 定向 4 项通过；0 个 serious/critical 问题                                |
 | `pnpm test:e2e`                   | 154 项中 147 项通过、7 项按条件跳过；覆盖桌面、移动端、Firefox、WebKit                      |
-| `pnpm test:e2e:pwa`               | 79 项通过、79 项按项目条件跳过；128 工具双语冷启动离线、工作区和 Worker 家族通过            |
+| `pnpm test:e2e:pwa`               | 87 项通过、87 项按项目条件跳过；128 工具双语冷启动离线、工作区和 Worker 家族通过            |
+| 严格文本文件入口模块治理          | 治理 4 项、全量 390/3,021；Chromium/Pixel 7 16、axe 7、PWA 87 项通过                        |
 | 通用文件批次模块治理              | 14 文件 224 项；Chromium/Pixel 7 主流程 6 项、键盘/axe 3 项、完整生产 PWA 79 项通过         |
 | 账号生命周期定向验收              | Unit 16 文件 53 项、组件 2 文件 11 项；Chromium/Pixel 7 12 项、PWA 离线帮助 1 项通过        |
 | 区域账号删除作业定向验收          | Unit 8 文件 21 项、账号组件 7 项；Chromium/Pixel 7 10 项、PWA 离线帮助 1 项通过             |
