@@ -969,6 +969,12 @@ JOSE Inspector、Punycode Converter 与 AES-GCM Envelope 移除直接 `File.text
 
 未编辑的 JOSE/Punycode 导入暂停草稿并跳过历史，AES Envelope 暂停草稿；JOSE 生成的新 JWS 恢复正常历史语义。真实浏览器在敏感草稿/历史二次授权后扫描原始 token、解码声明、域名和 AES JSON，均未进入请求正文、Web Storage 或 IndexedDB。全量 389 文件 3,009 项、定向组件 23 项、Chromium/Pixel 7 2 项、axe 1 项、生产断网 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,829,844 字节，保持 target。
 
+### 里程碑 DP：敏感扫描入口隐私对齐
+
+Secret Scanner、Personal Data Scanner、Text Redactor 与 Database Connection Inspector 将原有宽松文件事件统一到共享严格读取和覆盖控制器，要求扩展名/MIME 匹配、读取前后工具专用上限、fatal UTF-8、NUL 拒绝、字段侧错误和非空覆盖确认。三个扫描/脱敏入口保留 1 MiB、无值扫描报告与不可逆占位符，并继续完全排除草稿、预设、历史和工作区；数据库连接串保留 512 KiB 与始终脱敏的报告、输出和恢复快照。
+
+数据库连接检查器的未编辑导入暂停工作区草稿并跳过执行历史，主动编辑后才恢复原有脱敏历史。真实浏览器在主动开启数据库草稿/历史后依次导入四类敏感文本，原文均未进入请求正文、Web Storage 或 IndexedDB；取消覆盖保持原输入。全量 389 文件 3,013 项、定向组件 14 项、Chromium/Pixel 7 2 项、覆盖弹窗键盘/axe 1 项、生产断网文件导入 1 项、lint、格式和 276 页构建通过；PWA 为 51 条、11,831,822 字节，保持 target。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1182,3 +1188,4 @@ JOSE Inspector、Punycode Converter 与 AES-GCM Envelope 移除直接 `File.text
 | 2026-08-03 | Text Case、Line Processor 与 Text Statistics 统一严格文件选择和零隐式持久化        |
 | 2026-08-03 | Regex、Escape、Text Generator 与 URL Encoder 统一严格文件选择和派生数据隐私        |
 | 2026-08-03 | JOSE、Punycode 与 AES Envelope 统一严格文件选择并保留 AES 大包边界                 |
+| 2026-08-03 | Scanner、Text Redactor 与数据库连接串统一严格文件覆盖和零隐式持久化                |

@@ -15,13 +15,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
-import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import {
   maximumSensitiveDataInputBytes,
   type SensitiveDataKind,
   type SensitiveDataScanReport,
 } from "@/lib/tools/sensitive-data/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 export const maximumVisibleSensitiveDataFindings = 500;
@@ -64,7 +68,7 @@ interface SensitiveDataScannerProps {
   sample: string;
   sourceId: string;
   resultTestId: string;
-  acceptedFileTypes: string;
+  filePolicy: StrictTextFilePolicy;
   labels: Partial<Record<SensitiveDataKind, Record<Locale, string>>>;
   scan: (source: unknown) => ToolExecutionResult<ScannerResult>;
   metrics: (
@@ -90,7 +94,7 @@ export function SensitiveDataScanner({
   sample,
   sourceId,
   resultTestId,
-  acceptedFileTypes,
+  filePolicy,
   labels,
   scan,
   metrics,
@@ -99,11 +103,21 @@ export function SensitiveDataScanner({
   const [source, setSource] = React.useState("");
   const [result, setResult] = React.useState<ScannerResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: copy.source,
+    policy: filePolicy,
+    maximumBytes: maximumSensitiveDataInputBytes,
+    errorMessage: () => copy.invalidFile,
+    onImport: updateSource,
+  });
 
   function updateSource(value: string) {
     setSource(value);
     setResult(null);
     setError(null);
+    fileImport.clearFileError();
   }
 
   function run() {
@@ -122,22 +136,6 @@ export function SensitiveDataScanner({
     }
     setResult(next.value);
     setError(null);
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const read = await readStrictUtf8ConfigFile(
-      file,
-      maximumSensitiveDataInputBytes,
-    );
-    if (!read.ok) {
-      setResult(null);
-      setError(copy.invalidFile);
-      return;
-    }
-    updateSource(read.text);
   }
 
   async function copyReport() {
@@ -180,9 +178,9 @@ export function SensitiveDataScanner({
           ref={fileInputRef}
           className="sr-only"
           type="file"
-          accept={acceptedFileTypes}
+          accept={fileImport.accept}
           aria-label={copy.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           type="button"
@@ -216,6 +214,14 @@ export function SensitiveDataScanner({
             spellCheck={false}
             onChange={(event) => updateSource(event.target.value)}
           />
+          {fileImport.fileError ? (
+            <p
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
+            >
+              {fileImport.fileError}
+            </p>
+          ) : null}
           {error ? (
             <p
               role="alert"
@@ -311,6 +317,7 @@ export function SensitiveDataScanner({
           )}
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

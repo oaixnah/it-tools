@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => ({
   },
   output: "",
   recordSuccess: vi.fn(async (_input: unknown) => undefined),
+  workspacePersistable: true,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -46,6 +47,9 @@ vi.mock(
       useToolTextOutput: (value: string) => {
         hooks.output = value;
       },
+      useToolWorkspaceTextField: (field: { persistable: boolean }) => {
+        hooks.workspacePersistable = field.persistable;
+      },
     };
   },
 );
@@ -54,6 +58,7 @@ beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
   hooks.recordSuccess.mockClear();
+  hooks.workspacePersistable = true;
   hooks.toastSuccess.mockClear();
   hooks.toastError.mockClear();
   vi.restoreAllMocks();
@@ -192,6 +197,42 @@ describe("DatabaseConnectionInspector", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "文件必须是有效的 UTF-8 文本。",
       ),
+    );
+  });
+
+  it("confirms overwrite and keeps unedited imports out of drafts and history", async () => {
+    const user = userEvent.setup();
+    render(<DatabaseConnectionInspector locale="en" />);
+    const source = screen.getByLabelText("Database connection string");
+    await user.type(source, "host=manual.example user=manual");
+
+    await user.upload(
+      screen.getByLabelText("Upload connection string file"),
+      new File(["host=imported.example user=imported"], "database.conf", {
+        type: "text/plain",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(source).toHaveValue("host=manual.example user=manual");
+
+    await user.upload(
+      screen.getByLabelText("Upload connection string file"),
+      new File(["host=imported.example user=imported"], "database.conf", {
+        type: "text/plain",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(source).toHaveValue("host=imported.example user=imported");
+    expect(hooks.workspacePersistable).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+    await user.type(source, " sslmode=require");
+    expect(hooks.workspacePersistable).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Inspect" }));
+    expect(hooks.recordSuccess).toHaveBeenCalledOnce();
+    expect(JSON.stringify(hooks.recordSuccess.mock.calls[0])).not.toContain(
+      "imported.example",
     );
   });
 });

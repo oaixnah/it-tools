@@ -15,13 +15,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
-import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import { redactSensitiveData } from "@/lib/tools/sensitive-data/scan";
 import {
   maximumSensitiveDataInputBytes,
   type SensitiveDataKind,
   type SensitiveDataRedactionResult,
 } from "@/lib/tools/sensitive-data/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const sample = [
@@ -47,6 +51,27 @@ const labels: Record<SensitiveDataKind, { en: string; zh: string }> = {
   },
   ipv4: { en: "IPv4 candidate", zh: "IPv4 候选" },
 };
+
+const filePolicy = {
+  extensions: [
+    ".txt",
+    ".log",
+    ".json",
+    ".csv",
+    ".tsv",
+    ".env",
+    ".yaml",
+    ".yml",
+  ],
+  mimeTypes: [
+    "text/plain",
+    "application/json",
+    "text/csv",
+    "text/tab-separated-values",
+    "application/yaml",
+    "text/yaml",
+  ],
+} as const satisfies StrictTextFilePolicy;
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -106,11 +131,21 @@ export function TextRedactor({ locale }: { locale: Locale }) {
   const [result, setResult] =
     React.useState<SensitiveDataRedactionResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: c.source,
+    policy: filePolicy,
+    maximumBytes: maximumSensitiveDataInputBytes,
+    errorMessage: () => c.invalidFile,
+    onImport: updateSource,
+  });
 
   function updateSource(value: string) {
     setSource(value);
     setResult(null);
     setError(null);
+    fileImport.clearFileError();
   }
 
   function run() {
@@ -122,22 +157,6 @@ export function TextRedactor({ locale }: { locale: Locale }) {
     }
     setResult(next.value);
     setError(null);
-  }
-
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const read = await readStrictUtf8ConfigFile(
-      file,
-      maximumSensitiveDataInputBytes,
-    );
-    if (!read.ok) {
-      setResult(null);
-      setError(c.invalidFile);
-      return;
-    }
-    updateSource(read.text);
   }
 
   async function copyOutput() {
@@ -177,9 +196,9 @@ export function TextRedactor({ locale }: { locale: Locale }) {
           ref={fileInputRef}
           className="sr-only"
           type="file"
-          accept=".txt,.log,.json,.csv,.tsv,.env,.yaml,.yml,text/plain,application/json,text/csv"
+          accept={fileImport.accept}
           aria-label={c.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button
           type="button"
@@ -216,6 +235,14 @@ export function TextRedactor({ locale }: { locale: Locale }) {
             spellCheck={false}
             onChange={(event) => updateSource(event.target.value)}
           />
+          {fileImport.fileError ? (
+            <p
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
+            >
+              {fileImport.fileError}
+            </p>
+          ) : null}
           {error ? (
             <p
               role="alert"
@@ -302,6 +329,7 @@ export function TextRedactor({ locale }: { locale: Locale }) {
           )}
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }

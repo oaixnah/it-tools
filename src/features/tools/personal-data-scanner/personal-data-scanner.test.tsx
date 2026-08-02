@@ -78,4 +78,19 @@ describe("PersonalDataScanner", () => {
       "请输入待扫描文本。",
     );
   });
+
+  it("enforces the personal-data file policy", async () => {
+    const user = userEvent.setup();
+    render(<PersonalDataScanner locale="en" />);
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["person@example.test"], "contacts.env", {
+        type: "text/plain",
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "valid UTF-8 text within 1 MiB",
+    );
+    expect(screen.getByLabelText("Text to scan")).toHaveValue("");
+  });
 });

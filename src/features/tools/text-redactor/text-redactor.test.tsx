@@ -77,4 +77,29 @@ describe("TextRedactor", () => {
       "请输入待脱敏文本。",
     );
   });
+
+  it("confirms overwrite and rejects binary-looking text", async () => {
+    const user = userEvent.setup();
+    render(<TextRedactor locale="en" />);
+    const source = screen.getByLabelText("Source text");
+    await user.type(source, "manual@example.test");
+
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["imported@example.test"], "private.yaml", {
+        type: "application/yaml",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(source).toHaveValue("imported@example.test");
+
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["before\0after"], "binary.txt", { type: "text/plain" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "valid UTF-8 text within 1 MiB",
+    );
+    expect(source).toHaveValue("imported@example.test");
+  });
 });

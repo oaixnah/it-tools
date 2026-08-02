@@ -72,4 +72,34 @@ describe("SecretScanner", () => {
       "请输入待扫描文本。",
     );
   });
+
+  it("confirms before replacing non-empty text and rejects mismatched files", async () => {
+    const user = userEvent.setup();
+    render(<SecretScanner locale="en" />);
+    const source = screen.getByLabelText("Text to scan");
+    await user.type(source, "API_TOKEN=manual-secret");
+    const file = new File(["API_TOKEN=imported-secret"], "input.yaml", {
+      type: "application/yaml",
+    });
+
+    await user.upload(screen.getByLabelText("Upload text file"), file);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Replace “Text to scan”?",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(source).toHaveValue("API_TOKEN=manual-secret");
+
+    await user.upload(screen.getByLabelText("Upload text file"), file);
+    await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(source).toHaveValue("API_TOKEN=imported-secret");
+
+    await user.upload(
+      screen.getByLabelText("Upload text file"),
+      new File(["ignored"], "input.exe", { type: "text/plain" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "valid UTF-8 text within 1 MiB",
+    );
+    expect(source).toHaveValue("API_TOKEN=imported-secret");
+  });
 });

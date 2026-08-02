@@ -1434,9 +1434,15 @@ test("runs Secret Scanner from a cold offline tool shell", async ({
     "secret-scanner",
   );
   await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "offline-private.env",
+    mimeType: "text/plain",
+    buffer: Buffer.from("API_TOKEN=offline-private-secret"),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Scan for secrets" }).click();
   await expect(page.getByTestId("secret-scan-result")).toContainText(
-    "Bearer token",
+    "Sensitive assignment",
   );
 });
 

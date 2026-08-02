@@ -3,6 +3,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { scanSecrets } from "@/lib/tools/sensitive-data/scan";
 import type { SensitiveDataKind } from "@/lib/tools/sensitive-data/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import {
   maximumVisibleSensitiveDataFindings,
   SensitiveDataScanner,
@@ -24,6 +25,16 @@ const labels: Partial<Record<SensitiveDataKind, Record<Locale, string>>> = {
   "credential-uri": { en: "URI password", zh: "URI 密码" },
   jwt: { en: "Compact JWT candidate", zh: "紧凑 JWT 候选" },
 };
+
+const filePolicy = {
+  extensions: [".txt", ".log", ".json", ".env", ".yaml", ".yml"],
+  mimeTypes: [
+    "text/plain",
+    "application/json",
+    "application/yaml",
+    "text/yaml",
+  ],
+} as const satisfies StrictTextFilePolicy;
 
 function copyFor(locale: Locale): SensitiveDataScannerCopy & {
   findings: string;
@@ -88,7 +99,7 @@ export function SecretScanner({ locale }: { locale: Locale }) {
       sample={sample}
       sourceId="secret-scanner-source"
       resultTestId="secret-scan-result"
-      acceptedFileTypes=".txt,.log,.json,.env,.yaml,.yml,text/plain,application/json"
+      filePolicy={filePolicy}
       labels={labels}
       scan={scanSecrets}
       metrics={(report) => {

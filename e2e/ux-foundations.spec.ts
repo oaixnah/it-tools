@@ -762,6 +762,168 @@ test("imports sensitive text packages without implicit persistence", async ({
   }
 });
 
+test("imports sensitive scanner text with confirmation and zero implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const markers = {
+    secret: "SCANNER_FILE_PRIVATE_SECRET_42",
+    personal: "scanner-file-private-person-42",
+    redactor: "SCANNER_FILE_PRIVATE_REDACT_42",
+    database: "scanner-file-private-db-42.example",
+  };
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+
+  await page.goto("/en/tools/secret-scanner");
+  const secretSource = page.getByLabel("Text to scan");
+  await secretSource.fill("API_TOKEN=existing-secret");
+  const secretFile = {
+    name: "private.env",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`API_TOKEN=${markers.secret}`),
+  };
+  await page.getByLabel("Upload text file").setInputFiles(secretFile);
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Text to scan”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(secretSource).toHaveValue("API_TOKEN=existing-secret");
+  await page.getByLabel("Upload text file").setInputFiles(secretFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Scan for secrets" }).click();
+  await expect(page.getByTestId("secret-scan-result")).not.toContainText(
+    markers.secret,
+  );
+
+  await page.goto("/en/tools/personal-data-scanner");
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "contacts.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(`${markers.personal}@example.test`),
+  });
+  await page
+    .getByRole("button", { name: "Scan personal data candidates" })
+    .click();
+  await expect(page.getByTestId("personal-data-scan-result")).not.toContainText(
+    markers.personal,
+  );
+
+  await page.goto("/en/tools/text-redactor");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "private.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`Authorization: Bearer ${markers.redactor}`),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Redact text" }).click();
+  await expect(page.getByLabel("Redacted text")).not.toContainText(
+    markers.redactor,
+  );
+
+  await page.goto("/en/tools/database-connection-inspector");
+  if (testInfo.project.name === "chromium") {
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    const confirmation = page.getByRole("dialog", {
+      name: "Confirm local draft storage",
+    });
+    if (await confirmation.isVisible()) {
+      await confirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    await workspace.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Open execution history" }).click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    const historyConfirmation = page.getByRole("dialog", {
+      name: "Confirm history access",
+    });
+    if (await historyConfirmation.isVisible()) {
+      await historyConfirmation
+        .getByRole("button", { name: "Enable", exact: true })
+        .click();
+    }
+    await page.keyboard.press("Escape");
+  }
+  const databaseSource = page.getByLabel("Database connection string");
+  await databaseSource.fill("host=existing.example");
+  const databaseFile = {
+    name: "database.conf",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`host=${markers.database} user=private-user`),
+  };
+  await page
+    .getByLabel("Upload connection string file")
+    .setInputFiles(databaseFile);
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(page.getByText("[hidden]").first()).toBeVisible();
+
+  if (testInfo.project.name === "chromium") await page.waitForTimeout(800);
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of Object.values(markers)) {
+    expect(externalized).not.toContain(marker);
+  }
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("undoes and redoes advanced data editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {

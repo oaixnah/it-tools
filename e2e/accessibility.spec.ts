@@ -1792,6 +1792,13 @@ test("keeps secret scanning keyboard accessible", async ({ page }) => {
   await page.goto("/en/tools/secret-scanner");
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByLabel("Upload text file").setInputFiles({
+    name: "accessible.env",
+    mimeType: "text/plain",
+    buffer: Buffer.from("API_TOKEN=accessible-import-secret"),
+  });
+  await expectNoSeriousViolations(page, '[role="dialog"]');
+  await page.getByRole("button", { name: "Cancel" }).click();
   const scan = page.getByRole("button", { name: "Scan for secrets" });
   await scan.focus();
   await page.keyboard.press("Enter");

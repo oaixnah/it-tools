@@ -3,6 +3,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { scanPersonalData } from "@/lib/tools/sensitive-data/scan";
 import type { SensitiveDataKind } from "@/lib/tools/sensitive-data/types";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import {
   maximumVisibleSensitiveDataFindings,
   SensitiveDataScanner,
@@ -26,6 +27,16 @@ const labels: Partial<Record<SensitiveDataKind, Record<Locale, string>>> = {
   },
   ipv4: { en: "IPv4 candidate", zh: "IPv4 候选" },
 };
+
+const filePolicy = {
+  extensions: [".txt", ".log", ".json", ".csv", ".tsv"],
+  mimeTypes: [
+    "text/plain",
+    "application/json",
+    "text/csv",
+    "text/tab-separated-values",
+  ],
+} as const satisfies StrictTextFilePolicy;
 
 function copyFor(locale: Locale): SensitiveDataScannerCopy & {
   findings: string;
@@ -90,7 +101,7 @@ export function PersonalDataScanner({ locale }: { locale: Locale }) {
       sample={sample}
       sourceId="personal-data-scanner-source"
       resultTestId="personal-data-scan-result"
-      acceptedFileTypes=".txt,.log,.json,.csv,.tsv,text/plain,application/json,text/csv"
+      filePolicy={filePolicy}
       labels={labels}
       scan={scanPersonalData}
       metrics={(report) => [

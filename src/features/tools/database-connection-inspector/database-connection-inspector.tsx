@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
-import { readStrictUtf8ConfigFile } from "@/lib/tools/config-diagnostics/file";
 import {
   databaseDialectLabels,
   databaseDialects,
@@ -41,6 +40,11 @@ import type {
   RedactedConnectionStringInspection,
 } from "@/lib/tools/database-connection/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import {
+  TextFileOverwriteDialog,
+  useStrictTextFileImport,
+} from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const samples: Record<DatabaseDialect, string> = {
@@ -53,6 +57,11 @@ const samples: Record<DatabaseDialect, string> = {
   sqlserver:
     "Server=db.example.test;Initial Catalog=app;User ID=app_user;Password=replace-me;Encrypt=True;TrustServerCertificate=False;",
 };
+
+const filePolicy = {
+  extensions: [".txt", ".conf"],
+  mimeTypes: ["text/plain"],
+} as const satisfies StrictTextFilePolicy;
 
 const diagnosticCopy: Record<string, { zh: string; en: string }> = {
   CONNECTION_DUPLICATE_KEY: {
@@ -225,9 +234,24 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
     null,
   );
   const [error, setError] = React.useState<string | null>(null);
+  const [sourceWasImported, setSourceWasImported] = React.useState(false);
   const [revealed, setRevealed] = React.useState<Set<number>>(new Set());
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   useToolTextOutput(inspection?.report ?? "");
+  const fileImport = useStrictTextFileImport({
+    locale,
+    value: source,
+    targetLabel: copy.source,
+    policy: filePolicy,
+    maximumBytes: maximumConnectionStringInputBytes,
+    errorMessage: (fileError) =>
+      fileError === "FILE_TOO_LARGE" ? copy.tooLarge : copy.invalidText,
+    onImport: (value) => {
+      setSource(value);
+      setSourceWasImported(true);
+      resetResult();
+    },
+  });
 
   const resetResult = React.useCallback(() => {
     setInspection(null);
@@ -237,6 +261,8 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
 
   function updateSource(next: string) {
     setSource(next);
+    setSourceWasImported(false);
+    fileImport.clearFileError();
     resetResult();
   }
 
@@ -259,6 +285,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
             return;
           setDialect(snapshot.state.dialect);
           setSource("");
+          setSourceWasImported(false);
           setInspection(snapshot.state);
           setError(null);
           setRevealed(new Set());
@@ -286,6 +313,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
     setError(null);
     setRevealed(new Set());
     const redacted = redactConnectionStringInspection(result.value);
+    if (sourceWasImported) return;
     void recordSuccess({
       action: "inspect",
       startedAt,
@@ -308,27 +336,10 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
     });
   }
 
-  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const result = await readStrictUtf8ConfigFile(
-      file,
-      maximumConnectionStringInputBytes,
-    );
-    if (!result.ok) {
-      setError(
-        result.error === "FILE_TOO_LARGE" ? copy.tooLarge : copy.invalidText,
-      );
-      setInspection(null);
-      setRevealed(new Set());
-      return;
-    }
-    updateSource(result.text);
-  }
-
   function clear() {
     setSource("");
+    setSourceWasImported(false);
+    fileImport.clearFileError();
     resetResult();
   }
 
@@ -375,9 +386,9 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
           ref={fileInputRef}
           className="sr-only"
           type="file"
-          accept=".txt,.conf,text/plain"
+          accept={fileImport.accept}
           aria-label={copy.upload}
-          onChange={(event) => void upload(event)}
+          onChange={(event) => void fileImport.upload(event)}
         />
         <Button type="button" size="sm" variant="ghost" onClick={clear}>
           <Eraser />
@@ -421,8 +432,17 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
             placeholder={copy.sourcePlaceholder}
             className="min-h-80 flex-1 resize-none font-mono text-xs"
             spellCheck={false}
+            workspacePersistenceDisabled={sourceWasImported}
             onChange={(event) => updateSource(event.target.value)}
           />
+          {fileImport.fileError ? (
+            <p
+              role="alert"
+              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
+            >
+              {fileImport.fileError}
+            </p>
+          ) : null}
           {error ? (
             <p
               role="alert"
@@ -570,6 +590,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
           )}
         </section>
       </div>
+      <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </div>
   );
 }
