@@ -73,4 +73,22 @@ describe("SidebarContent", () => {
     expect(workflows).toHaveAttribute("href", "/en/workflows");
     expect(workflows).toHaveClass("bg-sidebar-accent");
   });
+
+  it("makes the Pro value path discoverable without expanding the compact rail", () => {
+    pathname.value = "/en/pro";
+    const view = render(
+      <SidebarContent locale="en" dictionary={getDictionary("en")} />,
+    );
+
+    const plans = screen.getByRole("link", { name: "Pro plans" });
+    expect(plans).toHaveAttribute("href", "/en/pro");
+    expect(plans).toHaveClass("bg-sidebar-accent");
+
+    view.rerender(
+      <SidebarContent locale="en" dictionary={getDictionary("en")} collapsed />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Pro plans" }),
+    ).not.toBeInTheDocument();
+  });
 });

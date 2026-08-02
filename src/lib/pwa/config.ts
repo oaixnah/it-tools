@@ -22,6 +22,10 @@ export function getPwaWorkflowsUrl(locale: Locale): Route {
   return `/${locale}/workflows` as Route;
 }
 
+export function getPwaProUrl(locale: Locale): Route {
+  return `/${locale}/pro` as Route;
+}
+
 export interface PwaOfflineToolPath {
   locale: Locale;
   slug: ToolSlug;
@@ -141,6 +145,7 @@ export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
     urls.add(`/${locale}`);
     urls.add(getPwaHelpUrl(locale));
     urls.add(getPwaWorkflowsUrl(locale));
+    urls.add(getPwaProUrl(locale));
     urls.add(getPwaOfflineToolsUrl(locale));
   }
 

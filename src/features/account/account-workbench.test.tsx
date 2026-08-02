@@ -142,6 +142,9 @@ describe("AccountWorkbench", () => {
     expect(
       screen.getByRole("button", { name: "Continue with GitHub" }),
     ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Compare Free, Pro, and Team" }),
+    ).toHaveAttribute("href", "/en/pro");
   });
 
   it("shows sanitized account, entitlement, region, and device information", async () => {

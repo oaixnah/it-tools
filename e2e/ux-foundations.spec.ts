@@ -75,3 +75,25 @@ test("opens localized help from navigation", async ({ page }, testInfo) => {
     page.getByRole("heading", { name: "Local, offline, and private" }),
   ).toBeVisible();
 });
+
+test("explains Pro value before asking for an account", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en");
+  if (testInfo.project.name === "mobile") {
+    await page.getByRole("button", { name: "Open navigation" }).click();
+  }
+  await page.getByRole("link", { name: "Pro plans" }).click();
+  await expect(page).toHaveURL(/\/en\/pro$/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Local work stays free. Pay only for connected capabilities.",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("USD 5 / month")).toBeVisible();
+  await expect(page.getByText("Plan preview · sales not open")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Team Preview" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Team is not for sale/)).toBeVisible();
+});

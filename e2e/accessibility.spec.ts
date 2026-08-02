@@ -37,6 +37,9 @@ test("keeps help and the continuous workspace accessible", async ({ page }) => {
   await page.goto("/en/help");
   await expectNoSeriousViolations(page);
 
+  await page.goto("/en/pro");
+  await expectNoSeriousViolations(page);
+
   await page.goto("/en/tools/json-formatter");
   await page.getByRole("textbox", { name: /Input/ }).fill('{"ok":true}');
   await page.getByRole("button", { name: "Format", exact: true }).click();

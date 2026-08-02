@@ -14,6 +14,8 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -89,6 +91,7 @@ function copy(locale: Locale) {
     sync: zh ? "加密工作流同步" : "Encrypted workflow sync",
     syncUnavailable: zh ? "尚未开放" : "Not enabled",
     billing: zh ? "Pro 与账单" : "Pro & billing",
+    comparePlans: zh ? "比较 Free、Pro 与 Team" : "Compare Free, Pro, and Team",
     billingState: zh ? "账单状态" : "Billing status",
     billingStates: {
       none: zh ? "无订阅" : "No subscription",
@@ -429,6 +432,11 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
         {text.description}
       </p>
+      <Button asChild variant="outline" size="sm" className="mt-4">
+        <Link href={`/${locale}/pro` as Route}>
+          <Sparkles /> {text.comparePlans}
+        </Link>
+      </Button>
       {!online ? (
         <p
           className="mt-4 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300"

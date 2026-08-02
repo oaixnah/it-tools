@@ -14,10 +14,12 @@ const offlineDocumentPaths = [
   "/offline",
   "/zh",
   "/zh/help",
+  "/zh/pro",
   "/zh/workflows",
   "/zh/offline-tools",
   "/en",
   "/en/help",
+  "/en/pro",
   "/en/workflows",
   "/en/offline-tools",
 ] as const;
@@ -626,6 +628,21 @@ test("keeps localized help readable offline", async ({
   await expect(
     page.getByRole("heading", { name: "Local, offline, and private" }),
   ).toBeVisible();
+});
+
+test("keeps the Pro value and regional boundary readable offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/pro");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Local work stays free. Pay only for connected capabilities.",
+  );
+  await expect(page.getByText("USD 5 / month")).toBeVisible();
+  await expect(page.getByText("Two isolated regions")).toBeVisible();
 });
 
 test("creates and reloads a saved workflow offline", async ({
