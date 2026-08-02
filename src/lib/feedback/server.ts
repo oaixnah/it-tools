@@ -27,17 +27,19 @@ export interface FeedbackDependencies {
   deliver: (submission: FeedbackSubmission) => Promise<boolean>;
 }
 
-export function readFeedbackConfig(): FeedbackServerConfig | null {
+export function readFeedbackConfig(
+  environment: NodeJS.ProcessEnv = process.env,
+): FeedbackServerConfig | null {
   const config = {
-    turnstileSecret: process.env.TURNSTILE_SECRET_KEY,
-    resendApiKey: process.env.RESEND_API_KEY,
-    fromEmail: process.env.FEEDBACK_FROM_EMAIL,
-    toEmail: process.env.FEEDBACK_TO_EMAIL,
-    upstashUrl: process.env.UPSTASH_REDIS_REST_URL,
-    upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN,
-    rateLimitSecret: process.env.FEEDBACK_RATE_LIMIT_SECRET,
+    turnstileSecret: environment.TURNSTILE_SECRET_KEY,
+    resendApiKey: environment.RESEND_API_KEY,
+    fromEmail: environment.FEEDBACK_FROM_EMAIL,
+    toEmail: environment.FEEDBACK_TO_EMAIL,
+    upstashUrl: environment.UPSTASH_REDIS_REST_URL,
+    upstashToken: environment.UPSTASH_REDIS_REST_TOKEN,
+    rateLimitSecret: environment.FEEDBACK_RATE_LIMIT_SECRET,
   };
-  const allowed = (process.env.TURNSTILE_ALLOWED_HOSTNAMES ?? "")
+  const allowed = (environment.TURNSTILE_ALLOWED_HOSTNAMES ?? "")
     .split(",")
     .map((hostname) => hostname.trim().toLowerCase())
     .filter(Boolean);
