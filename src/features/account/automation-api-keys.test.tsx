@@ -25,6 +25,7 @@ describe("AutomationApiKeys", () => {
     render(
       <AutomationApiKeys
         locale="en"
+        plan="free"
         recentlyVerified
         online
         fetcher={
@@ -43,6 +44,9 @@ describe("AutomationApiKeys", () => {
     expect(
       await screen.findByText(/local JSON Formatter remains fully available/u),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Learn about Pro" }),
+    ).toHaveAttribute("href", "/en/pro");
   });
 
   it("shows a newly generated key once and refreshes safe metadata", async () => {
@@ -69,6 +73,7 @@ describe("AutomationApiKeys", () => {
     render(
       <AutomationApiKeys
         locale="en"
+        plan="pro"
         recentlyVerified
         online
         fetcher={fetcher as unknown as typeof fetch}
@@ -90,6 +95,7 @@ describe("AutomationApiKeys", () => {
     render(
       <AutomationApiKeys
         locale="en"
+        plan="pro"
         recentlyVerified={false}
         online
         fetcher={vi.fn(async () => writeResponse()) as unknown as typeof fetch}
@@ -141,12 +147,14 @@ describe("AutomationApiKeys", () => {
     render(
       <AutomationApiKeys
         locale="en"
+        plan="pro"
         recentlyVerified
         online
         fetcher={fetcher as unknown as typeof fetch}
       />,
     );
     expect(await screen.findByText("Old deployment")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Learn about Pro" })).toBeNull();
     expect(screen.queryByLabelText("Key name")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Revoke" }));
     expect(fetcher.mock.calls[1]?.[0]).toBe(`/api/account/api-keys/${keyId}`);

@@ -718,6 +718,7 @@ export function AccountWorkbench({ locale }: { locale: Locale }) {
 
           <AutomationApiKeys
             locale={locale}
+            plan={access.entitlement.plan}
             recentlyVerified={recentlyVerified}
             online={online}
           />

@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +48,10 @@ function copyFor(locale: Locale) {
     upgrade: zh
       ? "Automation API 是 Pro 能力；免费本地 JSON Formatter 保持完整可用。"
       : "Automation API is a Pro capability. The local JSON Formatter remains fully available for free.",
+    learnPro: zh ? "了解 Pro 方案" : "Learn about Pro",
+    entitlementUnavailable: zh
+      ? "当前权益状态不允许 Automation API 写入；请查看上方 Pro 与账单状态。本地 JSON Formatter 仍完整可用。"
+      : "The current entitlement does not allow Automation API writes. Review Pro & billing above. The local JSON Formatter remains fully available.",
     limits: (keys: number, runs: number) =>
       zh
         ? `最多 ${keys} 个有效 Key；每 Key 每小时 ${runs} 次，账号总量为其两倍。`
@@ -117,11 +123,13 @@ type KeyListResponse =
 
 export function AutomationApiKeys({
   locale,
+  plan,
   recentlyVerified,
   online,
   fetcher = fetch,
 }: {
   locale: Locale;
+  plan: "free" | "pro" | "team";
   recentlyVerified: boolean;
   online: boolean;
   fetcher?: Fetcher;
@@ -227,7 +235,7 @@ export function AutomationApiKeys({
 
   const writeAccess = response?.ok && response.access === "write";
   return (
-    <Card className="lg:col-span-2">
+    <Card className="lg:col-span-2" data-testid="automation-api-keys">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <Braces className="size-4" /> {text.title}
@@ -288,9 +296,18 @@ export function AutomationApiKeys({
                 </form>
               </>
             ) : (
-              <p className="text-muted-foreground text-xs leading-5">
-                {text.upgrade}
-              </p>
+              <div className="space-y-3">
+                <p className="text-muted-foreground text-xs leading-5">
+                  {plan === "free" ? text.upgrade : text.entitlementUnavailable}
+                </p>
+                {plan === "free" ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/${locale}/pro` as Route}>
+                      {text.learnPro}
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
             )}
             {!recentlyVerified && (writeAccess || response.keys.length > 0) ? (
               <p className="text-destructive text-xs" role="status">

@@ -13,6 +13,18 @@ import {
 } from "@/lib/workflow-sync/test-fixtures";
 import { WorkflowSyncPanel } from "./workflow-sync-panel";
 
+vi.mock("@/components/layout/offline-link", () => ({
+  OfflineLink: ({
+    href,
+    children,
+    ...props
+  }: React.ComponentProps<"a"> & { href: string }) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
 const accountAccess: AccountAccessApiResponse = {
   ok: true,
   authenticated: true,
@@ -61,6 +73,29 @@ const accountAccess: AccountAccessApiResponse = {
   workflowSync: { read: true, write: true },
 };
 
+const freeAccountAccess: AccountAccessApiResponse = {
+  ...accountAccess,
+  entitlement: {
+    ...accountAccess.entitlement,
+    plan: "free",
+    billingState: "none",
+    features: [],
+    access: {
+      workflowSync: "none",
+      workflowSyncEndsAt: null,
+      automationApi: "none",
+    },
+    limits: {
+      workflowSyncRecords: 0,
+      workflowSyncBytes: 0,
+      workflowSyncWritesPerHour: 0,
+      automationApiKeys: 0,
+      automationApiRunsPerHour: 0,
+    },
+  },
+  workflowSync: { read: false, write: false },
+};
+
 function listResponse() {
   return Response.json({
     schemaVersion: proContractSchemaVersion,
@@ -71,6 +106,48 @@ function listResponse() {
 }
 
 describe("WorkflowSyncPanel", () => {
+  it("offers Pro context to Free accounts without gating local workflows", async () => {
+    render(
+      <WorkflowSyncPanel
+        locale="en"
+        workflowStore={new MemorySavedWorkflowStore()}
+        localRevision={0}
+        onWorkflowsChanged={vi.fn()}
+        fetcher={vi.fn(async () => Response.json(freeAccountAccess))}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Pro adds encrypted workflow sync"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Free still saves up to 50 local workflows/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Learn about Pro" }),
+    ).toHaveAttribute("href", "/en/pro");
+  });
+
+  it("does not ask an existing Pro account to upgrade when sync is unavailable", async () => {
+    render(
+      <WorkflowSyncPanel
+        locale="en"
+        workflowStore={new MemorySavedWorkflowStore()}
+        localRevision={0}
+        onWorkflowsChanged={vi.fn()}
+        fetcher={vi.fn(async () =>
+          Response.json({
+            ...accountAccess,
+            workflowSync: { read: false, write: false },
+          }),
+        )}
+      />,
+    );
+
+    expect(await screen.findByText("Sync is not available yet")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Learn about Pro" })).toBeNull();
+  });
+
   it("requires full recovery-code confirmation before persisting or uploading", async () => {
     const user = userEvent.setup();
     const stateStore = new MemoryWorkflowSyncStateStore();

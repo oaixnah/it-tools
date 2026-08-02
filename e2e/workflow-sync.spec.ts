@@ -9,6 +9,79 @@ async function chooseTool(page: Page, name: string) {
   await page.getByRole("option", { name, exact: true }).click();
 }
 
+test("keeps local workflows available while explaining the Free-to-Pro boundary", async ({
+  page,
+}) => {
+  await page.route("**/api/account/access", async (route) => {
+    const now = Date.now();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        authenticated: true,
+        deploymentRegion: "global",
+        methods: { emailMagicLink: true, github: true },
+        billing: { checkout: true, portal: true },
+        accountLifecycle: {
+          resetSyncKey: false,
+          deleteAccount: false,
+          syncKeyVersion: null,
+        },
+        session: {
+          schemaVersion: 1,
+          sessionId,
+          accountId,
+          authenticationMethod: "email-magic-link",
+          createdAt: now - 1_000,
+          lastVerifiedAt: now - 1_000,
+          expiresAt: now + 60_000,
+        },
+        entitlement: {
+          schemaVersion: 3,
+          accountId,
+          plan: "free",
+          billingState: "none",
+          features: [],
+          access: {
+            workflowSync: "none",
+            workflowSyncEndsAt: null,
+            automationApi: "none",
+          },
+          limits: {
+            workflowSyncRecords: 0,
+            workflowSyncBytes: 0,
+            workflowSyncWritesPerHour: 0,
+            automationApiKeys: 0,
+            automationApiRunsPerHour: 0,
+          },
+          revision: 1,
+          issuedAt: now,
+          expiresAt: now + 60_000,
+        },
+        workflowSync: { read: false, write: false },
+      }),
+    });
+  });
+
+  await page.goto("/en/workflows");
+  await expect(page.getByLabel("Workflow name")).toBeEnabled();
+  await expect(page.getByText("No workflows saved yet.")).toBeVisible();
+  await expect(
+    page.getByText("Pro adds encrypted workflow sync"),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("workflow-sync-panel")
+      .getByRole("link", { name: "Learn about Pro" }),
+  ).toHaveAttribute("href", "/en/pro");
+  const accessibility = await new AxeBuilder({ page })
+    .include('[data-testid="workflow-sync-panel"]')
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("enables encrypted workflow sync only after recovery confirmation", async ({
   page,
 }) => {

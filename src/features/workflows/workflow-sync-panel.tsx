@@ -62,6 +62,13 @@ function copyFor(locale: Locale) {
       ? "本地工作流继续无需账号；只有你主动开启后才会连接同步服务。"
       : "Local workflows remain account-free. The sync service is contacted only after you opt in.",
     openAccount: zh ? "打开账号页" : "Open account page",
+    learnPro: zh ? "了解 Pro 方案" : "Learn about Pro",
+    proRequired: zh
+      ? "Pro 提供加密工作流同步"
+      : "Pro adds encrypted workflow sync",
+    proRequiredBody: zh
+      ? "免费版仍可在每台设备保存最多 50 条本地工作流；升级只增加主动开启的跨设备端到端加密同步。"
+      : "Free still saves up to 50 local workflows on every device. Upgrading only adds opt-in, end-to-end encrypted cross-device sync.",
     unavailable: zh ? "同步服务尚未开放" : "Sync is not available yet",
     unavailableBody: zh
       ? "本地工作流不受影响。当前部署尚未授予读取权益或同步服务暂不可用。"
@@ -427,6 +434,7 @@ export function WorkflowSyncPanel({
 
   const authenticated = access?.ok && access.authenticated ? access : null;
   const writeAccess = Boolean(authenticated?.workflowSync.write);
+  const freeAccount = authenticated?.entitlement.plan === "free";
 
   return (
     <Card className="mt-6" data-testid="workflow-sync-panel">
@@ -465,18 +473,36 @@ export function WorkflowSyncPanel({
                 {copy.accountBody}
               </p>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <OfflineLink href={`/${locale}/account` as Route}>
-                {copy.openAccount}
-              </OfflineLink>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <OfflineLink href={`/${locale}/account` as Route}>
+                  {copy.openAccount}
+                </OfflineLink>
+              </Button>
+              <Button asChild size="sm" variant="ghost">
+                <OfflineLink href={`/${locale}/pro` as Route}>
+                  {copy.learnPro}
+                </OfflineLink>
+              </Button>
+            </div>
           </div>
         ) : !access.workflowSync.read ? (
-          <div>
-            <p className="text-sm font-medium">{copy.unavailable}</p>
-            <p className="text-muted-foreground mt-1 text-xs leading-5">
-              {copy.unavailableBody}
-            </p>
+          <div className="space-y-3">
+            <div>
+              <p className="text-sm font-medium">
+                {freeAccount ? copy.proRequired : copy.unavailable}
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs leading-5">
+                {freeAccount ? copy.proRequiredBody : copy.unavailableBody}
+              </p>
+            </div>
+            {freeAccount ? (
+              <Button asChild size="sm" variant="outline">
+                <OfflineLink href={`/${locale}/pro` as Route}>
+                  {copy.learnPro}
+                </OfflineLink>
+              </Button>
+            ) : null}
           </div>
         ) : !workflowStore || storeReady === false ? (
           <p

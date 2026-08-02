@@ -153,6 +153,20 @@ test("shows the gated Pro offer without exposing provider identifiers", async ({
       body: JSON.stringify({ ok: true, sessions: [] }),
     });
   });
+  await page.route("**/api/account/api-keys", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Cache-Control": "private, no-store, max-age=0" },
+      body: JSON.stringify({
+        schemaVersion: 1,
+        ok: true,
+        access: "none",
+        limits: { maximumKeys: 0, runsPerHour: 0 },
+        keys: [],
+      }),
+    });
+  });
   await page.goto("/en/account");
   await expect(
     page.getByRole("button", { name: "USD 5 monthly" }),
@@ -161,6 +175,11 @@ test("shows the gated Pro offer without exposing provider identifiers", async ({
     page.getByRole("button", { name: "USD 48 yearly" }),
   ).toBeVisible();
   await expect(page.getByText(/14-day trial without a card/i)).toBeVisible();
+  await expect(
+    page
+      .getByTestId("automation-api-keys")
+      .getByRole("link", { name: "Learn about Pro" }),
+  ).toHaveAttribute("href", "/en/pro");
   expect(await page.locator("body").innerText()).not.toMatch(
     /cus_|sub_|evt_|stripe_customer/iu,
   );
