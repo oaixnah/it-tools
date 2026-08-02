@@ -1549,8 +1549,8 @@ export const toolRegistry = [
     category: "generators-cryptography",
     name: { zh: "Hash / HMAC 工作台", en: "Hash & HMAC Workbench" },
     description: {
-      zh: "在本地计算文本或文件的 SHA、MD5、CRC、BLAKE 摘要与 HMAC，并比对期望值。",
-      en: "Calculate SHA, MD5, CRC, and BLAKE digests plus HMACs for text or files locally, then compare expected values.",
+      zh: "在本地计算文本、单文件或最多 100 个文件批次的 SHA、MD5、CRC、BLAKE 摘要与 HMAC。",
+      en: "Calculate SHA, MD5, CRC, and BLAKE digests plus HMACs locally for text, one file, or batches of up to 100 files.",
     },
     formatLabel: { zh: "摘要", en: "Digest" },
     keywords: {
@@ -1567,6 +1567,8 @@ export const toolRegistry = [
         "BLAKE2",
         "BLAKE3",
         "文件校验和",
+        "批量文件摘要",
+        "候选重复文件",
         "摘要比对",
         "Web Crypto",
       ],
@@ -1583,6 +1585,8 @@ export const toolRegistry = [
         "BLAKE2",
         "BLAKE3",
         "file checksum",
+        "batch file digest",
+        "duplicate candidates",
         "digest comparison",
         "Web Crypto",
       ],

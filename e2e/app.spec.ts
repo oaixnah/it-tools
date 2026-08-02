@@ -803,7 +803,7 @@ test("analyzes a generated password locally without persisting it", async ({
   expect(externalized).not.toContain(generated);
 });
 
-test("calculates and compares local Hash/HMAC values for text and files", async ({
+test("calculates and compares local Hash/HMAC values for text, files, and batches", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -868,11 +868,48 @@ test("calculates and compares local Hash/HMAC values for text and files", async 
     page.getByText("Input bytes: 22 · checksum.bin", { exact: true }),
   ).toBeVisible();
 
+  await chooseSelectOption(page, page.getByLabel("Algorithm"), "SHA-256");
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose batch files").setInputFiles([
+    {
+      name: "batch-first.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PRIVATE_BATCH_DUPLICATE_71"),
+    },
+    {
+      name: "batch-copy.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PRIVATE_BATCH_DUPLICATE_71"),
+    },
+    {
+      name: "batch-other.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PRIVATE_BATCH_DIFFERENT_71"),
+    },
+  ]);
+  await page.getByRole("button", { name: "Calculate batch" }).click();
+  await expect(
+    page.getByText("3 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(page.getByText("1 candidate duplicate group")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download manifest" }),
+  ).toBeEnabled();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
+
   const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
     JSON.stringify({ ...window.localStorage }),
   )}`;
   expect(externalized).not.toContain("LOCAL_SECRET_KEY_42");
   expect(externalized).not.toContain("PRIVATE_HASH_FILE_9f10");
+  expect(externalized).not.toContain("PRIVATE_BATCH_DUPLICATE_71");
+  expect(externalized).not.toContain("batch-first.bin");
 });
 
 test("generates and verifies SRI metadata locally for text and files", async ({

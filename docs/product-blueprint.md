@@ -49,7 +49,7 @@
 
 - UUID v1/v4/v7、ULID、NanoID、Snowflake ID。
 - 随机字符串、数字、Token、密码、Passphrase、测试数据。
-- MD5、SHA 系列、BLAKE、CRC、HMAC、文件校验和。
+- MD5、SHA 系列、BLAKE、CRC、HMAC、文件校验和；批量摘要以文件大小和摘要给出候选重复组，但不得宣称等同逐字节证明。
 - AES、RSA、ECC 加解密与密钥生成。
 - PEM、DER、PKCS 格式查看与转换。
 - RSA/SSH 密钥、CSR、自签名证书生成。

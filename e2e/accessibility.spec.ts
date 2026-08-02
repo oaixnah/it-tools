@@ -97,6 +97,33 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Hash file batch selection and results accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/hash-hmac");
+  await page.getByLabel("Input type").click();
+  await page.getByRole("option", { name: "File batch" }).click();
+  await page.getByLabel("Choose batch files").setInputFiles([
+    {
+      name: "first.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("same"),
+    },
+    {
+      name: "copy.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("same"),
+    },
+  ]);
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Calculate batch" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps number representation modes keyboard accessible", async ({
   page,
 }) => {

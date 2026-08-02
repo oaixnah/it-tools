@@ -46,10 +46,11 @@ import type {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { HashFileBatch } from "./hash-file-batch";
 import { hashWorkerExecutor } from "./worker-executor";
 
 const modes: HashMode[] = ["hash", "hmac"];
-const inputKinds = ["text", "file"] as const;
+const inputKinds = ["text", "file", "batch"] as const;
 const outputEncodings: HashOutputEncoding[] = ["hex", "base64", "base64url"];
 const keyEncodings: HashKeyEncoding[] = ["text", "hex", "base64"];
 
@@ -71,6 +72,7 @@ function copyFor(locale: Locale) {
     inputTypes: {
       text: zh ? "文本" : "Text",
       file: zh ? "文件" : "File",
+      batch: zh ? "批量文件" : "File batch",
     },
     outputEncoding: zh ? "输出编码" : "Output encoding",
     keyEncoding: zh ? "Key 编码" : "Key encoding",
@@ -195,6 +197,8 @@ export function HashHmacWorkbench({
   const [result, setResult] = React.useState<HashResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
+  const [batchHasContent, setBatchHasContent] = React.useState(false);
+  const [batchEpoch, setBatchEpoch] = React.useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const abortRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
@@ -231,8 +235,49 @@ export function HashHmacWorkbench({
     setFile(null);
     setResult(null);
     setError(null);
+    setBatchEpoch((value) => value + 1);
     return true;
   }, []);
+
+  const recordBatchSuccess = React.useCallback(
+    async (
+      startedAt: number,
+      summary: {
+        total: number;
+        succeeded: number;
+        failed: number;
+        cancelled: number;
+        inputBytes: number;
+        duplicateCandidateGroups: number;
+      },
+    ) => {
+      if (summary.succeeded === 0) return;
+      await recordSuccess({
+        action: "hash",
+        startedAt,
+        input: {
+          mode,
+          algorithm,
+          inputKind: "batch",
+          files: summary.total,
+          byteLength: summary.inputBytes,
+        },
+        output: {
+          succeeded: summary.succeeded,
+          failed: summary.failed,
+          cancelled: summary.cancelled,
+          duplicateCandidateGroups: summary.duplicateCandidateGroups,
+        },
+        detail: `${mode === "hmac" ? "HMAC" : "Hash"} ${algorithm} · ${summary.total} files`,
+        snapshot: {
+          version: 1,
+          kind: "hash-hmac",
+          state: { settings },
+        },
+      });
+    },
+    [algorithm, mode, recordSuccess, settings],
+  );
 
   useToolPresetAdapter({
     kind: "hash-hmac",
@@ -246,7 +291,14 @@ export function HashHmacWorkbench({
       registerRestore({
         kind: "hash-hmac",
         hasContent: () =>
-          Boolean(source || file || key || expected || result?.digest),
+          Boolean(
+            source ||
+            file ||
+            key ||
+            expected ||
+            result?.digest ||
+            batchHasContent,
+          ),
         restore: (snapshot: ToolHistorySnapshot) => {
           if (
             snapshot.version !== 1 ||
@@ -267,6 +319,7 @@ export function HashHmacWorkbench({
       }),
     [
       applySettings,
+      batchHasContent,
       expected,
       file,
       key,
@@ -289,7 +342,7 @@ export function HashHmacWorkbench({
   }
 
   async function calculate() {
-    if (running) return;
+    if (running || inputKind === "batch") return;
     let input: HashInput;
     if (inputKind === "file") {
       if (!file) {
@@ -433,19 +486,27 @@ export function HashHmacWorkbench({
                   : "Base64URL",
           }))}
         />
-        <Button size="sm" disabled={running} onClick={() => void calculate()}>
-          <Play />
-          {running ? copy.calculating : copy.calculate}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!running}
-          onClick={() => abortRef.current?.abort()}
-        >
-          <Square />
-          {copy.cancel}
-        </Button>
+        {inputKind !== "batch" ? (
+          <>
+            <Button
+              size="sm"
+              disabled={running}
+              onClick={() => void calculate()}
+            >
+              <Play />
+              {running ? copy.calculating : copy.calculate}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!running}
+              onClick={() => abortRef.current?.abort()}
+            >
+              <Square />
+              {copy.cancel}
+            </Button>
+          </>
+        ) : null}
       </div>
 
       {algorithmCapability.warning ? (
@@ -517,138 +578,153 @@ export function HashHmacWorkbench({
         </p>
       ) : null}
 
-      <div className="grid flex-1 lg:grid-cols-2">
-        <section className="flex min-h-[360px] flex-col border-b p-3 lg:border-r lg:border-b-0">
-          {inputKind === "text" ? (
-            <>
-              <label
-                className="mb-2 text-xs font-semibold"
-                htmlFor="hash-hmac-source"
-              >
-                {copy.source}
-              </label>
-              <Textarea
-                id="hash-hmac-source"
-                aria-label={copy.source}
-                className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
-                value={source}
-                spellCheck={false}
-                placeholder={copy.sourcePlaceholder}
-                onChange={(event) => {
-                  setSource(event.target.value);
-                  clearResult();
-                }}
-              />
-            </>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed p-6 text-center">
-              <FileUp className="text-muted-foreground size-9" />
-              <p className="text-muted-foreground mt-3 text-xs">
-                {file
-                  ? `${file.name} · ${file.size.toLocaleString()} B`
-                  : copy.noFile}
-              </p>
-              <Button
-                className="mt-4"
-                size="sm"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <FileUp />
-                {copy.chooseFile}
-              </Button>
-              <input
-                ref={fileInputRef}
-                className="hidden"
-                type="file"
-                aria-label={copy.chooseFile}
-                onChange={(event) => selectFile(event.target.files?.[0])}
-              />
-            </div>
-          )}
+      {inputKind === "batch" ? (
+        <HashFileBatch
+          key={batchEpoch}
+          locale={locale}
+          mode={mode}
+          algorithm={algorithm}
+          outputEncoding={outputEncoding}
+          keyEncoding={keyEncoding}
+          keyValue={key}
+          executor={executor}
+          onCompleted={recordBatchSuccess}
+          onHasContentChange={setBatchHasContent}
+        />
+      ) : (
+        <div className="grid flex-1 lg:grid-cols-2">
+          <section className="flex min-h-[360px] flex-col border-b p-3 lg:border-r lg:border-b-0">
+            {inputKind === "text" ? (
+              <>
+                <label
+                  className="mb-2 text-xs font-semibold"
+                  htmlFor="hash-hmac-source"
+                >
+                  {copy.source}
+                </label>
+                <Textarea
+                  id="hash-hmac-source"
+                  aria-label={copy.source}
+                  className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
+                  value={source}
+                  spellCheck={false}
+                  placeholder={copy.sourcePlaceholder}
+                  onChange={(event) => {
+                    setSource(event.target.value);
+                    clearResult();
+                  }}
+                />
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed p-6 text-center">
+                <FileUp className="text-muted-foreground size-9" />
+                <p className="text-muted-foreground mt-3 text-xs">
+                  {file
+                    ? `${file.name} · ${file.size.toLocaleString()} B`
+                    : copy.noFile}
+                </p>
+                <Button
+                  className="mt-4"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <FileUp />
+                  {copy.chooseFile}
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  className="hidden"
+                  type="file"
+                  aria-label={copy.chooseFile}
+                  onChange={(event) => selectFile(event.target.files?.[0])}
+                />
+              </div>
+            )}
 
-          <label
-            className="mt-3 text-xs font-semibold"
-            htmlFor="hash-hmac-expected"
-          >
-            {copy.expected}
-          </label>
-          <Input
-            id="hash-hmac-expected"
-            className="mt-2 font-mono"
-            aria-label={copy.expected}
-            value={expected}
-            spellCheck={false}
-            placeholder={copy.expectedPlaceholder}
-            onChange={(event) => {
-              setExpected(event.target.value);
-              clearResult();
-            }}
-          />
-        </section>
-
-        <section className="flex min-h-[360px] flex-col p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-1">
             <label
-              className="mr-auto flex items-center gap-1 text-xs font-semibold"
-              htmlFor="hash-hmac-output"
+              className="mt-3 text-xs font-semibold"
+              htmlFor="hash-hmac-expected"
             >
-              <Hash className="size-3.5" /> {copy.output}
+              {copy.expected}
             </label>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!result}
-              onClick={() => void copyText(result?.text ?? "", locale)}
-            >
-              <Clipboard />
-              {copy.copy}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!result}
-              onClick={() =>
-                result && downloadText(result.text, result.downloadName)
-              }
-            >
-              <Download />
-              {copy.download}
-            </Button>
-          </div>
-          <Textarea
-            id="hash-hmac-output"
-            aria-label={copy.output}
-            className="bg-muted/20 min-h-52 resize-none font-mono text-sm"
-            value={result?.text ?? ""}
-            readOnly
-            spellCheck={false}
-            placeholder={copy.outputPlaceholder}
-          />
-          {result ? (
-            <div className="mt-3 rounded-md border p-3 text-xs">
-              <p className="flex items-center gap-2 font-medium">
-                {result.match === true ? (
-                  <CircleCheck className="size-4 text-green-600" />
-                ) : result.match === false ? (
-                  <CircleX className="size-4 text-red-600" />
-                ) : (
-                  <Hash className="text-muted-foreground size-4" />
-                )}
-                {result.match === true
-                  ? copy.matched
-                  : result.match === false
-                    ? copy.mismatched
-                    : copy.notCompared}
-              </p>
-              <p className="text-muted-foreground mt-2">
-                {copy.bytes}: {result.byteLength.toLocaleString()}
-                {result.fileName ? ` · ${result.fileName}` : ""}
-              </p>
+            <Input
+              id="hash-hmac-expected"
+              className="mt-2 font-mono"
+              aria-label={copy.expected}
+              value={expected}
+              spellCheck={false}
+              placeholder={copy.expectedPlaceholder}
+              onChange={(event) => {
+                setExpected(event.target.value);
+                clearResult();
+              }}
+            />
+          </section>
+
+          <section className="flex min-h-[360px] flex-col p-3">
+            <div className="mb-2 flex flex-wrap items-center gap-1">
+              <label
+                className="mr-auto flex items-center gap-1 text-xs font-semibold"
+                htmlFor="hash-hmac-output"
+              >
+                <Hash className="size-3.5" /> {copy.output}
+              </label>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!result}
+                onClick={() => void copyText(result?.text ?? "", locale)}
+              >
+                <Clipboard />
+                {copy.copy}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!result}
+                onClick={() =>
+                  result && downloadText(result.text, result.downloadName)
+                }
+              >
+                <Download />
+                {copy.download}
+              </Button>
             </div>
-          ) : null}
-        </section>
-      </div>
+            <Textarea
+              id="hash-hmac-output"
+              aria-label={copy.output}
+              className="bg-muted/20 min-h-52 resize-none font-mono text-sm"
+              value={result?.text ?? ""}
+              readOnly
+              spellCheck={false}
+              placeholder={copy.outputPlaceholder}
+            />
+            {result ? (
+              <div className="mt-3 rounded-md border p-3 text-xs">
+                <p className="flex items-center gap-2 font-medium">
+                  {result.match === true ? (
+                    <CircleCheck className="size-4 text-green-600" />
+                  ) : result.match === false ? (
+                    <CircleX className="size-4 text-red-600" />
+                  ) : (
+                    <Hash className="text-muted-foreground size-4" />
+                  )}
+                  {result.match === true
+                    ? copy.matched
+                    : result.match === false
+                      ? copy.mismatched
+                      : copy.notCompared}
+                </p>
+                <p className="text-muted-foreground mt-2">
+                  {copy.bytes}: {result.byteLength.toLocaleString()}
+                  {result.fileName ? ` · ${result.fileName}` : ""}
+                </p>
+              </div>
+            ) : null}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HashRequest, HashResult } from "@/lib/tools/hash-hmac/types";
-import type { ToolExecutor } from "@/lib/tools/types";
+import type {
+  ToolExecutionOptions,
+  ToolExecutionResult,
+  ToolExecutor,
+} from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { chooseSelectOption } from "@/test/select";
 import { HashHmacWorkbench } from "./hash-hmac";
@@ -20,7 +24,7 @@ const hooks = vi.hoisted(() => ({
     capture: () => unknown;
     apply: (value: unknown) => boolean;
   },
-  recordSuccess: vi.fn(async () => undefined),
+  recordSuccess: vi.fn(async (_entry: unknown) => undefined),
 }));
 
 vi.mock("@/components/layout/tool-history-provider", () => ({
@@ -176,6 +180,125 @@ describe("HashHmacWorkbench", () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
+  it("hashes a bounded file batch with partial failure and private history summaries", async () => {
+    const user = userEvent.setup();
+    const downloadNames: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function captureDownloadName() {
+        downloadNames.push(this.download);
+      },
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hash-batch");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const executor: ToolExecutor<HashRequest, HashResult> = {
+      execute: vi.fn(async (request) =>
+        request.input.kind === "file" && request.input.fileName === "broken.bin"
+          ? {
+              ok: false as const,
+              error: {
+                code: "INTERNAL_ERROR" as const,
+                message: "Synthetic item failure.",
+              },
+            }
+          : { ok: true as const, value: resultFor(request) },
+      ),
+    };
+    render(<HashHmacWorkbench locale="en" executor={executor} />);
+
+    await chooseSelectOption(user, "Mode", "HMAC");
+    await user.type(screen.getByLabelText("HMAC Key"), "PRIVATE_BATCH_KEY");
+    await chooseSelectOption(user, "Input type", "File batch");
+    await user.upload(screen.getByLabelText("Choose batch files"), [
+      new File(["PRIVATE_A"], "first.bin"),
+      new File(["PRIVATE_B"], "copy.bin"),
+      new File(["PRIVATE_C"], "broken.bin"),
+    ]);
+
+    expect(hooks.historyAdapter?.hasContent()).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Calculate batch" }));
+
+    await expect(
+      screen.findByText("2 succeeded · 1 failed · 0 cancelled"),
+    ).resolves.toBeVisible();
+    expect(screen.getByText("1 candidate duplicate group")).toBeVisible();
+    expect(screen.getByText("Synthetic item failure.")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Download manifest" }),
+    ).toBeEnabled();
+    await user.click(
+      screen.getByRole("button", { name: "Download digest for first.bin" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Download manifest" }));
+    expect(downloadNames).toEqual([
+      "it-tools-hmac-batch-001-sha-256.txt",
+      "it-tools-hmac-batch-sha-256.json",
+    ]);
+    await waitFor(() => expect(hooks.recordSuccess).toHaveBeenCalledOnce());
+    expect(hooks.recordSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          inputKind: "batch",
+          files: 3,
+          byteLength: 27,
+        }),
+        output: {
+          succeeded: 2,
+          failed: 1,
+          cancelled: 0,
+          duplicateCandidateGroups: 1,
+        },
+      }),
+    );
+    const persisted = JSON.stringify(hooks.recordSuccess.mock.calls[0]?.[0]);
+    for (const privateValue of [
+      "PRIVATE_BATCH_KEY",
+      "PRIVATE_A",
+      "first.bin",
+      "file-digest",
+    ]) {
+      expect(persisted).not.toContain(privateValue);
+    }
+  });
+
+  it("rejects one-file batches and cancels active batch items", async () => {
+    const user = userEvent.setup();
+    const execute = vi.fn(
+      (_request: HashRequest, options?: ToolExecutionOptions) =>
+        new Promise<ToolExecutionResult<HashResult>>((resolve) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () => resolve(cancelledExecution()),
+            { once: true },
+          );
+        }),
+    );
+    const executor = { execute } satisfies ToolExecutor<
+      HashRequest,
+      HashResult
+    >;
+    render(<HashHmacWorkbench locale="en" executor={executor} />);
+
+    await chooseSelectOption(user, "Input type", "File batch");
+    const input = screen.getByLabelText("Choose batch files");
+    await user.upload(input, new File(["one"], "one.bin"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Batch mode needs at least 2 files",
+    );
+
+    await user.upload(input, [
+      new File(["first"], "first.bin"),
+      new File(["second"], "second.bin"),
+    ]);
+    await user.click(screen.getByRole("button", { name: "Calculate batch" }));
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Cancel all" }));
+
+    await expect(
+      screen.findByText("0 succeeded · 0 failed · 2 cancelled"),
+    ).resolves.toBeVisible();
+    expect(hooks.recordSuccess).not.toHaveBeenCalled();
+  });
+
   it("warns about SHA-1 and localizes invalid HMAC keys", async () => {
     const user = userEvent.setup();
     const executor: ToolExecutor<HashRequest, HashResult> = {
@@ -299,3 +422,10 @@ describe("HashHmacWorkbench", () => {
     expect(screen.getByText("Does not match expected digest")).toBeVisible();
   });
 });
+
+function cancelledExecution() {
+  return {
+    ok: false as const,
+    error: { code: "CANCELLED" as const, message: "Processing cancelled." },
+  };
+}

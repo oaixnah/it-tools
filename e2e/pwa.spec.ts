@@ -403,7 +403,6 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByRole("textbox", { name: "Digest result" }),
   ).toHaveValue(/^[0-9a-f]{64}$/u);
-
   await page.goto("/en/tools/sri-integrity");
   await page.getByLabel("Resource text (UTF-8)").fill("offline sri");
   await page.getByRole("button", { name: "Generate metadata" }).click();
@@ -719,6 +718,44 @@ test("runs the .env Inspector from a cold offline tool shell", async ({
   await expect(results.getByText("DOTENV_SENSITIVE_VALUE")).toBeVisible();
   await expect(results.getByText("offline-value")).toHaveCount(0);
   await expect(results.getByText("offline-secret")).toHaveCount(0);
+});
+
+test("runs a Hash file batch from a cold offline tool shell", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/hash-hmac");
+  await expect(page.locator("[data-offline-tool-shell]")).toHaveAttribute(
+    "data-tool-slug",
+    "hash-hmac",
+  );
+  await chooseSelectOption(page, page.getByLabel("Input type"), "File batch");
+  await page.getByLabel("Choose batch files").setInputFiles([
+    {
+      name: "offline-first.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PWA_PRIVATE_BATCH_93"),
+    },
+    {
+      name: "offline-copy.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("PWA_PRIVATE_BATCH_93"),
+    },
+  ]);
+  await page.getByRole("button", { name: "Calculate batch" }).click();
+  await expect(
+    page.getByText("2 succeeded · 0 failed · 0 cancelled"),
+  ).toBeVisible();
+  await expect(page.getByText("1 candidate duplicate group")).toBeVisible();
+  const localStorage = await page.evaluate(() =>
+    JSON.stringify({ ...window.localStorage }),
+  );
+  expect(localStorage).not.toContain("PWA_PRIVATE_BATCH_93");
+  expect(localStorage).not.toContain("offline-first.bin");
 });
 
 test("runs the Database Connection Inspector from a cold offline tool shell", async ({
