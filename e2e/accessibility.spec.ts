@@ -163,6 +163,22 @@ test("keeps structured file import and overwrite confirmation accessible", async
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
 });
 
+test("keeps advanced data editor history keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/data-diff");
+  const left = page.getByRole("textbox", { name: "Left input" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" }).first();
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  const redo = toolbar.getByRole("button", { name: "Redo" });
+  await left.fill('{"accessible":true}');
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(redo).toBeEnabled();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

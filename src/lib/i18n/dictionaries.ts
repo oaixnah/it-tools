@@ -158,6 +158,9 @@ export interface DataDiffDictionary {
   invalidPatchError: string;
   unsupportedError: string;
   cancelled: string;
+  editHistory: string;
+  undo: string;
+  redo: string;
   leftField: string;
   rightField: string;
   baseField: string;
@@ -678,6 +681,9 @@ const dictionaries: Record<Locale, Dictionary> = {
       invalidPatchError: "JSON Patch 无效",
       unsupportedError: "基础格式无法表示 Patch 结果",
       cancelled: "处理已取消。",
+      editHistory: "编辑历史",
+      undo: "撤销",
+      redo: "重做",
       leftField: "左侧输入",
       rightField: "右侧输入",
       baseField: "基础文档",
@@ -928,6 +934,9 @@ const dictionaries: Record<Locale, Dictionary> = {
       invalidPatchError: "Invalid JSON Patch",
       unsupportedError: "The base format cannot represent the patched result",
       cancelled: "Processing cancelled.",
+      editHistory: "Edit history",
+      undo: "Undo",
+      redo: "Redo",
       leftField: "Left input",
       rightField: "Right input",
       baseField: "Base document",

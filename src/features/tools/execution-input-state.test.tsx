@@ -16,17 +16,20 @@ vi.mock("@/components/ui/code-editor", () => ({
     onChange,
     readOnly,
     ariaLabelledBy,
+    historyControls,
   }: {
     value: string;
     onChange?: (value: string) => void;
     readOnly?: boolean;
     ariaLabelledBy: string;
+    historyControls?: { label: string };
   }) => (
     <textarea
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
       readOnly={readOnly}
       aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
     />
   ),
 }));
@@ -90,5 +93,44 @@ describe("execution input state", () => {
     expect(generate).toBeEnabled();
     fireEvent.change(source, { target: { value: " \n" } });
     expect(generate).toBeDisabled();
+  });
+
+  it("exposes session edit history only on editable advanced data inputs", () => {
+    const { unmount } = render(<JsonSchemaMockTool locale="en" />);
+    expect(screen.getByLabelText("JSON Schema")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("JSON data")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
+
+    unmount();
+    render(<QueryTransformLab locale="en" />);
+    expect(screen.getByLabelText("Input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Expression / stylesheet")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
+
+    unmount();
+    render(<DataStructureGenerator locale="en" />);
+    expect(screen.getByLabelText("Input · JSON")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(
+      screen.getByLabelText("Model code · TypeScript"),
+    ).not.toHaveAttribute("data-history-controls");
   });
 });

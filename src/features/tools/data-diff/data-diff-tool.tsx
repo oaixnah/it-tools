@@ -301,6 +301,15 @@ function EditorPanel({
         languageName={format}
         ariaLabelledBy={labelId}
         placeholder={placeholder}
+        historyControls={
+          readOnly
+            ? undefined
+            : {
+                label: copy.editHistory,
+                undo: copy.undo,
+                redo: copy.redo,
+              }
+        }
         className="min-h-64 flex-1"
       />
     </section>

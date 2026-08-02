@@ -275,6 +275,50 @@ test("confirms a dropped file before replacing structured input", async ({
   await expect(input).toContainText('"dropped":true');
 });
 
+test("undoes and redoes advanced data editors without persisting their edit stack", async ({
+  page,
+}, testInfo) => {
+  const cases = [
+    ["data-diff", "Left input", 2],
+    ["query-transform-lab", "Input", 2],
+    ["json-schema-mock", "JSON Schema", 2],
+    ["data-structure-generator", "Input · JSON", 1],
+  ] as const;
+  const markers: string[] = [];
+
+  for (const [slug, inputLabel, toolbarCount] of cases) {
+    const marker = `SESSION_EDIT_${slug.toUpperCase().replaceAll("-", "_")}_42`;
+    markers.push(marker);
+    await page.goto(`/en/tools/${slug}`);
+    await expect(
+      page.getByRole("toolbar", { name: "Edit history" }),
+    ).toHaveCount(toolbarCount);
+    const input = page.getByRole("textbox", { name: inputLabel, exact: true });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" }).first();
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await input.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(input).not.toContainText(marker);
+    await expect(redo).toBeEnabled();
+    await redo.click();
+    await expect(input).toContainText(marker);
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const marker of markers) expect(stored).not.toContain(marker);
+});
+
 test("keeps content recommendations within the Pixel 7 viewport", async ({
   page,
 }, testInfo) => {

@@ -689,6 +689,25 @@ test("imports a structured text file while offline", async ({
   );
 });
 
+test("keeps advanced data edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/query-transform-lab");
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" }).first();
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  const redo = toolbar.getByRole("button", { name: "Redo" });
+  await input.fill('{"offlineAdvancedHistory":true}');
+  await undo.click();
+  await expect(input).not.toContainText("offlineAdvancedHistory");
+  await redo.click();
+  await expect(input).toContainText("offlineAdvancedHistory");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

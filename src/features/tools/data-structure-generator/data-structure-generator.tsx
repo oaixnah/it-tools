@@ -55,6 +55,9 @@ const labels = {
     cancel: "取消",
     copy: "复制",
     download: "下载",
+    editHistory: "编辑历史",
+    undo: "撤销",
+    redo: "重做",
   },
   en: {
     input: "Input",
@@ -67,6 +70,9 @@ const labels = {
     cancel: "Cancel",
     copy: "Copy",
     download: "Download",
+    editHistory: "Edit history",
+    undo: "Undo",
+    redo: "Redo",
   },
 } as const;
 
@@ -277,6 +283,11 @@ export function DataStructureGenerator({
             language={getDataFormatLanguage(sourceFormat)}
             languageName={sourceFormat}
             ariaLabelledBy="codegen-input-label"
+            historyControls={{
+              label: t.editHistory,
+              undo: t.undo,
+              redo: t.redo,
+            }}
             className="min-h-[320px] flex-1"
           />
         </section>

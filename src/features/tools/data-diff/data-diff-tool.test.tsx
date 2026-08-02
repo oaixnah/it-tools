@@ -29,6 +29,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder,
     ariaLabelledBy,
     languageName,
+    historyControls,
   }: {
     value: string;
     onChange?: (value: string) => void;
@@ -36,6 +37,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder?: string;
     ariaLabelledBy: string;
     languageName: string;
+    historyControls?: { label: string };
   }) => (
     <textarea
       value={value}
@@ -44,6 +46,7 @@ vi.mock("@/components/ui/code-editor", () => ({
       placeholder={placeholder}
       aria-labelledby={ariaLabelledBy}
       data-language={languageName}
+      data-history-controls={historyControls?.label}
     />
   ),
 }));
@@ -87,6 +90,28 @@ describe("DataDiffTool", () => {
       configurable: true,
       value: vi.fn(),
     });
+  });
+
+  it("exposes session edit history on inputs but not read-only results", async () => {
+    const user = userEvent.setup();
+    renderTool();
+    for (const label of ["Left input", "Right input"]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute(
+        "data-history-controls",
+        "Edit history",
+      );
+    }
+
+    await user.click(screen.getByRole("button", { name: "Apply patch mode" }));
+    for (const label of ["Base document", "JSON Patch"]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute(
+        "data-history-controls",
+        "Edit history",
+      );
+    }
+    expect(screen.getByLabelText("Result")).not.toHaveAttribute(
+      "data-history-controls",
+    );
   });
 
   it("requires both inputs for compare and patch execution", async () => {

@@ -52,6 +52,9 @@ const copy = {
     processing: "处理中…",
     valid: "数据符合 Schema",
     invalid: "数据不符合 Schema",
+    editHistory: "编辑历史",
+    undo: "撤销",
+    redo: "重做",
   },
   en: {
     validate: "Validate",
@@ -71,6 +74,9 @@ const copy = {
     processing: "Processing…",
     valid: "Data matches the schema",
     invalid: "Data does not match the schema",
+    editHistory: "Edit history",
+    undo: "Undo",
+    redo: "Redo",
   },
 } as const;
 
@@ -301,6 +307,11 @@ export function JsonSchemaMockTool({
             language={getDataFormatLanguage("json")}
             languageName="json"
             ariaLabelledBy="schema-left-label"
+            historyControls={{
+              label: t.editHistory,
+              undo: t.undo,
+              redo: t.redo,
+            }}
             className="min-h-[320px] flex-1"
           />
           {mode === "validate" ? (
@@ -317,6 +328,11 @@ export function JsonSchemaMockTool({
                 language={getDataFormatLanguage("json")}
                 languageName="json"
                 ariaLabelledBy="schema-data-label"
+                historyControls={{
+                  label: t.editHistory,
+                  undo: t.undo,
+                  redo: t.redo,
+                }}
                 className="min-h-[240px] flex-1"
               />
             </>

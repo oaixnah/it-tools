@@ -55,6 +55,9 @@ const labels = {
     download: "下载",
     cancel: "取消",
     processing: "处理中…",
+    editHistory: "编辑历史",
+    undo: "撤销",
+    redo: "重做",
   },
   en: {
     run: "Run",
@@ -67,6 +70,9 @@ const labels = {
     download: "Download",
     cancel: "Cancel",
     processing: "Processing…",
+    editHistory: "Edit history",
+    undo: "Undo",
+    redo: "Redo",
   },
 } as const;
 
@@ -268,6 +274,11 @@ export function QueryTransformLab({
             language={getDataFormatLanguage(language)}
             languageName={language}
             ariaLabelledBy="expression-input-label"
+            historyControls={{
+              label: t.editHistory,
+              undo: t.undo,
+              redo: t.redo,
+            }}
             className="min-h-[300px] flex-1"
           />
         </section>
@@ -284,6 +295,11 @@ export function QueryTransformLab({
             language={getDataFormatLanguage(engine === "xslt" ? "xml" : "json")}
             languageName={engine}
             ariaLabelledBy="expression-code-label"
+            historyControls={{
+              label: t.editHistory,
+              undo: t.undo,
+              redo: t.redo,
+            }}
             className="min-h-[300px] flex-1"
           />
         </section>
