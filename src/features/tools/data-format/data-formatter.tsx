@@ -9,6 +9,7 @@ import {
   Clipboard,
   Download,
   FileText,
+  FileUp,
   ListTree,
   LoaderCircle,
   Minimize2,
@@ -23,6 +24,13 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
 import {
@@ -39,11 +47,18 @@ import type {
   JsonExplorerDictionary,
 } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
+import {
+  getStructuredDataFileAccept,
+  readStructuredDataFile,
+  structuredDataFileMetadata,
+  type StructuredDataFileReadError,
+} from "@/lib/tools/data-format/file-import";
 import type {
   DataFormat,
   DataOperation,
   DataTransformInput,
   DataTransformOutput,
+  StructuredDataFormat,
 } from "@/lib/tools/data-format/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
@@ -60,7 +75,7 @@ interface DataFormatterHistoryState {
   outputView: "text" | "tree";
 }
 
-const structuredDataFormats: DataFormat[] = [
+const structuredDataFormats: StructuredDataFormat[] = [
   "json",
   "yaml",
   "xml",
@@ -88,7 +103,7 @@ export function DataFormatter({
   jsonExplorerCopy,
   executor = dataWorkerExecutor,
 }: {
-  sourceFormat: DataFormat;
+  sourceFormat: StructuredDataFormat;
   copy: DataFormatterDictionary;
   formatNames: Record<DataFormat, string>;
   jsonExplorerCopy?: JsonExplorerDictionary;
@@ -108,6 +123,13 @@ export function DataFormatter({
     "input",
   );
   const [resultInput, setResultInput] = React.useState<string | null>(null);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const [inputWasImported, setInputWasImported] = React.useState(false);
+  const [isDraggingFile, setIsDraggingFile] = React.useState(false);
+  const [pendingFileText, setPendingFileText] = React.useState<string | null>(
+    null,
+  );
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [lastOperation, setLastOperation] =
     React.useState<DataOperation>("format");
   const abortController = React.useRef<AbortController | null>(null);
@@ -119,6 +141,7 @@ export function DataFormatter({
   const outputFormat = result?.format ?? sourceFormat;
   const inputLabelId = `${sourceFormat}-input-label`;
   const outputLabelId = `${sourceFormat}-output-label`;
+  const fileMetadata = structuredDataFileMetadata[sourceFormat];
 
   useToolPresetAdapter({
     kind: `data-format:${sourceFormat}`,
@@ -173,6 +196,7 @@ export function DataFormatter({
           }
           abortController.current?.abort();
           setInput(state.input);
+          setInputWasImported(false);
           setTargetFormat(state.targetFormat);
           setResult(state.result ?? null);
           setResultInput(state.result ? state.input : null);
@@ -193,6 +217,7 @@ export function DataFormatter({
     abortController.current?.abort();
     const controller = new AbortController();
     const inputSnapshot = input;
+    const inputWasImportedSnapshot = inputWasImported;
     abortController.current = controller;
     setLastOperation(operation);
     setIsProcessing(true);
@@ -220,31 +245,33 @@ export function DataFormatter({
       const nextView =
         requestedView ??
         (execution.value.format !== "json" ? "text" : outputView);
-      void recordSuccess({
-        action: operation,
-        startedAt,
-        input: {
-          text: inputSnapshot,
-          sourceFormat,
-          operation,
-          targetFormat: operation === "convert" ? targetFormat : undefined,
-          queryExpression: operation === "query" ? queryExpression : undefined,
-        },
-        output: execution.value,
-        detail: `${inputSnapshot.length.toLocaleString()} chars`,
-        snapshot: {
-          version: 1,
-          kind: `data-format:${sourceFormat}`,
-          state: {
-            input: inputSnapshot,
-            targetFormat,
-            result: nextResult,
+      if (!inputWasImportedSnapshot)
+        void recordSuccess({
+          action: operation,
+          startedAt,
+          input: {
+            text: inputSnapshot,
+            sourceFormat,
             operation,
-            queryExpression,
-            outputView: nextView,
-          } satisfies DataFormatterHistoryState,
-        },
-      });
+            targetFormat: operation === "convert" ? targetFormat : undefined,
+            queryExpression:
+              operation === "query" ? queryExpression : undefined,
+          },
+          output: execution.value,
+          detail: `${inputSnapshot.length.toLocaleString()} chars`,
+          snapshot: {
+            version: 1,
+            kind: `data-format:${sourceFormat}`,
+            state: {
+              input: inputSnapshot,
+              targetFormat,
+              result: nextResult,
+              operation,
+              queryExpression,
+              outputView: nextView,
+            } satisfies DataFormatterHistoryState,
+          },
+        });
       if (operation === "validate") {
         toast.success(copy.validationSuccess, {
           icon: <CheckCircle2 className="size-4" />,
@@ -311,6 +338,9 @@ export function DataFormatter({
     setResult(null);
     setResultInput(null);
     setError(null);
+    setFileError(null);
+    setInputWasImported(false);
+    setPendingFileText(null);
     setIsProcessing(false);
     setOutputView("text");
     setQueryExpression("$");
@@ -324,8 +354,46 @@ export function DataFormatter({
     setResult(null);
     setResultInput(null);
     setError(null);
+    setFileError(null);
+    setInputWasImported(false);
     setIsProcessing(false);
     setOutputView("text");
+  }
+
+  function replaceInputWithFile(text: string) {
+    abortController.current?.abort();
+    abortController.current = null;
+    setInput(text);
+    setResult(null);
+    setResultInput(null);
+    setError(null);
+    setFileError(null);
+    setInputWasImported(true);
+    setIsProcessing(false);
+    setOutputView("text");
+    setMobilePanel("input");
+  }
+
+  function fileErrorCopy(fileReadError: StructuredDataFileReadError) {
+    if (fileReadError === "TOO_MANY_FILES") return copy.oneFileOnly;
+    if (fileReadError === "UNSUPPORTED_FILE") return copy.unsupportedFile;
+    if (fileReadError === "FILE_TOO_LARGE") return copy.fileTooLarge;
+    if (fileReadError === "INVALID_UTF8") return copy.invalidUtf8;
+    return copy.fileReadError;
+  }
+
+  async function importFiles(files: readonly File[]) {
+    setFileError(null);
+    const imported = await readStructuredDataFile(files, sourceFormat);
+    if (!imported.ok) {
+      setFileError(fileErrorCopy(imported.error));
+      return;
+    }
+    if (input.length > 0) {
+      setPendingFileText(imported.text);
+      return;
+    }
+    replaceInputWithFile(imported.text);
   }
 
   async function copyOutput() {
@@ -524,7 +592,7 @@ export function DataFormatter({
             variant="ghost"
             size="sm"
             onClick={clear}
-            disabled={!input && !output && !error}
+            disabled={!input && !output && !error && !fileError}
             className="sm:ml-auto"
           >
             <Trash2 />
@@ -625,11 +693,79 @@ export function DataFormatter({
               {input.length.toLocaleString()} {copy.characters}
             </span>
           </div>
+          <div
+            className={cn(
+              "bg-card flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-dashed px-3 py-2 transition-colors",
+              isDraggingFile && "border-primary bg-primary/5",
+            )}
+            data-testid={`${sourceFormat}-file-drop-zone`}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setIsDraggingFile(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+              setIsDraggingFile(true);
+            }}
+            onDragLeave={(event) => {
+              const relatedTarget = event.relatedTarget;
+              if (
+                !(relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(relatedTarget)
+              ) {
+                setIsDraggingFile(false);
+              }
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDraggingFile(false);
+              void importFiles(Array.from(event.dataTransfer.files));
+            }}
+          >
+            <FileUp className="text-muted-foreground size-4 shrink-0" />
+            <div className="min-w-40 flex-1">
+              <p className="text-xs font-medium">
+                {copy.dropFile} · {fileMetadata.extensions.join(" / ")}
+              </p>
+              <p className="text-muted-foreground mt-0.5 text-[10px] leading-4">
+                {copy.fileRequirements}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isProcessing}
+            >
+              {copy.importFile}
+            </Button>
+            <input
+              ref={fileInputRef}
+              className="sr-only"
+              type="file"
+              accept={getStructuredDataFileAccept(sourceFormat)}
+              aria-label={`${copy.importFile} · ${formatNames[sourceFormat]}`}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = "";
+                if (files.length) void importFiles(files);
+              }}
+            />
+            {fileError ? (
+              <p role="alert" className="text-destructive basis-full text-xs">
+                {fileError}
+              </p>
+            ) : null}
+          </div>
           <CodeEditor
             value={input}
             onChange={(value) => {
               setInput(value);
+              setInputWasImported(false);
               if (error) setError(null);
+              if (fileError) setFileError(null);
             }}
             language={getDataFormatLanguage(sourceFormat)}
             languageName={sourceFormat}
@@ -640,6 +776,7 @@ export function DataFormatter({
               undo: copy.undo,
               redo: copy.redo,
             }}
+            workspacePersistenceDisabled={inputWasImported}
             className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>
@@ -766,6 +903,34 @@ export function DataFormatter({
           </div>
         </section>
       </div>
+      <Dialog
+        open={pendingFileText !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingFileText(null);
+        }}
+      >
+        <DialogContent className="p-5">
+          <DialogTitle>{copy.overwriteFileTitle}</DialogTitle>
+          <DialogDescription className="mt-2">
+            {copy.overwriteFileDescription}
+          </DialogDescription>
+          <div className="mt-5 flex justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="outline">{copy.cancel}</Button>
+            </DialogClose>
+            <Button
+              onClick={() => {
+                if (pendingFileText !== null) {
+                  replaceInputWithFile(pendingFileText);
+                }
+                setPendingFileText(null);
+              }}
+            >
+              {copy.replaceInput}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

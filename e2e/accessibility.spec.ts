@@ -136,6 +136,33 @@ test("keeps privacy, history, and a representative tool accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps structured file import and overwrite confirmation accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/json-formatter");
+  const chooseFile = page.getByRole("button", {
+    name: "Choose file",
+    exact: true,
+  });
+  await chooseFile.focus();
+  await expect(chooseFile).toBeFocused();
+  await expectNoSeriousViolations(page);
+
+  await page.getByRole("textbox", { name: /Input/u }).fill('{"keep":true}');
+  await page.getByLabel("Choose file · JSON").setInputFiles({
+    name: "accessible.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"next":true}'),
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Replace the current input?",
+  });
+  await expect(dialog).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Cancel" }).focus();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

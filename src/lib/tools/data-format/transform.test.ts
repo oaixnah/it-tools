@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { maxTextInputBytes } from "@/lib/tools/text/types";
 import { dataFormatExamples } from "./examples";
 import type { DataTransformInput } from "./types";
 import type { DataFormat } from "./types";
@@ -722,5 +723,18 @@ describe("transformData", () => {
     expect(output.warnings?.map((warning) => warning.code)).toContain(
       "YAML_METADATA_LOSS",
     );
+  });
+
+  it("enforces the shared text byte limit before parsing", () => {
+    expect(
+      transformData({
+        text: "x".repeat(maxTextInputBytes + 1),
+        sourceFormat: "json",
+        operation: "format",
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "LIMIT_EXCEEDED" },
+    });
   });
 });

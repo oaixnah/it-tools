@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToolWorkspaceTextField } from "@/components/layout/tool-workspace-provider";
 
-export function WorkspaceCodeEditor(props: CodeEditorProps) {
+export function WorkspaceCodeEditor({
+  workspacePersistenceDisabled = false,
+  ...props
+}: CodeEditorProps & { workspacePersistenceDisabled?: boolean }) {
   const id = React.useId();
   const onChangeRef = React.useRef(props.onChange);
   onChangeRef.current = props.onChange;
@@ -17,6 +20,7 @@ export function WorkspaceCodeEditor(props: CodeEditorProps) {
   useToolWorkspaceTextField({
     id,
     readOnly: props.readOnly ?? false,
+    persistable: !workspacePersistenceDisabled,
     value: props.value,
     apply,
   });
@@ -41,6 +45,7 @@ export function WorkspaceTextarea({
   useToolWorkspaceTextField({
     id,
     readOnly: readOnly ?? false,
+    persistable: true,
     value: typeof value === "string" ? value : String(value ?? ""),
     apply,
   });
@@ -72,6 +77,7 @@ export function WorkspaceInput({
   useToolWorkspaceTextField({
     id,
     readOnly: readOnly ?? false,
+    persistable: true,
     value: typeof value === "string" ? value : String(value ?? ""),
     apply,
   });

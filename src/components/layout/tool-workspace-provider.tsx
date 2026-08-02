@@ -107,6 +107,7 @@ export function useToolHandoffSender() {
 interface RegisteredTextField {
   id: string;
   readOnly: boolean;
+  persistable?: boolean;
   value: string;
   apply: (value: string) => void;
 }
@@ -426,9 +427,12 @@ export function ToolWorkspaceProvider({
   const adapter = React.useMemo<ToolWorkspaceAdapter>(
     () => ({
       version: 1,
-      captureDraft: () => primaryInput?.value ?? null,
+      captureDraft: () =>
+        primaryInput && primaryInput.persistable !== false
+          ? primaryInput.value
+          : null,
       restoreDraft: (text) => {
-        if (!primaryInput) return false;
+        if (!primaryInput || primaryInput.persistable === false) return false;
         primaryInput.apply(text);
         return true;
       },
@@ -538,6 +542,7 @@ export function ToolWorkspaceProvider({
     if (
       !ready ||
       !draftEnabled ||
+      primaryInput?.persistable === false ||
       !draft ||
       draft.adapterVersion !== adapter.version ||
       restoredDraftRef.current === draft.updatedAt
@@ -549,7 +554,13 @@ export function ToolWorkspaceProvider({
   }, [adapter, draft, draftEnabled, ready]);
 
   React.useEffect(() => {
-    if (!ready || !draftEnabled || !primaryInput) return;
+    if (
+      !ready ||
+      !draftEnabled ||
+      !primaryInput ||
+      primaryInput.persistable === false
+    )
+      return;
     const text = primaryInput.value;
     if (draft?.text === text) return;
     const timer = window.setTimeout(() => {
@@ -1340,7 +1351,7 @@ export function useToolWorkspaceTextField(field: RegisteredTextField) {
     React.useContext(ToolWorkspaceContext) ?? detachedWorkspaceContext;
   React.useEffect(
     () => context.registerTextField(field),
-    [context, field.id, field.readOnly, field.apply],
+    [context, field.id, field.readOnly, field.persistable, field.apply],
   );
   React.useEffect(
     () => context.updateTextField(field.id, field.value),
@@ -1381,7 +1392,13 @@ export function useToolPresetAdapter(adapter: ToolPresetAdapter) {
 export function useToolTextOutput(value: string) {
   const id = React.useId();
   const apply = React.useCallback(() => {}, []);
-  useToolWorkspaceTextField({ id, readOnly: true, value, apply });
+  useToolWorkspaceTextField({
+    id,
+    readOnly: true,
+    persistable: false,
+    value,
+    apply,
+  });
 }
 
 export function useToolFileInput(

@@ -671,6 +671,24 @@ test("keeps structured edit history available offline", async ({
   await expect(input).toContainText("offlineUndo");
 });
 
+test("imports a structured text file while offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/json-formatter");
+  await page.getByLabel("Choose file · JSON").setInputFiles({
+    name: "offline.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"offlineImport":true}'),
+  });
+  await expect(page.getByRole("textbox", { name: /Input/u })).toContainText(
+    '"offlineImport":true',
+  );
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

@@ -163,6 +163,110 @@ describe("DataFormatter", () => {
     },
   );
 
+  it.each([
+    ["json", ".json", "application/json"],
+    ["yaml", ".yml", "application/yaml"],
+    ["xml", ".xml", "application/xml"],
+    ["toml", ".toml", "application/toml"],
+    ["ini", ".ini", "text/plain"],
+    ["properties", ".properties", "text/x-java-properties"],
+  ] as const)(
+    "offers matching file selection metadata for %s",
+    (sourceFormat, extension, mimeType) => {
+      renderFormatter(sourceFormat);
+      const picker = screen.getByLabelText(
+        `Choose file · ${dictionary.formats[sourceFormat]}`,
+      );
+      expect(picker).toHaveAttribute(
+        "accept",
+        expect.stringContaining(extension),
+      );
+      expect(picker).toHaveAttribute(
+        "accept",
+        expect.stringContaining(mimeType),
+      );
+      expect(screen.getByText(/current page memory only/)).toBeVisible();
+    },
+  );
+
+  it("imports a matching strict UTF-8 file and clears stale output", async () => {
+    const user = userEvent.setup();
+    renderFormatter("json");
+    const input = screen.getByLabelText(/Input/);
+    const output = screen.getByLabelText(/Output/);
+    fireEvent.change(input, { target: { value: '{"old":true}' } });
+    await user.click(screen.getByRole("button", { name: "Format" }));
+    await waitFor(() => expect(output).not.toHaveValue(""));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    await user.upload(
+      screen.getByLabelText("Choose file · JSON"),
+      new File(['{"imported":true}'], "source.json", {
+        type: "application/json",
+      }),
+    );
+
+    await waitFor(() => expect(input).toHaveValue('{"imported":true}'));
+    expect(output).toHaveValue("");
+  });
+
+  it("confirms before a file replaces non-empty input", async () => {
+    const user = userEvent.setup();
+    renderFormatter("yaml");
+    const input = screen.getByLabelText(/Input/);
+    const picker = screen.getByLabelText("Choose file · YAML");
+    fireEvent.change(input, { target: { value: "keep: true" } });
+    const replacement = new File(["next: true"], "source.yaml", {
+      type: "application/yaml",
+    });
+
+    await user.upload(picker, replacement);
+    expect(
+      await screen.findByRole("dialog", { name: "Replace the current input?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(input).toHaveValue("keep: true");
+
+    await user.upload(picker, replacement);
+    await user.click(
+      await screen.findByRole("button", { name: "Replace input" }),
+    );
+    expect(input).toHaveValue("next: true");
+  });
+
+  it("rejects multiple, mismatched, and malformed UTF-8 files inline", async () => {
+    renderFormatter("json");
+    const zone = screen.getByTestId("json-file-drop-zone");
+    const first = new File(["{}"], "one.json", { type: "application/json" });
+    const second = new File(["{}"], "two.json", { type: "application/json" });
+    fireEvent.drop(zone, { dataTransfer: { files: [first, second] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Import one file at a time.",
+    );
+
+    fireEvent.drop(zone, {
+      dataTransfer: {
+        files: [new File(["{}"], "source.xml", { type: "application/xml" })],
+      },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /does not match the current source format/,
+    );
+
+    fireEvent.drop(zone, {
+      dataTransfer: {
+        files: [
+          new File([new Uint8Array([0xc3, 0x28])], "source.json", {
+            type: "application/json",
+          }),
+        ],
+      },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The file is not valid UTF-8 text.",
+    );
+  });
+
   it("formats and minifies JSON", async () => {
     const user = userEvent.setup();
     renderFormatter();

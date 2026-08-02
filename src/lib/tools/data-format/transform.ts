@@ -17,6 +17,7 @@ import {
   jsonToDelimited,
   parseDelimited,
 } from "@/lib/tools/delimited-data/transform";
+import { validateTextInput } from "@/lib/tools/text/transform";
 import type {
   ToolError,
   ToolExecutionResult,
@@ -1083,6 +1084,8 @@ function assertSupportedConversion(source: DataFormat, target?: DataFormat) {
 export function transformData(
   input: DataTransformInput,
 ): ToolExecutionResult<DataTransformOutput> {
+  const validText = validateTextInput(input.text);
+  if (!validText.ok) return validText;
   if (!input.text.trim() && input.operation !== "escape") {
     return {
       ok: false,

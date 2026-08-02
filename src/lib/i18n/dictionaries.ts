@@ -28,6 +28,17 @@ export interface DataFormatterDictionary {
   editHistory: string;
   undo: string;
   redo: string;
+  importFile: string;
+  dropFile: string;
+  fileRequirements: string;
+  oneFileOnly: string;
+  unsupportedFile: string;
+  fileTooLarge: string;
+  invalidUtf8: string;
+  fileReadError: string;
+  overwriteFileTitle: string;
+  overwriteFileDescription: string;
+  replaceInput: string;
   processing: string;
   copySuccess: string;
   copyError: string;
@@ -275,6 +286,18 @@ const zhFormatterCommon = {
   editHistory: "编辑历史",
   undo: "撤销",
   redo: "重做",
+  importFile: "选择文件",
+  dropFile: "拖放文件到这里",
+  fileRequirements: "严格 UTF-8 · 最大 5 MiB · 仅当前页面内存",
+  oneFileOnly: "一次只能导入一个文件。",
+  unsupportedFile: "文件扩展名或 MIME 类型与当前来源格式不匹配。",
+  fileTooLarge: "文件不能超过 5 MiB。",
+  invalidUtf8: "文件不是有效的 UTF-8 文本。",
+  fileReadError: "无法读取该文件，请重试。",
+  overwriteFileTitle: "替换当前输入？",
+  overwriteFileDescription:
+    "导入文件将替换当前输入，并清空现有输出。此操作可以通过当前页面的撤销功能恢复。",
+  replaceInput: "替换输入",
   processing: "处理中…",
   copySuccess: "已复制到剪贴板",
   copyError: "复制失败，请手动复制",
@@ -316,6 +339,19 @@ const enFormatterCommon = {
   editHistory: "Edit history",
   undo: "Undo",
   redo: "Redo",
+  importFile: "Choose file",
+  dropFile: "Drop a file here",
+  fileRequirements: "Strict UTF-8 · 5 MiB maximum · current page memory only",
+  oneFileOnly: "Import one file at a time.",
+  unsupportedFile:
+    "The file extension or MIME type does not match the current source format.",
+  fileTooLarge: "The file must not exceed 5 MiB.",
+  invalidUtf8: "The file is not valid UTF-8 text.",
+  fileReadError: "The file could not be read. Try again.",
+  overwriteFileTitle: "Replace the current input?",
+  overwriteFileDescription:
+    "Importing the file replaces the current input and clears the existing output. You can restore the edit through this page's undo control.",
+  replaceInput: "Replace input",
   processing: "Processing…",
   copySuccess: "Copied to clipboard",
   copyError: "Could not copy. Please copy manually.",

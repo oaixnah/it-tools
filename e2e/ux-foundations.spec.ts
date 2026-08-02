@@ -142,6 +142,139 @@ test("undoes and redoes structured input without persisting it", async ({
   }
 });
 
+test("imports a local structured file without network or persistent storage", async ({
+  page,
+}, testInfo) => {
+  const marker = "LOCAL_JSON_FILE_PRIVATE_42";
+  const fileName = "private-source-42.json";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requests.push(request.postData() ?? "");
+  });
+  await page.goto("/en/tools/json-formatter");
+  if (testInfo.project.name === "chromium") {
+    await page
+      .getByRole("button", { name: "Open continuous workspace" })
+      .click();
+    const workspace = page.getByRole("dialog", {
+      name: "Continuous workspace",
+    });
+    await workspace.getByRole("tab", { name: "Draft" }).click();
+    await workspace.getByRole("button", { name: "Enable drafts" }).click();
+    await workspace.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Open execution history" }).click();
+    await page
+      .getByRole("button", { name: "Enable history for this tool" })
+      .click();
+    await page.keyboard.press("Escape");
+  }
+  await page.getByLabel("Choose file · JSON").setInputFiles({
+    name: fileName,
+    mimeType: "application/json",
+    buffer: Buffer.from(`{"value":"${marker}"}`),
+  });
+  await expect(page.getByRole("textbox", { name: /Input/u })).toContainText(
+    marker,
+  );
+  if (testInfo.project.name === "chromium") {
+    await page.waitForTimeout(800);
+    await page.getByRole("button", { name: "Format", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: /Output/u })).toContainText(
+      marker,
+    );
+  }
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  expect(`${requests.join("\n")} ${stored}`).not.toContain(marker);
+  expect(stored).not.toContain(fileName);
+
+  if (testInfo.project.name === "mobile") {
+    await expect(page.getByText(/current page memory only/)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
+test("confirms a dropped file before replacing structured input", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium");
+  await page.goto("/en/tools/json-formatter");
+  const input = page.getByRole("textbox", { name: /Input/u });
+  const dropZone = page.getByTestId("json-file-drop-zone");
+  await input.fill('{"keep":true}');
+
+  async function dropReplacement() {
+    await dropZone.evaluate((element) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(
+        new File(['{"dropped":true}'], "dropped.json", {
+          type: "application/json",
+        }),
+      );
+      element.dispatchEvent(
+        new DragEvent("drop", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+        }),
+      );
+    });
+  }
+
+  await dropReplacement();
+  await expect(
+    page.getByRole("dialog", { name: "Replace the current input?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(input).toContainText('"keep":true');
+
+  await dropReplacement();
+  await page.getByRole("button", { name: "Replace input" }).click();
+  await expect(input).toContainText('"dropped":true');
+});
+
 test("keeps content recommendations within the Pixel 7 viewport", async ({
   page,
 }, testInfo) => {

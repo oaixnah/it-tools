@@ -2666,6 +2666,20 @@ describe("toolRegistry icons", () => {
     });
   });
 
+  it.each([
+    "json-formatter",
+    "yaml-formatter",
+    "xml-formatter",
+    "toml-formatter",
+    "ini-formatter",
+    "properties-formatter",
+  ] as const)("registers %s with local file import", (slug) => {
+    const tool = getTool(slug)!;
+    expect(tool.inputTypes).toEqual(["text", "file"]);
+    expect(tool.capabilities).toContain("file-input");
+    expect(tool.privacy).toEqual({ retention: "none" });
+  });
+
   it("keeps JOSE inspection session-only because tokens are secret", () => {
     const tool = getTool("jose-inspector")!;
     expect(tool.sensitivity).toBe("secret");
