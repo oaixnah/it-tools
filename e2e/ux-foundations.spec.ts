@@ -2210,6 +2210,50 @@ test("keeps custom text history off parameter and read-only surfaces", async ({
   }
 });
 
+test("undoes Unicode inspection text with a scoped editor lifecycle", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/unicode-inspector");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+
+  await page.getByRole("button", { name: "Invisible characters" }).click();
+  const editor = page.getByRole("textbox", { name: "Text to inspect" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  const redo = toolbar.getByRole("button", { name: "Redo" });
+  await expect(undo).toBeDisabled();
+  await editor.fill("UNICODE_HISTORY_MARKER\u200b");
+  await expect(undo).toBeEnabled();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(toolbar).toHaveCount(1);
+  await expect(page.getByLabel("Visible escaped text")).toHaveAttribute(
+    "readonly",
+  );
+  await undo.click();
+  await expect(editor).not.toContainText("UNICODE_HISTORY_MARKER");
+  await redo.click();
+  await expect(editor).toContainText("UNICODE_HISTORY_MARKER");
+
+  await page.getByRole("button", { name: "Character lookup" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Invisible characters" }).click();
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

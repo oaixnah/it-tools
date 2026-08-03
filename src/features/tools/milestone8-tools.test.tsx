@@ -124,6 +124,10 @@ describe("milestone 8 tools", () => {
     await user.click(
       screen.getByRole("button", { name: "Invisible characters" }),
     );
+    expect(screen.getByLabelText("Text to inspect")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.click(screen.getByRole("button", { name: "Analyze" }));
     await waitFor(() =>
       expect(
@@ -131,6 +135,12 @@ describe("milestone 8 tools", () => {
           .value,
       ).toContain("U+202E"),
     );
+    expect(screen.getByLabelText("Visible escaped text")).not.toHaveAttribute(
+      "data-history-controls",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Character lookup" }));
+    expect(screen.queryByLabelText("Text to inspect")).not.toBeInTheDocument();
   });
 
   it("uploads original bytes for encoding detection", async () => {

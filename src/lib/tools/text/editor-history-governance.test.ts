@@ -175,7 +175,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 44,
+      editable: 45,
       readOnly: 10,
       conditional: 1,
     });
@@ -211,6 +211,7 @@ describe("CodeMirror edit history governance", () => {
       "src/features/tools/text-generator/text-generator.tsx",
       "src/features/tools/url-encoder/url-encoder.tsx",
       "src/features/tools/punycode-converter/punycode-converter.tsx",
+      "src/features/tools/unicode-inspector/unicode-inspector.tsx",
     ];
     for (const sourceFile of readOnlyOutputSources) {
       expect(
@@ -418,5 +419,44 @@ describe("CodeMirror edit history governance", () => {
         },
       });
     }
+  });
+
+  it("locks Unicode inspection history to its text-only mode", () => {
+    expect(getTool("unicode-inspector")).toMatchObject({
+      executionMode: "local",
+      sensitivity: "normal",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: expect.arrayContaining([
+        "offline",
+        "file-input",
+        "file-output",
+        "history",
+      ]),
+      workspace: {
+        ports: expect.arrayContaining([
+          expect.objectContaining({
+            direction: "input",
+            kind: "text",
+            primary: true,
+          }),
+          expect.objectContaining({
+            direction: "output",
+            kind: "text",
+            primary: true,
+          }),
+        ]),
+      },
+    });
+    expect(
+      inspectWorkspaceFields(
+        join(
+          repositoryRoot,
+          "src/features/tools/unicode-inspector/unicode-inspector.tsx",
+        ),
+        "WorkspaceTextarea",
+      ).map((instance) => instance.mode),
+    ).toEqual(["readOnly"]);
   });
 });

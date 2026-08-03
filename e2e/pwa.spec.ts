@@ -1076,6 +1076,24 @@ test("keeps line-oriented calculation edit history available offline", async ({
   await expect(values).toContainText("42.4242");
 });
 
+test("keeps Unicode inspection edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/unicode-inspector");
+  await page.getByRole("button", { name: "Invisible characters" }).click();
+  const input = page.getByRole("textbox", { name: "Text to inspect" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await input.fill("UNICODE_OFFLINE_HISTORY\u200b");
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(input).not.toContainText("UNICODE_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(input).toContainText("UNICODE_OFFLINE_HISTORY");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

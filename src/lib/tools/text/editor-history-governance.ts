@@ -389,6 +389,17 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["rendered diff result"],
   },
   {
+    sourceFile: "src/features/tools/unicode-inspector/unicode-inspector.tsx",
+    toolSlugs: ["unicode-inspector"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["invisible-character inspection text"],
+    excludedFields: [
+      "character lookup, binary encoding detection, and visible escaped output",
+    ],
+  },
+  {
     sourceFile: "src/features/tools/url-encoder/url-encoder.tsx",
     toolSlugs: ["url-encoder"],
     editableEditors: 1,

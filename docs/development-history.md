@@ -1089,6 +1089,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 定向治理/组件 4 文件 27 项、全量 391 文件 3,034 项、Chromium/Pixel 7 主流程及治理 10 项、键盘/axe 3 项、lint、格式、276 页生产构建和完整生产 PWA 通过；完整 PWA 为 94 项通过、94 项按移动策略跳过，PWA 为 51 条、11,823,942 字节且保持 target。下一任务执行编辑历史阶段收尾审计；无一致候选批次时返回发布与 Pro 双区域真实证据主线，发布和产品状态不提升。
 
+### 里程碑 EJ：Unicode 不可见字符会话历史
+
+收尾审计确认 Unicode、Base、Mail、Compression 与 Binary Serialization 的显式历史长输入构成一致编码批次，密钥、结构化短文、二进制检测和零持久化工具继续排除。Unicode Inspector 首先把不可见字符检查文本迁入 plain-text CodeMirror；字符查询、文件编码检测和只读转义结果不显示工具栏，模式卸载后旧编辑栈清空。注册保持 `local`、`normal`、零留存、文件输入、离线、历史和主文本工作区端口。
+
+专项 axe 发现当前模式按钮 4.26:1 对比度并在本任务修复为高对比选中态与 `aria-pressed`。定向治理/组件 2 文件 16 项、全量 391 文件 3,035 项、Chromium/Pixel 7 新历史与既有主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,824,260 字节且保持 target。下一任务纵向交付 Base Encoder 主文本历史；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1321,4 +1327,5 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | Database Connection、Gitignore 与 Request Code 长字段新增会话撤销/重做             |
 | 2026-08-03 | 剩余显式历史批次锁定严格替换、预设、条件栈、QR 排除与完整生产 PWA 基线             |
 | 2026-08-03 | Business Day、CIDR 与 Math 行式输入新增会话撤销/重做并明确 QR No-Go                |
-| 2026-08-03 | 行式计算历史批次锁定外部恢复、条件栈、工作区端口、QR 排除与完整生产 PWA 基线      |
+| 2026-08-03 | 行式计算历史批次锁定外部恢复、条件栈、工作区端口、QR 排除与完整生产 PWA 基线       |
+| 2026-08-03 | Unicode 不可见字符文本新增会话撤销/重做并修复模式选中态对比度                      |

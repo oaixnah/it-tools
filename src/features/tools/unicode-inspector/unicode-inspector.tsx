@@ -10,13 +10,18 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   UnicodeToolRequest,
   UnicodeToolResponse,
 } from "@/lib/tools/unicode/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { unicodeWorkerExecutor } from "./worker-executor";
 
@@ -175,7 +180,8 @@ export function UnicodeInspector({
           <Button
             key={value}
             size="sm"
-            variant={mode === value ? "default" : "outline"}
+            variant={mode === value ? "secondary" : "outline"}
+            aria-pressed={mode === value}
             onClick={() => selectMode(value)}
           >
             {label}
@@ -285,19 +291,21 @@ export function UnicodeInspector({
       ) : null}
       {mode === "inspect" ? (
         <section className="border-b p-3">
-          <label
+          <span
+            id="unicode-inspect-input-label"
             className="mb-2 block text-xs font-semibold"
-            htmlFor="unicode-inspect-input"
           >
             {zh ? "待检查文本" : "Text to inspect"}
-          </label>
-          <Textarea
-            id="unicode-inspect-input"
-            aria-label={zh ? "待检查文本" : "Text to inspect"}
-            className="min-h-40 w-full resize-y font-mono text-sm"
+          </span>
+          <CodeEditor
+            ariaLabelledBy="unicode-inspect-input-label"
+            className="min-h-40 w-full font-mono text-sm"
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            historyControls={getEditorHistoryControls(locale)}
+            onChange={(value) => {
+              setText(value);
               setResult(null);
             }}
           />
