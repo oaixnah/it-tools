@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function openExecutionHistory(page: Page) {
+  const button = page.getByRole("button", { name: "Open execution history" });
+  if (!(await button.isVisible())) {
+    await page.getByRole("button", { name: "More actions" }).click();
+  }
+  await button.click();
+}
 
 test("starts from task cards and keeps the full catalog collapsed", async ({
   page,
@@ -1684,6 +1692,98 @@ test("undoes line-oriented calculation inputs with scoped editor lifecycles", as
   });
   const externalized = `${requestBodies.join("\n")} ${stored}`;
   for (const marker of markers) expect(externalized).not.toContain(marker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
+test("governs line-oriented restores, short fields, results, and QR exclusion", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/business-day");
+  const holidayEditor = page.getByRole("textbox", { name: "Holidays" });
+  const holidayToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const holidayUndo = holidayToolbar.getByRole("button", { name: "Undo" });
+  await page.getByLabel("Start date").fill("2024-07-01");
+  await page.getByLabel("End date").fill("2024-07-07");
+  await page.getByLabel("Saturday").click();
+  await expect(holidayUndo).toBeDisabled();
+
+  await openExecutionHistory(page);
+  const history = page.getByRole("dialog", { name: "Execution history" });
+  await history
+    .getByRole("button", { name: "Enable history for this tool" })
+    .click();
+  await history.getByRole("button", { name: "Close" }).click();
+  await holidayEditor.fill("2024-07-04");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(holidayToolbar).toHaveCount(1);
+  await holidayEditor.fill("2099-01-01");
+  await openExecutionHistory(page);
+  await history.getByRole("button", { name: "Restore" }).click();
+  await page
+    .getByRole("dialog", { name: "Replace the current workspace?" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await expect(holidayEditor).toContainText("2024-07-04");
+  await holidayUndo.click();
+  await expect(holidayEditor).toContainText("2099-01-01");
+  await holidayToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(holidayEditor).toContainText("2024-07-04");
+
+  await page.goto("/en/tools/cidr-matcher");
+  const cidrToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const cidrUndo = cidrToolbar.getByRole("button", { name: "Undo" });
+  await page.getByRole("textbox", { name: "Target CIDR" }).fill("10.0.0.0/8");
+  await expect(cidrUndo).toBeDisabled();
+  await page.getByRole("button", { name: "IPv4 sample" }).click();
+  await expect(cidrUndo).toBeEnabled();
+  await cidrUndo.click();
+  await expect(
+    page.getByRole("textbox", { name: "IP addresses (one per line)" }),
+  ).not.toContainText("2001:db8::1");
+  await expect(page.getByRole("textbox", { name: "Target CIDR" })).toHaveValue(
+    "192.0.2.129/24",
+  );
+  await cidrToolbar.getByRole("button", { name: "Redo" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(cidrToolbar).toHaveCount(1);
+  await page.getByRole("button", { name: "Network relationship" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Address membership" }).click();
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  await page.goto("/en/tools/math-calculator");
+  await page.getByLabel("Percentage").fill("25");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByLabel("Calculation category").click();
+  await page.getByRole("option", { name: "Average", exact: true }).click();
+  const values = page.getByRole("textbox", { name: "Value list" });
+  const mathToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await values.fill("1\n2\n3");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  await expect(mathToolbar).toHaveCount(1);
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(values).not.toContainText("123");
+  await mathToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(values).toContainText("123");
+
+  await page.goto("/en/tools/qr-code-generator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("textbox", { name: "UTF-8 text" })).toBeVisible();
 
   if (testInfo.project.name === "mobile") {
     expect(

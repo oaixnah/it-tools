@@ -73,5 +73,6 @@
 - Database Connection、Gitignore 与 Request Code 必须保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别固定为 `secret`、`normal`、`secret`；Database 继续声明文件输入能力；
 - Database 严格导入与 Gitignore/Request Code 示例替换必须形成独立可撤销步骤；Gitignore 模板勾选不得启用自定义文本栈，Request Code 未启用 Body 时不得挂载历史工具栏；
 - Business Day、CIDR Matcher 与 Math Calculator 必须保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别为 `normal`、`personal`、`normal`；目标行式字段进入 CodeMirror，短字段、选择器和结果保持排除；
+- 三工具的输出类型和主文本输入/输出工作区端口必须保持兼容；执行历史恢复、CIDR 示例替换与 Math 清空必须作为独立可撤销步骤，且不得新增结果侧工具栏；
 - CIDR 切换网络比较、Math 切换非平均值模式时必须卸载目标实例并清空页面编辑栈；日期、周末和其他短字段不得启用目标撤销栈；
 - QR Code 的原生 Textarea 候选必须继续存在，且 `secret`、`workspace.persistence: disabled` 与未声明历史能力的注册关系不得被本批静默改变。

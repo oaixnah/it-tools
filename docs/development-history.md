@@ -1083,6 +1083,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 注册事实保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别为 `normal`、`personal`、`normal`。QR Code 的纯会话撤销结论为 No-Go：当前工具为 `secret`、禁用工作区持久化且未声明历史能力，复用“编辑历史”文案会混淆页面撤销与已保存历史。定向治理/组件 4 文件 26 项、全量 391 文件 3,033 项、Chromium/Pixel 7 主流程 8 项、键盘/axe 3 项、请求/存储哨兵、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,823,942 字节且保持 target。下一任务执行本批独立模块治理；发布和产品状态不提升。
 
+### 里程碑 EI：行式计算输入会话历史治理
+
+注册治理锁定 Business Day、CIDR Matcher 与 Math Calculator 的本地零留存、敏感级别、输出类型、离线/历史能力和主文本工作区端口。执行历史恢复、CIDR 示例替换与 Math 清空形成独立可撤销步骤；日期、周末、目标 CIDR、其他数学短字段及全部结果不启用或复制工具栏，CIDR/Math 条件实例卸载后旧栈清空。QR Code 保持 `secret`、工作区持久化禁用、无历史能力与原生 Textarea 的 No-Go。
+
+定向治理/组件 4 文件 27 项、全量 391 文件 3,034 项、Chromium/Pixel 7 主流程及治理 10 项、键盘/axe 3 项、lint、格式、276 页生产构建和完整生产 PWA 通过；完整 PWA 为 94 项通过、94 项按移动策略跳过，PWA 为 51 条、11,823,942 字节且保持 target。下一任务执行编辑历史阶段收尾审计；无一致候选批次时返回发布与 Pro 双区域真实证据主线，发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1315,3 +1321,4 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | Database Connection、Gitignore 与 Request Code 长字段新增会话撤销/重做             |
 | 2026-08-03 | 剩余显式历史批次锁定严格替换、预设、条件栈、QR 排除与完整生产 PWA 基线             |
 | 2026-08-03 | Business Day、CIDR 与 Math 行式输入新增会话撤销/重做并明确 QR No-Go                |
+| 2026-08-03 | 行式计算历史批次锁定外部恢复、条件栈、工作区端口、QR 排除与完整生产 PWA 基线      |

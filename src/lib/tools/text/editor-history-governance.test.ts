@@ -391,4 +391,32 @@ describe("CodeMirror edit history governance", () => {
       );
     }
   });
+
+  it("locks line-oriented calculation workspace and artifact contracts", () => {
+    const tools = [
+      ["business-day", ["text"]],
+      ["cidr-matcher", ["text", "file"]],
+      ["math-calculator", ["text"]],
+    ] as const;
+    for (const [slug, outputTypes] of tools) {
+      expect(getTool(slug)).toMatchObject({
+        outputTypes,
+        capabilities: expect.arrayContaining(["file-output", "history"]),
+        workspace: {
+          ports: expect.arrayContaining([
+            expect.objectContaining({
+              direction: "input",
+              kind: "text",
+              primary: true,
+            }),
+            expect.objectContaining({
+              direction: "output",
+              kind: "text",
+              primary: true,
+            }),
+          ]),
+        },
+      });
+    }
+  });
 });
