@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   inspectDotenv,
@@ -29,6 +29,8 @@ import type {
 } from "@/lib/tools/dotenv/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import {
   strictTextFileErrorMessage,
   TextFileOverwriteDialog,
@@ -339,15 +341,19 @@ export function EnvInspector({ locale }: { locale: Locale }) {
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 flex-col gap-3 p-3">
-          <h2 className="text-xs font-semibold">{copy.source}</h2>
-          <WorkspaceTextarea
-            aria-label={copy.source}
+          <h2 id="env-inspector-source-label" className="text-xs font-semibold">
+            {copy.source}
+          </h2>
+          <CodeEditor
+            ariaLabelledBy="env-inspector-source-label"
             value={source}
             placeholder={copy.sourcePlaceholder}
-            className="min-h-80 flex-1 resize-none font-mono text-xs"
-            spellCheck={false}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            className="min-h-80 flex-1 text-xs"
+            historyControls={getEditorHistoryControls(locale)}
             workspacePersistenceDisabled={sourceWasImported}
-            onChange={(event) => updateSource(event.target.value)}
+            onChange={updateSource}
           />
           {fileImport.fileError ? (
             <p

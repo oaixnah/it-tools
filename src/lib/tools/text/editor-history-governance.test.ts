@@ -160,7 +160,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 29,
+      editable: 33,
       readOnly: 10,
       conditional: 1,
     });
@@ -214,6 +214,10 @@ describe("CodeMirror edit history governance", () => {
       "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
       "src/features/tools/curl-request-converter/curl-request-converter.tsx",
       "src/features/tools/git-command-builder/git-command-builder.tsx",
+      "src/features/tools/env-inspector/env-inspector.tsx",
+      "src/features/tools/dockerfile-analyzer/dockerfile-analyzer.tsx",
+      "src/features/tools/docker-compose-analyzer/docker-compose-analyzer.tsx",
+      "src/features/tools/kubernetes-manifest-analyzer/kubernetes-manifest-analyzer.tsx",
     ];
     for (const sourceFile of noNativeTextareaSources) {
       expect(

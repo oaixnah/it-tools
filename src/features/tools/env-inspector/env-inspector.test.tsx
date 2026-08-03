@@ -53,6 +53,30 @@ vi.mock(
   },
 );
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
+
 beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
@@ -67,6 +91,10 @@ describe("EnvInspector", () => {
   it("hides every value, reveals only in the current view, and resets reveal state", async () => {
     const user = userEvent.setup();
     render(<EnvInspector locale="en" />);
+    expect(screen.getByLabelText("dotenv input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
 
     await user.type(
       screen.getByLabelText("dotenv input"),

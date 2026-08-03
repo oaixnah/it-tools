@@ -8,7 +8,7 @@
 - 显式只读编辑器不得显示历史工具栏；同一共享面板同时承载可编辑与只读模式时，必须只在可编辑模式提供工具栏。
 - 编辑栈只存在于当前编辑器实例，刷新后清空；不得写入草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 - 工具原有草稿、预设、严格文件导入、覆盖确认、敏感性和连续工作区协议保持不变；撤销导入值被视为用户主动编辑。
-- 原生 Textarea 不会因为治理被静默迁移。当前批次只处理 Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command 的 Message/Pathspecs；短字段和生成结果继续排除。下一批候选为 Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer，其余多模式、二进制和密钥字段按工具风险另行审计。
+- 原生 Textarea 不会因为治理被静默迁移。当前批次只处理 Env、Dockerfile、Docker Compose 与 Kubernetes 的严格主输入；文件入口、揭示控件和结果卡片继续排除。下一批候选为 Cache-Control Analyzer、CORS Analyzer、HTTP Header Analyzer 与 HTTP Request Builder，其余多模式、二进制和密钥字段按工具风险另行审计。
 
 ## 工具与字段矩阵
 
@@ -39,8 +39,12 @@
 | Conventional Commit Validator                | 完整提交消息                                 | 校验报告                                      |
 | cURL Request Converter                       | cURL 源命令                                  | 结构化转换结果                                |
 | Git Command Builder                          | Stage and commit 的消息、Pathspecs           | 其他工作流短字段与生成命令                    |
+| Env Inspector                                | dotenv 主输入                                | 文件入口、揭示控件与脱敏结果                  |
+| Dockerfile Analyzer                          | Dockerfile 主输入                            | 文件入口、揭示控件与脱敏结果                  |
+| Docker Compose Analyzer                      | Compose YAML 主输入                          | 文件入口、揭示控件与脱敏结果                  |
+| Kubernetes Manifest Analyzer                 | Kubernetes YAML 主输入                       | 文件入口、揭示控件与脱敏结果                  |
 
-当前源码共有 29 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例，Git Command 的两个实例只在 Stage and commit 模式挂载。
+当前源码共有 33 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例，Git Command 的两个实例只在 Stage and commit 模式挂载。
 
 ## 防回归契约
 
@@ -48,8 +52,8 @@
 
 - 所有导入 `WorkspaceCodeEditor` 的工具源码与可执行矩阵精确匹配，关联 slug 均已注册；
 - 每个静态可编辑实例和条件实例都声明 `historyControls`，每个显式只读实例都不声明；
-- 三类实例总数固定为 29/10/1，新增或改变编辑器时必须先完成产品边界审计；
-- 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`；Text Diff 和本批四个开发文本工具不得保留原生 Textarea；
+- 三类实例总数固定为 33/10/1，新增或改变编辑器时必须先完成产品边界审计；
+- 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`；Text Diff、开发文本及本批四个 DevOps 工具不得保留原生 Textarea；
 - Text Escape、Text Generator、URL Encoder 与 Punycode Converter 必须保持 `local`、`normal` 和服务端零保留注册契约；
 - Commit Message、Conventional Commit 与 Git Command 必须保持 `local`、`normal`，cURL Request Converter 必须保持 `local`、`secret`；四者都需为服务端零留存并声明离线与历史能力；
-- 下一批 Env、Dockerfile、Docker Compose 与 Kubernetes 四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。
+- 下一批 Cache-Control、CORS、HTTP Header 与 HTTP Request 四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。

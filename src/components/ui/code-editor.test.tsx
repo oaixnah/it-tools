@@ -114,6 +114,50 @@ describe("CodeEditor", () => {
     expect(onKeyDown).toHaveBeenCalledOnce();
   });
 
+  it("keeps external replacements as a separate undoable history step", async () => {
+    const historyControls = {
+      label: "Edit history",
+      undo: "Undo",
+      redo: "Redo",
+    };
+    const { rerender } = render(
+      <>
+        <span id="replacement-input-label">Source</span>
+        <CodeEditor
+          value="before replacement"
+          language={getDataFormatLanguage("csv")}
+          languageName="plain-text"
+          ariaLabelledBy="replacement-input-label"
+          historyControls={historyControls}
+        />
+      </>,
+    );
+    const editor = screen.getByRole("textbox", { name: "Source" });
+    const undoButton = screen.getByRole("button", { name: "Undo" });
+    expect(undoButton).toBeDisabled();
+
+    rerender(
+      <>
+        <span id="replacement-input-label">Source</span>
+        <CodeEditor
+          value="after replacement"
+          language={getDataFormatLanguage("csv")}
+          languageName="plain-text"
+          ariaLabelledBy="replacement-input-label"
+          historyControls={historyControls}
+        />
+      </>,
+    );
+    await waitFor(() => expect(undoButton).toBeEnabled());
+    expect(editorViewFor(editor).state.doc.toString()).toBe(
+      "after replacement",
+    );
+    fireEvent.click(undoButton);
+    expect(editorViewFor(editor).state.doc.toString()).toBe(
+      "before replacement",
+    );
+  });
+
   it("provides discoverable in-memory undo and redo controls", async () => {
     const onChange = vi.fn();
     render(

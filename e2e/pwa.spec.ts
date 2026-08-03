@@ -914,6 +914,43 @@ test("keeps developer text edit history available offline", async ({
   );
 });
 
+test("keeps DevOps configuration edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+
+  const cases = [
+    ["env-inspector", "dotenv input", "offlineEnvHistory"],
+    ["dockerfile-analyzer", "Dockerfile input", "offlineDockerfileHistory"],
+    [
+      "docker-compose-analyzer",
+      "Docker Compose YAML input",
+      "offlineComposeHistory",
+    ],
+    [
+      "kubernetes-manifest-analyzer",
+      "Kubernetes YAML input",
+      "offlineKubernetesHistory",
+    ],
+  ] as const;
+
+  for (const [slug, label, marker] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const input = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await input.fill(marker);
+    await undo.click();
+    await expect(input).not.toContainText(marker);
+    await redo.click();
+    await expect(input).toContainText(marker);
+  }
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

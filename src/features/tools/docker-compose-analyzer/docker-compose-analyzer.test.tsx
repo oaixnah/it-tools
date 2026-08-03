@@ -55,6 +55,30 @@ vi.mock(
   },
 );
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
+
 beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
@@ -69,6 +93,10 @@ describe("DockerComposeAnalyzer", () => {
   it("hides every scalar, reveals only in the current view, and resets reveal state", async () => {
     const user = userEvent.setup();
     render(<DockerComposeAnalyzer locale="en" />);
+    expect(screen.getByLabelText("Docker Compose YAML input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     const source = [
       "services:",
       "  web:",

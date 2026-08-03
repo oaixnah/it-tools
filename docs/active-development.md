@@ -6,35 +6,35 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | 开发文本会话历史批次治理已完成                  |
+| 状态     | 严格 DevOps 主输入会话历史已完成                |
 | 当前模块 | 易发现性与连续工作区                            |
-| 当前任务 | 四个开发文本工具会话历史模块治理                |
-| PWA 累计 | 51 条、11,821,366 字节；entries/bytes 均 target |
-| 基线提交 | `ab8aeda`（本任务启动基线）                     |
+| 当前任务 | 四个严格 DevOps 主输入历史迁移                  |
+| PWA 累计 | 51 条、11,822,049 字节；entries/bytes 均 target |
+| 基线提交 | `6e645be`（本任务启动基线）                     |
 | 开始日期 | 2026-08-03                                      |
 
 ## 本次完成
 
-- 注册契约固定 Commit Message、Conventional Commit 与 Git Command 为本地 `normal`，cURL 为本地 `secret`；四者均为服务端零留存、离线和显式历史。
-- AST 保持五个长文本 CodeMirror、零个原生 Textarea；当前总计 29 个静态可编辑、10 个只读和 1 个条件实例。
-- 三个单编辑器工具运行时各显示一个工具栏；Git 仅 Stage and commit 显示两个，其他模式为零。
-- Git 切换模式保留 Message/Pathspecs 内容，但卸载后的新编辑器撤销和重做均归零；短字段和生成结果不加入长文本栈。
-- 隐私哨兵扫描请求正文、Web Storage 与 IndexedDB，五个会话标记均未外发或持久化。
-- 定向治理/组件 5 文件 19 项、全量 391 文件 3,028 项、Chromium/Pixel 7 四项、键盘/axe 两项、lint、格式和 276 页 build 通过。
-- 完整生产 PWA 90 项通过、90 项按移动策略跳过；51 条、11,821,366 字节保持 target。
+- Env、Dockerfile、Docker Compose 与 Kubernetes 的严格主输入接入 plain-text CodeMirror 会话撤销/重做。
+- 共享外部值替换使用 `isolateHistory` 独立分组，文件覆盖可一次撤销回原内容；原生快捷键和可见工具栏共用同一历史栈。
+- 扩展名/MIME、512 KiB、fatal UTF-8、NUL、非空覆盖确认和字段错误保持不变。
+- `workspacePersistenceDisabled`、未编辑导入跳过执行历史、主动编辑后恢复原规则及脱敏快照保持不变。
+- AST 治理锁定 33 个静态可编辑、10 个只读和 1 个条件实例，并把 Cache-Control/CORS/HTTP Header/HTTP Request 锁定为下一候选。
+- 定向治理/组件 6 文件 31 项、全量 391 文件 3,029 项、Chromium/Pixel 7 四项、键盘/axe、隐私哨兵、lint、格式和 276 页 build 通过。
+- 生产离线目标回归通过；PWA 51 条、11,822,049 字节，保持 target。
 - 未跟踪示例文件未读取、未修改、未暂存、未提交。
 
 ## 涉及工作树
 
-- 编辑历史治理注册契约与 UX 运行时/隐私验收。
-- 治理矩阵、进度、历史和本交接文档。
+- 共享 CodeEditor、四个 DevOps 工具工作台与组件测试；编辑历史治理源码/测试/矩阵。
+- UX、无障碍和生产 PWA 验收；进度、历史和本交接文档。
 
 ## 风险与锁定边界
 
-- 下一批四工具含严格文件导入和敏感来源，必须保留 `workspacePersistenceDisabled`、覆盖确认与未编辑导入零隐式持久化。
-- Env/Dockerfile/Compose/Kubernetes 的结果为结构化卡片，不新增只读编辑器；示例、恢复和导入应作为外部值更新并保持可撤销。
+- 四工具的 `secret` 注册、严格导入、运行时结果排除和完整生产 PWA 尚需独立模块治理。
+- 下一候选含一到两个 Header/Body 长字段；必须逐字段审计敏感级别、短结构化输入、结果和工作区持久化边界。
 - 真实双区域 staging、远端 CI/分支保护、人工隐私/VoiceOver 与 5–8 名试用仍未执行，销售保持关闭。
 
 ## 下一任务目标
 
-纵向迁移 Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 的四个严格主输入到 plain-text CodeMirror 会话历史。保留文件类型/大小/fatal UTF-8/NUL 校验、非空覆盖确认、导入来源 `workspacePersistenceDisabled`、脱敏执行历史和连续工作区协议；结果卡片、文件入口和其他控件不显示历史操作。完成组件、Chromium/Pixel 7、键盘/axe、请求/存储哨兵、生产构建和目标离线验收后，再执行四工具批次治理。
+执行 Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 的会话历史模块治理：锁定 `local`、`secret`、服务端零留存、严格文件政策、主输入/结果排除、导入持久化暂停与脱敏历史；补齐注册和运行时契约，完成完整 Chromium/Pixel 7、键盘/axe、请求/存储哨兵、全量生产 PWA 和体积审计。治理通过后再迁移 Cache-Control Analyzer、CORS Analyzer、HTTP Header Analyzer 与 HTTP Request Builder 的 Header/Body 长输入。

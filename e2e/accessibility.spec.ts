@@ -322,6 +322,31 @@ test("keeps developer text editor history keyboard accessible", async ({
   await verifyEditor("Pathspecs (one per line)", 1);
 });
 
+test("keeps DevOps configuration editor history keyboard accessible", async ({
+  page,
+}) => {
+  const cases = [
+    ["env-inspector", "dotenv input"],
+    ["dockerfile-analyzer", "Dockerfile input"],
+    ["docker-compose-analyzer", "Docker Compose YAML input"],
+    ["kubernetes-manifest-analyzer", "Kubernetes YAML input"],
+  ] as const;
+
+  for (const [slug, label] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await editor.fill("accessible DevOps edit");
+    await undo.focus();
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(redo).toBeEnabled();
+    await expectNoSeriousViolations(page);
+  }
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

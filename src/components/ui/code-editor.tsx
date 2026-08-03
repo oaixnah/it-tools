@@ -1,7 +1,13 @@
 "use client";
 
 import { classHighlighter } from "@lezer/highlight";
-import { redo, redoDepth, undo, undoDepth } from "@codemirror/commands";
+import {
+  isolateHistory,
+  redo,
+  redoDepth,
+  undo,
+  undoDepth,
+} from "@codemirror/commands";
 import * as React from "react";
 import { minimalSetup } from "codemirror";
 import { Redo2, Undo2 } from "lucide-react";
@@ -226,7 +232,7 @@ export function CodeEditor({
 
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: value },
-      annotations: externalValueUpdate.of(true),
+      annotations: [externalValueUpdate.of(true), isolateHistory.of("full")],
     });
   }, [value]);
 

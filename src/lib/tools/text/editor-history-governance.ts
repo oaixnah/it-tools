@@ -113,6 +113,35 @@ export const codeEditorHistorySourceContracts = [
   },
   {
     sourceFile:
+      "src/features/tools/docker-compose-analyzer/docker-compose-analyzer.tsx",
+    toolSlugs: ["docker-compose-analyzer"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["Docker Compose YAML source"],
+    excludedFields: ["redacted analysis cards and report"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/dockerfile-analyzer/dockerfile-analyzer.tsx",
+    toolSlugs: ["dockerfile-analyzer"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["Dockerfile source"],
+    excludedFields: ["redacted analysis cards and report"],
+  },
+  {
+    sourceFile: "src/features/tools/env-inspector/env-inspector.tsx",
+    toolSlugs: ["env-inspector"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["dotenv source"],
+    excludedFields: ["redacted analysis cards and report"],
+  },
+  {
+    sourceFile:
       "src/features/tools/git-command-builder/git-command-builder.tsx",
     toolSlugs: ["git-command-builder"],
     editableEditors: 2,
@@ -138,6 +167,16 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["JSON Schema", "JSON data or example"],
     excludedFields: ["generated result"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/kubernetes-manifest-analyzer/kubernetes-manifest-analyzer.tsx",
+    toolSlugs: ["kubernetes-manifest-analyzer"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["Kubernetes YAML source"],
+    excludedFields: ["redacted analysis cards and report"],
   },
   {
     sourceFile: "src/features/tools/markdown-workbench/markdown-workbench.tsx",
@@ -263,26 +302,26 @@ export const codeEditorHistorySourceContracts = [
 
 export const nextNativeTextareaHistoryCandidates = [
   {
-    sourceFile: "src/features/tools/env-inspector/env-inspector.tsx",
-    toolSlugs: ["env-inspector"],
-    fields: ["environment source"],
+    sourceFile:
+      "src/features/tools/cache-control-analyzer/cache-control-analyzer.tsx",
+    toolSlugs: ["cache-control-analyzer"],
+    fields: ["Cache-Control headers"],
+  },
+  {
+    sourceFile: "src/features/tools/cors-analyzer/cors-analyzer.tsx",
+    toolSlugs: ["cors-analyzer"],
+    fields: ["response headers", "request headers"],
   },
   {
     sourceFile:
-      "src/features/tools/dockerfile-analyzer/dockerfile-analyzer.tsx",
-    toolSlugs: ["dockerfile-analyzer"],
-    fields: ["Dockerfile source"],
+      "src/features/tools/http-header-analyzer/http-header-analyzer.tsx",
+    toolSlugs: ["http-header-analyzer"],
+    fields: ["HTTP headers"],
   },
   {
     sourceFile:
-      "src/features/tools/docker-compose-analyzer/docker-compose-analyzer.tsx",
-    toolSlugs: ["docker-compose-analyzer"],
-    fields: ["Docker Compose source"],
-  },
-  {
-    sourceFile:
-      "src/features/tools/kubernetes-manifest-analyzer/kubernetes-manifest-analyzer.tsx",
-    toolSlugs: ["kubernetes-manifest-analyzer"],
-    fields: ["Kubernetes manifest source"],
+      "src/features/tools/http-request-builder/http-request-builder.tsx",
+    toolSlugs: ["http-request-builder"],
+    fields: ["request body"],
   },
 ] as const;

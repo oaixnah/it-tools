@@ -983,7 +983,7 @@ test("imports DevOps configuration files without implicit persistence", async ({
   };
   await page.getByLabel("Upload .env file").setInputFiles(envFile);
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(envSource).toHaveValue("NAME=existing");
+  await expect(envSource).toContainText("NAME=existing");
   await page.getByLabel("Upload .env file").setInputFiles(envFile);
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Inspect" }).click();
@@ -1085,6 +1085,71 @@ test("imports DevOps configuration files without implicit persistence", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(430);
   }
+});
+
+test("undoes and redoes strict DevOps configuration editors and imported source", async ({
+  page,
+}, testInfo) => {
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+  const cases = [
+    ["env-inspector", "dotenv input"],
+    ["dockerfile-analyzer", "Dockerfile input"],
+    ["docker-compose-analyzer", "Docker Compose YAML input"],
+    ["kubernetes-manifest-analyzer", "Kubernetes YAML input"],
+  ] as const;
+  const markers: string[] = [];
+
+  for (const [slug, label] of cases) {
+    const marker = `DEVOPS_HISTORY_${slug.toUpperCase().replaceAll("-", "_")}`;
+    markers.push(marker);
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(toolbar).toHaveCount(1);
+    await expect(undo).toBeDisabled();
+    await editor.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await expect(redo).toBeEnabled();
+    await redo.click();
+    await expect(editor).toContainText(marker);
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  await page.goto("/en/tools/env-inspector");
+  const envSource = page.getByRole("textbox", { name: "dotenv input" });
+  await envSource.fill("NAME=before-import");
+  const importedMarker = "DEVOPS_HISTORY_IMPORTED_ENV_42";
+  markers.push(importedMarker);
+  await page.getByLabel("Upload .env file").setInputFiles({
+    name: "private.env",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`API_TOKEN=${importedMarker}`),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  await expect(envSource).toContainText(importedMarker);
+  const envToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await envToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(envSource).toContainText("NAME=before-import");
+  await envToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(envSource).toContainText(importedMarker);
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of markers) expect(externalized).not.toContain(marker);
 });
 
 test("imports SVG files with confirmation and zero persistence", async ({
