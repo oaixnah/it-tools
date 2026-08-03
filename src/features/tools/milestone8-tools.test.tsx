@@ -17,6 +17,26 @@ import { TextGenerator } from "./text-generator/text-generator";
 import { UnicodeInspector } from "./unicode-inspector/unicode-inspector";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 const generatorExecutor: ToolExecutor<
   TextGeneratorRequest,
@@ -46,6 +66,10 @@ describe("milestone 8 tools", () => {
   it("generates slugs and JetBrains editor snippets", async () => {
     const user = userEvent.setup();
     render(<TextGenerator locale="en" executor={generatorExecutor} />);
+    expect(screen.getByLabelText("Input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Generated output")).toHaveValue(

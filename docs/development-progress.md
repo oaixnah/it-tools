@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值               |
-| -------- | -------------------- |
-| 最近更新 | 2026-08-03           |
-| 发布阶段 | 尚未公开发布         |
-| 当前主线 | 发布与用户试用证据   |
-| 最近完成 | 共享文本历史批次治理 |
-| 下一交付 | 自定义文本会话历史   |
+| 项目     | 当前值             |
+| -------- | ------------------ |
+| 最近更新 | 2026-08-03         |
+| 发布阶段 | 尚未公开发布       |
+| 当前主线 | 发布与用户试用证据 |
+| 最近完成 | 自定义文本会话历史 |
+| 下一交付 | 自定义文本历史治理 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -86,7 +86,7 @@
 
 首页已提供任务引导与默认折叠的完整目录，侧边栏使用单分类展开；用户还可主动粘贴最大 64 KiB 文本，在本地识别 JSON、JWT、数据库连接串、URL、SVG/XML、PEM、dotenv、cURL、CSV/TSV、IP/CIDR 与 YAML 等 15 类内容，并按敏感性和兼容端口推荐已注册工具。识别入口不读取剪贴板、不联网、不写草稿、历史或 Web Storage；在线时只向声明主文本输入的工具执行当前文档内存交接，离线文档导航会明确降级为只打开缓存工具，不虚假承诺携带内容。工作区同时支持草稿、安全预设、可搜索的内存文本传递，以及图片、PDF、归档和通用文件检查的单文件结果交接。Archive Creator 可接收 25 MiB 任意单文件并输出最大 100 MiB 的 ZIP/TAR/Gzip；Inspector 与 Extractor 接收最大 100 MiB 归档，Extractor 输出最大 50 MiB 固定名二进制；File Type、Text Encoding 与 Hex Viewer 以 `*/*`/100 MiB 输入接收结果，但仍只读取受控切片。目标列表会按 MIME 和当前结果实际大小排除无法接收的工具。文件待接收交接只留在当前应用内存并于 10 分钟失效，目标已有文件时必须确认覆盖；离线工具壳会在同一文档内切换工具以保留交接。
 
-共享 CodeMirror 现提供可发现、带禁用状态的会话级撤销/重做控件。当前工具级基线为 20 个静态可编辑实例、1 个条件实例和 10 个显式只读实例；Text Case Converter、Line Processor、Text Statistics 的共享主输入与 Text Diff 左右输入已从原生 Textarea 迁入，并沿用严格文件逐字段覆盖、导入后持久化暂停和工作区语义。治理契约同时锁定共享文件仅保留一个显式只读 Textarea、Text Diff 不得回退，以及下一批四个候选必须仍有可编辑 Textarea。只读共享输出与渲染 Diff 结果保持原控件，后者同时修复为合法命名 `region`。按钮与原生快捷键共用 CodeMirror 页面会话状态，刷新后清空且不写草稿、执行历史、Web Storage、IndexedDB、同步或网络。完整字段和排除矩阵见 [CodeMirror 会话编辑历史治理矩阵](code-editor-history-governance.md)。
+共享 CodeMirror 现提供可发现、带禁用状态的会话级撤销/重做控件。当前工具级基线为 24 个静态可编辑实例、1 个条件实例和 10 个显式只读实例；除共享文本与 Text Diff 外，Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入也已迁入。严格文件逐字段覆盖、导入后持久化暂停、Text Generator Worker、URL 查询派生历史边界、Punycode `secret` 会话语义和工作区协议保持不变；这些工具的只读输出仍用原控件且不显示历史操作。治理契约锁定已迁移文件不得回退为可编辑 Textarea，并把 Commit Message、Conventional Commit、cURL 与 Git Command 四工具列为下一审计候选。按钮与原生快捷键共用 CodeMirror 页面会话状态，刷新后清空且不写草稿、执行历史、Web Storage、IndexedDB、同步或网络。完整字段和排除矩阵见 [CodeMirror 会话编辑历史治理矩阵](code-editor-history-governance.md)。
 
 严格文本导入现已覆盖三十一个编辑器。JSON、YAML、XML、TOML、INI 与 Properties 支持单文件拖放/选择；Code Formatter、Markdown Workbench、Text Diff、Merge Conflict Resolver、Text Case Converter、Line Processor、Text Statistics、Regex Tester、Text Escape、Text Generator、URL Encoder、JOSE Inspector、Punycode Converter、AES-GCM Envelope、Secret Scanner、Personal Data Scanner、Text Redactor、Database Connection Inspector、Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer、Kubernetes Manifest Analyzer、SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 支持把单文件选择到明确字段；Markdown/HTML 和 Diff 左右输入分别确认目标，不会改动同工具其他字段。共享读取器与 React 导入控制器要求扩展名或精确文件名以及浏览器声明的 MIME 符合字段策略，空 MIME 仅在名称策略匹配时接受，并以 fatal UTF-8 解码及拒绝 NUL 二进制迹象。前十九个入口为 5 MiB；AES-GCM JSON 包约 66.75 MiB；三个敏感扫描/脱敏入口为 1 MiB；数据库连接串与四个 DevOps 配置入口为 512 KiB；三个 SVG 入口为 2 MiB。无扩展名 `Dockerfile` 只按精确名称接受。非空字段必须确认覆盖，错误在对应输入侧显示。未编辑的导入值暂停自动草稿捕获，相关复制、下载、执行或转换也不写历史；URL Encoder 由导入来源解析且尚未编辑的查询参数延续同一边界。三个敏感扫描/脱敏入口与三个 `secret` SVG 工具始终排除草稿、预设、历史和工作区；数据库与 DevOps 检查器只在主动编辑后恢复脱敏历史。SVG 仍先经 allowlist 净化再显示、格式化或发送到受控 Worker，原文、文件名和待确认正文不持久化。待确认正文只在当前页面内存，不写 Web Storage、IndexedDB、同步或网络；六个结构化格式化器也不保留文件名。Base Encoder、Mail Encoding 与 Binary Serialization 的 `File.text()` 仅用于用户明确选择文本模式后的二进制/文本双路径，继续保留原始字节语义。完整字段、扩展名/精确文件名、MIME、上限和持久化矩阵见[严格文本文件导入治理矩阵](strict-text-file-import-governance.md)。
 
@@ -208,6 +208,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | CodeMirror 历史模块治理           | 治理 3 项、全量 391/3,024；Chromium/Pixel 7、键盘/axe、完整生产 PWA 88 项通过               |
 | 共享文本与 Diff 会话历史          | 全量 391 文件 3,024 项；定向 4 文件 18 项、Chromium/Pixel 7、axe 与生产离线通过             |
 | 共享文本历史批次治理              | 治理 4 项、全量 391/3,025；Chromium/Pixel 7、键盘/axe、完整生产 PWA 89 项通过               |
+| 自定义文本会话历史                | 全量 391 文件 3,025 项；定向 4 文件 25 项、Chromium/Pixel 7、axe、隐私与生产离线通过        |
 | 第二批严格文本导入验收            | 全量 389 文件 2,999 项；组件 49 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过      |
 | 共享文本面板严格导入验收          | 全量 389 文件 3,003 项；定向组件 32 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过  |
 | 自定义文本入口严格导入验收        | 全量 389 文件 3,007 项；定向组件 24 项、Chromium/Pixel 7 2 项、axe 1 项及生产离线 1 项通过  |

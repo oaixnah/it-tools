@@ -6,29 +6,29 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | 共享文本会话历史批次治理已完成                  |
+| 状态     | 自定义文本主输入会话历史已完成                  |
 | 当前模块 | 易发现性与连续工作区                            |
-| 当前任务 | 四工具会话历史模块治理                          |
-| PWA 累计 | 51 条、11,820,183 字节；entries/bytes 均 target |
-| 基线提交 | `95fe14c`（本任务启动基线）                     |
+| 当前任务 | 四个自定义文本主输入迁移                        |
+| PWA 累计 | 51 条、11,820,467 字节；entries/bytes 均 target |
+| 基线提交 | `519edac`（本任务启动基线）                     |
 | 开始日期 | 2026-08-03                                      |
 
 ## 本次完成
 
-- AST 治理统一审计 CodeMirror 与原生 Textarea，锁定共享文件仅一个只读输出、Text Diff 零回退和下一批四个可编辑候选。
-- 工具注册关系、20 个静态可编辑/10 个只读/1 个条件实例，以及严格导入、工作区和零历史持久化边界保持不变。
-- 治理 4 项、定向治理/组件 3 文件 16 项、全量 391 文件 3,025 项通过。
-- Chromium/Pixel 7 会话历史及键盘/axe 通过；共享文本生产离线导入断言已对齐 CodeMirror 文本语义。
-- lint、格式、276 页 build 与完整生产 PWA 89 项通过，另 89 项按移动策略跳过。
-- PWA 51 条、11,820,183 字节，保持 target 且未扩大运行时包。
+- Text Escape、Text Generator、URL Encoder 与 Punycode Converter 主输入迁入 plain-text CodeMirror，启用双语会话撤销/重做。
+- 严格文件覆盖、导入后持久化暂停、Generator Worker、URL 查询派生边界、Punycode `secret` 会话和只读输出协议保持不变。
+- 治理矩阵提升为 24 个静态可编辑/10 个只读/1 个条件实例；四个迁移文件只剩只读 Textarea。
+- 定向治理/组件 4 文件 25 项、全量 391 文件 3,025 项通过。
+- Chromium/Pixel 7、键盘/axe、两组严格导入/零持久化隐私哨兵及生产冷启动离线通过。
+- lint、格式与 276 页 build 通过；PWA 51 条、11,820,467 字节，保持 target，仅增加 284 字节。
 - 未跟踪示例文件未读取、未修改、未暂存、未提交。
 
 ## 风险与锁定边界
 
-- CodeMirror 治理矩阵及原生 Textarea 排除契约必须同步更新；不得把只读结果误迁为可编辑历史。
-- 下一批只迁移四个普通文本主输入；URL 查询派生边界与 Punycode 会话隐私不得改变，二进制、多模式、密钥和短结构字段继续后置。
+- 下一任务先治理本批运行时复用、只读排除和完整 PWA，再决定是否迁移四个开发文本候选。
+- Commit Message 与 Git Command 含短/条件字段，治理必须锁定只迁移有真实长文本编辑价值的字段；二进制、多模式和密钥字段继续后置。
 - 真实双区域 staging、远端 CI/分支保护、人工隐私/VoiceOver 与 5–8 名试用仍未执行，销售保持关闭。
 
 ## 下一任务目标
 
-纵向迁移 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入到 plain-text CodeMirror 会话历史。保留严格文件导入、覆盖确认、Text Generator Worker、URL 查询派生持久化边界和 Punycode `secret` 会话语义；只读输出不显示历史控件。完成定向组件、Chromium/Pixel 7、键盘/axe、零存储与生产离线验收后，再执行四工具批次治理。真实双区域 staging 演练继续作为权限到位后的发布旁线。
+执行四个自定义文本工具的会话历史批次治理：复核注册关系、运行时编辑器数量、Lorem/Query 条目排除、只读输出、严格导入、Generator Worker、URL 派生与 Punycode `secret` 边界，补齐完整生产 PWA 和体积证据。治理后审计 Commit Message Builder、Conventional Commit Validator、cURL Request Converter 与 Git Command Builder 的长文本价值和短字段排除，再决定下一迁移。真实双区域 staging 演练继续作为权限到位后的发布旁线。

@@ -119,6 +119,15 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["resolved result and per-conflict custom snippets"],
   },
   {
+    sourceFile: "src/features/tools/punycode-converter/punycode-converter.tsx",
+    toolSlugs: ["punycode-converter"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["domain or label"],
+    excludedFields: ["read-only output textarea and label mapping"],
+  },
+  {
     sourceFile:
       "src/features/tools/query-transform-lab/query-transform-lab.tsx",
     toolSlugs: ["query-transform-lab"],
@@ -166,6 +175,24 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["generated SQL DDL"],
   },
   {
+    sourceFile: "src/features/tools/text-escape/text-escape.tsx",
+    toolSlugs: ["text-escape"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["escape or unescape input"],
+    excludedFields: ["read-only output textarea"],
+  },
+  {
+    sourceFile: "src/features/tools/text-generator/text-generator.tsx",
+    toolSlugs: ["text-generator"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["slug, ASCII art, or snippet source"],
+    excludedFields: ["Lorem parameter mode and read-only generated output"],
+  },
+  {
     sourceFile: "src/features/tools/text/text-tool-shared.tsx",
     toolSlugs: ["text-case-converter", "line-processor", "text-statistics"],
     editableEditors: 1,
@@ -183,27 +210,40 @@ export const codeEditorHistorySourceContracts = [
     editableFields: ["original text", "changed text"],
     excludedFields: ["rendered diff result"],
   },
+  {
+    sourceFile: "src/features/tools/url-encoder/url-encoder.tsx",
+    toolSlugs: ["url-encoder"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["URL or query source"],
+    excludedFields: ["query entry fields and read-only output textarea"],
+  },
 ] as const satisfies readonly CodeEditorHistorySourceContract[];
 
 export const nextNativeTextareaHistoryCandidates = [
   {
-    sourceFile: "src/features/tools/text-escape/text-escape.tsx",
-    toolSlugs: ["text-escape"],
-    fields: ["input"],
+    sourceFile:
+      "src/features/tools/commit-message-builder/commit-message-builder.tsx",
+    toolSlugs: ["commit-message-builder"],
+    fields: ["body"],
   },
   {
-    sourceFile: "src/features/tools/text-generator/text-generator.tsx",
-    toolSlugs: ["text-generator"],
-    fields: ["source text"],
+    sourceFile:
+      "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
+    toolSlugs: ["conventional-commit-validator"],
+    fields: ["commit message"],
   },
   {
-    sourceFile: "src/features/tools/url-encoder/url-encoder.tsx",
-    toolSlugs: ["url-encoder"],
-    fields: ["source text"],
+    sourceFile:
+      "src/features/tools/curl-request-converter/curl-request-converter.tsx",
+    toolSlugs: ["curl-request-converter"],
+    fields: ["cURL source"],
   },
   {
-    sourceFile: "src/features/tools/punycode-converter/punycode-converter.tsx",
-    toolSlugs: ["punycode-converter"],
-    fields: ["domain or label"],
+    sourceFile:
+      "src/features/tools/git-command-builder/git-command-builder.tsx",
+    toolSlugs: ["git-command-builder"],
+    fields: ["commit message", "pathspecs"],
   },
 ] as const;

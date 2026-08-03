@@ -1252,6 +1252,10 @@ test("undoes and redoes advanced text editors without persisting their edit stac
     ["text-statistics", "Input", 0],
     ["text-diff", "Original", 0],
     ["text-diff", "Changed", 1],
+    ["text-escape", "Input", 0],
+    ["text-generator", "Input", 0],
+    ["url-encoder", "Input", 0],
+    ["punycode-converter", "Domain or label", 0],
   ] as const;
   const markers: string[] = [];
 

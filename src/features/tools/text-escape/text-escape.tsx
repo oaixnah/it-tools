@@ -22,7 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -35,6 +38,8 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText } from "../text/text-tool-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { downloadEncodingResult, restoreResponse } from "../encoding/shared";
@@ -452,23 +457,25 @@ export function TextEscape({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <label
-            htmlFor="text-escape-input"
+            id="text-escape-input-label"
             className="mb-2 text-xs font-semibold"
           >
             {zh ? "输入" : "Input"}
           </label>
-          <Textarea
-            id="text-escape-input"
-            aria-label={zh ? "输入" : "Input"}
-            className="min-h-72 flex-1 resize-none font-mono text-sm"
+          <CodeEditor
+            ariaLabelledBy="text-escape-input-label"
+            className="min-h-72 flex-1"
             value={source}
-            onChange={(event) => {
+            onChange={(next) => {
               fileImport.clearFileError();
-              setSource(event.target.value);
+              setSource(next);
               setSourceWasImported(false);
               setResult(null);
             }}
             workspacePersistenceDisabled={sourceWasImported}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            historyControls={getEditorHistoryControls(locale)}
           />
         </section>
         <section className="flex min-h-96 min-w-0 flex-col p-3">

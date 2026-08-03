@@ -23,6 +23,27 @@ import {
 } from "./jose-inspector/jose-inspector";
 import { PunycodeConverter } from "./punycode-converter/punycode-converter";
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
+
 const executor: ToolExecutor<EncodingRequest, EncodingResponse> = {
   async execute(input) {
     return executeEncoding(input);
@@ -69,6 +90,7 @@ describe("milestone 11 tools", () => {
     render(<PunycodeConverter locale="en" executor={executor} />);
 
     const input = screen.getByLabelText("Domain or label");
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     await user.clear(input);
     await user.type(input, "bücher.example");
     await user.click(screen.getByRole("button", { name: "Encode" }));

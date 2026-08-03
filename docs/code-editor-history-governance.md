@@ -8,7 +8,7 @@
 - 显式只读编辑器不得显示历史工具栏；同一共享面板同时承载可编辑与只读模式时，必须只在可编辑模式提供工具栏。
 - 编辑栈只存在于当前编辑器实例，刷新后清空；不得写入草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 - 工具原有草稿、预设、严格文件导入、覆盖确认、敏感性和连续工作区协议保持不变；撤销导入值被视为用户主动编辑。
-- 原生 Textarea 不会因为治理被静默迁移。当前批次已处理 Text Case、Line Processor、Text Statistics 和 Text Diff；共享文本文件只保留显式只读输出，Text Diff 不得回退为原生 Textarea。下一批候选为 Text Escape、Text Generator、URL Encoder 与 Punycode Converter，其余多模式、二进制、密钥和结构化短字段按工具风险另行审计。
+- 原生 Textarea 不会因为治理被静默迁移。当前批次已处理 Text Escape、Text Generator、URL Encoder 与 Punycode Converter；这些工具只保留原生只读输出。下一批候选为 Commit Message Builder、Conventional Commit Validator、cURL Request Converter 与 Git Command Builder，其余多模式、二进制、密钥和结构化短字段按工具风险另行审计。
 
 ## 工具与字段矩阵
 
@@ -31,8 +31,12 @@
 | SQL DDL Generator                            | —                                            | 生成 SQL DDL                                  |
 | Text Case / Line Processor / Text Statistics | 共享主输入                                   | 共享只读输出                                  |
 | Text Diff                                    | Original、Changed                            | 渲染后的 Diff 结果                            |
+| Text Escape                                  | 转义/反转义输入                              | 只读输出                                      |
+| Text Generator                               | Slug、ASCII Art、Snippet 来源                | Lorem 参数模式、只读生成结果                  |
+| URL Encoder                                  | URL 或 Query 来源                            | Query 条目短字段、只读输出                    |
+| Punycode Converter                           | 域名或标签                                   | 只读输出、标签映射                            |
 
-当前源码共有 20 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例。
+当前源码共有 24 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例。
 
 ## 防回归契约
 
@@ -40,6 +44,6 @@
 
 - 所有导入 `WorkspaceCodeEditor` 的工具源码与可执行矩阵精确匹配，关联 slug 均已注册；
 - 每个静态可编辑实例和条件实例都声明 `historyControls`，每个显式只读实例都不声明；
-- 三类实例总数固定为 20/10/1，新增或改变编辑器时必须先完成产品边界审计；
-- 共享文本文件只允许保留一个显式只读 `WorkspaceTextarea`，Text Diff 不得保留原生 Textarea；
+- 三类实例总数固定为 24/10/1，新增或改变编辑器时必须先完成产品边界审计；
+- 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`，Text Diff 不得保留原生 Textarea；
 - 下一批四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。

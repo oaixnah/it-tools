@@ -20,7 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   EncodingRequest,
@@ -30,6 +33,8 @@ import type { ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
@@ -286,23 +291,25 @@ export function PunycodeConverter({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-80 min-w-0 flex-col p-3">
           <label
-            htmlFor="punycode-input"
+            id="punycode-input-label"
             className="mb-2 text-xs font-semibold"
           >
             {zh ? "域名或标签" : "Domain or label"}
           </label>
-          <Textarea
-            id="punycode-input"
-            aria-label={zh ? "域名或标签" : "Domain or label"}
-            className="min-h-64 flex-1 resize-none font-mono text-sm"
+          <CodeEditor
+            ariaLabelledBy="punycode-input-label"
+            className="min-h-64 flex-1"
             value={source}
-            onChange={(event) => {
+            onChange={(next) => {
               fileImport.clearFileError();
-              setSource(event.target.value);
+              setSource(next);
               setSourceWasImported(false);
               resetResult();
             }}
             workspacePersistenceDisabled={sourceWasImported}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            historyControls={getEditorHistoryControls(locale)}
           />
         </section>
         <section className="flex min-h-80 min-w-0 flex-col p-3">

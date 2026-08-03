@@ -820,7 +820,7 @@ test("keeps advanced text edit history available offline", async ({
   await expect(input).toContainText("offlineAdvancedTextHistory");
 });
 
-test("keeps shared text and diff edit history available offline", async ({
+test("keeps shared, custom, and diff edit history available offline", async ({
   page,
   context,
 }, testInfo) => {
@@ -831,6 +831,10 @@ test("keeps shared text and diff edit history available offline", async ({
   const cases = [
     ["text-case-converter", "Input", 0, "offlineSharedTextHistory"],
     ["text-diff", "Changed", 1, "offlineTextDiffHistory"],
+    ["text-escape", "Input", 0, "offlineEscapeHistory"],
+    ["text-generator", "Input", 0, "offlineGeneratorHistory"],
+    ["url-encoder", "Input", 0, "offlineUrlHistory"],
+    ["punycode-converter", "Domain or label", 0, "offlinePunycodeHistory"],
   ] as const;
   for (const [slug, label, toolbarIndex, marker] of cases) {
     await page.goto(`/en/tools/${slug}`);

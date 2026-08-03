@@ -14,6 +14,27 @@ import { MailEncoding } from "./mail-encoding/mail-encoding";
 import { TextEscape } from "./text-escape/text-escape";
 import { UrlEncoder } from "./url-encoder/url-encoder";
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
+
 const executor: ToolExecutor<EncodingRequest, EncodingResponse> = {
   async execute(input) {
     return executeEncoding(input);
@@ -80,6 +101,7 @@ describe("encoding tools", () => {
 
     await user.click(screen.getByRole("button", { name: "Query string" }));
     const input = screen.getByLabelText("URL or query string");
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     await user.clear(input);
     await user.type(input, "https://example.test/?tag=a&tag=b+two&=empty");
     await user.click(screen.getByRole("button", { name: "Parse" }));
@@ -98,6 +120,7 @@ describe("encoding tools", () => {
     render(<TextEscape locale="en" executor={executor} />);
 
     const input = screen.getByLabelText("Input");
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     await user.clear(input);
     await user.type(input, '<p title="x">Tom & Jerry</p>');
     await user.click(screen.getByRole("button", { name: "Escape" }));

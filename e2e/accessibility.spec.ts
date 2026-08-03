@@ -263,6 +263,10 @@ test("keeps advanced text editor history keyboard accessible", async ({
     ["text-statistics", "Input", 0],
     ["text-diff", "Original", 0],
     ["text-diff", "Changed", 1],
+    ["text-escape", "Input", 0],
+    ["text-generator", "Input", 0],
+    ["url-encoder", "Input", 0],
+    ["punycode-converter", "Domain or label", 0],
   ] as const;
 
   for (const [slug, label, toolbarIndex] of cases) {

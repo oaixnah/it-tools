@@ -160,7 +160,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 20,
+      editable: 24,
       readOnly: 10,
       conditional: 1,
     });
@@ -186,14 +186,23 @@ describe("CodeMirror edit history governance", () => {
     }
   });
 
-  it("keeps only the shared read-only output on a native textarea", () => {
-    const sharedTextareas = inspectWorkspaceFields(
-      join(repositoryRoot, "src/features/tools/text/text-tool-shared.tsx"),
-      "WorkspaceTextarea",
-    );
-    expect(sharedTextareas.map((instance) => instance.mode)).toEqual([
-      "readOnly",
-    ]);
+  it("keeps only read-only outputs on migrated native textareas", () => {
+    const readOnlyOutputSources = [
+      "src/features/tools/text/text-tool-shared.tsx",
+      "src/features/tools/text-escape/text-escape.tsx",
+      "src/features/tools/text-generator/text-generator.tsx",
+      "src/features/tools/url-encoder/url-encoder.tsx",
+      "src/features/tools/punycode-converter/punycode-converter.tsx",
+    ];
+    for (const sourceFile of readOnlyOutputSources) {
+      expect(
+        inspectWorkspaceFields(
+          join(repositoryRoot, sourceFile),
+          "WorkspaceTextarea",
+        ).map((instance) => instance.mode),
+        sourceFile,
+      ).toEqual(["readOnly"]);
+    }
     expect(
       inspectWorkspaceFields(
         join(repositoryRoot, "src/features/tools/text-diff/text-diff-tool.tsx"),
