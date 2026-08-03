@@ -999,6 +999,12 @@ Code Formatter 的源码、Markdown Workbench 的 Markdown/HTML、Regex Tester �
 
 编辑栈只存在于当前 CodeMirror 实例，刷新后清空；工具已有草稿、执行历史、严格文件导入、覆盖确认和工作区持久化边界不变。定向组件 4 文件 16 项、Chromium/Pixel 7 各 1 项、键盘/axe 1 项和生产冷启动离线 1 项通过；全量 390 文件 3,021 项、lint、格式和 276 页生产构建通过。PWA 为 51 条、11,836,703 字节并保持 target；发布和产品状态不提升。
 
+### 里程碑 DU：CodeMirror 会话历史模块治理
+
+可执行矩阵锁定全部十六个工具级 CodeMirror 源文件、关联注册工具、可编辑字段与只读排除字段；源码 AST 契约要求每个静态可编辑实例和条件实例声明 `historyControls`，并禁止显式只读实例声明。治理补齐 Data to SQL、CSV/TSV 基础与 Advanced 主数据、JSON-LD、robots.txt、Sitemap，以及审计中发现仍可编辑的转换后 Markdown；CSV Advanced 原本引用不存在标签 ID 的编辑器同步获得真实可访问名称。
+
+当前基线为 18 个静态可编辑、10 个显式只读和 1 个条件实例。编辑栈继续只存在于 CodeMirror 当前实例，未改变草稿、执行历史、严格文件导入、工作区、同步或网络协议。治理 Unit 3 项、相关组件 9 文件 38 项、全量 391 文件 3,024 项、Chromium/Pixel 7、键盘/axe、lint、格式与 276 页构建通过；完整生产 PWA 88 项通过，另 88 项按移动策略跳过。PWA 为 51 条、11,837,753 字节且保持 target。下一批锁定 Text Case、Line Processor、Text Statistics 与 Text Diff 的原生主输入。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1217,3 +1223,4 @@ Code Formatter 的源码、Markdown Workbench 的 Markdown/HTML、Regex Tester �
 | 2026-08-03 | SVG 净化、格式压缩与转换统一严格文件覆盖并保持净化先行和零持久化                   |
 | 2026-08-03 | 三十一个严格文本入口完成字段、类型、上限、持久化矩阵与完整 PWA 模块治理            |
 | 2026-08-03 | Code、Markdown、Regex 与冲突辅助的主长文本新增可见会话撤销/重做                    |
+| 2026-08-03 | 全部工具级 CodeMirror 完成可编辑历史、只读排除、无障碍与完整 PWA 治理              |

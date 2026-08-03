@@ -48,6 +48,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { advancedTableWorkerExecutor } from "../delimited-data/advanced-worker-executor";
+import { getEditorHistoryControls } from "../editor-history";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
@@ -465,6 +466,7 @@ export function DataToSql({ locale }: { locale: Locale }) {
             ariaLabelledBy="data-to-sql-source"
             className="min-h-72 flex-1"
             onChange={(value) => update(() => setSource(value))}
+            historyControls={getEditorHistoryControls(locale)}
           />
           {error ? (
             <p

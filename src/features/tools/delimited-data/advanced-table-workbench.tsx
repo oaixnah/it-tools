@@ -25,6 +25,7 @@ import {
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
+import { getEditorHistoryControls } from "@/features/tools/editor-history";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
 import type {
@@ -565,6 +566,9 @@ export function AdvancedTableWorkbench({
               {t.parse}
             </Button>
           </div>
+          <span id="advanced-table-input" className="sr-only">
+            {t.input}
+          </span>
           {sourceFormat !== "xlsx" ? (
             <CodeEditor
               value={text}
@@ -572,6 +576,7 @@ export function AdvancedTableWorkbench({
               language={sourceLanguage}
               languageName={sourceFormat}
               ariaLabelledBy="advanced-table-input"
+              historyControls={getEditorHistoryControls(locale)}
               className="min-h-[320px] flex-1"
             />
           ) : (

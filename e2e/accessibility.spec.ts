@@ -1173,6 +1173,14 @@ test("keeps JSON-LD analysis keyboard accessible", async ({ page }) => {
       name: "Accessible structured data",
     }),
   );
+  const history = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = history.getByRole("button", { name: "Undo" });
+  const redo = history.getByRole("button", { name: "Redo" });
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await expect(redo).toBeEnabled();
+  await redo.focus();
+  await page.keyboard.press("Enter");
   const analyze = page.getByRole("button", { name: "Analyze JSON-LD" });
   await analyze.focus();
   await page.keyboard.press("Enter");

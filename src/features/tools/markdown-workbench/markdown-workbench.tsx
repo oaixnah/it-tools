@@ -921,6 +921,11 @@ export function MarkdownWorkbench({
                   languageName="markdown"
                   ariaLabelledBy="converted-markdown-label"
                   placeholder={copy.emptyMarkdown}
+                  historyControls={{
+                    label: copy.editHistory,
+                    undo: copy.undo,
+                    redo: copy.redo,
+                  }}
                   className="min-h-[380px] flex-1"
                 />
               </section>

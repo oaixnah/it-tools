@@ -48,6 +48,7 @@ import type {
 } from "@/lib/tools/delimited-data/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getDataFormatLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { delimitedWorkerExecutor } from "./worker-executor";
 import { AdvancedTableWorkbench } from "./advanced-table-workbench";
 
@@ -522,6 +523,9 @@ function LegacyDelimitedDataTool({
             languageName={format}
             ariaLabelledBy={inputLabelId}
             placeholder={copy.inputPlaceholder}
+            historyControls={getEditorHistoryControls(
+              copy.localBadge.includes("本地") ? "zh" : "en",
+            )}
             className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>

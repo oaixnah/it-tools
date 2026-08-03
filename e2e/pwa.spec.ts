@@ -2013,6 +2013,12 @@ test("runs the JSON-LD Workbench from a cold offline tool shell", async ({
       name: "Offline structured data",
     }),
   );
+  const history = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = history.getByRole("button", { name: "Undo" });
+  const redo = history.getByRole("button", { name: "Redo" });
+  await undo.click();
+  await expect(redo).toBeEnabled();
+  await redo.click();
   await page.getByRole("button", { name: "Analyze JSON-LD" }).click();
   await expect(page.getByText("No local structural issues.")).toBeVisible();
   await expect(

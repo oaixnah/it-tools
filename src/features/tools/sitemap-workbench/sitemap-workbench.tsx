@@ -42,6 +42,7 @@ import type {
 } from "@/lib/tools/seo-metadata/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 type GeneratorEntry = SitemapUrlEntry;
@@ -541,6 +542,7 @@ export function SitemapWorkbench({ locale }: { locale: Locale }) {
                 setSource(value);
                 clearResult();
               }}
+              historyControls={getEditorHistoryControls(locale)}
               className="min-h-72 flex-1"
             />
           </div>

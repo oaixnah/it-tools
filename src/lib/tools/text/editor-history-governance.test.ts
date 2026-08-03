@@ -1,0 +1,181 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+import { getTool } from "@/lib/tools/registry";
+import {
+  codeEditorHistorySourceContracts,
+  nextNativeTextareaHistoryCandidates,
+} from "./editor-history-governance";
+
+const repositoryRoot = process.cwd();
+const featureRoot = join(repositoryRoot, "src/features/tools");
+
+type EditorMode = "editable" | "readOnly" | "conditional";
+
+interface EditorInstance {
+  mode: EditorMode;
+  hasHistoryControls: boolean;
+  line: number;
+}
+
+function featureSources(directory = featureRoot): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return featureSources(path);
+    return entry.name.endsWith(".tsx") && !entry.name.endsWith(".test.tsx")
+      ? [path]
+      : [];
+  });
+}
+
+function repositoryPath(path: string) {
+  return relative(repositoryRoot, path).replaceAll("\\", "/");
+}
+
+function jsxAttribute(
+  node: ts.JsxOpeningLikeElement,
+  name: string,
+): ts.JsxAttribute | undefined {
+  return node.attributes.properties.find(
+    (attribute): attribute is ts.JsxAttribute =>
+      ts.isJsxAttribute(attribute) && attribute.name.getText() === name,
+  );
+}
+
+function inspectEditors(path: string): EditorInstance[] {
+  const source = readFileSync(path, "utf8");
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const aliases = new Set<string>();
+
+  for (const statement of file.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      statement.moduleSpecifier.getText(file) !==
+        '"@/features/tools/workspace-fields"' ||
+      !statement.importClause?.namedBindings ||
+      !ts.isNamedImports(statement.importClause.namedBindings)
+    )
+      continue;
+    for (const element of statement.importClause.namedBindings.elements) {
+      if (
+        (element.propertyName?.text ?? element.name.text) ===
+        "WorkspaceCodeEditor"
+      )
+        aliases.add(element.name.text);
+    }
+  }
+
+  const instances: EditorInstance[] = [];
+  function visit(node: ts.Node) {
+    if (
+      (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+      aliases.has(node.tagName.getText(file))
+    ) {
+      const readOnly = jsxAttribute(node, "readOnly");
+      const mode: EditorMode = !readOnly
+        ? "editable"
+        : readOnly.initializer
+          ? "conditional"
+          : "readOnly";
+      instances.push({
+        mode,
+        hasHistoryControls: Boolean(jsxAttribute(node, "historyControls")),
+        line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
+      });
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return instances;
+}
+
+describe("CodeMirror edit history governance", () => {
+  it("locks every tool-level CodeMirror source and registered adopter", () => {
+    const actualSources = featureSources()
+      .filter((path) => inspectEditors(path).length > 0)
+      .map(repositoryPath)
+      .sort();
+    const expectedSources = codeEditorHistorySourceContracts
+      .map((contract) => contract.sourceFile)
+      .sort();
+    expect(actualSources).toEqual(expectedSources);
+
+    for (const contract of codeEditorHistorySourceContracts) {
+      for (const slug of contract.toolSlugs) {
+        expect(getTool(slug)?.slug, contract.sourceFile).toBe(slug);
+      }
+      expect(contract.editableFields.length).toBeGreaterThanOrEqual(
+        contract.editableEditors,
+      );
+      expect(contract.excludedFields.length).toBeGreaterThanOrEqual(
+        contract.readOnlyEditors,
+      );
+    }
+  });
+
+  it("requires history on editable editors and excludes read-only outputs", () => {
+    let editable = 0;
+    let readOnly = 0;
+    let conditional = 0;
+
+    for (const contract of codeEditorHistorySourceContracts) {
+      const instances = inspectEditors(
+        join(repositoryRoot, contract.sourceFile),
+      );
+      const counts = { editable: 0, readOnly: 0, conditional: 0 };
+      for (const instance of instances) {
+        counts[instance.mode] += 1;
+        if (instance.mode === "readOnly") {
+          expect(
+            instance.hasHistoryControls,
+            `${contract.sourceFile}:${instance.line}`,
+          ).toBe(false);
+        } else {
+          expect(
+            instance.hasHistoryControls,
+            `${contract.sourceFile}:${instance.line}`,
+          ).toBe(true);
+        }
+      }
+      expect(counts, contract.sourceFile).toEqual({
+        editable: contract.editableEditors,
+        readOnly: contract.readOnlyEditors,
+        conditional: contract.conditionalEditors,
+      });
+      editable += counts.editable;
+      readOnly += counts.readOnly;
+      conditional += counts.conditional;
+    }
+
+    expect({ editable, readOnly, conditional }).toEqual({
+      editable: 18,
+      readOnly: 10,
+      conditional: 1,
+    });
+  });
+
+  it("locks the next four native textarea migration candidates", () => {
+    const slugs = nextNativeTextareaHistoryCandidates.flatMap(
+      (candidate) => candidate.toolSlugs,
+    );
+    expect(slugs).toHaveLength(4);
+    for (const candidate of nextNativeTextareaHistoryCandidates) {
+      const source = readFileSync(
+        join(repositoryRoot, candidate.sourceFile),
+        "utf8",
+      );
+      expect(source, candidate.sourceFile).toContain("WorkspaceTextarea");
+      for (const slug of candidate.toolSlugs) {
+        expect(getTool(slug)?.slug, candidate.sourceFile).toBe(slug);
+      }
+    }
+  });
+});

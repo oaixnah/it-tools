@@ -1286,6 +1286,55 @@ test("undoes and redoes advanced text editors without persisting their edit stac
   for (const marker of markers) expect(stored).not.toContain(marker);
 });
 
+test("governs every remaining editable CodeMirror history surface", async ({
+  page,
+}, testInfo) => {
+  const markers: string[] = [];
+
+  async function verifyEditor(label: string | RegExp, marker: string) {
+    markers.push(marker);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
+    await editor.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await redo.click();
+    await expect(editor).toContainText(marker);
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  const cases = [
+    ["data-to-sql", "CSV, TSV, or JSON data"],
+    ["json-ld-workbench", "JSON-LD source"],
+    ["robots-txt-workbench", "robots.txt source"],
+    ["sitemap-workbench", "Sitemap XML source"],
+  ] as const;
+  for (const [slug, label] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    await verifyEditor(label, `GOVERNED_HISTORY_${slug.toUpperCase()}`);
+  }
+
+  await page.goto("/en/tools/csv-viewer");
+  await verifyEditor(/Input · CSV/u, "GOVERNED_HISTORY_CSV_BASIC");
+  await page.getByRole("button", { name: "Full table workspace" }).click();
+  await verifyEditor("Primary data", "GOVERNED_HISTORY_CSV_ADVANCED");
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const marker of markers) expect(stored).not.toContain(marker);
+});
+
 test("keeps content recommendations within the Pixel 7 viewport", async ({
   page,
 }, testInfo) => {
