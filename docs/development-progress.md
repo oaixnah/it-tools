@@ -469,7 +469,7 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 
 Cache-Control Header、CORS 响应/请求 Header、HTTP Header 段与 HTTP Request Body 共五个长字段的迁移及模块治理已完成。注册契约固定四工具为 `local`、服务端零留存、离线和显式历史，敏感级别依次为 `normal`、`personal`、`secret`、`secret`；运行时证明 CORS 两个撤销栈彼此独立，消息语境、Origin、URL、Method、凭据、结构化 Query/Header 行和全部结果不改变目标栈或新增编辑器。全量 391 文件 3,031 项、Chromium/Pixel 7 四项、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建与完整生产 PWA 通过；完整 PWA 为 92 项通过、92 项按移动策略跳过，51 条、11,822,911 字节并保持 target。下一任务复审 Database Connection、Gitignore、QR Code 与 Request Code 的风险组合后再决定迁移批次。
 
-候选复审将 Database Connection、Gitignore 与 Request Code 收敛为“已有显式历史能力的剩余长文本”批次，QR Code 因 `secret`、禁用平台持久化且未声明历史能力继续排除。数据库连接串、Gitignore 自定义规则和条件挂载的 Request Code Body 已迁入 plain-text CodeMirror；严格 512 KiB 文件导入与脱敏历史、安全预设排除正文、条件关闭后内容保留但编辑栈重置，以及原有工作区协议均保持不变。治理矩阵提升为 41 个静态可编辑、10 个只读和 1 个条件实例；全量 391 文件 3,031 项、Chromium/Pixel 7、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建和生产冷启动离线通过。PWA 51 条、11,823,415 字节并保持 target。下一任务执行三工具模块治理。
+Database Connection、Gitignore 与 Request Code 的剩余显式历史长输入及模块治理已完成。注册契约固定三者为 `local`、服务端零留存、离线和显式历史，敏感级别依次为 `secret`、`normal`、`secret`，Database 继续声明文件输入；QR Code 因 `secret`、禁用平台持久化且未声明历史能力继续排除。运行时证明 Database 严格导入、Gitignore 与 Request Code 示例替换均为独立可撤销步骤，Gitignore 模板选项不污染自定义文本栈，Request Code 未启用 Body 时不挂载工具栏，QR 不出现历史入口。治理矩阵保持 41 个静态可编辑、10 个只读和 1 个条件实例；全量 391 文件 3,032 项、Chromium/Pixel 7、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建和完整生产 PWA 通过。完整 PWA 为 93 项通过、93 项按移动策略跳过，51 条、11,823,415 字节并保持 target。下一任务按产品能力审计剩余原生长文本候选，并单独决定 QR 是否需要不改变零持久化边界的纯会话撤销。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

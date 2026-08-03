@@ -1071,6 +1071,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 数据库连接串、Gitignore 自定义规则和启用后的 Request Code Body 迁入共享 plain-text CodeMirror。数据库严格文件导入、512 KiB、未编辑导入持久化暂停与脱敏历史不变；Gitignore 安全预设继续排除自定义正文；Request Code 关闭 Body 后保留状态内容，重新挂载时按会话实例语义清空撤销栈。治理矩阵提升为 41 个静态可编辑、10 个显式只读和 1 个条件实例。定向组件/治理 4 文件 21 项、全量 391 文件 3,031 项、Chromium/Pixel 7 两项、键盘/axe、请求/Web Storage/IndexedDB 哨兵、lint、格式、276 页构建和生产冷启动离线通过；PWA 为 51 条、11,823,415 字节且保持 target。下一任务执行三工具模块治理；发布和产品状态不提升。
 
+### 里程碑 EG：剩余显式历史批次治理
+
+注册治理固定 Database Connection Inspector、Gitignore Generator 与 Request Code Generator 为本地执行、服务端零留存、离线和显式历史能力，敏感级别分别为 `secret`、`normal`、`secret`，Database 继续声明文件输入。QR Code Generator 保持 `secret`、工作区持久化禁用且无历史能力，原生 Textarea 不随控件审计静默迁移。
+
+运行时证明 Database 严格文件替换可撤销/重做；Gitignore 模板勾选不启用自定义文本栈，示例替换按共享外部值语义形成独立可撤销步骤；Request Code 未启用 Body 时零工具栏，启用后示例与主动编辑进入当前实例栈；QR 保持零历史入口。定向治理/组件 4 文件 22 项、全量 391 文件 3,032 项、Chromium/Pixel 7、键盘/axe、lint、格式和 276 页生产构建通过；完整生产 PWA 93 项通过、93 项按移动策略跳过，PWA 为 51 条、11,823,415 字节且保持 target。下一任务按产品能力审计剩余原生长文本候选，并单独评估 QR 的纯会话撤销；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1301,3 +1307,4 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | Cache-Control、CORS、HTTP Header 与 Request Body 新增可见会话撤销/重做             |
 | 2026-08-03 | HTTP 配置历史批次锁定四级隐私、双 CORS 栈、结构化排除与完整生产 PWA 基线           |
 | 2026-08-03 | Database Connection、Gitignore 与 Request Code 长字段新增会话撤销/重做             |
+| 2026-08-03 | 剩余显式历史批次锁定严格替换、预设、条件栈、QR 排除与完整生产 PWA 基线             |

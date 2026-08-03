@@ -1487,6 +1487,93 @@ test("undoes remaining explicit-history text fields without implicit persistence
   }
 });
 
+test("governs strict, preset, conditional, and excluded history surfaces", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/database-connection-inspector");
+  const database = page.getByRole("textbox", {
+    name: "Database connection string",
+  });
+  await database.fill("host=before-import.example");
+  await page.getByLabel("Upload connection string file").setInputFiles({
+    name: "database.conf",
+    mimeType: "text/plain",
+    buffer: Buffer.from("host=after-import.example user=private"),
+  });
+  await page.getByRole("button", { name: "Replace field" }).click();
+  const databaseToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await databaseToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(database).toContainText("before-import.example");
+  await databaseToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(database).toContainText("after-import.example");
+  await page.getByRole("button", { name: "Inspect" }).click();
+  await expect(databaseToolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/gitignore-generator");
+  const gitignoreToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const gitignoreUndo = gitignoreToolbar.getByRole("button", { name: "Undo" });
+  await page.getByLabel("Python").click();
+  await expect(gitignoreUndo).toBeDisabled();
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await expect(gitignoreUndo).toBeEnabled();
+  await gitignoreUndo.click();
+  await expect(
+    page.getByRole("textbox", { name: "Custom patterns" }),
+  ).not.toContainText("local-data/");
+  await gitignoreToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Custom patterns" }),
+  ).toContainText("local-data/");
+  await page.getByRole("textbox", { name: "Custom patterns" }).press("End");
+  await page.keyboard.type("\nlocal-secret/");
+  await expect(gitignoreUndo).toBeEnabled();
+  await page.getByRole("button", { name: "Generate .gitignore" }).click();
+  await expect(gitignoreToolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/request-code-generator");
+  await page
+    .getByLabel("Absolute HTTP(S) URL")
+    .fill("https://example.com/items");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  const requestToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await expect(
+    requestToolbar.getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Load sample" }).click();
+  const requestUndo = requestToolbar.getByRole("button", { name: "Undo" });
+  await expect(requestUndo).toBeEnabled();
+  await requestUndo.click();
+  await expect(
+    page.getByRole("textbox", { name: "Raw body" }),
+  ).not.toContainText("example");
+  await requestToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(page.getByRole("textbox", { name: "Raw body" })).toContainText(
+    "example",
+  );
+  await page.getByRole("textbox", { name: "Raw body" }).press("End");
+  await page.keyboard.type("\nprivate-body");
+  await expect(
+    requestToolbar.getByRole("button", { name: "Undo" }),
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Generate code" }).click();
+  await expect(requestToolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/qr-code-generator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("textbox", { name: "UTF-8 text" })).toBeVisible();
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("imports SVG files with confirmation and zero persistence", async ({
   page,
 }, testInfo) => {

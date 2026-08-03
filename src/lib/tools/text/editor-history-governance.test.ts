@@ -314,4 +314,33 @@ describe("CodeMirror edit history governance", () => {
       });
     }
   });
+
+  it("locks the remaining explicit history batch and QR exclusion", () => {
+    const tools = [
+      ["database-connection-inspector", "secret", ["text", "file"]],
+      ["gitignore-generator", "normal", ["text"]],
+      ["request-code-generator", "secret", ["text"]],
+    ] as const;
+    for (const [slug, sensitivity, inputTypes] of tools) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity,
+        privacy: { retention: "none" },
+        inputTypes,
+        outputTypes: ["text", "file"],
+        capabilities: expect.arrayContaining(["offline", "history"]),
+      });
+    }
+    expect(getTool("database-connection-inspector")).toMatchObject({
+      capabilities: expect.arrayContaining(["file-input"]),
+    });
+    expect(getTool("qr-code-generator")).toMatchObject({
+      executionMode: "local",
+      sensitivity: "secret",
+      privacy: { retention: "none" },
+      workspace: { persistence: "disabled" },
+    });
+    expect(getTool("qr-code-generator")?.capabilities).not.toContain("history");
+  });
 });

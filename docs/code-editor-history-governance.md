@@ -67,4 +67,6 @@
 - 本批 Cache-Control、CORS、HTTP Header 与 HTTP Request 源码不得保留原生 Textarea；目标长字段必须进入 CodeMirror，短结构化字段与结果保持排除；
 - Cache-Control、CORS、HTTP Header 与 HTTP Request 必须保持 `local`、服务端零留存、离线与历史能力；敏感级别分别固定为 `normal`、`personal`、`secret`、`secret`，CORS 两个编辑栈必须彼此独立；
 - Database Connection、Gitignore 与 Request Code 源码不得保留原生 Textarea；目标长字段必须进入 CodeMirror，严格导入、条件挂载、短字段与结果边界保持不变；
+- Database Connection、Gitignore 与 Request Code 必须保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别固定为 `secret`、`normal`、`secret`；Database 继续声明文件输入能力；
+- Database 严格导入与 Gitignore/Request Code 示例替换必须形成独立可撤销步骤；Gitignore 模板勾选不得启用自定义文本栈，Request Code 未启用 Body 时不得挂载历史工具栏；
 - QR Code 的原生 Textarea 候选必须继续存在，且 `secret`、`workspace.persistence: disabled` 与未声明历史能力的注册关系不得被本批静默改变。
