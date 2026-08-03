@@ -86,3 +86,7 @@
 - Mail Encoding 必须保持 `local`、`normal`、服务端零留存、文件输入、离线、显式历史和主文本工作区端口；正文/MIME Header 与编码/解码切换复用共享文本栈，选择编码用二进制文件时卸载编辑器，文本文件替换形成独立可撤销步骤，只读输出保持排除。
 - Compression 必须保持 `local`、`normal`、服务端零留存、文件输入、离线、显式历史和主文本工作区端口；压缩文本与解压 Hex/Base64 文本只在对应操作挂载独立栈，Hex/Base64 切换复用当前解压栈，文件模式卸载编辑器，文件字节与只读输出保持排除。
 - Binary Serialization 必须保持 `local`、`normal`、服务端零留存、文件输入、离线、显式历史和主文本工作区端口；动态 Schema、扩展 JSON 与 Hex/Base64 文本使用独立栈，格式/操作/文件分支卸载后建立新栈，路径、消息类型、文件字节与输出保持排除。
+
+## 编码历史模块收尾基线
+
+Unicode、Base、Mail、Compression 与 Binary Serialization 共 8 个静态目标编辑器由 `encoding-history-module-contract.test.ts` 联合锁定；五工具保持本地、免费、普通敏感级别、服务端零留存、文件输入/输出、进度、取消、显式历史和主文本工作区端口。模块级 Chromium/Pixel 7 历史及主流程 20 项、键盘/axe 5 项、完整生产 PWA 99 项通过且 99 项按移动策略跳过。最终 PWA 为 51 条、11,826,110 字节，较模块起点增加 2,168 字节并保持 target。

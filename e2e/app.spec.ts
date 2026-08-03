@@ -46,6 +46,13 @@ async function expectEditorValue(editor: Locator, expected: string | RegExp) {
   await expect.poll(() => getEditorValue(editor)).toMatch(expected);
 }
 
+async function replaceEditorValue(page: Page, editor: Locator, value: string) {
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(value);
+  await expectEditorValue(editor, value);
+}
+
 async function chooseEditorPanelIfVisible(
   page: Page,
   name: "Input" | "Output",
@@ -3821,35 +3828,26 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page.goto("/en/tools/base-encoder");
   await page.getByRole("button", { name: "Base64", exact: true }).click();
   const baseInput = page.getByRole("textbox", { name: "Input", exact: true });
-  await baseInput.click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.insertText("Hello 世界");
-  await expectEditorValue(baseInput, "Hello 世界");
+  await replaceEditorValue(page, baseInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "SGVsbG8g5LiW55WM",
   );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Decode");
-  await baseInput.click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.insertText("SGVsbG8g5LiW55WM");
+  await replaceEditorValue(page, baseInput, "SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "Hello 世界",
   );
   await page.getByRole("button", { name: "Base32" }).click();
   await chooseSelectOption(page, page.getByLabel("Operation"), "Encode");
-  await page
-    .getByRole("textbox", { name: "Input", exact: true })
-    .fill("foobar");
+  await replaceEditorValue(page, baseInput, "foobar");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "MZXW6YTBOI======",
   );
   await page.getByRole("button", { name: "Base58" }).click();
-  await page
-    .getByRole("textbox", { name: "Input", exact: true })
-    .fill("Hello World");
+  await replaceEditorValue(page, baseInput, "Hello World");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "JxF12TrwUP45BMd",
@@ -3860,10 +3858,7 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     .getByRole("button", { name: "Quoted-printable", exact: true })
     .click();
   const mailInput = page.getByRole("textbox", { name: "Input", exact: true });
-  await mailInput.click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.insertText("Hello 世界");
-  await expectEditorValue(mailInput, "Hello 世界");
+  await replaceEditorValue(page, mailInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "Hello =E4=B8=96=E7=95=8C",
@@ -3878,34 +3873,40 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page
     .getByRole("button", { name: "URL encode/decode", exact: true })
     .click();
-  await page.getByLabel("Input").fill("a b/你好");
+  await replaceEditorValue(page, page.getByLabel("Input"), "a b/你好");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "a%20b%2F%E4%BD%A0%E5%A5%BD",
   );
   await page.getByRole("button", { name: "Query string" }).click();
-  await page
-    .getByLabel("URL or query string")
-    .fill("https://example.test/?tag=a&tag=b+two");
+  await replaceEditorValue(
+    page,
+    page.getByLabel("URL or query string"),
+    "https://example.test/?tag=a&tag=b+two",
+  );
   await page.getByRole("button", { name: "Parse" }).click();
   await expect(page.getByLabel("Value 2")).toHaveValue("b two");
 
   await page.goto("/en/tools/text-escape");
   await page.getByRole("button", { name: "HTML Entity", exact: true }).click();
-  await page.getByLabel("Input").fill("<Hello & 世界>");
+  await replaceEditorValue(page, page.getByLabel("Input"), "<Hello & 世界>");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "&lt;Hello &amp; 世界&gt;",
   );
   await page.getByRole("button", { name: "Unicode Escape" }).click();
-  await page.getByLabel("Input").fill("😀");
+  await replaceEditorValue(page, page.getByLabel("Input"), "😀");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "\\u{1F600}",
   );
 
   await page.goto("/en/tools/punycode-converter");
-  await page.getByLabel("Domain or label").fill("bücher.example");
+  await replaceEditorValue(
+    page,
+    page.getByLabel("Domain or label"),
+    "bücher.example",
+  );
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "xn--bcher-kva.example",

@@ -1119,6 +1119,12 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 
 定向治理/组件 2 文件 20 项、全量 391 文件 3,041 项、Chromium/Pixel 7 新历史与既有 Protobuf/MessagePack/CBOR 主流程 6 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,826,110 字节且保持 target。下一任务执行编码历史批次治理收尾；发布和产品状态不提升。
 
+### 里程碑 EO：编码与二进制文本历史模块治理
+
+新增联合契约锁定 Unicode、Base、Mail、Compression 与 Binary Serialization 共 8 个静态目标编辑器的字段、文件/结果排除、`local`/`normal`/零留存/免费能力、主文本工作区端口和发现关系。共享编码主流程统一显式聚焦、全选和插入的 CodeMirror 替换语义，修复 Pixel 7 模式切换后测试输入可能附加旧值的回归；公共转换、Worker、快照和 UI 行为不变。
+
+全量 392 文件 3,044 项、Chromium/Pixel 7 模块历史与主流程 20 项、键盘/axe 5 项、lint、格式、276 页生产构建和完整生产 PWA 通过；完整 PWA 为 99 项通过、99 项按移动策略跳过。PWA 为 51 条、11,826,110 字节，较模块起点增加 2,168 字节且保持 target。下一任务刷新发布候选仓库证据；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1357,3 +1363,4 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-03 | Mail 共享文本新增会话撤销/重做并隔离编码用二进制文件模式                           |
 | 2026-08-03 | Compression 压缩/解压文本新增独立会话历史并隔离文件字节模式                        |
 | 2026-08-03 | Binary Serialization 动态 Schema、JSON 与二进制文本新增独立会话历史                |
+| 2026-08-03 | Unicode/Base/Mail/Compression/Serialization 完成联合历史、移动端与 PWA 模块治理    |
