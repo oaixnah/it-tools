@@ -22,6 +22,29 @@ const hooks = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
 
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
@@ -64,6 +87,13 @@ describe("HttpRequestBuilder", () => {
   it("builds a sample, publishes workspace output, and clears stale results", async () => {
     const user = userEvent.setup();
     render(<HttpRequestBuilder locale="en" />);
+    expect(screen.getByLabelText("Raw body (optional)")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Absolute HTTP(S) URL")).not.toHaveAttribute(
+      "data-history-controls",
+    );
 
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     await user.click(screen.getByRole("button", { name: "Build request" }));
@@ -138,6 +168,9 @@ describe("HttpRequestBuilder", () => {
     act(() => hooks.historyAdapter?.restore(event.snapshot));
     expect(screen.getByLabelText("Absolute HTTP(S) URL")).toHaveValue(
       "https://api.example.com/v1/items?source=url",
+    );
+    expect(screen.getByLabelText("Raw body (optional)")).toHaveValue(
+      '{\n  "name": "example"\n}',
     );
     expect(screen.getByText("Complete request text")).toBeVisible();
   });

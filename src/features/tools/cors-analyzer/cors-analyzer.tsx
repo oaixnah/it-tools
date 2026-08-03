@@ -18,8 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { analyzeCors } from "@/lib/tools/cors/transform";
@@ -29,6 +29,8 @@ import type {
   CorsCredentialsMode,
 } from "@/lib/tools/cors/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const sample: CorsAnalysisRequest = {
@@ -283,18 +285,24 @@ export function CorsAnalyzer({ locale }: { locale: Locale }) {
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 flex-col gap-3 p-3">
           <h2 className="text-xs font-semibold">{copy.input}</h2>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium">{copy.responseHeaders}</span>
-            <WorkspaceTextarea
-              aria-label={copy.responseHeaders}
+          <div className="flex flex-col gap-1">
+            <span
+              id="cors-response-headers-label"
+              className="text-xs font-medium"
+            >
+              {copy.responseHeaders}
+            </span>
+            <CodeEditor
+              ariaLabelledBy="cors-response-headers-label"
               value={state.responseHeaders}
-              className="min-h-32 font-mono text-xs"
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-32 text-xs"
               placeholder="Access-Control-Allow-Origin: https://app.example.com"
-              onChange={(event) =>
-                update({ responseHeaders: event.target.value })
-              }
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(responseHeaders) => update({ responseHeaders })}
             />
-          </label>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="text-xs font-medium">{copy.requestOrigin}</span>
@@ -345,18 +353,24 @@ export function CorsAnalyzer({ locale }: { locale: Locale }) {
               </Select>
             </label>
           </div>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium">{copy.requestHeaders}</span>
-            <WorkspaceTextarea
-              aria-label={copy.requestHeaders}
+          <div className="flex flex-col gap-1">
+            <span
+              id="cors-request-headers-label"
+              className="text-xs font-medium"
+            >
+              {copy.requestHeaders}
+            </span>
+            <CodeEditor
+              ariaLabelledBy="cors-request-headers-label"
               value={state.requestHeaders}
-              className="min-h-24 font-mono text-xs"
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-24 text-xs"
               placeholder="Content-Type: application/json"
-              onChange={(event) =>
-                update({ requestHeaders: event.target.value })
-              }
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(requestHeaders) => update({ requestHeaders })}
             />
-          </label>
+          </div>
           {error ? (
             <p
               role="alert"

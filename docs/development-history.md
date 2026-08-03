@@ -1053,6 +1053,12 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 
 运行时治理证明四工具生成结果后仍各只有一个历史工具栏；文件入口、逐项揭示、诊断和脱敏结果卡片不创建第二编辑器。请求正文、localStorage、sessionStorage 与 IndexedDB 的隐私哨兵未发现会话标记。定向治理/组件 6 文件 31 项、全量 391 文件 3,030 项、Chromium/Pixel 7 四项、键盘/axe、lint、格式和 276 页生产构建通过；完整生产 PWA 91 项通过、91 项按移动策略跳过，PWA 为 51 条、11,822,049 字节且保持 target。下一批纵向迁移 Cache-Control、CORS、HTTP Header 与 HTTP Request 的 Header/Body 长输入；发布和产品状态不提升。
 
+### 里程碑 ED：HTTP 配置长输入会话历史
+
+Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP Header Analyzer 的 Header 段与 HTTP Request Builder 的 Body 共五个目标字段迁入共享 plain-text CodeMirror，并提供双语撤销/重做。消息语境、Origin、目标 URL、Method、凭据、结构化 Query/Header 行与生成结果继续使用原控件且不显示历史工具栏；CORS 固定为两个独立编辑栈，其余工具各一个。
+
+分析、构建、显式执行历史、安全预设和连续工作区协议保持不变；`normal` Cache-Control、`personal` CORS、`secret` HTTP Header/Request 的注册事实未改变。治理矩阵提升为 38 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Database Connection、Gitignore、QR Code 与 Request Code 锁定为下一审计候选。定向组件/治理 5 文件 17 项、全量 391 文件 3,030 项、Chromium/Pixel 7 两项、键盘/axe、请求/Web Storage/IndexedDB 哨兵、lint、格式、276 页构建和生产冷启动离线通过；PWA 为 51 条、11,822,911 字节且保持 target。下一任务执行本批模块治理；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1280,3 +1286,4 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 | 2026-08-03 | 开发文本历史批次锁定条件挂载、短字段排除、隐私与完整生产 PWA 基线                  |
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 主输入新增可撤销严格文件覆盖                |
 | 2026-08-03 | 严格 DevOps 历史批次锁定 secret、严格导入、结果排除与完整生产 PWA 基线             |
+| 2026-08-03 | Cache-Control、CORS、HTTP Header 与 Request Body 新增可见会话撤销/重做             |

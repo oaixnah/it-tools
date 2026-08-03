@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { analyzeCacheControl } from "@/lib/tools/cache-control/transform";
 import type {
@@ -25,6 +25,8 @@ import type {
   CacheControlContext,
 } from "@/lib/tools/cache-control/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface WorkbenchState {
@@ -291,16 +293,24 @@ export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 flex-col gap-3 p-3">
           <h2 className="text-xs font-semibold">{copy.input}</h2>
-          <label className="flex flex-1 flex-col gap-2">
-            <span className="text-xs font-medium">{copy.headers}</span>
-            <WorkspaceTextarea
-              aria-label={copy.headers}
+          <div className="flex flex-1 flex-col gap-2">
+            <span
+              id="cache-control-headers-label"
+              className="text-xs font-medium"
+            >
+              {copy.headers}
+            </span>
+            <CodeEditor
+              ariaLabelledBy="cache-control-headers-label"
               value={state.headers}
               placeholder={copy.placeholder}
-              className="min-h-72 flex-1 font-mono text-xs"
-              onChange={(event) => update({ headers: event.target.value })}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-72 flex-1 text-xs"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(headers) => update({ headers })}
             />
-          </label>
+          </div>
           {error ? (
             <p
               role="alert"

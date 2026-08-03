@@ -4,10 +4,40 @@ import { describe, expect, it, vi } from "vitest";
 import { HttpHeaderAnalyzer } from "./http-header-analyzer";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
 
 describe("HttpHeaderAnalyzer", () => {
   it("analyzes fields, hides secrets, and exposes a redacted report", () => {
     render(<HttpHeaderAnalyzer locale="en" />);
+    expect(screen.getByLabelText("HTTP field section")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Request URL (optional)")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     fireEvent.change(screen.getByLabelText("HTTP field section"), {
       target: {
         value:

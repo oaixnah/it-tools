@@ -16,14 +16,16 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { analyzeHttpHeaders } from "@/lib/tools/http-header/transform";
 import type { HttpHeaderAnalysis } from "@/lib/tools/http-header/types";
 import { maximumHttpInputBytes } from "@/lib/tools/http/transform";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface AnalyzerState {
@@ -253,16 +255,24 @@ export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 flex-col gap-3 p-3">
           <h2 className="text-xs font-semibold">{copy.input}</h2>
-          <label className="flex flex-col gap-2">
-            <span className="text-xs font-medium">{copy.headers}</span>
-            <WorkspaceTextarea
-              aria-label={copy.headers}
+          <div className="flex flex-col gap-2">
+            <span
+              id="http-header-analyzer-headers-label"
+              className="text-xs font-medium"
+            >
+              {copy.headers}
+            </span>
+            <CodeEditor
+              ariaLabelledBy="http-header-analyzer-headers-label"
               value={state.headers}
               placeholder={copy.placeholder}
-              className="min-h-64 flex-1 font-mono text-xs"
-              onChange={(event) => update("headers", event.target.value)}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-64 flex-1 text-xs"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(headers) => update("headers", headers)}
             />
-          </label>
+          </div>
           <label className="flex flex-col gap-2">
             <span className="text-xs font-medium">{copy.requestUrl}</span>
             <WorkspaceInput

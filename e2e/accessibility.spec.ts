@@ -347,6 +347,34 @@ test("keeps DevOps configuration editor history keyboard accessible", async ({
   }
 });
 
+test("keeps HTTP configuration editor history keyboard accessible", async ({
+  page,
+}) => {
+  const cases = [
+    ["cache-control-analyzer", "HTTP fields containing Cache-Control", 0],
+    ["cors-analyzer", "Response CORS fields", 0],
+    ["cors-analyzer", "Request fields (optional)", 1],
+    ["http-header-analyzer", "HTTP field section", 0],
+    ["http-request-builder", "Raw body (optional)", 0],
+  ] as const;
+
+  for (const [slug, label, toolbarIndex] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await editor.fill("accessible HTTP configuration edit");
+    await undo.focus();
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(redo).toBeEnabled();
+    await expectNoSeriousViolations(page);
+  }
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

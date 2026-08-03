@@ -50,10 +50,47 @@ test("keeps recognized content off the network and out of storage", async ({
   await expect(
     page.getByText("Detected as dotenv configuration"),
   ).toBeVisible();
-  const stored = await page.evaluate(
-    () =>
-      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
-  );
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
   expect(`${requests.join("\n")} ${stored}`).not.toContain(marker);
   await page.getByRole("button", { name: "Clear content" }).click();
   await expect(
@@ -1155,6 +1192,87 @@ test("undoes and redoes strict DevOps configuration editors and imported source"
   await expect(envSource).toContainText("NAME=before-import");
   await envToolbar.getByRole("button", { name: "Redo" }).click();
   await expect(envSource).toContainText(importedMarker);
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of markers) expect(externalized).not.toContain(marker);
+});
+
+test("undoes and redoes HTTP configuration editors without persisting input", async ({
+  page,
+}, testInfo) => {
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+  const cases = [
+    ["cache-control-analyzer", "HTTP fields containing Cache-Control", 0],
+    ["cors-analyzer", "Response CORS fields", 0],
+    ["cors-analyzer", "Request fields (optional)", 1],
+    ["http-header-analyzer", "HTTP field section", 0],
+    ["http-request-builder", "Raw body (optional)", 0],
+  ] as const;
+  const markers: string[] = [];
+
+  for (const [slug, label, toolbarIndex] of cases) {
+    const marker = `HTTP_HISTORY_${label.toUpperCase().replaceAll(/[^A-Z]+/gu, "_")}`;
+    markers.push(marker);
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await editor.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await redo.click();
+    await expect(editor).toContainText(marker);
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  await page.goto("/en/tools/cache-control-analyzer");
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  await page.getByLabel("Message context").click();
+  await page.getByRole("option", { name: "Request policy" }).click();
+  await expect(undo).toBeDisabled();
+  await page
+    .getByRole("textbox", { name: "HTTP fields containing Cache-Control" })
+    .fill("Cache-Control: no-store");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(toolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/cors-analyzer");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    2,
+  );
+
+  await page.goto("/en/tools/http-header-analyzer");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
+
+  await page.goto("/en/tools/http-request-builder");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Build request" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
 
   const stored = await page.evaluate(
     () =>

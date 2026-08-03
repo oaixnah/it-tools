@@ -11,6 +11,16 @@ export interface CodeEditorHistorySourceContract {
 export const codeEditorHistorySourceContracts = [
   {
     sourceFile:
+      "src/features/tools/cache-control-analyzer/cache-control-analyzer.tsx",
+    toolSlugs: ["cache-control-analyzer"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["Cache-Control headers"],
+    excludedFields: ["message context and analysis results"],
+  },
+  {
+    sourceFile:
       "src/features/tools/commit-message-builder/commit-message-builder.tsx",
     toolSlugs: ["commit-message-builder"],
     editableEditors: 1,
@@ -37,6 +47,15 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["commit message"],
     excludedFields: ["validation report"],
+  },
+  {
+    sourceFile: "src/features/tools/cors-analyzer/cors-analyzer.tsx",
+    toolSlugs: ["cors-analyzer"],
+    editableEditors: 2,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["response headers", "request headers"],
+    excludedFields: ["origin, URL, method, credentials, and analysis results"],
   },
   {
     sourceFile: "src/features/tools/data-diff/data-diff-tool.tsx",
@@ -149,6 +168,26 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["commit message", "pathspecs"],
     excludedFields: ["short workflow fields and generated commands"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/http-header-analyzer/http-header-analyzer.tsx",
+    toolSlugs: ["http-header-analyzer"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["HTTP headers"],
+    excludedFields: ["request URL and redacted analysis results"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/http-request-builder/http-request-builder.tsx",
+    toolSlugs: ["http-request-builder"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["request body"],
+    excludedFields: ["method, URL, query/header pairs, and generated request"],
   },
   {
     sourceFile: "src/features/tools/json-ld-workbench/json-ld-workbench.tsx",
@@ -303,25 +342,25 @@ export const codeEditorHistorySourceContracts = [
 export const nextNativeTextareaHistoryCandidates = [
   {
     sourceFile:
-      "src/features/tools/cache-control-analyzer/cache-control-analyzer.tsx",
-    toolSlugs: ["cache-control-analyzer"],
-    fields: ["Cache-Control headers"],
-  },
-  {
-    sourceFile: "src/features/tools/cors-analyzer/cors-analyzer.tsx",
-    toolSlugs: ["cors-analyzer"],
-    fields: ["response headers", "request headers"],
+      "src/features/tools/database-connection-inspector/database-connection-inspector.tsx",
+    toolSlugs: ["database-connection-inspector"],
+    fields: ["connection string"],
   },
   {
     sourceFile:
-      "src/features/tools/http-header-analyzer/http-header-analyzer.tsx",
-    toolSlugs: ["http-header-analyzer"],
-    fields: ["HTTP headers"],
+      "src/features/tools/gitignore-generator/gitignore-generator.tsx",
+    toolSlugs: ["gitignore-generator"],
+    fields: ["custom patterns"],
+  },
+  {
+    sourceFile: "src/features/tools/qr-code-generator/qr-code-generator.tsx",
+    toolSlugs: ["qr-code-generator"],
+    fields: ["QR payload"],
   },
   {
     sourceFile:
-      "src/features/tools/http-request-builder/http-request-builder.tsx",
-    toolSlugs: ["http-request-builder"],
+      "src/features/tools/request-code-generator/request-code-generator.tsx",
+    toolSlugs: ["request-code-generator"],
     fields: ["request body"],
   },
 ] as const;
