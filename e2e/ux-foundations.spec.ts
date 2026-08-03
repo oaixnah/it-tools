@@ -1282,6 +1282,103 @@ test("undoes and redoes HTTP configuration editors without persisting input", as
   for (const marker of markers) expect(externalized).not.toContain(marker);
 });
 
+test("isolates HTTP editor history from structured fields and results", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/cache-control-analyzer");
+  const cacheToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const cacheUndo = cacheToolbar.getByRole("button", { name: "Undo" });
+  await page.getByRole("combobox", { name: "Message context" }).click();
+  await page.getByRole("option", { name: "Request policy" }).click();
+  await expect(cacheUndo).toBeDisabled();
+  await page
+    .getByRole("textbox", { name: "HTTP fields containing Cache-Control" })
+    .fill("Cache-Control: no-store");
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(cacheToolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/cors-analyzer");
+  const corsToolbars = page.getByRole("toolbar", { name: "Edit history" });
+  const responseHeaders = page.getByRole("textbox", {
+    name: "Response CORS fields",
+  });
+  const requestHeaders = page.getByRole("textbox", {
+    name: "Request fields (optional)",
+  });
+  const responseToolbar = responseHeaders
+    .locator(
+      "xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' code-editor ')][1]",
+    )
+    .getByRole("toolbar", { name: "Edit history" });
+  const requestHeadersToolbar = requestHeaders
+    .locator(
+      "xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' code-editor ')][1]",
+    )
+    .getByRole("toolbar", { name: "Edit history" });
+  const responseUndo = responseToolbar.getByRole("button", { name: "Undo" });
+  const responseRedo = responseToolbar.getByRole("button", { name: "Redo" });
+  const requestUndo = requestHeadersToolbar.getByRole("button", {
+    name: "Undo",
+  });
+  const requestRedo = requestHeadersToolbar.getByRole("button", {
+    name: "Redo",
+  });
+  await page.getByLabel("Request origin").fill("https://app.example.com");
+  await page.getByLabel("Target URL").fill("https://api.example.com/data");
+  await page.getByLabel("Request method").fill("PUT");
+  await expect(responseUndo).toBeDisabled();
+  await expect(requestUndo).toBeDisabled();
+  await responseHeaders.fill(
+    "Access-Control-Allow-Origin: https://app.example.com",
+  );
+  await expect(responseUndo).toBeEnabled();
+  await expect(requestUndo).toBeDisabled();
+  await responseHeaders.focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(responseUndo).toBeDisabled();
+  await expect(responseRedo).toBeEnabled();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(responseHeaders).toContainText("Access-Control-Allow-Origin");
+  await requestHeaders.fill("Content-Type: application/json");
+  await expect(requestUndo).toBeEnabled();
+  await requestHeaders.focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(requestUndo).toBeDisabled();
+  await expect(requestRedo).toBeEnabled();
+  await expect(responseHeaders).toContainText("Access-Control-Allow-Origin");
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(corsToolbars).toHaveCount(2);
+
+  await page.goto("/en/tools/http-header-analyzer");
+  const headerToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const headerUndo = headerToolbar.getByRole("button", { name: "Undo" });
+  await page.getByLabel("Request URL (optional)").fill("https://example.com");
+  await expect(headerUndo).toBeDisabled();
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Analyze" }).click();
+  await expect(headerToolbar).toHaveCount(1);
+
+  await page.goto("/en/tools/http-request-builder");
+  const requestToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const bodyUndo = requestToolbar.getByRole("button", { name: "Undo" });
+  await page
+    .getByLabel("Absolute HTTP(S) URL")
+    .fill("https://example.com/items");
+  await page.getByLabel("Ordered headers Name 1").fill("X-Test");
+  await page.getByLabel("Ordered headers Value 1").fill("governed");
+  await expect(bodyUndo).toBeDisabled();
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Build request" }).click();
+  await expect(requestToolbar).toHaveCount(1);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("imports SVG files with confirmation and zero persistence", async ({
   page,
 }, testInfo) => {

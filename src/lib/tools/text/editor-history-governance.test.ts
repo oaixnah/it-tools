@@ -291,4 +291,24 @@ describe("CodeMirror edit history governance", () => {
       });
     }
   });
+
+  it("locks the HTTP configuration history batch to its privacy tiers", () => {
+    const tools = [
+      ["cache-control-analyzer", "normal"],
+      ["cors-analyzer", "personal"],
+      ["http-header-analyzer", "secret"],
+      ["http-request-builder", "secret"],
+    ] as const;
+    for (const [slug, sensitivity] of tools) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity,
+        privacy: { retention: "none" },
+        inputTypes: ["text"],
+        outputTypes: ["text", "file"],
+        capabilities: expect.arrayContaining(["offline", "history"]),
+      });
+    }
+  });
 });

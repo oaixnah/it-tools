@@ -1059,6 +1059,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 分析、构建、显式执行历史、安全预设和连续工作区协议保持不变；`normal` Cache-Control、`personal` CORS、`secret` HTTP Header/Request 的注册事实未改变。治理矩阵提升为 38 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Database Connection、Gitignore、QR Code 与 Request Code 锁定为下一审计候选。定向组件/治理 5 文件 17 项、全量 391 文件 3,030 项、Chromium/Pixel 7 两项、键盘/axe、请求/Web Storage/IndexedDB 哨兵、lint、格式、276 页构建和生产冷启动离线通过；PWA 为 51 条、11,822,911 字节且保持 target。下一任务执行本批模块治理；发布和产品状态不提升。
 
+### 里程碑 EE：HTTP 配置会话历史批次治理
+
+注册治理固定 Cache-Control Analyzer、CORS Analyzer、HTTP Header Analyzer 与 HTTP Request Builder 为本地执行、服务端零留存、离线和显式历史能力，敏感级别分别为 `normal`、`personal`、`secret` 与 `secret`。源码 AST 保持五个可编辑 CodeMirror 和零个原生 Textarea；运行时进一步证明 CORS 响应/请求两个撤销栈独立，编辑或撤销一侧不改变另一侧。
+
+消息语境、Origin、目标 URL、Method、凭据、结构化 Query/Header 行不会启用目标长字段撤销栈，分析或构建结果也不创建额外工具栏；请求正文、localStorage、sessionStorage 与 IndexedDB 的哨兵未发现会话标记。定向组件/治理 5 文件 18 项、全量 391 文件 3,031 项、Chromium/Pixel 7 四项、键盘/axe、lint、格式和 276 页构建通过；完整生产 PWA 92 项通过、92 项按移动策略跳过，PWA 为 51 条、11,822,911 字节且保持 target。下一任务复审 Database Connection、Gitignore、QR Code 与 Request Code 的风险组合；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1287,3 +1293,4 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 主输入新增可撤销严格文件覆盖                |
 | 2026-08-03 | 严格 DevOps 历史批次锁定 secret、严格导入、结果排除与完整生产 PWA 基线             |
 | 2026-08-03 | Cache-Control、CORS、HTTP Header 与 Request Body 新增可见会话撤销/重做             |
+| 2026-08-03 | HTTP 配置历史批次锁定四级隐私、双 CORS 栈、结构化排除与完整生产 PWA 基线           |

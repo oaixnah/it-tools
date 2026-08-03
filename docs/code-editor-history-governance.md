@@ -62,4 +62,5 @@
 - Commit Message、Conventional Commit 与 Git Command 必须保持 `local`、`normal`，cURL Request Converter 必须保持 `local`、`secret`；四者都需为服务端零留存并声明离线与历史能力；
 - Env、Dockerfile、Docker Compose 与 Kubernetes 必须保持 `local`、`secret`、服务端零留存，并声明离线、文件输入与历史能力；四者的严格单字段导入、512 KiB 上限及 `sanitized-opt-in-after-edit` 持久化政策不得漂移；
 - 本批 Cache-Control、CORS、HTTP Header 与 HTTP Request 源码不得保留原生 Textarea；目标长字段必须进入 CodeMirror，短结构化字段与结果保持排除；
+- Cache-Control、CORS、HTTP Header 与 HTTP Request 必须保持 `local`、服务端零留存、离线与历史能力；敏感级别分别固定为 `normal`、`personal`、`secret`、`secret`，CORS 两个编辑栈必须彼此独立；
 - 下一批 Database Connection、Gitignore、QR Code 与 Request Code 四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。

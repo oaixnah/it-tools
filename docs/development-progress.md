@@ -9,8 +9,8 @@
 | 最近更新 | 2026-08-03         |
 | 发布阶段 | 尚未公开发布       |
 | 当前主线 | 发布与用户试用证据 |
-| 最近完成 | HTTP 配置文本历史  |
-| 下一交付 | HTTP 历史模块治理  |
+| 最近完成 | HTTP 历史模块治理  |
+| 下一交付 | 下一文本候选复审   |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -467,7 +467,7 @@ Matrix Barcode Generator 已纵向交付：版本 1 支持 Data Matrix ECC 200 �
 
 Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 的严格主输入迁移及模块治理已完成。注册契约固定四者为 `local`、`secret`、服务端零留存，并声明离线、文件输入与历史能力；严格导入契约固定单字段、512 KiB、fatal UTF-8/NUL 失败关闭和 `sanitized-opt-in-after-edit`。运行时证明结果生成后仍各只有一个主编辑器历史工具栏，文件入口、揭示控件、诊断与脱敏结果保持排除；隐私哨兵未在请求正文、Web Storage 或 IndexedDB 发现输入标记。全量 391 文件 3,030 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页生产构建与完整 PWA 通过；完整 PWA 为 91 项通过、91 项按移动策略跳过，51 条、11,822,049 字节并保持 target。下一任务迁移 Cache-Control、CORS、HTTP Header 与 HTTP Request 的 Header/Body 长输入。
 
-Cache-Control Header、CORS 响应/请求 Header、HTTP Header 段与 HTTP Request Body 共五个长字段已迁入 plain-text CodeMirror 会话历史；消息语境、Origin、URL、Method、凭据、结构化 Query/Header 行和全部结果保持原控件且不加入撤销栈。四工具既有 `normal`、`personal`、`secret` 敏感级别、显式执行历史、安全预设与连续工作区协议不变。治理矩阵提升为 38 个静态可编辑、10 个只读和 1 个条件实例；全量 391 文件 3,030 项、Chromium/Pixel 7、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建和生产冷启动离线通过。PWA 51 条、11,822,911 字节并保持 target。下一任务执行四工具模块治理。
+Cache-Control Header、CORS 响应/请求 Header、HTTP Header 段与 HTTP Request Body 共五个长字段的迁移及模块治理已完成。注册契约固定四工具为 `local`、服务端零留存、离线和显式历史，敏感级别依次为 `normal`、`personal`、`secret`、`secret`；运行时证明 CORS 两个撤销栈彼此独立，消息语境、Origin、URL、Method、凭据、结构化 Query/Header 行和全部结果不改变目标栈或新增编辑器。全量 391 文件 3,031 项、Chromium/Pixel 7 四项、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建与完整生产 PWA 通过；完整 PWA 为 92 项通过、92 项按移动策略跳过，51 条、11,822,911 字节并保持 target。下一任务复审 Database Connection、Gitignore、QR Code 与 Request Code 的风险组合后再决定迁移批次。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
