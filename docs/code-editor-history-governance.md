@@ -46,4 +46,5 @@
 - 每个静态可编辑实例和条件实例都声明 `historyControls`，每个显式只读实例都不声明；
 - 三类实例总数固定为 24/10/1，新增或改变编辑器时必须先完成产品边界审计；
 - 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`，Text Diff 不得保留原生 Textarea；
+- Text Escape、Text Generator、URL Encoder 与 Punycode Converter 必须保持 `local`、`normal` 和服务端零保留注册契约；
 - 下一批四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。

@@ -102,6 +102,9 @@ describe("encoding tools", () => {
     await user.click(screen.getByRole("button", { name: "Query string" }));
     const input = screen.getByLabelText("URL or query string");
     expect(input).toHaveAttribute("data-history-controls", "Edit history");
+    expect(screen.getByLabelText("Key 1")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     await user.clear(input);
     await user.type(input, "https://example.test/?tag=a&tag=b+two&=empty");
     await user.click(screen.getByRole("button", { name: "Parse" }));
@@ -126,6 +129,9 @@ describe("encoding tools", () => {
     await user.click(screen.getByRole("button", { name: "Escape" }));
     expect(screen.getByLabelText("Output")).toHaveValue(
       "&lt;p title=&quot;x&quot;&gt;Tom &amp; Jerry&lt;/p&gt;",
+    );
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
     );
 
     await user.click(screen.getByRole("button", { name: "Unicode Escape" }));

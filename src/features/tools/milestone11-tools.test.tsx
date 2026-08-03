@@ -97,6 +97,9 @@ describe("milestone 11 tools", () => {
     expect(screen.getByLabelText("Output")).toHaveValue(
       "xn--bcher-kva.example",
     );
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     expect(screen.getByText("bücher", { exact: true })).toBeVisible();
 
     await chooseSelectOption(user, "Operation", "Decode");

@@ -1021,7 +1021,13 @@ CodeMirror 治理的源码 AST 检查扩展为统一解析 `WorkspaceCodeEditor`
 
 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入迁入共享 plain-text CodeMirror，并提供双语撤销/重做、禁用状态和原生快捷键。只读输出继续使用原生 Textarea 且不显示历史操作；Text Generator 的 Lorem 参数模式不创建无意义编辑器，URL 查询条目短字段保持原控件。
 
-严格文件覆盖与导入后持久化暂停保持兼容，撤销导入内容按主动编辑恢复既有规则；Text Generator Worker、URL 查询参数由导入来源派生时的历史排除，以及 Punycode `secret` 会话隐私均未改变。治理矩阵提升为 24 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Commit Message、Conventional Commit、cURL 与 Git Command 四工具锁定为下一审计候选。定向治理/组件 4 文件 25 项、全量 391 文件 3,025 项、Chromium/Pixel 7、键盘/axe、隐私哨兵、lint、格式、276 页构建和生产冷启动离线通过。PWA 为 51 条、11,820,467 字节且保持 target，较上批增加 284 字节；发布和产品状态不提升。
+严格文件覆盖与导入后持久化暂停保持兼容，撤销导入内容按主动编辑恢复既有规则；Text Generator Worker、URL 查询参数由导入来源派生时的历史排除，以及 Punycode 本地执行、`normal` 敏感级别与服务端零保留均未改变。治理矩阵提升为 24 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Commit Message、Conventional Commit、cURL 与 Git Command 四工具锁定为下一审计候选。定向治理/组件 4 文件 25 项、全量 391 文件 3,025 项、Chromium/Pixel 7、键盘/axe、隐私哨兵、lint、格式、276 页构建和生产冷启动离线通过。PWA 为 51 条、11,820,467 字节且保持 target，较上批增加 284 字节；发布和产品状态不提升。
+
+### 里程碑 DY：自定义文本会话历史批次治理
+
+治理契约新增四工具注册边界，固定 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 均为本地执行、`normal` 敏感级别和服务端零保留；同时纠正交接中把 Punycode 误写为 `secret` 的文档偏差，不改变注册表产品事实。AST 继续锁定每个迁移文件只有一个可编辑 CodeMirror 和一个原生只读输出。
+
+运行时治理证明 Lorem 参数模式不渲染无意义历史工具栏，URL Query 的 Key/Value 短字段不会启用主输入撤销栈，只读结果保持无历史操作。治理 Unit 5 项、定向治理/组件 4 文件 26 项、全量 391 文件 3,026 项、Chromium/Pixel 7 各 2 项、键盘/axe、lint、格式与 276 页构建通过；完整生产 PWA 89 项通过，另 89 项按移动策略跳过。PWA 为 51 条、11,820,467 字节且保持 target。下一批锁定 Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command 的 Commit Message/Pathspecs 五个长文本字段，短字段继续排除；发布和产品状态不提升。
 
 ## 更新记录
 
@@ -1245,3 +1251,4 @@ Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入�
 | 2026-08-03 | Text Case、Line、Statistics 与 Text Diff 主输入新增会话历史并修复 Diff ARIA        |
 | 2026-08-03 | 共享文本历史批次锁定运行时复用、只读排除、下一候选与完整生产 PWA 基线              |
 | 2026-08-03 | Escape、Generator、URL 与 Punycode 主输入新增可见会话撤销/重做                     |
+| 2026-08-03 | 自定义文本历史批次锁定条件排除、本地零保留、下一长文本字段与完整 PWA 基线          |

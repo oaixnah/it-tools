@@ -1297,6 +1297,36 @@ test("undoes and redoes advanced text editors without persisting their edit stac
   for (const marker of markers) expect(stored).not.toContain(marker);
 });
 
+test("keeps custom text history off parameter and read-only surfaces", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/text-generator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
+  await expect(page.getByLabel("Generated output")).toHaveAttribute("readonly");
+  await page.getByRole("button", { name: "Lorem Ipsum" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+
+  await page.goto("/en/tools/url-encoder");
+  await page.getByRole("button", { name: "Query string" }).click();
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  await expect(toolbar).toHaveCount(1);
+  await expect(undo).toBeDisabled();
+  await page.getByLabel("Key 1").fill("edited-key");
+  await expect(undo).toBeDisabled();
+  await expect(page.getByLabel("Output")).toHaveAttribute("readonly");
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

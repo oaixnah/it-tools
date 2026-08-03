@@ -210,4 +210,21 @@ describe("CodeMirror edit history governance", () => {
       ),
     ).toEqual([]);
   });
+
+  it("locks the custom text history batch to local zero-retention tools", () => {
+    const slugs = [
+      "text-escape",
+      "text-generator",
+      "url-encoder",
+      "punycode-converter",
+    ] as const;
+    for (const slug of slugs) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity: "normal",
+        privacy: { retention: "none" },
+      });
+    }
+  });
 });

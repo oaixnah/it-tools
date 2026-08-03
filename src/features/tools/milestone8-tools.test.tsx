@@ -76,6 +76,14 @@ describe("milestone 8 tools", () => {
         "privacy-first-it-tools",
       ),
     );
+    expect(screen.getByLabelText("Generated output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Lorem Ipsum" }));
+    expect(
+      screen.queryByRole("textbox", { name: "Input", exact: true }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Editor snippet" }));
     await chooseSelectOption(user, "Target", "JetBrains");
