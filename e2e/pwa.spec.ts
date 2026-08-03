@@ -728,7 +728,7 @@ test("imports a shared text file with confirmation while offline", async ({
     page.getByRole("dialog", { name: "Replace “Input”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Input" })).toContainText(
     "SHARED_TEXT_OFFLINE_42",
   );
 });

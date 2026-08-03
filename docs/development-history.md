@@ -1011,6 +1011,12 @@ Text Case Converter、Line Processor 与 Text Statistics 共用的 InputPanel，
 
 Text Diff 结果 `<pre>` 同步声明为命名 `region`，消除既有严重级 ARIA 违规。治理矩阵更新为 20 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 锁定为下一批原生主输入候选。定向治理/组件 4 文件 18 项、全量 391 文件 3,024 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页构建和生产冷启动离线通过；PWA 为 51 条、11,820,183 字节且保持 target，较上批减少 17,570 字节。
 
+### 里程碑 DW：共享文本会话历史批次治理
+
+CodeMirror 治理的源码 AST 检查扩展为统一解析 `WorkspaceCodeEditor` 与 `WorkspaceTextarea`。除继续锁定二十个静态可编辑、十个显式只读和一个条件实例外，契约现要求共享文本文件只保留一个显式只读 Textarea、Text Diff 不得回退，并验证下一批 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 各自仍有可编辑原生主输入；注册表关系和运行时共享复用保持有效。
+
+治理 Unit 4 项、定向治理/组件 3 文件 16 项、全量 391 文件 3,025 项、Chromium/Pixel 7、键盘/axe、lint、格式与 276 页构建通过。完整生产 PWA 89 项通过，另 89 项按移动策略跳过；共享文本离线导入断言同步改用 CodeMirror 文本语义。PWA 为 51 条、11,820,183 字节且保持 target，证明治理未扩大运行时包。下一批纵向迁移四个已锁定的自定义文本主输入；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1231,3 +1237,4 @@ Text Diff 结果 `<pre>` 同步声明为命名 `region`，消除既有严重级 
 | 2026-08-03 | Code、Markdown、Regex 与冲突辅助的主长文本新增可见会话撤销/重做                    |
 | 2026-08-03 | 全部工具级 CodeMirror 完成可编辑历史、只读排除、无障碍与完整 PWA 治理              |
 | 2026-08-03 | Text Case、Line、Statistics 与 Text Diff 主输入新增会话历史并修复 Diff ARIA        |
+| 2026-08-03 | 共享文本历史批次锁定运行时复用、只读排除、下一候选与完整生产 PWA 基线              |

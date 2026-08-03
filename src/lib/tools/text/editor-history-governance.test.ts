@@ -44,7 +44,10 @@ function jsxAttribute(
   );
 }
 
-function inspectEditors(path: string): EditorInstance[] {
+function inspectWorkspaceFields(
+  path: string,
+  exportedName: "WorkspaceCodeEditor" | "WorkspaceTextarea",
+): EditorInstance[] {
   const source = readFileSync(path, "utf8");
   const file = ts.createSourceFile(
     path,
@@ -65,10 +68,7 @@ function inspectEditors(path: string): EditorInstance[] {
     )
       continue;
     for (const element of statement.importClause.namedBindings.elements) {
-      if (
-        (element.propertyName?.text ?? element.name.text) ===
-        "WorkspaceCodeEditor"
-      )
+      if ((element.propertyName?.text ?? element.name.text) === exportedName)
         aliases.add(element.name.text);
     }
   }
@@ -95,6 +95,10 @@ function inspectEditors(path: string): EditorInstance[] {
   }
   visit(file);
   return instances;
+}
+
+function inspectEditors(path: string): EditorInstance[] {
+  return inspectWorkspaceFields(path, "WorkspaceCodeEditor");
 }
 
 describe("CodeMirror edit history governance", () => {
@@ -168,14 +172,33 @@ describe("CodeMirror edit history governance", () => {
     );
     expect(slugs).toHaveLength(4);
     for (const candidate of nextNativeTextareaHistoryCandidates) {
-      const source = readFileSync(
+      const instances = inspectWorkspaceFields(
         join(repositoryRoot, candidate.sourceFile),
-        "utf8",
+        "WorkspaceTextarea",
       );
-      expect(source, candidate.sourceFile).toContain("WorkspaceTextarea");
+      expect(
+        instances.some((instance) => instance.mode === "editable"),
+        candidate.sourceFile,
+      ).toBe(true);
       for (const slug of candidate.toolSlugs) {
         expect(getTool(slug)?.slug, candidate.sourceFile).toBe(slug);
       }
     }
+  });
+
+  it("keeps only the shared read-only output on a native textarea", () => {
+    const sharedTextareas = inspectWorkspaceFields(
+      join(repositoryRoot, "src/features/tools/text/text-tool-shared.tsx"),
+      "WorkspaceTextarea",
+    );
+    expect(sharedTextareas.map((instance) => instance.mode)).toEqual([
+      "readOnly",
+    ]);
+    expect(
+      inspectWorkspaceFields(
+        join(repositoryRoot, "src/features/tools/text-diff/text-diff-tool.tsx"),
+        "WorkspaceTextarea",
+      ),
+    ).toEqual([]);
   });
 });
