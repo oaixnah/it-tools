@@ -10,11 +10,16 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { textWorkerExecutor } from "./worker-executor";
 import {
   TextFileOverwriteDialog,
@@ -201,16 +206,18 @@ export function InputPanel({
           {fileImport.fileError}
         </p>
       ) : null}
-      <Textarea
-        aria-labelledby="text-input-label"
+      <CodeEditor
+        ariaLabelledBy="text-input-label"
         value={value}
-        onChange={(event) => {
+        onChange={(next) => {
           fileImport.clearFileError();
-          onChange(event.target.value);
+          onChange(next);
         }}
         workspacePersistenceDisabled={workspacePersistenceDisabled}
-        className="min-h-[320px] flex-1 resize-none rounded-none border-0 p-3 font-mono text-xs shadow-none focus-visible:ring-0"
-        spellCheck={false}
+        language={getCodeLanguage("plain-text")}
+        languageName="plain-text"
+        historyControls={getEditorHistoryControls(locale)}
+        className="min-h-[320px] flex-1"
       />
       <TextFileOverwriteDialog {...fileImport.overwriteDialogProps} />
     </section>

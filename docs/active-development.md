@@ -6,28 +6,28 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | CodeMirror 会话历史模块治理已完成               |
+| 状态     | 共享文本与 Text Diff 会话历史已完成             |
 | 当前模块 | 易发现性与连续工作区                            |
-| 当前任务 | 全部工具级 CodeMirror 采用者治理                |
-| PWA 累计 | 51 条、11,837,753 字节；entries/bytes 均 target |
-| 基线提交 | `bfbd719`（本任务启动基线）                     |
+| 当前任务 | 四个原生主文本输入迁移                          |
+| PWA 累计 | 51 条、11,820,183 字节；entries/bytes 均 target |
+| 基线提交 | `8e8ee9b`（本任务启动基线）                     |
 | 开始日期 | 2026-08-03                                      |
 
 ## 本次完成
 
-- 新增十六个工具源码的可执行矩阵与 AST 契约，锁定注册工具、可编辑字段、只读排除和 18/10/1 实例总数。
-- Data to SQL、CSV/TSV 基础与 Advanced 主数据、JSON-LD、robots.txt、Sitemap 和可编辑的转换后 Markdown 补齐会话撤销/重做。
-- CSV Advanced 修复不存在的 `aria-labelledby` 目标；桌面、Pixel 7、键盘/axe 与零 Web Storage 持久化通过。
-- 治理 Unit 3 项、相关组件 9 文件 38 项、全量 391 文件 3,024 项通过；完整生产 PWA 88 项通过、88 项按策略跳过。
-- lint、格式与 276 页 build 通过；PWA 51 条、11,837,753 字节，保持 target。
+- Text Case、Line Processor 与 Text Statistics 的共享 InputPanel，以及 Text Diff 左右输入迁入 plain-text CodeMirror 并启用双语历史工具栏。
+- 严格文件逐字段覆盖、导入后持久化暂停、工作区、交换、草稿与执行历史语义保持兼容；只读输出不新增控件。
+- Text Diff 结果区声明为命名 `region`，消除既有严重级 ARIA 违规。
+- 定向治理/组件 4 文件 18 项、全量 391 文件 3,024 项、Chromium/Pixel 7、键盘/axe 和生产冷启动离线通过。
+- lint、格式与 276 页 build 通过；PWA 51 条、11,820,183 字节，保持 target 且减少 17,570 字节。
 - 未跟踪示例文件未读取、未修改、未暂存、未提交。
 
 ## 风险与锁定边界
 
-- 工具级可编辑 CodeMirror 必须声明历史控件，显式只读实例必须排除；变更先更新可执行矩阵。
-- 原生 Textarea 未在本治理中静默迁移；二进制、多模式、密钥和短结构字段仍按工具风险逐批审计。
+- CodeMirror 治理矩阵现锁定 20 个静态可编辑、10 个只读和 1 个条件实例；变更必须同步更新契约。
+- 下一批只迁移已锁定的四个普通文本主输入；二进制、多模式、密钥和短结构字段仍按工具风险另行审计。
 - 真实双区域 staging、远端 CI/分支保护、人工隐私/VoiceOver 与 5–8 名试用仍未执行，销售保持关闭。
 
 ## 下一任务目标
 
-纵向交付下一批四个原生主文本输入：把 Text Case Converter、Line Processor、Text Statistics 的共享 InputPanel 与 Text Diff 左右输入迁入共享 CodeMirror，会话历史、严格文件逐字段覆盖、草稿/执行历史和工作区持久化语义保持兼容；只读输出不新增控件。完成组件、Chromium、Pixel 7、axe 和生产离线验收后，再执行该批次治理。真实双区域 staging 演练继续作为权限到位后的发布旁线。
+执行共享文本与 Text Diff 会话历史批次治理：复核四工具注册关系、运行时复用数量、可编辑/只读排除、严格文件导入和零持久化边界，补齐模块浏览器与完整生产 PWA/体积证据；不改变工具协议。治理完成后再纵向迁移 Text Escape、Text Generator、URL Encoder 与 Punycode Converter。真实双区域 staging 演练继续作为权限到位后的发布旁线。

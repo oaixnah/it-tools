@@ -138,6 +138,8 @@ describe("milestone 6 text and code tools", () => {
     );
     const original = screen.getByLabelText("Original");
     const changed = screen.getByLabelText("Changed");
+    expect(original).toHaveAttribute("data-history-controls", "Edit history");
+    expect(changed).toHaveAttribute("data-history-controls", "Edit history");
     const before = (original as HTMLTextAreaElement).value;
     await user.click(screen.getByRole("button", { name: "Swap" }));
     expect(changed).toHaveValue(before);

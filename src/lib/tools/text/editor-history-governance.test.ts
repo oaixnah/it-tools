@@ -156,7 +156,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 18,
+      editable: 20,
       readOnly: 10,
       conditional: 1,
     });

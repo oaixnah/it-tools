@@ -1005,6 +1005,12 @@ Code Formatter 的源码、Markdown Workbench 的 Markdown/HTML、Regex Tester �
 
 当前基线为 18 个静态可编辑、10 个显式只读和 1 个条件实例。编辑栈继续只存在于 CodeMirror 当前实例，未改变草稿、执行历史、严格文件导入、工作区、同步或网络协议。治理 Unit 3 项、相关组件 9 文件 38 项、全量 391 文件 3,024 项、Chromium/Pixel 7、键盘/axe、lint、格式与 276 页构建通过；完整生产 PWA 88 项通过，另 88 项按移动策略跳过。PWA 为 51 条、11,837,753 字节且保持 target。下一批锁定 Text Case、Line Processor、Text Statistics 与 Text Diff 的原生主输入。
 
+### 里程碑 DV：共享文本与 Text Diff 会话历史
+
+Text Case Converter、Line Processor 与 Text Statistics 共用的 InputPanel，以及 Text Diff 的 Original/Changed 左右输入迁入共享 CodeMirror plain-text 编辑器并提供双语撤销/重做。程序化文件导入继续通过外部值更新，不会误触发主动编辑；用户撤销导入则按主动编辑恢复原有显式草稿和执行历史规则。逐字段覆盖、导入后的工作区持久化暂停、交换与只读输出协议保持不变。
+
+Text Diff 结果 `<pre>` 同步声明为命名 `region`，消除既有严重级 ARIA 违规。治理矩阵更新为 20 个静态可编辑、10 个显式只读和 1 个条件实例，并把 Text Escape、Text Generator、URL Encoder 与 Punycode Converter 锁定为下一批原生主输入候选。定向治理/组件 4 文件 18 项、全量 391 文件 3,024 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页构建和生产冷启动离线通过；PWA 为 51 条、11,820,183 字节且保持 target，较上批减少 17,570 字节。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1224,3 +1230,4 @@ Code Formatter 的源码、Markdown Workbench 的 Markdown/HTML、Regex Tester �
 | 2026-08-03 | 三十一个严格文本入口完成字段、类型、上限、持久化矩阵与完整 PWA 模块治理            |
 | 2026-08-03 | Code、Markdown、Regex 与冲突辅助的主长文本新增可见会话撤销/重做                    |
 | 2026-08-03 | 全部工具级 CodeMirror 完成可编辑历史、只读排除、无障碍与完整 PWA 治理              |
+| 2026-08-03 | Text Case、Line、Statistics 与 Text Diff 主输入新增会话历史并修复 Diff ARIA        |

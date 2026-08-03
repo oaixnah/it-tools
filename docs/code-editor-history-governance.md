@@ -8,29 +8,31 @@
 - 显式只读编辑器不得显示历史工具栏；同一共享面板同时承载可编辑与只读模式时，必须只在可编辑模式提供工具栏。
 - 编辑栈只存在于当前编辑器实例，刷新后清空；不得写入草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 - 工具原有草稿、预设、严格文件导入、覆盖确认、敏感性和连续工作区协议保持不变；撤销导入值被视为用户主动编辑。
-- 原生 Textarea 不会因为本次治理被静默迁移。下一批先处理 Text Case、Line Processor、Text Statistics 和 Text Diff 的共享主输入，其余多模式、二进制、密钥和结构化短字段按工具风险另行审计。
+- 原生 Textarea 不会因为治理被静默迁移。当前批次已处理 Text Case、Line Processor、Text Statistics 和 Text Diff；下一批候选为 Text Escape、Text Generator、URL Encoder 与 Punycode Converter，其余多模式、二进制、密钥和结构化短字段按工具风险另行审计。
 
 ## 工具与字段矩阵
 
-| 工具或共享工作台         | 可编辑且提供历史                             | 明确不提供历史                                |
-| ------------------------ | -------------------------------------------- | --------------------------------------------- |
-| 六格式 Formatter         | JSON/YAML/XML/TOML/INI/Properties 输入       | 格式化输出                                    |
-| Data Diff                | 左右比较、Base/Patch 等可编辑面板            | 生成 Patch 与应用结果                         |
-| Query Transform Lab      | 来源、表达式                                 | 查询结果                                      |
-| JSON Schema Mock         | Schema、JSON 数据/样例                       | 生成结果                                      |
-| Data Structure Generator | 来源数据                                     | 生成模型                                      |
-| Code Formatter           | 代码输入                                     | 处理结果                                      |
-| Markdown Workbench       | Markdown、HTML 来源及可编辑的转换后 Markdown | 安全 HTML 输出                                |
-| Regex Tester             | 测试文本                                     | 替换预览                                      |
-| Merge Conflict Resolver  | 冲突源码                                     | 已解决结果、单个冲突的短自定义片段            |
-| Data to SQL              | CSV/TSV/JSON 来源                            | 生成 SQL INSERT                               |
-| CSV/TSV Viewer           | 基础输入、Advanced 主数据                    | 表格预览、转换结果、XLSX 文件模式、第二合并源 |
-| JSON-LD Workbench        | JSON-LD 源码                                 | 分析卡片、结构化生成器字段                    |
-| robots.txt Workbench     | robots.txt 源码                              | 分析卡片、结构化生成器字段                    |
-| Sitemap Workbench        | Sitemap XML 源码                             | 分析卡片、结构化生成器字段                    |
-| SQL DDL Generator        | —                                            | 生成 SQL DDL                                  |
+| 工具或共享工作台                             | 可编辑且提供历史                             | 明确不提供历史                                |
+| -------------------------------------------- | -------------------------------------------- | --------------------------------------------- |
+| 六格式 Formatter                             | JSON/YAML/XML/TOML/INI/Properties 输入       | 格式化输出                                    |
+| Data Diff                                    | 左右比较、Base/Patch 等可编辑面板            | 生成 Patch 与应用结果                         |
+| Query Transform Lab                          | 来源、表达式                                 | 查询结果                                      |
+| JSON Schema Mock                             | Schema、JSON 数据/样例                       | 生成结果                                      |
+| Data Structure Generator                     | 来源数据                                     | 生成模型                                      |
+| Code Formatter                               | 代码输入                                     | 处理结果                                      |
+| Markdown Workbench                           | Markdown、HTML 来源及可编辑的转换后 Markdown | 安全 HTML 输出                                |
+| Regex Tester                                 | 测试文本                                     | 替换预览                                      |
+| Merge Conflict Resolver                      | 冲突源码                                     | 已解决结果、单个冲突的短自定义片段            |
+| Data to SQL                                  | CSV/TSV/JSON 来源                            | 生成 SQL INSERT                               |
+| CSV/TSV Viewer                               | 基础输入、Advanced 主数据                    | 表格预览、转换结果、XLSX 文件模式、第二合并源 |
+| JSON-LD Workbench                            | JSON-LD 源码                                 | 分析卡片、结构化生成器字段                    |
+| robots.txt Workbench                         | robots.txt 源码                              | 分析卡片、结构化生成器字段                    |
+| Sitemap Workbench                            | Sitemap XML 源码                             | 分析卡片、结构化生成器字段                    |
+| SQL DDL Generator                            | —                                            | 生成 SQL DDL                                  |
+| Text Case / Line Processor / Text Statistics | 共享主输入                                   | 共享只读输出                                  |
+| Text Diff                                    | Original、Changed                            | 渲染后的 Diff 结果                            |
 
-当前源码共有 18 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器与 CSV/TSV 共享实例会在运行时服务多个注册工具。
+当前源码共有 20 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例。
 
 ## 防回归契约
 
@@ -38,5 +40,5 @@
 
 - 所有导入 `WorkspaceCodeEditor` 的工具源码与可执行矩阵精确匹配，关联 slug 均已注册；
 - 每个静态可编辑实例和条件实例都声明 `historyControls`，每个显式只读实例都不声明；
-- 三类实例总数固定为 18/10/1，新增或改变编辑器时必须先完成产品边界审计；
+- 三类实例总数固定为 20/10/1，新增或改变编辑器时必须先完成产品边界审计；
 - 下一批四个原生 Textarea 主输入候选仍可定位且工具注册关系有效。

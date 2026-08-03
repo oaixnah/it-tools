@@ -254,16 +254,23 @@ test("keeps advanced text editor history keyboard accessible", async ({
   page,
 }) => {
   const cases = [
-    ["code-formatter", /Input/u],
-    ["markdown-workbench", /Markdown · example\.md/u],
-    ["regex-tester", "Test text"],
-    ["merge-conflict-resolver", "Conflicted text"],
+    ["code-formatter", /Input/u, 0],
+    ["markdown-workbench", /Markdown · example\.md/u, 0],
+    ["regex-tester", "Test text", 0],
+    ["merge-conflict-resolver", "Conflicted text", 0],
+    ["text-case-converter", "Input", 0],
+    ["line-processor", "Input", 0],
+    ["text-statistics", "Input", 0],
+    ["text-diff", "Original", 0],
+    ["text-diff", "Changed", 1],
   ] as const;
 
-  for (const [slug, label] of cases) {
+  for (const [slug, label, toolbarIndex] of cases) {
     await page.goto(`/en/tools/${slug}`);
     const editor = page.getByRole("textbox", { name: label });
-    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
     const undo = toolbar.getByRole("button", { name: "Undo" });
     const redo = toolbar.getByRole("button", { name: "Redo" });
     await editor.fill("accessible edit");

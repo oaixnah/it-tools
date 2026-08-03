@@ -165,17 +165,45 @@ export const codeEditorHistorySourceContracts = [
     editableFields: [],
     excludedFields: ["generated SQL DDL"],
   },
-] as const satisfies readonly CodeEditorHistorySourceContract[];
-
-export const nextNativeTextareaHistoryCandidates = [
   {
     sourceFile: "src/features/tools/text/text-tool-shared.tsx",
     toolSlugs: ["text-case-converter", "line-processor", "text-statistics"],
-    fields: ["shared main input"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["shared main input"],
+    excludedFields: ["shared read-only output textarea"],
   },
   {
     sourceFile: "src/features/tools/text-diff/text-diff-tool.tsx",
     toolSlugs: ["text-diff"],
-    fields: ["original text", "changed text"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["original text", "changed text"],
+    excludedFields: ["rendered diff result"],
+  },
+] as const satisfies readonly CodeEditorHistorySourceContract[];
+
+export const nextNativeTextareaHistoryCandidates = [
+  {
+    sourceFile: "src/features/tools/text-escape/text-escape.tsx",
+    toolSlugs: ["text-escape"],
+    fields: ["input"],
+  },
+  {
+    sourceFile: "src/features/tools/text-generator/text-generator.tsx",
+    toolSlugs: ["text-generator"],
+    fields: ["source text"],
+  },
+  {
+    sourceFile: "src/features/tools/url-encoder/url-encoder.tsx",
+    toolSlugs: ["url-encoder"],
+    fields: ["source text"],
+  },
+  {
+    sourceFile: "src/features/tools/punycode-converter/punycode-converter.tsx",
+    toolSlugs: ["punycode-converter"],
+    fields: ["domain or label"],
   },
 ] as const;

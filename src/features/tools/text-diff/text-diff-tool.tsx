@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   TextDiffGranularity,
@@ -35,6 +35,8 @@ import {
   type StrictTextFilePolicy,
 } from "@/lib/tools/text/file-import";
 import { cn } from "@/lib/utils";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import {
   strictTextFileErrorMessage,
   TextFileOverwriteDialog,
@@ -328,6 +330,9 @@ export function TextDiffTool({
           return (
             <section key={side} className="flex min-h-[300px] flex-col">
               <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
+                <span id={`text-diff-${side}-label`} className="sr-only">
+                  {label}
+                </span>
                 <span className="mr-auto text-xs font-semibold">
                   {label} · {fileName}
                 </span>
@@ -356,16 +361,16 @@ export function TextDiffTool({
                   {side === "left" ? leftFileError : rightFileError}
                 </p>
               ) : null}
-              <Textarea
-                aria-label={label}
+              <CodeEditor
+                ariaLabelledBy={`text-diff-${side}-label`}
                 value={value}
-                onChange={(event) => {
+                onChange={(next) => {
                   if (side === "left") {
-                    setLeft(event.target.value);
+                    setLeft(next);
                     setLeftWasImported(false);
                     setLeftFileError(null);
                   } else {
-                    setRight(event.target.value);
+                    setRight(next);
                     setRightWasImported(false);
                     setRightFileError(null);
                   }
@@ -373,8 +378,10 @@ export function TextDiffTool({
                 workspacePersistenceDisabled={
                   side === "left" ? leftWasImported : rightWasImported
                 }
-                className="min-h-[260px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
-                spellCheck={false}
+                language={getCodeLanguage("plain-text")}
+                languageName="plain-text"
+                historyControls={getEditorHistoryControls(locale)}
+                className="min-h-[260px] flex-1"
               />
             </section>
           );
@@ -431,6 +438,7 @@ export function TextDiffTool({
           ) : null}
         </div>
         <pre
+          role="region"
           aria-label={zh ? "差异结果" : "Diff result"}
           className="max-h-[480px] overflow-auto p-3 font-mono text-xs leading-5 whitespace-pre-wrap"
         >

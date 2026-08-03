@@ -1243,19 +1243,26 @@ test("undoes and redoes advanced text editors without persisting their edit stac
   page,
 }, testInfo) => {
   const cases = [
-    ["code-formatter", /Input/u],
-    ["markdown-workbench", /Markdown · example\.md/u],
-    ["regex-tester", "Test text"],
-    ["merge-conflict-resolver", "Conflicted text"],
+    ["code-formatter", /Input/u, 0],
+    ["markdown-workbench", /Markdown · example\.md/u, 0],
+    ["regex-tester", "Test text", 0],
+    ["merge-conflict-resolver", "Conflicted text", 0],
+    ["text-case-converter", "Input", 0],
+    ["line-processor", "Input", 0],
+    ["text-statistics", "Input", 0],
+    ["text-diff", "Original", 0],
+    ["text-diff", "Changed", 1],
   ] as const;
   const markers: string[] = [];
 
-  for (const [slug, inputLabel] of cases) {
-    const marker = `SESSION_TEXT_EDIT_${slug.toUpperCase().replaceAll("-", "_")}_42`;
+  for (const [slug, inputLabel, toolbarIndex] of cases) {
+    const marker = `SESSION_TEXT_EDIT_${slug.toUpperCase().replaceAll("-", "_")}_${toolbarIndex}_42`;
     markers.push(marker);
     await page.goto(`/en/tools/${slug}`);
     const editor = page.getByRole("textbox", { name: inputLabel });
-    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
     const undo = toolbar.getByRole("button", { name: "Undo" });
     const redo = toolbar.getByRole("button", { name: "Redo" });
     await expect(undo).toBeDisabled();

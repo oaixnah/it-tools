@@ -10,6 +10,29 @@ import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
 import { chooseSelectOption } from "@/test/select";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    readOnly,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    readOnly?: boolean;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      readOnly={readOnly}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 const history = vi.hoisted(() => ({
   recordSuccess: vi.fn(async () => undefined),
@@ -38,6 +61,10 @@ describe("local text tools", () => {
     const titleCase = screen.getByRole("button", { name: "Title Case" });
     const camelCase = screen.getByRole("button", { name: "camelCase" });
     expect(screen.getByRole("group", { name: "Case format" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Input" })).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     expect(titleCase).toHaveAttribute("aria-pressed", "true");
     expect(camelCase).toHaveAttribute("aria-pressed", "false");
     const input = screen.getByRole("textbox", { name: "Input" });
