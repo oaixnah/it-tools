@@ -23,7 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   bytesFromSnapshot,
@@ -36,6 +39,8 @@ import type {
   MimeWordEncoding,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import {
   downloadEncodingResult,
   formatBytes,
@@ -234,7 +239,8 @@ export function MailEncoding({
           <Button
             key={item}
             size="sm"
-            variant={format === item ? "default" : "outline"}
+            variant={format === item ? "secondary" : "outline"}
+            aria-pressed={format === item}
             onClick={() => {
               setFormat(item);
               setFileBytes(null);
@@ -380,31 +386,43 @@ export function MailEncoding({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <label
-            htmlFor="mail-encoding-input"
+            id="mail-encoding-input-label"
+            htmlFor={fileBytes ? "mail-encoding-input" : undefined}
             className="mb-2 text-xs font-semibold"
           >
             {zh ? "输入" : "Input"}
           </label>
-          <Textarea
-            id="mail-encoding-input"
-            aria-label={zh ? "输入" : "Input"}
-            className="min-h-72 flex-1 resize-none font-mono text-sm"
-            value={source}
-            disabled={Boolean(fileBytes)}
-            onChange={(event) => {
-              setSource(event.target.value);
-              setFileBytes(null);
-              setFileName("");
-              resetResult();
-            }}
-            placeholder={
-              fileBytes
-                ? zh
-                  ? "已选择二进制文件"
-                  : "Binary file selected"
-                : undefined
-            }
-          />
+          {fileBytes ? (
+            <Textarea
+              id="mail-encoding-input"
+              aria-label={zh ? "输入" : "Input"}
+              className="min-h-72 flex-1 resize-none font-mono text-sm"
+              value={source}
+              disabled
+              onChange={(event) => {
+                setSource(event.target.value);
+                setFileBytes(null);
+                setFileName("");
+                resetResult();
+              }}
+              placeholder={zh ? "已选择二进制文件" : "Binary file selected"}
+            />
+          ) : (
+            <CodeEditor
+              ariaLabelledBy="mail-encoding-input-label"
+              className="min-h-72 flex-1"
+              value={source}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setSource(value);
+                setFileBytes(null);
+                setFileName("");
+                resetResult();
+              }}
+            />
+          )}
         </section>
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <div className="mb-2 flex items-center gap-1">

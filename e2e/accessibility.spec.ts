@@ -165,6 +165,19 @@ test("keeps Base text history keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Mail text history keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/mail-encoding");
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("accessible mail text");
+  const undo = page
+    .getByRole("toolbar", { name: "Edit history" })
+    .getByRole("button", { name: "Undo" });
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps structured file import and overwrite confirmation accessible", async ({
   page,
 }) => {

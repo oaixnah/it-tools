@@ -275,6 +275,15 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["redacted analysis cards and report"],
   },
   {
+    sourceFile: "src/features/tools/mail-encoding/mail-encoding.tsx",
+    toolSlugs: ["mail-encoding"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["shared mail text input"],
+    excludedFields: ["selected binary file state and read-only output"],
+  },
+  {
     sourceFile: "src/features/tools/markdown-workbench/markdown-workbench.tsx",
     toolSlugs: ["markdown-workbench"],
     editableEditors: 3,

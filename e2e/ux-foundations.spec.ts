@@ -2314,6 +2314,64 @@ test("undoes Base text while isolating binary file mode", async ({
   }
 });
 
+test("undoes Mail text across formats while isolating binary file mode", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/mail-encoding");
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeDisabled();
+  await input.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("MAIL_HISTORY_MARKER");
+  await expect(undo).toBeEnabled();
+
+  await page.getByRole("button", { name: "MIME Header" }).click();
+  await expect(undo).toBeEnabled();
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decode", exact: true }).click();
+  await expect(undo).toBeEnabled();
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "encoded.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("=?UTF-8?Q?Hello?="),
+  });
+  await expect(input).toContainText("=?UTF-8?Q?Hello?=");
+  await undo.click();
+  await expect(input).toContainText("MAIL_HISTORY_MARKER");
+
+  await page.getByRole("button", { name: "Quoted-printable" }).click();
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Encode", exact: true }).click();
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "mail.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([0, 255]),
+  });
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("Input", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "=00=FF",
+  );
+
+  await page.getByRole("button", { name: "MIME Header" }).click();
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

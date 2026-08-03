@@ -205,6 +205,7 @@ describe("encoding tools", () => {
     render(<MailEncoding locale="en" executor={executor} />);
 
     const input = screen.getByLabelText("Input");
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     await user.clear(input);
     await user.type(input, "Hello 世界");
     await user.click(screen.getByRole("button", { name: "Encode" }));
@@ -213,6 +214,10 @@ describe("encoding tools", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "MIME Header" }));
+    expect(screen.getByLabelText("Input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.clear(input);
     await user.type(input, "Hello 世界");
     await user.click(screen.getByRole("button", { name: "Encode" }));
@@ -229,11 +234,19 @@ describe("encoding tools", () => {
       screen.getByLabelText("Choose input file"),
       new File([Uint8Array.from([0, 255])], "mail.bin"),
     );
+    expect(screen.getByLabelText("Input")).toBeDisabled();
+    expect(screen.getByLabelText("Input")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     await user.click(screen.getByRole("button", { name: "Encode" }));
     expect(screen.getByLabelText("Output")).toHaveValue("=00=FF");
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
 
     await chooseSelectOption(user, "Operation", "Decode");
     const input = screen.getByLabelText("Input");
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     await user.clear(input);
     await user.type(input, "=00=FF");
     await user.click(screen.getByRole("button", { name: "Decode" }));

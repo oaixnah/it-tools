@@ -3859,9 +3859,11 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   await page
     .getByRole("button", { name: "Quoted-printable", exact: true })
     .click();
-  await page
-    .getByRole("textbox", { name: "Input", exact: true })
-    .fill("Hello 世界");
+  const mailInput = page.getByRole("textbox", { name: "Input", exact: true });
+  await mailInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("Hello 世界");
+  await expectEditorValue(mailInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "Hello =E4=B8=96=E7=95=8C",
