@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   databaseDialectLabels,
@@ -41,6 +41,8 @@ import type {
 } from "@/lib/tools/database-connection/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
@@ -424,16 +426,23 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
                 </SelectContent>
               </Select>
             </label>
-            <h2 className="text-xs font-semibold sm:pb-2">{copy.source}</h2>
+            <h2
+              id="database-connection-source-label"
+              className="text-xs font-semibold sm:pb-2"
+            >
+              {copy.source}
+            </h2>
           </div>
-          <WorkspaceTextarea
-            aria-label={copy.source}
+          <CodeEditor
+            ariaLabelledBy="database-connection-source-label"
             value={source}
             placeholder={copy.sourcePlaceholder}
-            className="min-h-80 flex-1 resize-none font-mono text-xs"
-            spellCheck={false}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            className="min-h-80 flex-1 text-xs"
+            historyControls={getEditorHistoryControls(locale)}
             workspacePersistenceDisabled={sourceWasImported}
-            onChange={(event) => updateSource(event.target.value)}
+            onChange={updateSource}
           />
           {fileImport.fileError ? (
             <p

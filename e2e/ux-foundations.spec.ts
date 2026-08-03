@@ -1379,6 +1379,114 @@ test("isolates HTTP editor history from structured fields and results", async ({
   }
 });
 
+test("undoes remaining explicit-history text fields without implicit persistence", async ({
+  page,
+}, testInfo) => {
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+  const markers = [
+    "REMAINING_HISTORY_DATABASE_SECRET_42",
+    "REMAINING_HISTORY_GITIGNORE_PRIVATE_42",
+    "REMAINING_HISTORY_REQUEST_BODY_SECRET_42",
+  ];
+
+  async function verifyEditor(label: string, marker: string) {
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await editor.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await redo.click();
+    await expect(editor).toContainText(marker);
+  }
+
+  await page.goto("/en/tools/database-connection-inspector");
+  await verifyEditor("Database connection string", markers[0]);
+
+  await page.goto("/en/tools/gitignore-generator");
+  await verifyEditor("Custom patterns", markers[1]);
+  await page.getByRole("button", { name: "Generate .gitignore" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
+
+  await page.goto("/en/tools/request-code-generator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  await verifyEditor("Raw body", markers[2]);
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  await expect(page.getByRole("textbox", { name: "Raw body" })).toContainText(
+    markers[2],
+  );
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of markers) expect(externalized).not.toContain(marker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("imports SVG files with confirmation and zero persistence", async ({
   page,
 }, testInfo) => {

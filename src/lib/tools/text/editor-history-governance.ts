@@ -113,6 +113,16 @@ export const codeEditorHistorySourceContracts = [
   },
   {
     sourceFile:
+      "src/features/tools/database-connection-inspector/database-connection-inspector.tsx",
+    toolSlugs: ["database-connection-inspector"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["database connection string"],
+    excludedFields: ["dialect, file controls, reveal controls, and results"],
+  },
+  {
+    sourceFile:
       "src/features/tools/delimited-data/advanced-table-workbench.tsx",
     toolSlugs: ["csv-viewer", "tsv-viewer"],
     editableEditors: 1,
@@ -168,6 +178,16 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["commit message", "pathspecs"],
     excludedFields: ["short workflow fields and generated commands"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/gitignore-generator/gitignore-generator.tsx",
+    toolSlugs: ["gitignore-generator"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["custom patterns"],
+    excludedFields: ["template options and generated .gitignore"],
   },
   {
     sourceFile:
@@ -256,6 +276,18 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["query result"],
   },
   {
+    sourceFile:
+      "src/features/tools/request-code-generator/request-code-generator.tsx",
+    toolSlugs: ["request-code-generator"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["request body when included"],
+    excludedFields: [
+      "target, method, URL, query/header pairs, and generated code",
+    ],
+  },
+  {
     sourceFile: "src/features/tools/regex-tester/regex-tester.tsx",
     toolSlugs: ["regex-tester"],
     editableEditors: 1,
@@ -341,26 +373,8 @@ export const codeEditorHistorySourceContracts = [
 
 export const nextNativeTextareaHistoryCandidates = [
   {
-    sourceFile:
-      "src/features/tools/database-connection-inspector/database-connection-inspector.tsx",
-    toolSlugs: ["database-connection-inspector"],
-    fields: ["connection string"],
-  },
-  {
-    sourceFile:
-      "src/features/tools/gitignore-generator/gitignore-generator.tsx",
-    toolSlugs: ["gitignore-generator"],
-    fields: ["custom patterns"],
-  },
-  {
     sourceFile: "src/features/tools/qr-code-generator/qr-code-generator.tsx",
     toolSlugs: ["qr-code-generator"],
     fields: ["QR payload"],
-  },
-  {
-    sourceFile:
-      "src/features/tools/request-code-generator/request-code-generator.tsx",
-    toolSlugs: ["request-code-generator"],
-    fields: ["request body"],
   },
 ] as const;

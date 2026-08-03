@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   generateGitignore,
@@ -29,6 +29,8 @@ import {
 } from "@/lib/tools/project-config/gitignore";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface GitignoreState {
@@ -268,22 +270,22 @@ export function GitignoreGenerator({ locale }: { locale: Locale }) {
             />
             {copy.comments}
           </label>
-          <label className="flex flex-col gap-2 text-xs font-medium">
-            <span>{copy.custom}</span>
-            <WorkspaceTextarea
-              aria-label={copy.custom}
+          <div className="flex flex-col gap-2 text-xs font-medium">
+            <span id="gitignore-custom-patterns-label">{copy.custom}</span>
+            <CodeEditor
+              ariaLabelledBy="gitignore-custom-patterns-label"
               value={state.customPatterns}
-              onChange={(event) =>
-                update({ customPatterns: event.target.value })
-              }
-              className="min-h-40 resize-y font-mono"
-              spellCheck={false}
-              aria-invalid={error?.path?.startsWith("customPatterns")}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              onChange={(customPatterns) => update({ customPatterns })}
+              className="min-h-40"
+              ariaInvalid={error?.path?.startsWith("customPatterns")}
+              historyControls={getEditorHistoryControls(locale)}
             />
             <span className="text-muted-foreground font-normal">
               {copy.customHelp}
             </span>
-          </label>
+          </div>
           {error ? (
             <p role="alert" className="text-destructive text-sm">
               {errorFor(error, locale)}

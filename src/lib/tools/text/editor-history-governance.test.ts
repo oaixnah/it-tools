@@ -160,17 +160,17 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 38,
+      editable: 41,
       readOnly: 10,
       conditional: 1,
     });
   });
 
-  it("locks the next four native textarea migration candidates", () => {
+  it("locks the next native textarea migration candidate", () => {
     const slugs = nextNativeTextareaHistoryCandidates.flatMap(
       (candidate) => candidate.toolSlugs,
     );
-    expect(slugs).toHaveLength(4);
+    expect(slugs).toHaveLength(1);
     for (const candidate of nextNativeTextareaHistoryCandidates) {
       const instances = inspectWorkspaceFields(
         join(repositoryRoot, candidate.sourceFile),
@@ -222,6 +222,9 @@ describe("CodeMirror edit history governance", () => {
       "src/features/tools/cors-analyzer/cors-analyzer.tsx",
       "src/features/tools/http-header-analyzer/http-header-analyzer.tsx",
       "src/features/tools/http-request-builder/http-request-builder.tsx",
+      "src/features/tools/database-connection-inspector/database-connection-inspector.tsx",
+      "src/features/tools/gitignore-generator/gitignore-generator.tsx",
+      "src/features/tools/request-code-generator/request-code-generator.tsx",
     ];
     for (const sourceFile of noNativeTextareaSources) {
       expect(

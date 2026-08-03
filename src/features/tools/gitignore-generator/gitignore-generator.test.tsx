@@ -44,6 +44,26 @@ vi.mock(
     };
   },
 );
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 beforeEach(() => {
   hooks.historyAdapter = null;
@@ -67,6 +87,10 @@ describe("GitignoreGenerator", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:gitignore");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     render(<GitignoreGenerator locale="en" />);
+    expect(screen.getByLabelText("Custom patterns")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     await user.click(
       screen.getByRole("button", { name: "Generate .gitignore" }),

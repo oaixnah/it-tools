@@ -22,6 +22,29 @@ const hooks = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
 
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
@@ -68,6 +91,10 @@ describe("DatabaseConnectionInspector", () => {
   it("hides every component and reveals values only in the current view", async () => {
     const user = userEvent.setup();
     render(<DatabaseConnectionInspector locale="en" />);
+    expect(screen.getByLabelText("Database connection string")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
 
     await user.type(
       screen.getByLabelText("Database connection string"),

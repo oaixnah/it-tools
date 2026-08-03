@@ -22,6 +22,26 @@ const hooks = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
@@ -74,6 +94,13 @@ describe("RequestCodeGenerator", () => {
     render(<RequestCodeGenerator locale="en" />);
 
     await user.click(screen.getByRole("button", { name: "Load sample" }));
+    expect(screen.getByLabelText("Raw body")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Absolute HTTP(S) URL")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     await user.click(screen.getByRole("button", { name: "Generate code" }));
 
     expect(

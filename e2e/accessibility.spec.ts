@@ -375,6 +375,36 @@ test("keeps HTTP configuration editor history keyboard accessible", async ({
   }
 });
 
+test("keeps remaining explicit text history keyboard accessible", async ({
+  page,
+}) => {
+  const cases = [
+    ["database-connection-inspector", "Database connection string"],
+    ["gitignore-generator", "Custom patterns"],
+  ] as const;
+
+  for (const [slug, label] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    await editor.fill("accessible remaining history edit");
+    await toolbar.getByRole("button", { name: "Undo" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(toolbar.getByRole("button", { name: "Redo" })).toBeEnabled();
+    await expectNoSeriousViolations(page);
+  }
+
+  await page.goto("/en/tools/request-code-generator");
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  const body = page.getByRole("textbox", { name: "Raw body" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await body.fill("accessible request body edit");
+  await toolbar.getByRole("button", { name: "Undo" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(toolbar.getByRole("button", { name: "Redo" })).toBeEnabled();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

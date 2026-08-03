@@ -1003,6 +1003,44 @@ test("keeps HTTP configuration edit history available offline", async ({
   }
 });
 
+test("keeps remaining explicit text edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+
+  const cases = [
+    [
+      "database-connection-inspector",
+      "Database connection string",
+      "offlineDatabaseConnectionHistory",
+    ],
+    ["gitignore-generator", "Custom patterns", "offlineGitignoreHistory"],
+  ] as const;
+  for (const [slug, label, marker] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const input = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    await input.fill(marker);
+    await toolbar.getByRole("button", { name: "Undo" }).click();
+    await expect(input).not.toContainText(marker);
+    await toolbar.getByRole("button", { name: "Redo" }).click();
+    await expect(input).toContainText(marker);
+  }
+
+  await page.goto("/en/tools/request-code-generator");
+  await page.getByRole("checkbox", { name: "Include request body" }).click();
+  const body = page.getByRole("textbox", { name: "Raw body" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await body.fill("offlineRequestCodeBodyHistory");
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(body).not.toContainText("offlineRequestCodeBodyHistory");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(body).toContainText("offlineRequestCodeBodyHistory");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

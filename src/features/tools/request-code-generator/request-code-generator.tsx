@@ -26,8 +26,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -42,6 +42,8 @@ import type {
 } from "@/lib/tools/request-foundations/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 const commonMethods = [
@@ -545,16 +547,21 @@ export function RequestCodeGenerator({ locale }: { locale: Locale }) {
             {copy.includeBody}
           </label>
           {state.includeBody ? (
-            <label className="flex flex-col gap-2">
-              <span className="text-xs font-semibold">{copy.body}</span>
-              <WorkspaceTextarea
-                aria-label={copy.body}
+            <div className="flex flex-col gap-2">
+              <span
+                id="request-code-generator-body-label"
+                className="text-xs font-semibold"
+              >
+                {copy.body}
+              </span>
+              <CodeEditor
+                ariaLabelledBy="request-code-generator-body-label"
                 value={state.body}
-                spellCheck={false}
-                className="min-h-32 resize-y font-mono"
-                onChange={(event) =>
-                  update({ ...state, body: event.target.value })
-                }
+                language={getCodeLanguage("plain-text")}
+                languageName="plain-text"
+                className="min-h-32"
+                historyControls={getEditorHistoryControls(locale)}
+                onChange={(body) => update({ ...state, body })}
                 onKeyDown={(event) => {
                   if (
                     (event.ctrlKey || event.metaKey) &&
@@ -567,7 +574,7 @@ export function RequestCodeGenerator({ locale }: { locale: Locale }) {
                   }
                 }}
               />
-            </label>
+            </div>
           ) : null}
           {error ? (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
