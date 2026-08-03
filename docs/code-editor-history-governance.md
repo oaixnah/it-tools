@@ -56,4 +56,5 @@
 - 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`；Text Diff、开发文本及本批四个 DevOps 工具不得保留原生 Textarea；
 - Text Escape、Text Generator、URL Encoder 与 Punycode Converter 必须保持 `local`、`normal` 和服务端零保留注册契约；
 - Commit Message、Conventional Commit 与 Git Command 必须保持 `local`、`normal`，cURL Request Converter 必须保持 `local`、`secret`；四者都需为服务端零留存并声明离线与历史能力；
+- Env、Dockerfile、Docker Compose 与 Kubernetes 必须保持 `local`、`secret`、服务端零留存，并声明离线、文件输入与历史能力；四者的严格单字段导入、512 KiB 上限及 `sanitized-opt-in-after-edit` 持久化政策不得漂移；
 - 下一批 Cache-Control、CORS、HTTP Header 与 HTTP Request 四个原生 Textarea 主输入候选必须各自仍有可编辑实例，且工具注册关系有效。

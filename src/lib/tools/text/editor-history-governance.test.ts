@@ -264,4 +264,27 @@ describe("CodeMirror edit history governance", () => {
       });
     }
   });
+
+  it("locks the strict DevOps history batch to secret local file tools", () => {
+    const slugs = [
+      "env-inspector",
+      "dockerfile-analyzer",
+      "docker-compose-analyzer",
+      "kubernetes-manifest-analyzer",
+    ] as const;
+    for (const slug of slugs) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity: "secret",
+        privacy: { retention: "none" },
+        inputTypes: ["text", "file"],
+        capabilities: expect.arrayContaining([
+          "offline",
+          "file-input",
+          "history",
+        ]),
+      });
+    }
+  });
 });

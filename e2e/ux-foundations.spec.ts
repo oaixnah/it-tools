@@ -988,6 +988,9 @@ test("imports DevOps configuration files without implicit persistence", async ({
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Inspect" }).click();
   await expect(page.getByText("DOTENV_SENSITIVE_VALUE")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
 
   await page.goto("/en/tools/dockerfile-analyzer");
   await enablePersistence();
@@ -1002,6 +1005,9 @@ test("imports DevOps configuration files without implicit persistence", async ({
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("DOCKERFILE_SECRET_IN_ARG_OR_ENV")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
 
   await page.goto("/en/tools/docker-compose-analyzer");
   await enablePersistence();
@@ -1018,6 +1024,9 @@ test("imports DevOps configuration files without implicit persistence", async ({
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("COMPOSE_SENSITIVE_ENVIRONMENT")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
 
   await page.goto("/en/tools/kubernetes-manifest-analyzer");
   await enablePersistence();
@@ -1032,6 +1041,9 @@ test("imports DevOps configuration files without implicit persistence", async ({
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
   await expect(page.getByText("K8S_SENSITIVE_ENV_VALUE")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    1,
+  );
 
   if (testInfo.project.name === "chromium") await page.waitForTimeout(800);
   const stored = await page.evaluate(async () => {

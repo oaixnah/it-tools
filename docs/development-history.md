@@ -1047,6 +1047,12 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 
 共享 CodeEditor 将外部受控替换用 `isolateHistory` 分隔为独立步骤，文件覆盖后可一次撤销回覆盖前内容；首次撤销或重做仍按主动编辑恢复原有草稿与执行历史规则。导入来源的 `workspacePersistenceDisabled`、未编辑导入跳过历史、脱敏快照和连续工作区协议不变。治理矩阵提升为 33 个静态可编辑、10 个显式只读和 1 个条件实例，并锁定 Cache-Control、CORS、HTTP Header 与 HTTP Request 为下一候选。定向治理/组件 6 文件 31 项、全量 391 文件 3,029 项、Chromium/Pixel 7 四项、键盘/axe、隐私哨兵、lint、格式、276 页构建和生产离线回归通过；PWA 为 51 条、11,822,049 字节且保持 target。下一任务执行四工具模块治理；发布和产品状态不提升。
 
+### 里程碑 EC：严格 DevOps 会话历史批次治理
+
+注册治理固定 Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 为本地执行、`secret`、服务端零留存，并声明离线、文件输入和显式历史能力。严格文件治理继续要求每个工具只有一个受控主字段、512 KiB 上限、fatal UTF-8 与 NUL 失败关闭，分别使用 dotenv、dockerfile 或 devops-yaml 政策，并统一保持 `sanitized-opt-in-after-edit`：未编辑导入不进入执行历史，主动编辑后只允许脱敏快照。
+
+运行时治理证明四工具生成结果后仍各只有一个历史工具栏；文件入口、逐项揭示、诊断和脱敏结果卡片不创建第二编辑器。请求正文、localStorage、sessionStorage 与 IndexedDB 的隐私哨兵未发现会话标记。定向治理/组件 6 文件 31 项、全量 391 文件 3,030 项、Chromium/Pixel 7 四项、键盘/axe、lint、格式和 276 页生产构建通过；完整生产 PWA 91 项通过、91 项按移动策略跳过，PWA 为 51 条、11,822,049 字节且保持 target。下一批纵向迁移 Cache-Control、CORS、HTTP Header 与 HTTP Request 的 Header/Body 长输入；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1273,3 +1279,4 @@ Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Man
 | 2026-08-03 | Commit、cURL 与 Git 五个开发长文本字段新增可见会话撤销/重做                        |
 | 2026-08-03 | 开发文本历史批次锁定条件挂载、短字段排除、隐私与完整生产 PWA 基线                  |
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 主输入新增可撤销严格文件覆盖                |
+| 2026-08-03 | 严格 DevOps 历史批次锁定 secret、严格导入、结果排除与完整生产 PWA 基线             |

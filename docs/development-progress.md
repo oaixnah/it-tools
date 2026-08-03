@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值             |
-| -------- | ------------------ |
-| 最近更新 | 2026-08-03         |
-| 发布阶段 | 尚未公开发布       |
-| 当前主线 | 发布与用户试用证据 |
-| 最近完成 | 自定义文本历史治理 |
-| 下一交付 | 开发文本会话历史   |
+| 项目     | 当前值               |
+| -------- | -------------------- |
+| 最近更新 | 2026-08-03           |
+| 发布阶段 | 尚未公开发布         |
+| 当前主线 | 发布与用户试用证据   |
+| 最近完成 | 严格 DevOps 历史治理 |
+| 下一交付 | HTTP 配置文本历史    |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -465,7 +465,7 @@ Matrix Barcode Generator 已纵向交付：版本 1 支持 Data Matrix ECC 200 �
 
 开发文本会话历史已完成当前批次及模块治理：Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command Stage and commit 的 Message/Pathspecs 提供会话撤销/重做；短输入、结果和 Git 其他工作流保持排除。注册契约固定三个 Git 文本工具为 `normal`、cURL 为 `secret`，四者均为本地执行、服务端零留存、离线和显式历史。运行时证明 Git 切换模式保留字段内容但重置编辑栈，隐私哨兵未在请求正文、Web Storage 或 IndexedDB 发现标记。全量 391 文件 3,028 项、Chromium/Pixel 7、键盘/axe、生产构建与完整 PWA 通过；PWA 51 条、11,821,366 字节且保持 target。下一任务迁移 Env、Dockerfile、Docker Compose 与 Kubernetes 四个严格长文本主输入。
 
-Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 的严格主输入已迁入 plain-text CodeMirror 会话历史。严格扩展名/MIME、512 KiB、fatal UTF-8、NUL、非空覆盖确认、导入来源持久化暂停与脱敏执行历史保持不变；共享外部值更新现隔离成独立历史步骤，覆盖文件可一次撤销回原内容。治理矩阵为 33 个静态可编辑、10 个只读和 1 个条件实例；全量 391 文件 3,029 项、Chromium/Pixel 7、键盘/axe、隐私哨兵、生产构建与目标离线回归通过。PWA 51 条、11,822,049 字节并保持 target。下一任务执行四个严格 DevOps 工具的模块治理。
+Env Inspector、Dockerfile Analyzer、Docker Compose Analyzer 与 Kubernetes Manifest Analyzer 的严格主输入迁移及模块治理已完成。注册契约固定四者为 `local`、`secret`、服务端零留存，并声明离线、文件输入与历史能力；严格导入契约固定单字段、512 KiB、fatal UTF-8/NUL 失败关闭和 `sanitized-opt-in-after-edit`。运行时证明结果生成后仍各只有一个主编辑器历史工具栏，文件入口、揭示控件、诊断与脱敏结果保持排除；隐私哨兵未在请求正文、Web Storage 或 IndexedDB 发现输入标记。全量 391 文件 3,030 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页生产构建与完整 PWA 通过；完整 PWA 为 91 项通过、91 项按移动策略跳过，51 条、11,822,049 字节并保持 target。下一任务迁移 Cache-Control、CORS、HTTP Header 与 HTTP Request 的 Header/Body 长输入。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
