@@ -2435,6 +2435,58 @@ test("isolates Compression history across text and file modes", async ({
   }
 });
 
+test("isolates Binary Serialization dynamic text history", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/binary-serialization");
+  const schema = page.getByRole("textbox", { name: "Schema source 1" });
+  const json = page.getByRole("textbox", { name: "Extended JSON input" });
+  const toolbars = page.getByRole("toolbar", { name: "Edit history" });
+  await expect(toolbars).toHaveCount(2);
+  await schema.fill('syntax = "proto3"; message Changed {}');
+  await json.fill('{"changed":true}');
+  await toolbars.nth(0).getByRole("button", { name: "Undo" }).click();
+  await expect(schema).toContainText("message Item");
+
+  await page.getByRole("button", { name: "MessagePack" }).click();
+  await expect(toolbars).toHaveCount(1);
+  await expect(toolbars.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Binary → JSON" }).click();
+  const binary = page.getByRole("textbox", { name: "HEX input" });
+  await expect(toolbars.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await binary.fill("81a16101");
+  await page.getByRole("combobox", { name: "Binary input" }).click();
+  await page.getByRole("option", { name: "Base64" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "BASE64 input" }),
+  ).toContainText("81a16101");
+  await expect(toolbars.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await page.getByLabel("Choose binary input file").setInputFiles({
+    name: "data.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([0x81, 0xa1, 0x61, 0x01]),
+  });
+  await expect(toolbars).toHaveCount(0);
+  await expect(page.getByText(/data\.bin/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Binary input" }).click();
+  await page.getByRole("option", { name: "Hex" }).click();
+  await expect(toolbars.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "HEX input" })).toContainText(
+    "81a16101",
+  );
+  await expect(page.getByLabel("Serialization output")).not.toHaveAttribute(
+    "data-history-controls",
+  );
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

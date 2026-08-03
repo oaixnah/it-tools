@@ -19,6 +19,24 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["selected binary file state and read-only output"],
   },
   {
+    sourceFile:
+      "src/features/tools/binary-serialization/binary-serialization.tsx",
+    toolSlugs: ["binary-serialization"],
+    editableEditors: 3,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: [
+      "dynamic Protobuf schemas",
+      "extended JSON input",
+      "Hex/Base64 binary text input",
+    ],
+    excludedFields: [
+      "schema paths and message type",
+      "selected binary file state",
+      "read-only output",
+    ],
+  },
+  {
     sourceFile: "src/features/tools/business-day/business-day-workbench.tsx",
     toolSlugs: ["business-day"],
     editableEditors: 1,

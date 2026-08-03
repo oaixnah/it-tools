@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -16,6 +17,31 @@ const executor: ToolExecutor<SerializationRequest, SerializationResponse> = {
     return executeSerialization(input);
   },
 };
+
+function editorViewFor(element: HTMLElement) {
+  const view = EditorView.findFromDOM(element);
+  if (!view) throw new Error("Expected CodeMirror editor view");
+  return view;
+}
+
+function replaceEditor(element: HTMLElement, value: string) {
+  const view = editorViewFor(element);
+  act(() => {
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: value },
+    });
+  });
+}
+
+function editorValue(element: HTMLElement) {
+  return editorViewFor(element).state.doc.toString();
+}
+
+function historyButtonFor(element: HTMLElement, name: "Undo" | "Redo") {
+  const editor = element.closest(".code-editor");
+  if (!editor) throw new Error("Expected CodeMirror editor container");
+  return within(editor).getByRole("button", { name });
+}
 
 describe("BinarySerialization", () => {
   it("encodes Protobuf and exposes Hex, Base64, copy, and download output", async () => {
@@ -44,7 +70,7 @@ describe("BinarySerialization", () => {
     await user.click(screen.getByRole("button", { name: "MessagePack" }));
     await chooseSelectOption(user, "Operation", "Binary → JSON");
     await chooseSelectOption(user, "Binary input", "Hex");
-    await user.type(screen.getByLabelText("HEX input"), "81a16101");
+    replaceEditor(screen.getByLabelText("HEX input"), "81a16101");
     await user.click(screen.getByRole("button", { name: "Decode" }));
     await waitFor(() =>
       expect(
@@ -53,13 +79,64 @@ describe("BinarySerialization", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "CBOR" }));
-    await user.clear(screen.getByLabelText("HEX input"));
-    await user.type(screen.getByLabelText("HEX input"), "a1616101");
+    replaceEditor(screen.getByLabelText("HEX input"), "a1616101");
     await user.click(screen.getByRole("button", { name: "Decode" }));
     await waitFor(() =>
       expect(
         screen.getByLabelText<HTMLInputElement>("Serialization output").value,
       ).toContain('"a": 1'),
+    );
+  });
+
+  it("isolates schema, JSON, binary text, and file history", async () => {
+    const user = userEvent.setup();
+    render(<BinarySerialization locale="en" executor={executor} />);
+
+    const schema = screen.getByLabelText("Schema source 1");
+    const json = screen.getByLabelText("Extended JSON input");
+    expect(
+      screen.getAllByRole("toolbar", { name: "Edit history" }),
+    ).toHaveLength(2);
+    replaceEditor(schema, 'syntax = "proto3"; message Changed {}');
+    replaceEditor(json, '{"changed":true}');
+    expect(historyButtonFor(schema, "Undo")).toBeEnabled();
+    expect(historyButtonFor(json, "Undo")).toBeEnabled();
+    await user.click(historyButtonFor(schema, "Undo"));
+    expect(editorValue(schema)).toContain("message Item");
+
+    await user.click(screen.getByRole("button", { name: "MessagePack" }));
+    expect(screen.queryByLabelText("Schema source 1")).not.toBeInTheDocument();
+    expect(historyButtonFor(json, "Undo")).toBeEnabled();
+
+    await chooseSelectOption(user, "Operation", "Binary → JSON");
+    const binary = screen.getByLabelText("HEX input");
+    expect(historyButtonFor(binary, "Undo")).toBeDisabled();
+    replaceEditor(binary, "81a16101");
+    await chooseSelectOption(user, "Binary input", "Base64");
+    const base64 = screen.getByLabelText("BASE64 input");
+    expect(editorValue(base64)).toBe("81a16101");
+    expect(historyButtonFor(base64, "Undo")).toBeEnabled();
+
+    await user.upload(
+      screen.getByLabelText("Choose binary input file"),
+      new File([Uint8Array.from([0x81, 0xa1, 0x61, 0x01])], "data.bin"),
+    );
+    expect(
+      screen.queryByRole("toolbar", { name: "Edit history" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/data\.bin/)).toBeVisible();
+
+    await chooseSelectOption(user, "Binary input", "Hex");
+    const restoredBinary = screen.getByLabelText("HEX input");
+    expect(editorValue(restoredBinary)).toBe("81a16101");
+    expect(historyButtonFor(restoredBinary, "Undo")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(editorValue(restoredBinary)).toBe(""));
+    await user.click(historyButtonFor(restoredBinary, "Undo"));
+    expect(editorValue(restoredBinary)).toBe("81a16101");
+
+    expect(screen.getByLabelText("Serialization output")).not.toHaveAttribute(
+      "data-history-controls",
     );
   });
 

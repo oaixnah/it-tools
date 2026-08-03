@@ -1145,6 +1145,23 @@ test("keeps Compression text edit history available offline", async ({
   await expect(input).toContainText("COMPRESSION_OFFLINE_HISTORY");
 });
 
+test("keeps Binary Serialization history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/binary-serialization");
+  const input = page.getByRole("textbox", { name: "Extended JSON input" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" }).nth(1);
+  await input.fill('{"marker":"SERIALIZATION_OFFLINE_HISTORY"}');
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(input).not.toContainText("SERIALIZATION_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(input).toContainText("SERIALIZATION_OFFLINE_HISTORY");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

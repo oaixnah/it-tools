@@ -191,6 +191,22 @@ test("keeps Compression text history keyboard accessible", async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Binary Serialization history keyboard accessible", async ({
+  page,
+}) => {
+  await page.goto("/en/tools/binary-serialization");
+  await page
+    .getByRole("textbox", { name: "Extended JSON input" })
+    .fill('{"accessible":true}');
+  const undo = page
+    .getByRole("toolbar", { name: "Edit history" })
+    .nth(1)
+    .getByRole("button", { name: "Undo" });
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps structured file import and overwrite confirmation accessible", async ({
   page,
 }) => {

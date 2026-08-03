@@ -1113,6 +1113,12 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 
 定向治理/组件 2 文件 21 项、全量 391 文件 3,039 项、Chromium/Pixel 7 新历史与既有 Gzip/Brotli 主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,825,577 字节且保持 target。下一任务纵向交付 Binary Serialization 动态文本输入历史；发布和产品状态不提升。
 
+### 里程碑 EN：Binary Serialization 动态文本会话历史
+
+每个 Protobuf Schema、跨格式共享的扩展 JSON、跨 Decode/Wire Inspect 与 Hex/Base64 共享的二进制文本分别迁入 plain-text CodeMirror。格式、操作或文件分支卸载后建立新栈；Schema 文件替换在复用现有实例时形成可撤销步骤。虚拟路径、消息类型、文件字节、字段映射和只读输出保持排除，注册、工作区、执行历史、预设及 Worker/快照协议不变。
+
+定向治理/组件 2 文件 20 项、全量 391 文件 3,041 项、Chromium/Pixel 7 新历史与既有 Protobuf/MessagePack/CBOR 主流程 6 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,826,110 字节且保持 target。下一任务执行编码历史批次治理收尾；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1350,3 +1356,4 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-03 | Base 文本输入新增会话撤销/重做并隔离二进制文件模式                                 |
 | 2026-08-03 | Mail 共享文本新增会话撤销/重做并隔离编码用二进制文件模式                           |
 | 2026-08-03 | Compression 压缩/解压文本新增独立会话历史并隔离文件字节模式                        |
+| 2026-08-03 | Binary Serialization 动态 Schema、JSON 与二进制文本新增独立会话历史                |

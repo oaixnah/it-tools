@@ -27,7 +27,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   serializationBytesFromSnapshot,
@@ -42,6 +45,8 @@ import type {
   SerializationResponse,
 } from "@/lib/tools/serialization/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
 import { serializationWorkerExecutor } from "./worker-executor";
@@ -411,7 +416,7 @@ export function BinarySerialization({
           <Button
             key={item}
             size="sm"
-            variant={format === item ? "default" : "outline"}
+            variant={format === item ? "secondary" : "outline"}
             aria-pressed={format === item}
             onClick={() => {
               setFormat(item);
@@ -625,17 +630,23 @@ export function BinarySerialization({
                     </Button>
                   ) : null}
                 </div>
-                <Textarea
-                  aria-label={`${zh ? "Schema 内容" : "Schema source"} ${index + 1}`}
-                  className="min-h-44 resize-y rounded-none border-0 font-mono text-xs"
+                <span
+                  id={`protobuf-schema-source-label-${index}`}
+                  className="sr-only"
+                >
+                  {`${zh ? "Schema 内容" : "Schema source"} ${index + 1}`}
+                </span>
+                <CodeEditor
+                  ariaLabelledBy={`protobuf-schema-source-label-${index}`}
+                  className="min-h-44"
                   value={schema.source}
-                  spellCheck={false}
-                  onChange={(event) =>
+                  language={getCodeLanguage("plain-text")}
+                  languageName="plain-text"
+                  historyControls={getEditorHistoryControls(locale)}
+                  onChange={(value) =>
                     setSchemas((items) =>
                       items.map((item, itemIndex) =>
-                        itemIndex === index
-                          ? { ...item, source: event.target.value }
-                          : item,
+                        itemIndex === index ? { ...item, source: value } : item,
                       ),
                     )
                   }
@@ -674,6 +685,13 @@ export function BinarySerialization({
                     : "Binary file"
                   : `${encoding.toUpperCase()} ${zh ? "输入" : "input"}`}
             </h2>
+            <span id="serialization-editor-label" className="sr-only">
+              {operation === "encode"
+                ? zh
+                  ? "扩展 JSON 输入"
+                  : "Extended JSON input"
+                : `${encoding.toUpperCase()} ${zh ? "输入" : "input"}`}
+            </span>
             {operation !== "encode" ? (
               <>
                 <Button
@@ -696,13 +714,16 @@ export function BinarySerialization({
             ) : null}
           </div>
           {operation === "encode" ? (
-            <Textarea
-              aria-label={zh ? "扩展 JSON 输入" : "Extended JSON input"}
-              className="min-h-80 flex-1 resize-none font-mono text-sm"
+            <CodeEditor
+              key="serialization-json"
+              ariaLabelledBy="serialization-editor-label"
+              className="min-h-80 flex-1"
               value={json}
-              spellCheck={false}
-              onChange={(event) => {
-                setJson(event.target.value);
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setJson(value);
                 resetResult();
               }}
             />
@@ -715,13 +736,16 @@ export function BinarySerialization({
                   : "Choose a local binary file"}
             </div>
           ) : (
-            <Textarea
-              aria-label={`${encoding.toUpperCase()} ${zh ? "输入" : "input"}`}
-              className="min-h-80 flex-1 resize-none font-mono text-sm break-all"
+            <CodeEditor
+              key="serialization-binary"
+              ariaLabelledBy="serialization-editor-label"
+              className="min-h-80 flex-1"
               value={binaryText}
-              spellCheck={false}
-              onChange={(event) => {
-                setBinaryText(event.target.value);
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setBinaryText(value);
                 resetResult();
               }}
             />

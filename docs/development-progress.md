@@ -9,8 +9,8 @@
 | 最近更新 | 2026-08-03                    |
 | 发布阶段 | 尚未公开发布                  |
 | 当前主线 | 发布与用户试用证据            |
-| 最近完成 | Compression 输入会话历史      |
-| 下一交付 | Binary Serialization 会话历史 |
+| 最近完成 | Binary Serialization 会话历史 |
+| 下一交付 | 编码历史批次治理收尾          |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -474,6 +474,8 @@ Database Connection、Gitignore 与 Request Code 的剩余显式历史长输入�
 Mail Encoding 主文本会话历史已纵向交付：Quoted-printable/MIME Header 与编码/解码切换复用同一 plain-text CodeMirror 和当前文本栈；编码用二进制文件态卸载编辑器、禁用原文本并隐藏工具栏，退出文件态建立新栈；文本文件替换形成独立可撤销步骤，文件字节、传输编码参数、只读输出、执行历史、预设、工作区端口和共享 Worker 协议保持兼容。格式选中态同时改为高对比 `secondary` 与 `aria-pressed`。治理矩阵提升至 47 个静态可编辑、10 个只读和 1 个条件实例；定向 2 文件 22 项、全量 391 文件 3,037 项、Chromium/Pixel 7 新历史与既有共享 Worker 主流程 4 项、专项键盘/axe、276 页生产构建和生产冷启动离线通过。PWA 为 51 条、11,825,154 字节并保持 target。下一任务纵向交付 Compression 互斥文本输入历史；发布和产品状态不提升。
 
 Compression 互斥文本输入历史已纵向交付：压缩 UTF-8 文本与解压 Hex/Base64 文本分别只在对应操作挂载 plain-text CodeMirror，操作或文件模式切换会卸载旧实例，Hex/Base64 切换继续复用当前解压栈；清空形成独立可撤销步骤，文件字节、压缩参数、只读输出、执行历史、预设、工作区端口和共享 Worker/快照协议保持兼容。格式选中态同步改为高对比 `secondary` 与 `aria-pressed`。治理矩阵提升至 49 个静态可编辑、10 个只读和 1 个条件实例；定向治理/组件 2 文件 21 项、全量 391 文件 3,039 项、Chromium/Pixel 7 新历史与既有 Gzip/Brotli 主流程 4 项、专项键盘/axe、276 页生产构建和生产冷启动离线通过。PWA 为 51 条、11,825,577 字节并保持 target。下一任务纵向交付 Binary Serialization 动态文本输入历史；发布和产品状态不提升。
+
+Binary Serialization 动态文本历史已纵向交付：每个 Protobuf Schema、跨格式共享的扩展 JSON、跨 Decode/Wire Inspect 与 Hex/Base64 共享的二进制文本分别使用 plain-text CodeMirror；格式、操作或文件分支卸载后建立新栈，Schema 文件替换在复用实例时可撤销。路径、消息类型、文件字节、字段映射、只读输出、执行历史、预设、工作区端口和共享 Worker/快照协议保持兼容。治理矩阵提升至 52 个静态可编辑、10 个只读和 1 个条件实例；定向治理/组件 2 文件 20 项、全量 391 文件 3,041 项、Chromium/Pixel 7 新历史与既有 Protobuf/MessagePack/CBOR 主流程 6 项、专项键盘/axe、276 页生产构建和生产冷启动离线通过。PWA 为 51 条、11,826,110 字节并保持 target。下一任务执行编码历史批次治理收尾；发布和产品状态不提升。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
