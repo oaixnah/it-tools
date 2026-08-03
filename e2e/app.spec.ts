@@ -3820,20 +3820,19 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
 }) => {
   await page.goto("/en/tools/base-encoder");
   await page.getByRole("button", { name: "Base64", exact: true }).click();
-  await page
-    .getByRole("textbox", { name: "Input", exact: true })
-    .fill("Hello 世界");
-  await expect(
-    page.getByRole("textbox", { name: "Input", exact: true }),
-  ).toHaveValue("Hello 世界");
+  const baseInput = page.getByRole("textbox", { name: "Input", exact: true });
+  await baseInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("Hello 世界");
+  await expectEditorValue(baseInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "SGVsbG8g5LiW55WM",
   );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Decode");
-  await page
-    .getByRole("textbox", { name: "Input", exact: true })
-    .fill("SGVsbG8g5LiW55WM");
+  await baseInput.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
   await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
     "Hello 世界",

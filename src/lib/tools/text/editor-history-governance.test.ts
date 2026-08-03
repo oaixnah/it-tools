@@ -175,7 +175,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 45,
+      editable: 46,
       readOnly: 10,
       conditional: 1,
     });
@@ -458,5 +458,44 @@ describe("CodeMirror edit history governance", () => {
         "WorkspaceTextarea",
       ).map((instance) => instance.mode),
     ).toEqual(["readOnly"]);
+  });
+
+  it("locks Base history to text input and excludes binary file mode", () => {
+    expect(getTool("base-encoder")).toMatchObject({
+      executionMode: "local",
+      sensitivity: "normal",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: expect.arrayContaining([
+        "offline",
+        "file-input",
+        "file-output",
+        "history",
+      ]),
+      workspace: {
+        ports: expect.arrayContaining([
+          expect.objectContaining({
+            direction: "input",
+            kind: "text",
+            primary: true,
+          }),
+          expect.objectContaining({
+            direction: "output",
+            kind: "text",
+            primary: true,
+          }),
+        ]),
+      },
+    });
+    expect(
+      inspectWorkspaceFields(
+        join(
+          repositoryRoot,
+          "src/features/tools/base-encoder/base-encoder.tsx",
+        ),
+        "WorkspaceTextarea",
+      ).map((instance) => instance.mode),
+    ).toEqual(["editable", "readOnly"]);
   });
 });

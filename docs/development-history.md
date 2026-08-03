@@ -1095,6 +1095,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 专项 axe 发现当前模式按钮 4.26:1 对比度并在本任务修复为高对比选中态与 `aria-pressed`。定向治理/组件 2 文件 16 项、全量 391 文件 3,035 项、Chromium/Pixel 7 新历史与既有主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,824,260 字节且保持 target。下一任务纵向交付 Base Encoder 主文本历史；发布和产品状态不提升。
 
+### 里程碑 EK：Base 文本输入会话历史
+
+Base Encoder 的文本态迁入 plain-text CodeMirror；编码用二进制文件态继续显示禁用原文本但卸载编辑器和工具栏，回到文本态建立新栈。主动编辑、清空与解码文本文件替换均按共享外部值语义可撤销；算法、操作、二进制字节与只读输出不进入目标栈。注册保持 `local`、`normal`、零留存、文件输入、离线、历史与主文本端口，Worker 和历史快照协议不变；算法选中态补充高对比 `secondary` 与 `aria-pressed`。
+
+定向治理/组件 2 文件 21 项、全量 391 文件 3,036 项、Chromium/Pixel 7 新历史与既有共享 Worker 主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,824,724 字节且保持 target。下一任务纵向交付 Mail Encoding 主文本历史；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1329,3 +1335,4 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | Business Day、CIDR 与 Math 行式输入新增会话撤销/重做并明确 QR No-Go                |
 | 2026-08-03 | 行式计算历史批次锁定外部恢复、条件栈、工作区端口、QR 排除与完整生产 PWA 基线       |
 | 2026-08-03 | Unicode 不可见字符文本新增会话撤销/重做并修复模式选中态对比度                      |
+| 2026-08-03 | Base 文本输入新增会话撤销/重做并隔离二进制文件模式                                 |

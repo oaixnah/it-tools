@@ -10,6 +10,15 @@ export interface CodeEditorHistorySourceContract {
 
 export const codeEditorHistorySourceContracts = [
   {
+    sourceFile: "src/features/tools/base-encoder/base-encoder.tsx",
+    toolSlugs: ["base-encoder"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["text codec input"],
+    excludedFields: ["selected binary file state and read-only output"],
+  },
+  {
     sourceFile: "src/features/tools/business-day/business-day-workbench.tsx",
     toolSlugs: ["business-day"],
     editableEditors: 1,

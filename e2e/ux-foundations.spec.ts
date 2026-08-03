@@ -2254,6 +2254,66 @@ test("undoes Unicode inspection text with a scoped editor lifecycle", async ({
   }
 });
 
+test("undoes Base text while isolating binary file mode", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/base-encoder");
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  const redo = toolbar.getByRole("button", { name: "Redo" });
+  await expect(undo).toBeDisabled();
+  await input.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("BASE_HISTORY_MARKER");
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(input).not.toContainText("BASE_HISTORY_MARKER");
+  await redo.click();
+  await expect(input).toContainText("BASE_HISTORY_MARKER");
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await undo.click();
+  await expect(input).toContainText("BASE_HISTORY_MARKER");
+
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "bytes.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([0, 255]),
+  });
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("Input", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Encode", exact: true }).click();
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue("AP8=");
+
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decode", exact: true }).click();
+  const restoredInput = page.getByRole("textbox", {
+    name: "Input",
+    exact: true,
+  });
+  const restoredToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await expect(
+    restoredToolbar.getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "encoded.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("SGVsbG8="),
+  });
+  await expect(restoredInput).toContainText("SGVsbG8=");
+  await restoredToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(restoredInput).toContainText("BASE_HISTORY_MARKER");
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

@@ -1094,6 +1094,23 @@ test("keeps Unicode inspection edit history available offline", async ({
   await expect(input).toContainText("UNICODE_OFFLINE_HISTORY");
 });
 
+test("keeps Base text edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/base-encoder");
+  const input = page.getByRole("textbox", { name: "Input", exact: true });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await input.fill("BASE_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(input).not.toContainText("BASE_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(input).toContainText("BASE_OFFLINE_HISTORY");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

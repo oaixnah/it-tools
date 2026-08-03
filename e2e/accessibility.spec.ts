@@ -152,6 +152,19 @@ test("keeps Unicode inspection history keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps Base text history keyboard accessible", async ({ page }) => {
+  await page.goto("/en/tools/base-encoder");
+  await page
+    .getByRole("textbox", { name: "Input", exact: true })
+    .fill("accessible base text");
+  const undo = page
+    .getByRole("toolbar", { name: "Edit history" })
+    .getByRole("button", { name: "Undo" });
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  await expectNoSeriousViolations(page);
+});
+
 test("keeps structured file import and overwrite confirmation accessible", async ({
   page,
 }) => {

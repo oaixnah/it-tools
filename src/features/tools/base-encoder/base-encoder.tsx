@@ -23,7 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   bytesFromSnapshot,
@@ -35,6 +38,8 @@ import type {
   EncodingResponse,
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText } from "../text/text-tool-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import {
@@ -236,7 +241,8 @@ export function BaseEncoder({
           <Button
             key={item}
             size="sm"
-            variant={codec === item ? "default" : "outline"}
+            variant={codec === item ? "secondary" : "outline"}
+            aria-pressed={codec === item}
             onClick={() => {
               setCodec(item);
               setIncludePadding(item === "base32");
@@ -370,31 +376,43 @@ export function BaseEncoder({
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <label
-            htmlFor="base-encoder-input"
+            id="base-encoder-input-label"
+            htmlFor={fileBytes ? "base-encoder-input" : undefined}
             className="mb-2 text-xs font-semibold"
           >
             {zh ? "输入" : "Input"}
           </label>
-          <Textarea
-            id="base-encoder-input"
-            aria-label={zh ? "输入" : "Input"}
-            className="min-h-72 flex-1 resize-none font-mono text-sm"
-            value={source}
-            disabled={Boolean(fileBytes)}
-            onChange={(event) => {
-              setSource(event.target.value);
-              setFileBytes(null);
-              setFileName("");
-              setResult(null);
-            }}
-            placeholder={
-              fileBytes
-                ? zh
-                  ? "已选择二进制文件"
-                  : "Binary file selected"
-                : undefined
-            }
-          />
+          {fileBytes ? (
+            <Textarea
+              id="base-encoder-input"
+              aria-label={zh ? "输入" : "Input"}
+              className="min-h-72 flex-1 resize-none font-mono text-sm"
+              value={source}
+              disabled
+              onChange={(event) => {
+                setSource(event.target.value);
+                setFileBytes(null);
+                setFileName("");
+                setResult(null);
+              }}
+              placeholder={zh ? "已选择二进制文件" : "Binary file selected"}
+            />
+          ) : (
+            <CodeEditor
+              ariaLabelledBy="base-encoder-input-label"
+              className="min-h-72 flex-1"
+              value={source}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setSource(value);
+                setFileBytes(null);
+                setFileName("");
+                setResult(null);
+              }}
+            />
+          )}
         </section>
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <div className="mb-2 flex items-center gap-1">

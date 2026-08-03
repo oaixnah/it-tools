@@ -62,14 +62,30 @@ describe("encoding tools", () => {
     const user = userEvent.setup();
     render(<BaseEncoder locale="en" executor={executor} />);
 
+    expect(screen.getByLabelText("Input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+
     await user.upload(
       screen.getByLabelText("Choose input file"),
       new File([Uint8Array.from([0, 255])], "bytes.bin"),
     );
+    expect(screen.getByLabelText("Input")).toBeDisabled();
+    expect(screen.getByLabelText("Input")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     await user.click(screen.getByRole("button", { name: "Encode" }));
     expect(screen.getByLabelText("Output")).toHaveValue("AP8=");
+    expect(screen.getByLabelText("Output")).not.toHaveAttribute(
+      "data-history-controls",
+    );
 
     await chooseSelectOption(user, "Operation", "Decode");
+    expect(screen.getByLabelText("Input")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.clear(screen.getByLabelText("Input"));
     await user.type(screen.getByLabelText("Input"), "AP8=");
     await user.click(screen.getByRole("button", { name: "Decode" }));
