@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { getTool } from "@/lib/tools/registry";
 import {
   codeEditorHistorySourceContracts,
-  nextNativeTextareaHistoryCandidates,
+  nativeTextareaHistoryExclusions,
 } from "./editor-history-governance";
 
 const repositoryRoot = process.cwd();
@@ -44,9 +44,10 @@ function jsxAttribute(
   );
 }
 
-function inspectWorkspaceFields(
+function inspectImportedFields(
   path: string,
-  exportedName: "WorkspaceCodeEditor" | "WorkspaceTextarea",
+  moduleSpecifier: string,
+  exportedName: string,
 ): EditorInstance[] {
   const source = readFileSync(path, "utf8");
   const file = ts.createSourceFile(
@@ -61,8 +62,7 @@ function inspectWorkspaceFields(
   for (const statement of file.statements) {
     if (
       !ts.isImportDeclaration(statement) ||
-      statement.moduleSpecifier.getText(file) !==
-        '"@/features/tools/workspace-fields"' ||
+      statement.moduleSpecifier.getText(file) !== `"${moduleSpecifier}"` ||
       !statement.importClause?.namedBindings ||
       !ts.isNamedImports(statement.importClause.namedBindings)
     )
@@ -95,6 +95,21 @@ function inspectWorkspaceFields(
   }
   visit(file);
   return instances;
+}
+
+function inspectWorkspaceFields(
+  path: string,
+  exportedName: "WorkspaceCodeEditor" | "WorkspaceTextarea",
+): EditorInstance[] {
+  return inspectImportedFields(
+    path,
+    "@/features/tools/workspace-fields",
+    exportedName,
+  );
+}
+
+function inspectNativeTextareas(path: string): EditorInstance[] {
+  return inspectImportedFields(path, "@/components/ui/textarea", "Textarea");
 }
 
 function inspectEditors(path: string): EditorInstance[] {
@@ -160,18 +175,18 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 41,
+      editable: 44,
       readOnly: 10,
       conditional: 1,
     });
   });
 
-  it("locks the next native textarea migration candidate", () => {
-    const slugs = nextNativeTextareaHistoryCandidates.flatMap(
+  it("locks native textarea exclusions to explicit product boundaries", () => {
+    const slugs = nativeTextareaHistoryExclusions.flatMap(
       (candidate) => candidate.toolSlugs,
     );
     expect(slugs).toHaveLength(1);
-    for (const candidate of nextNativeTextareaHistoryCandidates) {
+    for (const candidate of nativeTextareaHistoryExclusions) {
       const instances = inspectWorkspaceFields(
         join(repositoryRoot, candidate.sourceFile),
         "WorkspaceTextarea",
@@ -183,6 +198,9 @@ describe("CodeMirror edit history governance", () => {
       for (const slug of candidate.toolSlugs) {
         expect(getTool(slug)?.slug, candidate.sourceFile).toBe(slug);
       }
+      expect(candidate.reason).toBe(
+        "secret-zero-persistence-without-history-capability",
+      );
     }
   });
 
@@ -225,6 +243,9 @@ describe("CodeMirror edit history governance", () => {
       "src/features/tools/database-connection-inspector/database-connection-inspector.tsx",
       "src/features/tools/gitignore-generator/gitignore-generator.tsx",
       "src/features/tools/request-code-generator/request-code-generator.tsx",
+      "src/features/tools/math-calculator/math-calculator-workbench.tsx",
+      "src/features/tools/business-day/business-day-workbench.tsx",
+      "src/features/tools/cidr-matcher/cidr-matcher.tsx",
     ];
     for (const sourceFile of noNativeTextareaSources) {
       expect(
@@ -342,5 +363,32 @@ describe("CodeMirror edit history governance", () => {
       workspace: { persistence: "disabled" },
     });
     expect(getTool("qr-code-generator")?.capabilities).not.toContain("history");
+  });
+
+  it("locks line-oriented calculation history to local zero-retention tools", () => {
+    const tools = [
+      ["business-day", "normal"],
+      ["cidr-matcher", "personal"],
+      ["math-calculator", "normal"],
+    ] as const;
+    for (const [slug, sensitivity] of tools) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity,
+        privacy: { retention: "none" },
+        inputTypes: ["text"],
+        capabilities: expect.arrayContaining(["offline", "history"]),
+      });
+    }
+    for (const sourceFile of [
+      "src/features/tools/business-day/business-day-workbench.tsx",
+      "src/features/tools/cidr-matcher/cidr-matcher.tsx",
+      "src/features/tools/math-calculator/math-calculator-workbench.tsx",
+    ]) {
+      expect(inspectNativeTextareas(join(repositoryRoot, sourceFile))).toEqual(
+        [],
+      );
+    }
   });
 });

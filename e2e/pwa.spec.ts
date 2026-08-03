@@ -1041,6 +1041,41 @@ test("keeps remaining explicit text edit history available offline", async ({
   await expect(body).toContainText("offlineRequestCodeBodyHistory");
 });
 
+test("keeps line-oriented calculation edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+
+  const cases = [
+    ["business-day", "Holidays", "2099-01-01"],
+    ["cidr-matcher", "IP addresses (one per line)", "203.0.113.42"],
+  ] as const;
+  for (const [slug, label, marker] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const input = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    await input.fill(marker);
+    await toolbar.getByRole("button", { name: "Undo" }).click();
+    await expect(input).not.toContainText(marker);
+    await toolbar.getByRole("button", { name: "Redo" }).click();
+    await expect(input).toContainText(marker);
+  }
+
+  await page.goto("/en/tools/math-calculator");
+  await page.getByLabel("Calculation category").click();
+  await page.getByRole("option", { name: "Average", exact: true }).click();
+  const values = page.getByRole("textbox", { name: "Value list" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await values.fill("42.4242");
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(values).not.toContainText("42.4242");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(values).toContainText("42.4242");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

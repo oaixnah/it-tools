@@ -471,6 +471,8 @@ Cache-Control Header、CORS 响应/请求 Header、HTTP Header 段与 HTTP Reque
 
 Database Connection、Gitignore 与 Request Code 的剩余显式历史长输入及模块治理已完成。注册契约固定三者为 `local`、服务端零留存、离线和显式历史，敏感级别依次为 `secret`、`normal`、`secret`，Database 继续声明文件输入；QR Code 因 `secret`、禁用平台持久化且未声明历史能力继续排除。运行时证明 Database 严格导入、Gitignore 与 Request Code 示例替换均为独立可撤销步骤，Gitignore 模板选项不污染自定义文本栈，Request Code 未启用 Body 时不挂载工具栏，QR 不出现历史入口。治理矩阵保持 41 个静态可编辑、10 个只读和 1 个条件实例；全量 391 文件 3,032 项、Chromium/Pixel 7、键盘/axe、请求/Web Storage/IndexedDB 哨兵、276 页构建和完整生产 PWA 通过。完整 PWA 为 93 项通过、93 项按移动策略跳过，51 条、11,823,415 字节并保持 target。下一任务按产品能力审计剩余原生长文本候选，并单独决定 QR 是否需要不改变零持久化边界的纯会话撤销。
 
+原生长文本审计选择 Business Day 节假日、CIDR 批量地址与 Math 平均值列表形成“行式计算输入”批次：三者已有本地零留存与显式历史能力，敏感级别为 `normal`、`personal`、`normal`；日期、周末、网络比较字段、其他数学短字段和结果继续排除。三个目标字段现提供双语会话撤销/重做，CIDR 与 Math 切换模式时按实例生命周期清空编辑栈；请求、Web Storage 与 IndexedDB 哨兵保持零隐式持久化。QR Code 明确 No-Go：其 `secret`、工作区持久化禁用、无历史能力与现有“编辑历史”文案不应混淆。治理矩阵提升为 44 个静态可编辑、10 个只读和 1 个条件实例；定向 4 文件 26 项、全量 391 文件 3,033 项、Chromium/Pixel 7 主流程 8 项、键盘/axe 3 项、276 页构建和生产冷启动离线通过。PWA 51 条、11,823,942 字节并保持 target。下一任务执行三工具独立模块治理。
+
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 
 ### 明确后置

@@ -34,6 +34,30 @@ vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    placeholder,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    placeholder?: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      aria-labelledby={ariaLabelledBy}
+      value={value}
+      placeholder={placeholder}
+      data-history-controls={historyControls?.label}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
+  ),
+}));
+
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
     recordSuccess: hooks.recordSuccess,
@@ -127,6 +151,10 @@ describe("MathCalculatorWorkbench", () => {
     expect(screen.getByLabelText("Simplified ratio")).toHaveValue("2:3");
 
     await chooseSelectOption(user, "Calculation category", "Average");
+    expect(screen.getByLabelText("Value list")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.type(
       screen.getByLabelText("Value list"),
       "10000000000000000, 1\n-10000000000000000",

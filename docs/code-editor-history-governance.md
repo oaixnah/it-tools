@@ -8,7 +8,7 @@
 - 显式只读编辑器不得显示历史工具栏；同一共享面板同时承载可编辑与只读模式时，必须只在可编辑模式提供工具栏。
 - 编辑栈只存在于当前编辑器实例，刷新后清空；不得写入草稿、执行历史、Web Storage、IndexedDB、同步或网络。
 - 工具原有草稿、预设、严格文件导入、覆盖确认、敏感性和连续工作区协议保持不变；撤销导入值被视为用户主动编辑。
-- 原生 Textarea 不会因为治理被静默迁移。当前批次只处理 Database Connection、Gitignore 自定义规则与 Request Code Body；方言、模板、URL、结构化键值行和结果继续排除。QR Code 禁用平台持久化且未声明历史能力，继续使用原控件并单独评估；其余多模式、二进制和密钥字段按工具风险另行审计。
+- 原生 Textarea 不会因为治理被静默迁移。当前批次只处理 Business Day 节假日列表、CIDR 批量地址与 Math 平均值列表；日期/周末、CIDR 网络短字段、其他数学模式和结果继续排除。QR Code 因禁用平台持久化且未声明历史能力明确 No-Go，继续使用原控件；结构化短文、多模式、二进制和密钥字段按工具风险另行审计。
 
 ## 工具与字段矩阵
 
@@ -50,8 +50,11 @@
 | Database Connection Inspector                | 数据库连接串                                 | 方言、文件/揭示控件与脱敏结果                 |
 | Gitignore Generator                          | 自定义规则                                   | 模板选项与生成结果                            |
 | Request Code Generator                       | 启用后的原始 Body                            | 目标、Method、URL、Query/Header 行与生成代码  |
+| Business Day Calculator                      | 每行一个的节假日列表                         | 日期、周末选项与计算结果                      |
+| CIDR Matcher                                 | 地址归属模式的批量 IP 地址                   | 目标 CIDR、网络比较字段与结果                 |
+| Math Calculator                              | 平均数模式的数值列表                         | 其他模式短数值字段、选择器与结果              |
 
-当前源码共有 41 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例，Git Command 与 Request Code 的目标实例只在对应模式挂载。
+当前源码共有 44 个静态可编辑实例、10 个静态只读实例和 1 个按 `readOnly` 切换的共享实例；六个格式化器、CSV/TSV、三个共享文本工具与 Text Diff 左右侧会在运行时复用实例，Git Command、Request Code、CIDR 与 Math 的目标实例只在对应模式挂载。
 
 ## 防回归契约
 
@@ -59,7 +62,7 @@
 
 - 所有导入 `WorkspaceCodeEditor` 的工具源码与可执行矩阵精确匹配，关联 slug 均已注册；
 - 每个静态可编辑实例和条件实例都声明 `historyControls`，每个显式只读实例都不声明；
-- 三类实例总数固定为 41/10/1，新增或改变编辑器时必须先完成产品边界审计；
+- 三类实例总数固定为 44/10/1，新增或改变编辑器时必须先完成产品边界审计；
 - 已迁移的共享与自定义文本文件只允许保留显式只读 `WorkspaceTextarea`；Text Diff、开发文本及本批四个 DevOps 工具不得保留原生 Textarea；
 - Text Escape、Text Generator、URL Encoder 与 Punycode Converter 必须保持 `local`、`normal` 和服务端零保留注册契约；
 - Commit Message、Conventional Commit 与 Git Command 必须保持 `local`、`normal`，cURL Request Converter 必须保持 `local`、`secret`；四者都需为服务端零留存并声明离线与历史能力；
@@ -69,4 +72,6 @@
 - Database Connection、Gitignore 与 Request Code 源码不得保留原生 Textarea；目标长字段必须进入 CodeMirror，严格导入、条件挂载、短字段与结果边界保持不变；
 - Database Connection、Gitignore 与 Request Code 必须保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别固定为 `secret`、`normal`、`secret`；Database 继续声明文件输入能力；
 - Database 严格导入与 Gitignore/Request Code 示例替换必须形成独立可撤销步骤；Gitignore 模板勾选不得启用自定义文本栈，Request Code 未启用 Body 时不得挂载历史工具栏；
+- Business Day、CIDR Matcher 与 Math Calculator 必须保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别为 `normal`、`personal`、`normal`；目标行式字段进入 CodeMirror，短字段、选择器和结果保持排除；
+- CIDR 切换网络比较、Math 切换非平均值模式时必须卸载目标实例并清空页面编辑栈；日期、周末和其他短字段不得启用目标撤销栈；
 - QR Code 的原生 Textarea 候选必须继续存在，且 `secret`、`workspace.persistence: disabled` 与未声明历史能力的注册关系不得被本批静默改变。

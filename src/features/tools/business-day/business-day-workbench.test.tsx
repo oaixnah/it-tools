@@ -35,6 +35,30 @@ vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    placeholder,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    placeholder?: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      aria-labelledby={ariaLabelledBy}
+      value={value}
+      placeholder={placeholder}
+      data-history-controls={historyControls?.label}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
+  ),
+}));
+
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
     recordSuccess: hooks.recordSuccess,
@@ -85,6 +109,11 @@ describe("BusinessDayWorkbench", () => {
   it("counts forward, reverse, and same-day inclusive ranges", async () => {
     const user = userEvent.setup();
     render(<BusinessDayWorkbench locale="en" />);
+
+    expect(screen.getByLabelText("Holidays")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
 
     const start = screen.getByLabelText("Start date");
     const end = screen.getByLabelText("End date");

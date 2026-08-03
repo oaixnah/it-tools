@@ -16,8 +16,8 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -33,6 +33,8 @@ import type {
   IpNetworkRelationship,
 } from "@/lib/tools/ip-address/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 type MatcherMode = "address-membership" | "network-comparison";
@@ -577,22 +579,27 @@ export function CidrMatcher({ locale }: { locale: Locale }) {
                   autoCorrect="off"
                 />
               </label>
-              <label className="flex min-h-64 flex-1 flex-col gap-2">
-                <span className="text-xs font-semibold">{copy.addresses}</span>
-                <WorkspaceTextarea
-                  aria-label={copy.addresses}
+              <div className="flex min-h-64 flex-1 flex-col gap-2">
+                <span
+                  id="cidr-matcher-addresses-label"
+                  className="text-xs font-semibold"
+                >
+                  {copy.addresses}
+                </span>
+                <CodeEditor
+                  ariaLabelledBy="cidr-matcher-addresses-label"
                   value={addresses}
-                  onChange={(event) => {
-                    setAddresses(event.target.value);
+                  onChange={(value) => {
+                    setAddresses(value);
                     invalidate();
                   }}
                   placeholder={copy.addressesPlaceholder}
                   className="min-h-56 flex-1 font-mono"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  autoCorrect="off"
+                  language={getCodeLanguage("plain-text")}
+                  languageName="plain-text"
+                  historyControls={getEditorHistoryControls(locale)}
                 />
-              </label>
+              </div>
             </>
           ) : (
             <>

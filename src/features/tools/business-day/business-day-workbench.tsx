@@ -21,8 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { WorkspaceInput } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceInput,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   businessDayHolidayLimit,
@@ -36,6 +38,8 @@ import type {
 } from "@/lib/tools/business-day/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 type BusinessDayMode = "count" | "shift";
@@ -637,22 +641,25 @@ export function BusinessDayWorkbench({ locale }: { locale: Locale }) {
             </div>
           </fieldset>
 
-          <label className="grid gap-2 text-xs font-semibold">
-            <span>{copy.holidays}</span>
-            <Textarea
-              aria-label={copy.holidays}
+          <div className="grid gap-2 text-xs font-semibold">
+            <span id="business-day-holidays-label">{copy.holidays}</span>
+            <CodeEditor
+              ariaLabelledBy="business-day-holidays-label"
               value={holidays}
               placeholder={copy.holidaysPlaceholder}
               className="min-h-28 font-mono text-xs"
-              onChange={(event) => {
-                setHolidays(event.target.value);
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setHolidays(value);
                 clearResult();
               }}
             />
             <span className="text-muted-foreground font-normal">
               {copy.holidaysHint}
             </span>
-          </label>
+          </div>
 
           {error ? (
             <p role="alert" className="text-xs text-red-600 dark:text-red-400">

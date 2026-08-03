@@ -23,6 +23,30 @@ vi.mock("sonner", () => ({
   toast: { success: hooks.toastSuccess, error: hooks.toastError },
 }));
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    placeholder,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    placeholder?: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      aria-labelledby={ariaLabelledBy}
+      value={value}
+      placeholder={placeholder}
+      data-history-controls={historyControls?.label}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
+  ),
+}));
+
 vi.mock("@/components/layout/tool-history-provider", () => ({
   useToolExecutionHistory: () => ({
     recordSuccess: hooks.recordSuccess,
@@ -65,6 +89,10 @@ describe("CidrMatcher", () => {
     const user = userEvent.setup();
     render(<CidrMatcher locale="en" />);
 
+    expect(
+      screen.getByLabelText("IP addresses (one per line)"),
+    ).toHaveAttribute("data-history-controls", "Edit history");
+
     await user.click(screen.getByRole("button", { name: "IPv4 sample" }));
     await user.click(screen.getByRole("button", { name: "Run" }));
 
@@ -89,6 +117,9 @@ describe("CidrMatcher", () => {
     await user.click(
       screen.getByRole("button", { name: "Network relationship" }),
     );
+    expect(
+      screen.queryByLabelText("IP addresses (one per line)"),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "IPv4 sample" }));
     await user.click(screen.getByRole("button", { name: "Run" }));
     expect(screen.getByText("Partially overlaps")).toBeVisible();

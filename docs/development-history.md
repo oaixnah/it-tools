@@ -1077,6 +1077,12 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 
 运行时证明 Database 严格文件替换可撤销/重做；Gitignore 模板勾选不启用自定义文本栈，示例替换按共享外部值语义形成独立可撤销步骤；Request Code 未启用 Body 时零工具栏，启用后示例与主动编辑进入当前实例栈；QR 保持零历史入口。定向治理/组件 4 文件 22 项、全量 391 文件 3,032 项、Chromium/Pixel 7、键盘/axe、lint、格式和 276 页生产构建通过；完整生产 PWA 93 项通过、93 项按移动策略跳过，PWA 为 51 条、11,823,415 字节且保持 target。下一任务按产品能力审计剩余原生长文本候选，并单独评估 QR 的纯会话撤销；发布和产品状态不提升。
 
+### 里程碑 EH：行式计算输入会话历史
+
+原生长文本审计按注册能力、敏感性、持久化和挂载生命周期选出 Business Day 节假日列表、CIDR 地址归属批量地址与 Math 平均值列表。三字段迁入共享 plain-text CodeMirror 并提供双语会话撤销/重做；日期、周末、目标 CIDR、网络比较字段、其他数学短数值、选择器和全部结果不显示历史工具栏。CIDR 与 Math 切换离开目标模式时卸载实例，返回后按当前内容建立无旧撤销项的新栈。
+
+注册事实保持 `local`、服务端零留存、离线和显式历史能力，敏感级别分别为 `normal`、`personal`、`normal`。QR Code 的纯会话撤销结论为 No-Go：当前工具为 `secret`、禁用工作区持久化且未声明历史能力，复用“编辑历史”文案会混淆页面撤销与已保存历史。定向治理/组件 4 文件 26 项、全量 391 文件 3,033 项、Chromium/Pixel 7 主流程 8 项、键盘/axe 3 项、请求/存储哨兵、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,823,942 字节且保持 target。下一任务执行本批独立模块治理；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1308,3 +1314,4 @@ Cache-Control Analyzer 的 Header、CORS Analyzer 的响应/请求 Header、HTTP
 | 2026-08-03 | HTTP 配置历史批次锁定四级隐私、双 CORS 栈、结构化排除与完整生产 PWA 基线           |
 | 2026-08-03 | Database Connection、Gitignore 与 Request Code 长字段新增会话撤销/重做             |
 | 2026-08-03 | 剩余显式历史批次锁定严格替换、预设、条件栈、QR 排除与完整生产 PWA 基线             |
+| 2026-08-03 | Business Day、CIDR 与 Math 行式输入新增会话撤销/重做并明确 QR No-Go                |

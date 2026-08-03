@@ -19,8 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
@@ -36,6 +36,8 @@ import type {
 } from "@/lib/tools/math-calculator/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 type CalculatorMode = MathCalculatorRequest["mode"];
@@ -668,7 +670,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
           <h2 className="text-xs font-semibold">{copy.inputs}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {definitions.map((definition) => (
-              <label
+              <div
                 key={definition.key}
                 className={
                   definition.multiline
@@ -676,18 +678,22 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
                     : "flex flex-col gap-2"
                 }
               >
-                <span className="text-xs font-semibold">
+                <span
+                  id={`math-calculator-${definition.key}-label`}
+                  className="text-xs font-semibold"
+                >
                   {definition.label}
                 </span>
                 {definition.multiline ? (
-                  <WorkspaceTextarea
-                    aria-label={definition.label}
+                  <CodeEditor
+                    ariaLabelledBy={`math-calculator-${definition.key}-label`}
                     value={inputs[definition.key]}
                     placeholder={definition.placeholder}
                     className="min-h-40 font-mono"
-                    onChange={(event) =>
-                      updateInput(definition.key, event.target.value)
-                    }
+                    language={getCodeLanguage("plain-text")}
+                    languageName="plain-text"
+                    historyControls={getEditorHistoryControls(locale)}
+                    onChange={(value) => updateInput(definition.key, value)}
                   />
                 ) : (
                   <WorkspaceInput
@@ -700,7 +706,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
                     }
                   />
                 )}
-              </label>
+              </div>
             ))}
           </div>
           {error ? (

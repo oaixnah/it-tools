@@ -1574,6 +1574,124 @@ test("governs strict, preset, conditional, and excluded history surfaces", async
   }
 });
 
+test("undoes line-oriented calculation inputs with scoped editor lifecycles", async ({
+  page,
+}, testInfo) => {
+  const markers = ["2099-01-01", "203.0.113.42", "42.4242"];
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
+
+  await page.goto("/en/tools/business-day");
+  const holidayEditor = page.getByRole("textbox", { name: "Holidays" });
+  const holidayToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const holidayUndo = holidayToolbar.getByRole("button", { name: "Undo" });
+  await expect(holidayUndo).toBeDisabled();
+  await page.getByLabel("Saturday").click();
+  await expect(holidayUndo).toBeDisabled();
+  await holidayEditor.fill(markers[0]);
+  await holidayUndo.click();
+  await expect(holidayEditor).not.toContainText(markers[0]);
+  await holidayToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(holidayEditor).toContainText(markers[0]);
+
+  await page.goto("/en/tools/cidr-matcher");
+  const addresses = page.getByRole("textbox", {
+    name: "IP addresses (one per line)",
+  });
+  const cidrToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await addresses.fill(markers[1]);
+  await cidrToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(addresses).not.toContainText(markers[1]);
+  await cidrToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(addresses).toContainText(markers[1]);
+  await page.getByRole("button", { name: "Network relationship" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Address membership" }).click();
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  await page.goto("/en/tools/math-calculator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByLabel("Calculation category").click();
+  await page.getByRole("option", { name: "Average", exact: true }).click();
+  const values = page.getByRole("textbox", { name: "Value list" });
+  const mathToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await values.fill(markers[2]);
+  await mathToolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(values).not.toContainText(markers[2]);
+  await mathToolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(values).toContainText(markers[2]);
+  await page.getByLabel("Calculation category").click();
+  await page.getByRole("option", { name: "Ratio", exact: true }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+
+  await page.goto("/en/tools/qr-code-generator");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of markers) expect(externalized).not.toContain(marker);
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("imports SVG files with confirmation and zero persistence", async ({
   page,
 }, testInfo) => {

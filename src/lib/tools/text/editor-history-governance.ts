@@ -10,6 +10,24 @@ export interface CodeEditorHistorySourceContract {
 
 export const codeEditorHistorySourceContracts = [
   {
+    sourceFile: "src/features/tools/business-day/business-day-workbench.tsx",
+    toolSlugs: ["business-day"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["holiday date list"],
+    excludedFields: ["date fields, weekend options, and results"],
+  },
+  {
+    sourceFile: "src/features/tools/cidr-matcher/cidr-matcher.tsx",
+    toolSlugs: ["cidr-matcher"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["batch IP address list"],
+    excludedFields: ["target CIDR, network operands, and results"],
+  },
+  {
     sourceFile:
       "src/features/tools/cache-control-analyzer/cache-control-analyzer.tsx",
     toolSlugs: ["cache-control-analyzer"],
@@ -18,6 +36,16 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["Cache-Control headers"],
     excludedFields: ["message context and analysis results"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/math-calculator/math-calculator-workbench.tsx",
+    toolSlugs: ["math-calculator"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["arithmetic mean value list"],
+    excludedFields: ["short numeric fields, selectors, and results"],
   },
   {
     sourceFile:
@@ -371,10 +399,11 @@ export const codeEditorHistorySourceContracts = [
   },
 ] as const satisfies readonly CodeEditorHistorySourceContract[];
 
-export const nextNativeTextareaHistoryCandidates = [
+export const nativeTextareaHistoryExclusions = [
   {
     sourceFile: "src/features/tools/qr-code-generator/qr-code-generator.tsx",
     toolSlugs: ["qr-code-generator"],
     fields: ["QR payload"],
+    reason: "secret-zero-persistence-without-history-capability",
   },
 ] as const;
