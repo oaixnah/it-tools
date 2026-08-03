@@ -76,6 +76,37 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+export function resolvePnpmRuntime(packageManager, userAgent) {
+  const configuredMatch =
+    /^pnpm@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+.*)?$/.exec(
+      packageManager ?? "",
+    );
+  assert(
+    configuredMatch,
+    "package.json must declare an exact pnpm packageManager version.",
+  );
+
+  const configured = configuredMatch[1];
+  const invoked = /(?:^|\s)pnpm\/([^\s]+)/.exec(userAgent ?? "")?.[1];
+  assert(
+    !invoked || invoked === configured,
+    `Invoked pnpm ${invoked} does not match packageManager pnpm@${configured}.`,
+  );
+
+  return {
+    version: invoked ?? configured,
+    configured,
+    source: invoked ? "npm_config_user_agent" : "packageManager",
+  };
+}
+
+export function assertReportCommit(reportName, reportCommit, candidateCommit) {
+  assert(
+    reportCommit === candidateCommit,
+    `${reportName} report belongs to another commit; regenerate it.`,
+  );
+}
+
 async function readJson(path) {
   return JSON.parse(await readFile(join(root, path), "utf8"));
 }
@@ -143,8 +174,13 @@ export async function createReleaseCandidateReport({
     missingScripts.length === 0,
     `Missing scripts: ${missingScripts.join(", ")}`,
   );
+  const pnpmRuntime = resolvePnpmRuntime(
+    packageJson.packageManager,
+    process.env.npm_config_user_agent,
+  );
 
   const trackedChanges = await getTrackedChanges();
+  const commit = run("git", ["rev-parse", "HEAD"]);
   assert(
     allowDirty || trackedChanges.unexpectedPaths.length === 0,
     "Tracked worktree changes exist; commit them before recording a release candidate.",
@@ -153,16 +189,13 @@ export async function createReleaseCandidateReport({
     pwaReport.schemaVersion === pwaConfig.schemaVersion,
     "PWA report schema does not match config; run pnpm build again.",
   );
+  assertReportCommit("PWA", pwaReport.commit, commit);
   assert(
     !pwaReport.status?.hardLimitExceeded,
     "PWA hard budget is exceeded; this commit cannot be a release candidate.",
   );
-  const commit = run("git", ["rev-parse", "HEAD"]);
-  assert(
-    deploymentReport.ok === true &&
-      (allowDirty || deploymentReport.commit === commit),
-    "Deployment contract report is missing or stale; run pnpm deployment:check again.",
-  );
+  assert(deploymentReport.ok === true, "Deployment contract report failed.");
+  assertReportCommit("Deployment contract", deploymentReport.commit, commit);
 
   const report = {
     schemaVersion: 1,
@@ -178,7 +211,9 @@ export async function createReleaseCandidateReport({
     },
     runtime: {
       node: process.version,
-      pnpm: run("pnpm", ["--version"]),
+      pnpm: pnpmRuntime.version,
+      pnpmConfigured: pnpmRuntime.configured,
+      pnpmSource: pnpmRuntime.source,
     },
     repositoryContract: {
       scripts: requiredScripts,
@@ -202,7 +237,8 @@ async function main() {
   });
   console.log(
     `Release report: ${report.candidate.commit} (${report.candidate.branch}); ` +
-      `Node ${report.runtime.node}, pnpm ${report.runtime.pnpm}`,
+      `Node ${report.runtime.node}, pnpm ${report.runtime.pnpm} ` +
+      `(${report.runtime.pnpmSource})`,
   );
   console.log(
     `PWA: ${report.pwa.current.entries} entries, ${report.pwa.current.bytes} bytes; ` +

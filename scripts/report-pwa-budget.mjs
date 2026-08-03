@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,6 +9,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = join(root, "config/pwa-budget.json");
 const workerPath = join(root, ".next/server/app/serwist/sw.js.body");
 const reportPath = join(root, ".next/pwa-budget-report.json");
+
+function getCommit() {
+  return execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
 
 function assess(value, thresholds) {
   if (value > thresholds.hard) return "hard";
@@ -56,6 +65,7 @@ export async function createPwaBudgetReport() {
   const hardLimitExceeded = entryStatus === "hard" || byteStatus === "hard";
   const report = {
     schemaVersion: config.schemaVersion,
+    commit: getCommit(),
     baseline: config.baseline,
     current: { entries, bytes },
     delta: {
