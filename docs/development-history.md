@@ -1035,6 +1035,12 @@ Commit Message Builder 的 Body、Conventional Commit Validator 的 Message、cU
 
 校验、显式执行历史、安全预设、草稿与连续工作区协议均保持不变，编辑栈不进入 Web Storage。治理矩阵提升为 29 个静态可编辑、10 个显式只读和 1 个条件实例，并锁定 Env、Dockerfile、Docker Compose 与 Kubernetes 四个严格长文本入口为下一批候选。定向治理/组件 6 文件 22 项、全量 391 文件 3,027 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页生产构建和生产离线回归通过；PWA 为 51 条、11,821,366 字节并保持 target。下一任务执行四工具模块治理；发布和产品状态不提升。
 
+### 里程碑 EA：开发文本会话历史批次治理
+
+治理契约锁定 Commit Message Builder、Conventional Commit Validator 与 Git Command Builder 为本地 `normal`，cURL Request Converter 为本地 `secret`；四者均为服务端零留存并声明离线和历史能力。AST 保持五个长文本 CodeMirror、零个原生 Textarea，运行时进一步固定前三个单编辑器工具各一个历史工具栏、Git 非 Stage and commit 模式零个且目标模式两个。
+
+短描述、结构化 Header/Footer、分支/远端等短字段和生成结果不会加入长文本撤销栈；Git 切换模式保留字段内容但新挂载实例的撤销/重做均归零。隐私哨兵扫描请求正文、localStorage、sessionStorage 与 IndexedDB，五个会话标记均未外发或持久化。定向治理/组件 5 文件 19 项、全量 391 文件 3,028 项、Chromium/Pixel 7 四项、键盘/axe 两项、lint、格式和 276 页构建通过；完整生产 PWA 90 项通过、90 项按移动策略跳过，PWA 为 51 条、11,821,366 字节并保持 target。下一批纵向迁移 Env、Dockerfile、Docker Compose 与 Kubernetes 的严格主输入；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1259,3 +1265,4 @@ Commit Message Builder 的 Body、Conventional Commit Validator 的 Message、cU
 | 2026-08-03 | Escape、Generator、URL 与 Punycode 主输入新增可见会话撤销/重做                     |
 | 2026-08-03 | 自定义文本历史批次锁定条件排除、本地零保留、下一长文本字段与完整 PWA 基线          |
 | 2026-08-03 | Commit、cURL 与 Git 五个开发长文本字段新增可见会话撤销/重做                        |
+| 2026-08-03 | 开发文本历史批次锁定条件挂载、短字段排除、隐私与完整生产 PWA 基线                  |

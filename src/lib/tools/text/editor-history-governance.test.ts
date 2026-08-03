@@ -242,4 +242,22 @@ describe("CodeMirror edit history governance", () => {
       });
     }
   });
+
+  it("locks the developer text history batch to local zero-retention tools", () => {
+    const tools = [
+      ["commit-message-builder", "normal"],
+      ["conventional-commit-validator", "normal"],
+      ["curl-request-converter", "secret"],
+      ["git-command-builder", "normal"],
+    ] as const;
+    for (const [slug, sensitivity] of tools) {
+      expect(getTool(slug)).toMatchObject({
+        slug,
+        executionMode: "local",
+        sensitivity,
+        privacy: { retention: "none" },
+        capabilities: expect.arrayContaining(["offline", "history"]),
+      });
+    }
+  });
 });

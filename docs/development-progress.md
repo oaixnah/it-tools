@@ -463,7 +463,7 @@ Matrix Barcode Generator 已纵向交付：版本 1 支持 Data Matrix ECC 200 �
 
 区域晋级证据现把不可变部署计划与两份真实域名 smoke 报告失败关闭地绑定：重新生成规范计划以拒绝字段增删或跨区开关篡改，并逐区要求区域、完整 revision、计划 origin、精确 13 条路径、服务全关闭和无跨区引用一致。输出只选择公开制品、origin 和检查结果，不接受或复制 readiness 密钥；稳定结论仅为可进入区域人工批准，不能替代网络观测、切流、回滚和最终 Go/No-Go。全量 385 文件 2,930 项、lint、格式、部署检查和 276 页 global production build 通过；PWA 49 条、11,712,060 字节 target。真实 staging 报告仍待区域权限执行，不提升发布状态。
 
-开发文本会话历史继续扩展到 Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command Stage and commit 的 Message/Pathspecs 五个长文本字段。共享 CodeMirror 现支持校验状态和冒泡快捷键，保留 cURL Ctrl/Cmd+Enter；短输入、生成结果和 Git 其他工作流仍不显示历史操作。治理基线为 29 个静态可编辑、10 个静态只读和 1 个条件实例，编辑栈只在当前页面内存。全量 391 文件 3,027 项、Chromium/Pixel 7、键盘/axe、生产构建与目标离线回归通过；PWA 51 条、11,821,366 字节且保持 target。下一任务执行这四个开发文本工具的模块治理。
+开发文本会话历史已完成当前批次及模块治理：Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command Stage and commit 的 Message/Pathspecs 提供会话撤销/重做；短输入、结果和 Git 其他工作流保持排除。注册契约固定三个 Git 文本工具为 `normal`、cURL 为 `secret`，四者均为本地执行、服务端零留存、离线和显式历史。运行时证明 Git 切换模式保留字段内容但重置编辑栈，隐私哨兵未在请求正文、Web Storage 或 IndexedDB 发现标记。全量 391 文件 3,028 项、Chromium/Pixel 7、键盘/axe、生产构建与完整 PWA 通过；PWA 51 条、11,821,366 字节且保持 target。下一任务迁移 Env、Dockerfile、Docker Compose 与 Kubernetes 四个严格长文本主输入。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
 

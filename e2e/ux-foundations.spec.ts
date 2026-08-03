@@ -1300,6 +1300,10 @@ test("undoes and redoes advanced text editors without persisting their edit stac
 test("undoes and redoes developer text editors without persisting their edit stack", async ({
   page,
 }, testInfo) => {
+  const requestBodies: string[] = [];
+  page.on("request", (request) => {
+    if (request.postData()) requestBodies.push(request.postData() ?? "");
+  });
   const cases = [
     ["commit-message-builder", "Body (optional)", 0],
     ["conventional-commit-validator", "Conventional Commit message", 0],
@@ -1336,6 +1340,9 @@ test("undoes and redoes developer text editors without persisting their edit sta
 
   for (const [slug, label, toolbarIndex] of cases) {
     await page.goto(`/en/tools/${slug}`);
+    await expect(
+      page.getByRole("toolbar", { name: "Edit history" }),
+    ).toHaveCount(1);
     await verifyEditor(
       label,
       toolbarIndex,
@@ -1362,12 +1369,110 @@ test("undoes and redoes developer text editors without persisting their edit sta
     1,
     "DEVELOPER_HISTORY_GIT_PATHSPECS",
   );
-
-  const stored = await page.evaluate(
-    () =>
-      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Create branch" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
   );
-  for (const marker of markers) expect(stored).not.toContain(marker);
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await expect(page.getByLabel("Conventional Commit message")).toContainText(
+    "DEVELOPER_HISTORY_GIT_MESSAGE",
+  );
+  await expect(page.getByLabel("Pathspecs (one per line)")).toContainText(
+    "DEVELOPER_HISTORY_GIT_PATHSPECS",
+  );
+  for (const toolbar of await page
+    .getByRole("toolbar", { name: "Edit history" })
+    .all()) {
+    await expect(toolbar.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(toolbar.getByRole("button", { name: "Redo" })).toBeDisabled();
+  }
+
+  const stored = await page.evaluate(async () => {
+    const values = [
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ];
+    if (indexedDB.databases) {
+      for (const item of await indexedDB.databases()) {
+        if (!item.name) continue;
+        values.push(
+          await new Promise<string>((resolve) => {
+            const request = indexedDB.open(item.name!);
+            request.onerror = () => resolve("");
+            request.onsuccess = () => {
+              const database = request.result;
+              const names = [...database.objectStoreNames];
+              if (names.length === 0) {
+                database.close();
+                resolve("");
+                return;
+              }
+              const transaction = database.transaction(names, "readonly");
+              const records: unknown[] = [];
+              for (const name of names) {
+                const read = transaction.objectStore(name).getAll();
+                read.onsuccess = () => records.push(read.result);
+              }
+              transaction.oncomplete = () => {
+                database.close();
+                resolve(JSON.stringify(records));
+              };
+              transaction.onerror = () => {
+                database.close();
+                resolve("");
+              };
+            };
+          }),
+        );
+      }
+    }
+    return values.join("\n");
+  });
+  const externalized = `${requestBodies.join("\n")} ${stored}`;
+  for (const marker of markers) expect(externalized).not.toContain(marker);
+});
+
+test("keeps developer history off short, result, and inactive Git surfaces", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/commit-message-builder");
+  const commitToolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const commitUndo = commitToolbar.getByRole("button", { name: "Undo" });
+  await expect(commitToolbar).toHaveCount(1);
+  await page.getByLabel("Short description").fill("govern short fields");
+  await expect(commitUndo).toBeDisabled();
+  await page.getByRole("button", { name: "Build commit message" }).click();
+  await expect(page.getByTestId("commit-message-result")).toBeVisible();
+  await expect(commitToolbar).toHaveCount(1);
+  await expect(commitUndo).toBeDisabled();
+
+  await page.goto("/en/tools/git-command-builder");
+  await page.getByLabel("Branch name").fill("feat/govern-history");
+  await page.getByRole("button", { name: "Build Git commands" }).click();
+  await expect(page.getByTestId("git-command-result")).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    2,
+  );
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page
+    .getByRole("option", { name: "Update from remote baseline" })
+    .click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
 });
 
 test("keeps custom text history off parameter and read-only surfaces", async ({
