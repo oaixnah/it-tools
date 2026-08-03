@@ -21,6 +21,7 @@ const requiredScripts = [
   "build",
   "test:e2e",
   "test:e2e:pwa",
+  "release:verify-external",
 ];
 
 const workflowContracts = [

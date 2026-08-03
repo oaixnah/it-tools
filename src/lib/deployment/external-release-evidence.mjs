@@ -1,0 +1,462 @@
+const fullShaPattern = /^[0-9a-f]{40}$/u;
+const reviewerIdPattern = /^[A-Za-z0-9._-]{2,64}$/u;
+const taskIds = ["json-yaml", "draft-lifecycle", "secure-generator"];
+const requiredBranches = ["main", "codex/dev"];
+const requiredChecks = [
+  "CI / quality",
+  "Regional container / image (global)",
+  "Regional container / image (cn)",
+];
+
+function fail(code, message) {
+  throw new Error(`${code}: ${message}`);
+}
+
+function record(value, label, keys) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("INVALID_EVIDENCE", `${label} must be an object`);
+  }
+  const actual = Object.keys(value).sort();
+  const expected = [...keys].sort();
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    fail("INVALID_EVIDENCE", `${label} has unexpected or missing fields`);
+  }
+  return value;
+}
+
+function nonEmpty(value, label) {
+  if (typeof value !== "string" || value.trim() !== value || !value) {
+    fail("INVALID_EVIDENCE", `${label} must be a non-empty trimmed string`);
+  }
+  return value;
+}
+
+function fullSha(value, label) {
+  if (typeof value !== "string" || !fullShaPattern.test(value)) {
+    fail("REVISION_MISMATCH", `${label} must be a full lowercase commit SHA`);
+  }
+  return value;
+}
+
+function evidenceUrl(value, label) {
+  try {
+    const parsed = new URL(value);
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      throw new Error("invalid evidence URL");
+    }
+    return parsed.toString();
+  } catch {
+    fail(
+      "INVALID_EVIDENCE",
+      `${label} must be a credential-free HTTPS URL without query or fragment`,
+    );
+  }
+}
+
+function completedAt(value, label) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/u.test(
+      value,
+    ) ||
+    !Number.isFinite(Date.parse(value))
+  ) {
+    fail("INVALID_EVIDENCE", `${label} must be an ISO timestamp with timezone`);
+  }
+  return value;
+}
+
+function integer(value, label, minimum = 0) {
+  if (!Number.isInteger(value) || value < minimum) {
+    fail("INVALID_EVIDENCE", `${label} must be an integer >= ${minimum}`);
+  }
+  return value;
+}
+
+function matchingCommit(value, label, candidateCommit) {
+  const commit = fullSha(value, label);
+  if (commit !== candidateCommit) {
+    fail("REVISION_MISMATCH", `${label} does not match the candidate commit`);
+  }
+}
+
+function successfulCheck(value, label, candidateCommit) {
+  const item = record(value, label, ["commit", "status", "evidenceUrl"]);
+  matchingCommit(item.commit, `${label}.commit`, candidateCommit);
+  if (item.status !== "success") {
+    fail("REMOTE_CHECK_FAILED", `${label} did not succeed`);
+  }
+  return evidenceUrl(item.evidenceUrl, `${label}.evidenceUrl`);
+}
+
+function verifyRemote(remote, candidateCommit) {
+  const value = record(remote, "remote", [
+    "quality",
+    "regionalContainers",
+    "fullBrowser",
+    "fullBrowserConsecutive",
+    "fullBrowserSequenceUrl",
+    "branchProtection",
+  ]);
+  const qualityUrl = successfulCheck(
+    value.quality,
+    "remote.quality",
+    candidateCommit,
+  );
+
+  if (!Array.isArray(value.regionalContainers)) {
+    fail("INVALID_EVIDENCE", "remote.regionalContainers must be an array");
+  }
+  const regionalUrls = {};
+  for (const item of value.regionalContainers) {
+    const check = record(item, "remote.regionalContainers[]", [
+      "region",
+      "commit",
+      "status",
+      "evidenceUrl",
+    ]);
+    if (check.region !== "global" && check.region !== "cn") {
+      fail("INVALID_EVIDENCE", "regional container region is invalid");
+    }
+    if (regionalUrls[check.region]) {
+      fail("INVALID_EVIDENCE", `duplicate ${check.region} container evidence`);
+    }
+    const { region, ...shared } = check;
+    regionalUrls[region] = successfulCheck(
+      shared,
+      `remote.regionalContainers.${region}`,
+      candidateCommit,
+    );
+  }
+  if (!regionalUrls.global || !regionalUrls.cn) {
+    fail("REMOTE_CHECK_FAILED", "both regional container checks are required");
+  }
+
+  if (!Array.isArray(value.fullBrowser) || value.fullBrowser.length !== 3) {
+    fail("REMOTE_CHECK_FAILED", "exactly three full browser runs are required");
+  }
+  if (value.fullBrowserConsecutive !== true) {
+    fail(
+      "REMOTE_CHECK_FAILED",
+      "full browser runs are not confirmed consecutive",
+    );
+  }
+  let previousTime = -Infinity;
+  let scheduledRuns = 0;
+  const browserUrls = value.fullBrowser.map((item, index) => {
+    const run = record(item, `remote.fullBrowser[${index}]`, [
+      "commit",
+      "applicationCommit",
+      "status",
+      "trigger",
+      "completedAt",
+      "evidenceUrl",
+      "unchangedApplicationEvidenceUrl",
+    ]);
+    const runCommit = fullSha(
+      run.commit,
+      `remote.fullBrowser[${index}].commit`,
+    );
+    matchingCommit(
+      run.applicationCommit,
+      `remote.fullBrowser[${index}].applicationCommit`,
+      candidateCommit,
+    );
+    if (run.status !== "success") {
+      fail("REMOTE_CHECK_FAILED", `full browser run ${index + 1} failed`);
+    }
+    if (!new Set(["push", "schedule", "workflow_dispatch"]).has(run.trigger)) {
+      fail(
+        "INVALID_EVIDENCE",
+        `full browser run ${index + 1} trigger is invalid`,
+      );
+    }
+    if (run.trigger === "schedule") scheduledRuns += 1;
+    const timestamp = completedAt(
+      run.completedAt,
+      `remote.fullBrowser[${index}].completedAt`,
+    );
+    const time = Date.parse(timestamp);
+    if (time <= previousTime) {
+      fail("REMOTE_CHECK_FAILED", "full browser runs must be chronological");
+    }
+    previousTime = time;
+    const runUrl = evidenceUrl(
+      run.evidenceUrl,
+      `remote.fullBrowser[${index}].evidenceUrl`,
+    );
+    let unchangedApplicationEvidenceUrl = null;
+    if (runCommit === candidateCommit) {
+      if (run.unchangedApplicationEvidenceUrl !== null) {
+        fail(
+          "INVALID_EVIDENCE",
+          `candidate browser run ${index + 1} must not claim successor evidence`,
+        );
+      }
+    } else {
+      unchangedApplicationEvidenceUrl = evidenceUrl(
+        run.unchangedApplicationEvidenceUrl,
+        `remote.fullBrowser[${index}].unchangedApplicationEvidenceUrl`,
+      );
+    }
+    return {
+      runUrl,
+      commit: runCommit,
+      applicationCommit: candidateCommit,
+      unchangedApplicationEvidenceUrl,
+    };
+  });
+  if (scheduledRuns < 1) {
+    fail("REMOTE_CHECK_FAILED", "a scheduled full browser run is required");
+  }
+
+  if (!Array.isArray(value.branchProtection)) {
+    fail("INVALID_EVIDENCE", "remote.branchProtection must be an array");
+  }
+  const branchUrls = {};
+  for (const item of value.branchProtection) {
+    const branch = record(item, "remote.branchProtection[]", [
+      "branch",
+      "enabled",
+      "requiredChecks",
+      "evidenceUrl",
+    ]);
+    if (
+      !requiredBranches.includes(branch.branch) ||
+      branchUrls[branch.branch]
+    ) {
+      fail(
+        "INVALID_EVIDENCE",
+        "branch protection branch is invalid or duplicate",
+      );
+    }
+    if (branch.enabled !== true || !Array.isArray(branch.requiredChecks)) {
+      fail("BRANCH_PROTECTION_FAILED", `${branch.branch} is not protected`);
+    }
+    const uniqueChecks = new Set(branch.requiredChecks);
+    if (
+      uniqueChecks.size !== branch.requiredChecks.length ||
+      !requiredChecks.every((check) => uniqueChecks.has(check))
+    ) {
+      fail(
+        "BRANCH_PROTECTION_FAILED",
+        `${branch.branch} is missing required checks`,
+      );
+    }
+    branchUrls[branch.branch] = evidenceUrl(
+      branch.evidenceUrl,
+      `remote.branchProtection.${branch.branch}.evidenceUrl`,
+    );
+  }
+  if (!requiredBranches.every((branch) => branchUrls[branch])) {
+    fail("BRANCH_PROTECTION_FAILED", "both protected branches are required");
+  }
+
+  return {
+    qualityUrl,
+    regionalUrls,
+    browserUrls,
+    browserSequenceUrl: evidenceUrl(
+      value.fullBrowserSequenceUrl,
+      "remote.fullBrowserSequenceUrl",
+    ),
+    branchUrls,
+  };
+}
+
+function verifyRegionalPromotion(value, candidateCommit) {
+  const report = record(value, "regionalPromotion", [
+    "schemaVersion",
+    "ok",
+    "decision",
+    "revision",
+    "artifactStrategy",
+    "crossRegionFallback",
+    "crossRegionDataSync",
+    "manualApprovalRequired",
+    "regions",
+  ]);
+  matchingCommit(
+    report.revision,
+    "regionalPromotion.revision",
+    candidateCommit,
+  );
+  if (
+    report.schemaVersion !== 1 ||
+    report.ok !== true ||
+    report.decision !== "eligible-for-regional-manual-approval" ||
+    report.crossRegionFallback !== false ||
+    report.crossRegionDataSync !== false ||
+    report.manualApprovalRequired !== true ||
+    !report.regions?.global ||
+    !report.regions?.cn
+  ) {
+    fail("REGIONAL_PROMOTION_FAILED", "regional promotion is not eligible");
+  }
+  return report.decision;
+}
+
+function verifyManual(manual, candidateCommit) {
+  const value = record(manual, "manual", ["keyboard", "voiceOver", "privacy"]);
+  const urls = {};
+  for (const name of ["keyboard", "voiceOver", "privacy"]) {
+    const check = record(value[name], `manual.${name}`, [
+      "commit",
+      "status",
+      "reviewerId",
+      "completedAt",
+      "evidenceUrl",
+    ]);
+    matchingCommit(check.commit, `manual.${name}.commit`, candidateCommit);
+    if (check.status !== "passed") {
+      fail("MANUAL_CHECK_FAILED", `${name} did not pass`);
+    }
+    if (
+      typeof check.reviewerId !== "string" ||
+      !reviewerIdPattern.test(check.reviewerId)
+    ) {
+      fail("INVALID_EVIDENCE", `${name} reviewerId is invalid`);
+    }
+    completedAt(check.completedAt, `manual.${name}.completedAt`);
+    urls[name] = evidenceUrl(check.evidenceUrl, `manual.${name}.evidenceUrl`);
+  }
+  return urls;
+}
+
+function verifyUsability(usability, candidateCommit) {
+  const value = record(usability, "usability", [
+    "commit",
+    "participants",
+    "tasks",
+    "repeatedBlockingIssueByLocale",
+    "unresolvedBlockerOrSevere",
+    "privacyUnderstandingPassed",
+    "evidenceUrl",
+  ]);
+  matchingCommit(value.commit, "usability.commit", candidateCommit);
+  const participants = record(value.participants, "usability.participants", [
+    "total",
+    "zh",
+    "en",
+    "excluded",
+  ]);
+  const total = integer(participants.total, "participants.total", 5);
+  if (
+    total > 8 ||
+    integer(participants.zh, "participants.zh") < 2 ||
+    integer(participants.en, "participants.en") < 2 ||
+    participants.zh + participants.en !== total
+  ) {
+    fail("USABILITY_FAILED", "participant and language thresholds are not met");
+  }
+  integer(participants.excluded, "participants.excluded");
+
+  if (!Array.isArray(value.tasks) || value.tasks.length !== taskIds.length) {
+    fail("USABILITY_FAILED", "all three usability tasks are required");
+  }
+  const seen = new Set();
+  let attempts = 0;
+  let independent = 0;
+  for (const item of value.tasks) {
+    const task = record(item, "usability.tasks[]", [
+      "id",
+      "attempts",
+      "independent",
+      "assisted",
+      "failed",
+    ]);
+    if (!taskIds.includes(task.id) || seen.has(task.id)) {
+      fail("USABILITY_FAILED", "usability task id is invalid or duplicate");
+    }
+    seen.add(task.id);
+    const taskAttempts = integer(task.attempts, `${task.id}.attempts`);
+    const taskIndependent = integer(task.independent, `${task.id}.independent`);
+    const assisted = integer(task.assisted, `${task.id}.assisted`);
+    const failed = integer(task.failed, `${task.id}.failed`);
+    if (
+      taskAttempts !== total ||
+      taskIndependent + assisted + failed !== taskAttempts
+    ) {
+      fail("USABILITY_FAILED", `${task.id} totals are inconsistent`);
+    }
+    attempts += taskAttempts;
+    independent += taskIndependent;
+  }
+  const independentCompletionRate = independent / attempts;
+  if (
+    independentCompletionRate < 0.8 ||
+    value.repeatedBlockingIssueByLocale !== false ||
+    value.unresolvedBlockerOrSevere !== false ||
+    value.privacyUnderstandingPassed !== true
+  ) {
+    fail("USABILITY_FAILED", "usability release thresholds are not met");
+  }
+  return {
+    participants: {
+      total,
+      zh: participants.zh,
+      en: participants.en,
+      excluded: participants.excluded,
+    },
+    attempts,
+    independent,
+    independentCompletionRate: Number(independentCompletionRate.toFixed(4)),
+    evidenceUrl: evidenceUrl(value.evidenceUrl, "usability.evidenceUrl"),
+  };
+}
+
+export function createExternalReleaseGateReport(
+  rawEvidence,
+  regionalPromotion,
+  expectedCommit,
+) {
+  const evidence = record(rawEvidence, "evidence", [
+    "schemaVersion",
+    "candidate",
+    "remote",
+    "manual",
+    "usability",
+  ]);
+  if (evidence.schemaVersion !== 1) {
+    fail("INVALID_EVIDENCE", "schemaVersion must be 1");
+  }
+  const candidate = record(evidence.candidate, "candidate", [
+    "commit",
+    "branch",
+    "prUrl",
+  ]);
+  const commit = fullSha(candidate.commit, "candidate.commit");
+  if (commit !== expectedCommit) {
+    fail("REVISION_MISMATCH", "candidate commit does not match current HEAD");
+  }
+  const branch = nonEmpty(candidate.branch, "candidate.branch");
+  const prUrl = evidenceUrl(candidate.prUrl, "candidate.prUrl");
+  const remote = verifyRemote(evidence.remote, commit);
+  const regionalDecision = verifyRegionalPromotion(regionalPromotion, commit);
+  const manual = verifyManual(evidence.manual, commit);
+  const usability = verifyUsability(evidence.usability, commit);
+
+  return {
+    schemaVersion: 1,
+    ok: true,
+    decision: "eligible-for-final-manual-go-no-go",
+    candidate: { commit, branch, prUrl },
+    remote: {
+      quality: remote.qualityUrl,
+      regionalContainers: remote.regionalUrls,
+      fullBrowserRuns: remote.browserUrls,
+      fullBrowserSequence: remote.browserSequenceUrl,
+      branchProtection: remote.branchUrls,
+    },
+    regionalPromotion: regionalDecision,
+    manualEvidence: manual,
+    usability,
+    manualApprovalRequired: true,
+  };
+}

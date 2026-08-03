@@ -61,6 +61,8 @@
 
 真实两区报告必须通过 `deployment:verify-promotion` 与同一份不可变计划绑定；证据中的 origin、revision、区域、13 路覆盖和服务关闭态必须匹配，且结论只能是 `eligible-for-regional-manual-approval`。将 localhost、CI 示例域名、不同候选 SHA 或被改写的计划用作晋级证据均为失败。
 
+远端、区域、人工和试用证据齐备后，按[外部发布证据包](external-release-evidence.md)生成脱敏 JSON，并运行 `pnpm release:verify-external`。该命令要求所有门槛与当前完整 SHA 一致，输出结论最多为 `eligible-for-final-manual-go-no-go`；它不替代本文最后的人工 Go/No-Go，也不授权部署、切流或销售。
+
 ### 分支保护
 
 由具有 GitHub 仓库管理权限的人员逐项确认，并附设置页脱敏截图或 API 响应摘要。

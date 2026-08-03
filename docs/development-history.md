@@ -1129,6 +1129,10 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 
 候选报告不再为读取 pnpm 版本二次启动包管理器，避免 Corepack 在无网络且目标版本未缓存时无限等待。通过 pnpm 脚本调用时从 `npm_config_user_agent` 记录并校验实际版本必须等于仓库 `packageManager`；直接 Node 调用只使用精确声明版本，并在机器报告中明确标记 `packageManager` 来源，不能伪装成本机安装证据。PWA 预算报告新增完整构建 SHA，候选生成器要求部署与 PWA 报告都属于候选提交，即使脏树演练也不能借用旧证据。七项回归锁定版本匹配/回退/拒绝及报告提交一致性；部署、PWA 与允许脏树演练报告已生成，PWA 为 51 条、11,826,200 字节且保持 target。最终干净提交报告在提交后重跑；远端 CI、分支保护、真实双区域、人工隐私/VoiceOver 与 5–8 名试用仍是外部门槛，发布和产品状态不提升。
 
+### 里程碑 EQ：外部发布证据总验收器
+
+新增失败关闭的 `release:verify-external`：脱敏 JSON 必须把 PR quality、global/cn 容器、候选或有无应用改动差异证据的后继提交三次连续完整浏览器/PWA（至少一次定时）、`main`/`codex/dev` 分支保护、真实双区域晋级、键盘/VoiceOver/隐私和 5–8 名双语试用汇总绑定到当前完整 SHA。证据 URL 仅允许无凭据、query 和 fragment 的 HTTPS，人工 reviewer 使用匿名 ID，试用只接收聚合计数；脚本限制输入体积、要求已跟踪工作树干净且只向 `.next/` 写脱敏报告。总体独立完成率必须至少 80%，重复阻断、未解决阻断/严重问题或隐私理解失败均拒绝。机器结论固定为 `eligible-for-final-manual-go-no-go` 并保留人工批准，不授权部署、切流或销售。当前环境无 GitHub CLI/凭据且 Docker daemon 未运行，故只完成 2 文件 15 项合成证据回归，真实证据仍未采集，发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1369,3 +1373,4 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-03 | Binary Serialization 动态 Schema、JSON 与二进制文本新增独立会话历史                |
 | 2026-08-03 | Unicode/Base/Mail/Compression/Serialization 完成联合历史、移动端与 PWA 模块治理    |
 | 2026-08-03 | 候选报告收敛离线 pnpm 证据并把部署、PWA 与候选完整 SHA 失败关闭地绑定              |
+| 2026-08-03 | 外部证据验收器绑定远端、双区域、人工和试用门槛且只允许进入最终人工 Go/No-Go        |
