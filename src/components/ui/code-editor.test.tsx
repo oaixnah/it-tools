@@ -92,6 +92,28 @@ describe("CodeEditor", () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
+  it("exposes validation state and forwards bubbled keyboard shortcuts", () => {
+    const onKeyDown = vi.fn();
+    render(
+      <>
+        <span id="invalid-input-label">Command</span>
+        <CodeEditor
+          value="curl https://example.com"
+          language={getDataFormatLanguage("csv")}
+          languageName="plain-text"
+          ariaLabelledBy="invalid-input-label"
+          ariaInvalid
+          onKeyDown={onKeyDown}
+        />
+      </>,
+    );
+
+    const editor = screen.getByRole("textbox", { name: "Command" });
+    expect(editor).toHaveAttribute("aria-invalid", "true");
+    fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+
   it("provides discoverable in-memory undo and redo controls", async () => {
     const onChange = vi.fn();
     render(

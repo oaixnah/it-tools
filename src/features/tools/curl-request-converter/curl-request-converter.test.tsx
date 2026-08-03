@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { KeyboardEventHandler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
@@ -51,6 +52,33 @@ vi.mock(
   },
 );
 
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    onKeyDown,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    onKeyDown?: KeyboardEventHandler<HTMLElement>;
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+      onKeyDown={onKeyDown}
+      placeholder={placeholder}
+    />
+  ),
+}));
+
 beforeEach(() => {
   hooks.historyAdapter = null;
   hooks.output = "";
@@ -64,9 +92,14 @@ describe("CurlRequestConverter", () => {
   it("converts a sample, publishes output, and clears stale results", async () => {
     const user = userEvent.setup();
     render(<CurlRequestConverter locale="en" />);
+    expect(screen.getByLabelText("cURL command")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
 
     await user.click(screen.getByRole("button", { name: "Load sample" }));
-    await user.click(screen.getByRole("button", { name: "Convert cURL" }));
+    screen.getByLabelText("cURL command").focus();
+    await user.keyboard("{Control>}{Enter}{/Control}");
 
     expect(
       screen.getByText("https://api.example.com/v1/items?preview="),

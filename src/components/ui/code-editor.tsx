@@ -87,6 +87,8 @@ export type CodeEditorProps = {
   onChange?: (value: string) => void;
   placeholder?: string;
   readOnly?: boolean;
+  ariaInvalid?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   className?: string;
   historyControls?: {
     label: string;
@@ -103,9 +105,10 @@ function contentAttributes({
   ariaLabelledBy,
   languageName,
   readOnly,
+  ariaInvalid,
 }: Pick<
   CodeEditorProps,
-  "ariaLabelledBy" | "languageName" | "readOnly"
+  "ariaLabelledBy" | "languageName" | "readOnly" | "ariaInvalid"
 >): Extension {
   return EditorView.contentAttributes.of({
     role: "textbox",
@@ -113,6 +116,7 @@ function contentAttributes({
     "aria-labelledby": ariaLabelledBy,
     "aria-multiline": "true",
     "aria-readonly": readOnly ? "true" : "false",
+    "aria-invalid": ariaInvalid ? "true" : "false",
     "data-language": languageName,
     spellcheck: "false",
     autocapitalize: "off",
@@ -132,6 +136,8 @@ export function CodeEditor({
   onChange,
   placeholder,
   readOnly = false,
+  ariaInvalid = false,
+  onKeyDown,
   className,
   historyControls,
 }: CodeEditorProps) {
@@ -174,7 +180,12 @@ export function CodeEditor({
         compartments.language.of(language),
         compartments.editable.of(editableExtensions(readOnly)),
         compartments.attributes.of(
-          contentAttributes({ ariaLabelledBy, languageName, readOnly }),
+          contentAttributes({
+            ariaLabelledBy,
+            languageName,
+            readOnly,
+            ariaInvalid,
+          }),
         ),
         compartments.placeholder.of(placeholderExtension(placeholder)),
         EditorView.updateListener.of((update) => {
@@ -238,14 +249,19 @@ export function CodeEditor({
           editableExtensions(readOnly),
         ),
         compartmentsRef.current.attributes.reconfigure(
-          contentAttributes({ ariaLabelledBy, languageName, readOnly }),
+          contentAttributes({
+            ariaLabelledBy,
+            languageName,
+            readOnly,
+            ariaInvalid,
+          }),
         ),
         compartmentsRef.current.placeholder.reconfigure(
           placeholderExtension(placeholder),
         ),
       ],
     });
-  }, [ariaLabelledBy, languageName, placeholder, readOnly]);
+  }, [ariaInvalid, ariaLabelledBy, languageName, placeholder, readOnly]);
 
   function runHistoryCommand(command: typeof undo) {
     const view = viewRef.current;
@@ -292,7 +308,7 @@ export function CodeEditor({
           </Button>
         </div>
       ) : null}
-      <div ref={mountRef} className="min-h-0 flex-1" />
+      <div ref={mountRef} className="min-h-0 flex-1" onKeyDown={onKeyDown} />
     </div>
   );
 }

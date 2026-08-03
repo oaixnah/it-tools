@@ -286,6 +286,42 @@ test("keeps advanced text editor history keyboard accessible", async ({
   }
 });
 
+test("keeps developer text editor history keyboard accessible", async ({
+  page,
+}) => {
+  const cases = [
+    ["commit-message-builder", "Body (optional)", 0],
+    ["conventional-commit-validator", "Conventional Commit message", 0],
+    ["curl-request-converter", "cURL command", 0],
+  ] as const;
+
+  async function verifyEditor(label: string, toolbarIndex: number) {
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await editor.fill("accessible developer edit");
+    await undo.focus();
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(redo).toBeEnabled();
+    await expectNoSeriousViolations(page);
+  }
+
+  for (const [slug, label, toolbarIndex] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    await verifyEditor(label, toolbarIndex);
+  }
+
+  await page.goto("/en/tools/git-command-builder");
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await verifyEditor("Conventional Commit message", 0);
+  await verifyEditor("Pathspecs (one per line)", 1);
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {
@@ -1292,9 +1328,8 @@ test("keeps cURL request conversion keyboard accessible", async ({ page }) => {
   -H 'X-Test: accessible' \\
   --data-raw 'value=' \\
   'https://example.com/accessible?preview='`);
-  const convert = page.getByRole("button", { name: "Convert cURL" });
-  await convert.focus();
-  await page.keyboard.press("Enter");
+  await page.getByLabel("cURL command").focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
 
   await expect(
     page.getByText("https://example.com/accessible?preview=", { exact: true }),

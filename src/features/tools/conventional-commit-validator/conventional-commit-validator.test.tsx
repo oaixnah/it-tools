@@ -49,6 +49,32 @@ vi.mock("../text/text-tool-shared", () => ({
   copyText: hooks.copyText,
   downloadText: hooks.downloadText,
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    ariaInvalid,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    ariaInvalid?: boolean;
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
 
 import { ConventionalCommitValidator } from "./conventional-commit-validator";
 
@@ -65,6 +91,9 @@ describe("ConventionalCommitValidator", () => {
   it("loads a valid sample, copies, and downloads its fixed JSON report", async () => {
     const user = userEvent.setup();
     render(<ConventionalCommitValidator locale="en" />);
+    expect(
+      screen.getByLabelText("Conventional Commit message"),
+    ).toHaveAttribute("data-history-controls", "Edit history");
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     await user.click(
       screen.getByRole("button", { name: "Validate commit message" }),

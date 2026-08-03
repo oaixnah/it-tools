@@ -27,8 +27,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { buildGitCommands } from "@/lib/tools/git-workflow/git-command-builder";
@@ -41,6 +41,8 @@ import {
 } from "@/lib/tools/git-workflow/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface CommandState {
@@ -349,26 +351,38 @@ export function GitCommandBuilder({ locale }: { locale: Locale }) {
 
           {state.workflow === "stage-and-commit" ? (
             <>
-              <Field label={copy.message} error={hasError("message")}>
-                <WorkspaceTextarea
-                  aria-label={copy.message}
+              <Field
+                label={copy.message}
+                labelId="git-command-message-label"
+                error={hasError("message")}
+              >
+                <CodeEditor
+                  ariaLabelledBy="git-command-message-label"
                   value={state.message}
-                  className="min-h-40 resize-y font-mono text-xs"
+                  language={getCodeLanguage("plain-text")}
+                  languageName="plain-text"
+                  className="min-h-40 text-xs"
                   placeholder="feat(parser): add deterministic parsing"
-                  aria-invalid={hasError("message")}
-                  onChange={(event) => update({ message: event.target.value })}
+                  ariaInvalid={hasError("message")}
+                  historyControls={getEditorHistoryControls(locale)}
+                  onChange={(message) => update({ message })}
                 />
               </Field>
-              <Field label={copy.pathspecs} error={hasError("pathspecs")}>
-                <WorkspaceTextarea
-                  aria-label={copy.pathspecs}
+              <Field
+                label={copy.pathspecs}
+                labelId="git-command-pathspecs-label"
+                error={hasError("pathspecs")}
+              >
+                <CodeEditor
+                  ariaLabelledBy="git-command-pathspecs-label"
                   value={state.pathspecText}
-                  className="min-h-32 resize-y font-mono text-xs"
+                  language={getCodeLanguage("plain-text")}
+                  languageName="plain-text"
+                  className="min-h-32 text-xs"
                   placeholder={"src/tool.ts\ndocs/guide.md"}
-                  aria-invalid={hasError("pathspecs")}
-                  onChange={(event) =>
-                    update({ pathspecText: event.target.value })
-                  }
+                  ariaInvalid={hasError("pathspecs")}
+                  historyControls={getEditorHistoryControls(locale)}
+                  onChange={(pathspecText) => update({ pathspecText })}
                 />
               </Field>
               <p className="text-muted-foreground text-xs">
@@ -513,10 +527,12 @@ export function GitCommandBuilder({ locale }: { locale: Locale }) {
 
 function Field({
   label,
+  labelId,
   error,
   children,
 }: {
   label: string;
+  labelId?: string;
   error: boolean;
   children: React.ReactNode;
 }) {
@@ -525,7 +541,7 @@ function Field({
       className="flex flex-col gap-1 text-xs font-semibold"
       data-field-error={error || undefined}
     >
-      <span>{label}</span>
+      <span id={labelId}>{label}</span>
       {children}
     </label>
   );

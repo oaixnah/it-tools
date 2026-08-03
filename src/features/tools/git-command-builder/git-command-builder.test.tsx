@@ -49,6 +49,32 @@ vi.mock("../text/text-tool-shared", () => ({
   copyText: hooks.copyText,
   downloadText: hooks.downloadText,
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    ariaInvalid,
+    placeholder,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    ariaInvalid?: boolean;
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      data-history-controls={historyControls?.label}
+      placeholder={placeholder}
+    />
+  ),
+}));
 
 import { GitCommandBuilder } from "./git-command-builder";
 
@@ -94,7 +120,15 @@ describe("GitCommandBuilder", () => {
   it("switches workflows and localizes path errors", async () => {
     const user = userEvent.setup();
     render(<GitCommandBuilder locale="en" />);
+    expect(screen.queryByRole("textbox", { name: /Pathspecs/u })).toBeNull();
     await selectWorkflow(user, "Stage and commit");
+    expect(
+      screen.getByLabelText("Conventional Commit message"),
+    ).toHaveAttribute("data-history-controls", "Edit history");
+    expect(screen.getByLabelText("Pathspecs (one per line)")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     await user.type(
       screen.getByLabelText("Conventional Commit message"),
       "feat(git): add safe staging",

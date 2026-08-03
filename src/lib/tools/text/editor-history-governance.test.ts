@@ -160,7 +160,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 24,
+      editable: 29,
       readOnly: 10,
       conditional: 1,
     });
@@ -209,6 +209,21 @@ describe("CodeMirror edit history governance", () => {
         "WorkspaceTextarea",
       ),
     ).toEqual([]);
+    const noNativeTextareaSources = [
+      "src/features/tools/commit-message-builder/commit-message-builder.tsx",
+      "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
+      "src/features/tools/curl-request-converter/curl-request-converter.tsx",
+      "src/features/tools/git-command-builder/git-command-builder.tsx",
+    ];
+    for (const sourceFile of noNativeTextareaSources) {
+      expect(
+        inspectWorkspaceFields(
+          join(repositoryRoot, sourceFile),
+          "WorkspaceTextarea",
+        ),
+        sourceFile,
+      ).toEqual([]);
+    }
   });
 
   it("locks the custom text history batch to local zero-retention tools", () => {

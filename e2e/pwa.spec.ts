@@ -852,6 +852,68 @@ test("keeps shared, custom, and diff edit history available offline", async ({
   }
 });
 
+test("keeps developer text edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+
+  const cases = [
+    [
+      "commit-message-builder",
+      "Body (optional)",
+      0,
+      "offlineCommitBodyHistory",
+    ],
+    [
+      "conventional-commit-validator",
+      "Conventional Commit message",
+      0,
+      "offlineCommitValidatorHistory",
+    ],
+    ["curl-request-converter", "cURL command", 0, "offlineCurlHistory"],
+  ] as const;
+
+  async function verifyEditor(
+    label: string,
+    toolbarIndex: number,
+    marker: string,
+  ) {
+    const input = page.getByRole("textbox", { name: label });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await input.fill(marker);
+    await undo.click();
+    await expect(input).not.toContainText(marker);
+    await redo.click();
+    await expect(input).toContainText(marker);
+  }
+
+  for (const [slug, label, toolbarIndex, marker] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    await verifyEditor(label, toolbarIndex, marker);
+  }
+
+  await page.goto("/en/tools/git-command-builder");
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await verifyEditor(
+    "Conventional Commit message",
+    0,
+    "offlineGitMessageHistory",
+  );
+  await verifyEditor(
+    "Pathspecs (one per line)",
+    1,
+    "offlineGitPathspecHistory",
+  );
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

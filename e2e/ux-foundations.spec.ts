@@ -1297,6 +1297,79 @@ test("undoes and redoes advanced text editors without persisting their edit stac
   for (const marker of markers) expect(stored).not.toContain(marker);
 });
 
+test("undoes and redoes developer text editors without persisting their edit stack", async ({
+  page,
+}, testInfo) => {
+  const cases = [
+    ["commit-message-builder", "Body (optional)", 0],
+    ["conventional-commit-validator", "Conventional Commit message", 0],
+    ["curl-request-converter", "cURL command", 0],
+  ] as const;
+  const markers: string[] = [];
+
+  async function verifyEditor(
+    label: string,
+    toolbarIndex: number,
+    marker: string,
+  ) {
+    markers.push(marker);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page
+      .getByRole("toolbar", { name: "Edit history" })
+      .nth(toolbarIndex);
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await editor.fill(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await expect(redo).toBeEnabled();
+    await redo.click();
+    await expect(editor).toContainText(marker);
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  for (const [slug, label, toolbarIndex] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    await verifyEditor(
+      label,
+      toolbarIndex,
+      `DEVELOPER_HISTORY_${slug.toUpperCase().replaceAll("-", "_")}`,
+    );
+  }
+
+  await page.goto("/en/tools/git-command-builder");
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("combobox", { name: "Workflow" }).click();
+  await page.getByRole("option", { name: "Stage and commit" }).click();
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    2,
+  );
+  await verifyEditor(
+    "Conventional Commit message",
+    0,
+    "DEVELOPER_HISTORY_GIT_MESSAGE",
+  );
+  await verifyEditor(
+    "Pathspecs (one per line)",
+    1,
+    "DEVELOPER_HISTORY_GIT_PATHSPECS",
+  );
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const marker of markers) expect(stored).not.toContain(marker);
+});
+
 test("keeps custom text history off parameter and read-only surfaces", async ({
   page,
 }, testInfo) => {

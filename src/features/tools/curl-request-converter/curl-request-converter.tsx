@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   maximumHttpRequestBytes,
@@ -16,6 +16,8 @@ import {
 import type { CurlRequestConversionResult } from "@/lib/tools/request-foundations/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface CurlConverterState {
@@ -232,16 +234,21 @@ export function CurlRequestConverter({ locale }: { locale: Locale }) {
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col gap-3 p-3">
           <label className="flex flex-1 flex-col gap-2">
-            <span className="text-xs font-semibold">{copy.source}</span>
-            <WorkspaceTextarea
-              aria-label={copy.source}
+            <span
+              id="curl-request-source-label"
+              className="text-xs font-semibold"
+            >
+              {copy.source}
+            </span>
+            <CodeEditor
+              ariaLabelledBy="curl-request-source-label"
               value={state.source}
               placeholder={copy.sourcePlaceholder}
-              spellCheck={false}
-              autoCapitalize="none"
-              autoCorrect="off"
-              className="min-h-80 flex-1 resize-y font-mono"
-              onChange={(event) => update(event.target.value)}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-80 flex-1"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={update}
               onKeyDown={(event) => {
                 if (
                   (event.ctrlKey || event.metaKey) &&

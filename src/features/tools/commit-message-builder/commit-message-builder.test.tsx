@@ -49,6 +49,29 @@ vi.mock("../text/text-tool-shared", () => ({
   copyText: hooks.copyText,
   downloadText: hooks.downloadText,
 }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    ariaLabelledBy,
+    historyControls,
+    ariaInvalid,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+    ariaInvalid?: boolean;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      aria-labelledby={ariaLabelledBy}
+      aria-invalid={ariaInvalid}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 import { CommitMessageBuilder } from "./commit-message-builder";
 
@@ -65,6 +88,13 @@ describe("CommitMessageBuilder", () => {
   it("loads the sample, self-validates, copies, and downloads the fixed file", async () => {
     const user = userEvent.setup();
     render(<CommitMessageBuilder locale="en" />);
+    expect(screen.getByLabelText("Body (optional)")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
+    expect(screen.getByLabelText("Short description")).not.toHaveAttribute(
+      "data-history-controls",
+    );
     await user.click(screen.getByRole("button", { name: "Load sample" }));
     await user.click(
       screen.getByRole("button", { name: "Build commit message" }),

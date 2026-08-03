@@ -1029,6 +1029,12 @@ Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入�
 
 运行时治理证明 Lorem 参数模式不渲染无意义历史工具栏，URL Query 的 Key/Value 短字段不会启用主输入撤销栈，只读结果保持无历史操作。治理 Unit 5 项、定向治理/组件 4 文件 26 项、全量 391 文件 3,026 项、Chromium/Pixel 7 各 2 项、键盘/axe、lint、格式与 276 页构建通过；完整生产 PWA 89 项通过，另 89 项按移动策略跳过。PWA 为 51 条、11,820,467 字节且保持 target。下一批锁定 Commit Message Body、Conventional Commit Message、cURL Source 与 Git Command 的 Commit Message/Pathspecs 五个长文本字段，短字段继续排除；发布和产品状态不提升。
 
+### 里程碑 DZ：开发文本长输入会话历史
+
+Commit Message Builder 的 Body、Conventional Commit Validator 的 Message、cURL Request Converter 的 Source，以及 Git Command Builder Stage and commit 模式的 Message/Pathspecs 迁入共享 plain-text CodeMirror。共享编辑器补齐可动态重配的 `aria-invalid` 和冒泡键盘事件，cURL 的 Ctrl/Cmd+Enter 继续转换；结构化短字段、生成结果和 Git 其他工作流不显示历史工具栏，切换工作流卸载实例并自然清空编辑栈。
+
+校验、显式执行历史、安全预设、草稿与连续工作区协议均保持不变，编辑栈不进入 Web Storage。治理矩阵提升为 29 个静态可编辑、10 个显式只读和 1 个条件实例，并锁定 Env、Dockerfile、Docker Compose 与 Kubernetes 四个严格长文本入口为下一批候选。定向治理/组件 6 文件 22 项、全量 391 文件 3,027 项、Chromium/Pixel 7、键盘/axe、lint、格式、276 页生产构建和生产离线回归通过；PWA 为 51 条、11,821,366 字节并保持 target。下一任务执行四工具模块治理；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1252,3 +1258,4 @@ Text Escape、Text Generator、URL Encoder 与 Punycode Converter 的主输入�
 | 2026-08-03 | 共享文本历史批次锁定运行时复用、只读排除、下一候选与完整生产 PWA 基线              |
 | 2026-08-03 | Escape、Generator、URL 与 Punycode 主输入新增可见会话撤销/重做                     |
 | 2026-08-03 | 自定义文本历史批次锁定条件排除、本地零保留、下一长文本字段与完整 PWA 基线          |
+| 2026-08-03 | Commit、cURL 与 Git 五个开发长文本字段新增可见会话撤销/重做                        |

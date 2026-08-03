@@ -10,6 +10,16 @@ export interface CodeEditorHistorySourceContract {
 
 export const codeEditorHistorySourceContracts = [
   {
+    sourceFile:
+      "src/features/tools/commit-message-builder/commit-message-builder.tsx",
+    toolSlugs: ["commit-message-builder"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["commit body"],
+    excludedFields: ["structured header fields and generated message"],
+  },
+  {
     sourceFile: "src/features/tools/code-formatter/code-formatter.tsx",
     toolSlugs: ["code-formatter"],
     editableEditors: 1,
@@ -19,6 +29,16 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["processed output"],
   },
   {
+    sourceFile:
+      "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
+    toolSlugs: ["conventional-commit-validator"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["commit message"],
+    excludedFields: ["validation report"],
+  },
+  {
     sourceFile: "src/features/tools/data-diff/data-diff-tool.tsx",
     toolSlugs: ["data-diff"],
     editableEditors: 0,
@@ -26,6 +46,16 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 1,
     editableFields: ["left, right, base, and patch panels when editable"],
     excludedFields: ["generated patch and apply result"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/curl-request-converter/curl-request-converter.tsx",
+    toolSlugs: ["curl-request-converter"],
+    editableEditors: 1,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["cURL source"],
+    excludedFields: ["structured conversion result"],
   },
   {
     sourceFile: "src/features/tools/data-format/data-formatter.tsx",
@@ -80,6 +110,16 @@ export const codeEditorHistorySourceContracts = [
     conditionalEditors: 0,
     editableFields: ["delimited data input"],
     excludedFields: ["converted text output and table preview"],
+  },
+  {
+    sourceFile:
+      "src/features/tools/git-command-builder/git-command-builder.tsx",
+    toolSlugs: ["git-command-builder"],
+    editableEditors: 2,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["commit message", "pathspecs"],
+    excludedFields: ["short workflow fields and generated commands"],
   },
   {
     sourceFile: "src/features/tools/json-ld-workbench/json-ld-workbench.tsx",
@@ -223,27 +263,26 @@ export const codeEditorHistorySourceContracts = [
 
 export const nextNativeTextareaHistoryCandidates = [
   {
-    sourceFile:
-      "src/features/tools/commit-message-builder/commit-message-builder.tsx",
-    toolSlugs: ["commit-message-builder"],
-    fields: ["body"],
+    sourceFile: "src/features/tools/env-inspector/env-inspector.tsx",
+    toolSlugs: ["env-inspector"],
+    fields: ["environment source"],
   },
   {
     sourceFile:
-      "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
-    toolSlugs: ["conventional-commit-validator"],
-    fields: ["commit message"],
+      "src/features/tools/dockerfile-analyzer/dockerfile-analyzer.tsx",
+    toolSlugs: ["dockerfile-analyzer"],
+    fields: ["Dockerfile source"],
   },
   {
     sourceFile:
-      "src/features/tools/curl-request-converter/curl-request-converter.tsx",
-    toolSlugs: ["curl-request-converter"],
-    fields: ["cURL source"],
+      "src/features/tools/docker-compose-analyzer/docker-compose-analyzer.tsx",
+    toolSlugs: ["docker-compose-analyzer"],
+    fields: ["Docker Compose source"],
   },
   {
     sourceFile:
-      "src/features/tools/git-command-builder/git-command-builder.tsx",
-    toolSlugs: ["git-command-builder"],
-    fields: ["commit message", "pathspecs"],
+      "src/features/tools/kubernetes-manifest-analyzer/kubernetes-manifest-analyzer.tsx",
+    toolSlugs: ["kubernetes-manifest-analyzer"],
+    fields: ["Kubernetes manifest source"],
   },
 ] as const;

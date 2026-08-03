@@ -6,29 +6,34 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | 自定义文本会话历史批次治理已完成                |
+| 状态     | 开发文本长输入会话历史已完成                    |
 | 当前模块 | 易发现性与连续工作区                            |
-| 当前任务 | 四工具会话历史模块治理                          |
-| PWA 累计 | 51 条、11,820,467 字节；entries/bytes 均 target |
-| 基线提交 | `0a7cf82`（本任务启动基线）                     |
+| 当前任务 | 四个开发文本工具的五字段历史迁移                |
+| PWA 累计 | 51 条、11,821,366 字节；entries/bytes 均 target |
+| 基线提交 | `8a4836a`（本任务启动基线）                     |
 | 开始日期 | 2026-08-03                                      |
 
 ## 本次完成
 
-- 治理契约锁定四工具均为本地、`normal`、服务端零保留；纠正交接中 Punycode 敏感级别的错误描述，注册表未改变。
-- AST 锁定每个迁移文件一个可编辑 CodeMirror 和一个原生只读输出，当前总计 24 个可编辑/10 个只读/1 个条件实例。
-- Lorem 参数模式不渲染历史工具栏；URL Query Key/Value 不接入主输入撤销栈，只读输出保持排除。
-- 治理 5 项、定向治理/组件 4 文件 26 项、全量 391 文件 3,026 项通过。
-- Chromium/Pixel 7 各 2 项、键盘/axe、lint、格式、276 页 build 与完整生产 PWA 89 项通过，另 89 项策略跳过。
-- PWA 51 条、11,820,467 字节，保持 target 且未扩大运行时包。
+- Commit Message Body、Conventional Commit Message、cURL Source 和 Git Stage and commit 的 Message/Pathspecs 接入 plain-text CodeMirror 会话撤销/重做。
+- 共享编辑器新增动态 `aria-invalid` 与冒泡键盘事件；cURL Ctrl/Cmd+Enter、字段校验和受控外部值更新保持兼容。
+- 短 Input、生成结果与 Git 其他工作流不显示历史操作；切换工作流卸载两个编辑器并清空其会话栈。
+- AST 治理锁定 29 个静态可编辑、10 个只读和 1 个条件实例，并把 Env/Dockerfile/Compose/Kubernetes 锁定为下一候选。
+- 定向治理/组件 6 文件 22 项、全量 391 文件 3,027 项、Chromium/Pixel 7、键盘/axe、lint、格式和 276 页 build 通过。
+- 生产离线目标回归通过；PWA 51 条、11,821,366 字节，保持 target。
 - 未跟踪示例文件未读取、未修改、未暂存、未提交。
+
+## 涉及工作树
+
+- 共享编辑器、四个工具工作台与组件测试；编辑历史治理源码/测试/矩阵。
+- UX、无障碍和生产 PWA 三套浏览器验收；进度、历史和本交接文档。
 
 ## 风险与锁定边界
 
-- 下一批只迁移五个已审计长文本字段；Commit Builder 的短描述/Breaking/Footer 和 Git Command 其他 Input 继续排除。
-- Git Command 两个编辑器只在 stage-and-commit 模式出现，运行时数量和切换后历史重置必须显式验收；二进制、多模式和密钥字段继续后置。
+- 四工具的注册隐私、运行时条件排除和完整生产 PWA 尚需独立模块治理；本任务不提前宣称批次关闭。
+- 下一候选含严格文件导入和敏感内容，迁移时必须保留 `workspacePersistenceDisabled` 与未编辑导入零隐式持久化。
 - 真实双区域 staging、远端 CI/分支保护、人工隐私/VoiceOver 与 5–8 名试用仍未执行，销售保持关闭。
 
 ## 下一任务目标
 
-纵向迁移 Commit Message Builder 的 Body、Conventional Commit Validator 的 Message、cURL Request Converter 的 Source，以及 Git Command Builder stage-and-commit 模式的 Message/Pathspecs 到 plain-text CodeMirror 会话历史。保留现有校验、快捷执行、草稿/执行历史和工作区协议；短 Input、生成结果及其他工作流模式不显示历史操作。完成定向组件、Chromium/Pixel 7、键盘/axe、零持久化和生产离线验收后，再执行四工具批次治理。真实双区域 staging 演练继续作为权限到位后的发布旁线。
+执行 Commit Message Builder、Conventional Commit Validator、cURL Request Converter 与 Git Command Builder 的会话历史模块治理：锁定 `local`、敏感级别、服务端留存、五字段/短字段/生成结果和 Git 条件挂载边界；补齐运行时与注册契约，完成完整 Chromium/Pixel 7、键盘/axe、零持久化、全量生产 PWA 和体积审计。治理通过后再纵向迁移 Env、Dockerfile、Docker Compose 与 Kubernetes 的四个严格长文本主输入。

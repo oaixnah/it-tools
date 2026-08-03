@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
-import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
+import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { validateConventionalCommit } from "@/lib/tools/git-workflow/conventional-commit";
 import type {
@@ -31,6 +31,8 @@ import type {
 } from "@/lib/tools/git-workflow/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface ValidatorState {
@@ -256,15 +258,17 @@ export function ConventionalCommitValidator({ locale }: { locale: Locale }) {
       <div className="block lg:grid lg:flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 flex-col gap-3 p-3">
           <label className="flex flex-1 flex-col gap-2 text-xs font-semibold">
-            <span>{copy.input}</span>
-            <WorkspaceTextarea
-              aria-label={copy.input}
+            <span id="conventional-commit-message-label">{copy.input}</span>
+            <CodeEditor
+              ariaLabelledBy="conventional-commit-message-label"
               value={state.message}
               placeholder={copy.placeholder}
-              className="min-h-80 flex-1 resize-none font-mono text-xs"
-              spellCheck={false}
-              aria-invalid={Boolean(error)}
-              onChange={(event) => update({ message: event.target.value })}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-80 flex-1 text-xs"
+              ariaInvalid={Boolean(error)}
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(message) => update({ message })}
             />
           </label>
           <span className="text-muted-foreground text-xs">

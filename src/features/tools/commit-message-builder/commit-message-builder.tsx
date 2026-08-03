@@ -30,8 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
-  WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { buildCommitMessage } from "@/lib/tools/git-workflow/commit-message-builder";
@@ -44,6 +44,8 @@ import {
 } from "@/lib/tools/git-workflow/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 
 interface BuilderState extends CommitMessageBuilderRequest {}
@@ -336,13 +338,16 @@ export function CommitMessageBuilder({ locale }: { locale: Locale }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold">
-            <span>{copy.body}</span>
-            <WorkspaceTextarea
-              aria-label={copy.body}
+            <span id="commit-message-body-label">{copy.body}</span>
+            <CodeEditor
+              ariaLabelledBy="commit-message-body-label"
               value={state.body}
-              className="min-h-28 resize-y font-mono text-xs"
-              aria-invalid={hasError("body")}
-              onChange={(event) => update({ body: event.target.value })}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              className="min-h-28 text-xs"
+              ariaInvalid={hasError("body")}
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(body) => update({ body })}
             />
           </label>
           <label className={compactCheckboxLabelClasses}>
