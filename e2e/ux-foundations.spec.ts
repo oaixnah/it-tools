@@ -2372,6 +2372,69 @@ test("undoes Mail text across formats while isolating binary file mode", async (
   }
 });
 
+test("isolates Compression history across text and file modes", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/en/tools/compression");
+  const source = page.getByRole("textbox", { name: "Text to compress" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await source.fill("COMPRESSION_HISTORY_MARKER");
+  await expect(toolbar.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(source).toContainText("COMPRESSION_HISTORY_MARKER");
+
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Decompress", exact: true }).click();
+  const binary = page.getByRole("textbox", {
+    name: "HEX compressed input",
+  });
+  await expect(toolbar.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await binary.fill("1f8b");
+  await page.getByLabel("Input mode").click();
+  await page.getByRole("option", { name: "Base64", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "BASE64 compressed input" }),
+  ).toContainText("1f8b");
+  await expect(toolbar.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await page.getByLabel("Choose input file").setInputFiles({
+    name: "compressed.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([31, 139]),
+  });
+  await expect(page.getByRole("toolbar", { name: "Edit history" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText("compressed.bin")).toBeVisible();
+
+  await page.getByLabel("Input mode").click();
+  await page.getByRole("option", { name: "Hex", exact: true }).click();
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("textbox", { name: "HEX compressed input" }),
+  ).toContainText("1f8b");
+
+  await page.getByLabel("Operation").click();
+  await page.getByRole("option", { name: "Compress", exact: true }).click();
+  await expect(source).toContainText("COMPRESSION_HISTORY_MARKER");
+  await expect(
+    page
+      .getByRole("toolbar", { name: "Edit history" })
+      .getByRole("button", { name: "Undo" }),
+  ).toBeDisabled();
+
+  if (testInfo.project.name === "mobile") {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(430);
+  }
+});
+
 test("governs every remaining editable CodeMirror history surface", async ({
   page,
 }, testInfo) => {

@@ -1128,6 +1128,23 @@ test("keeps Mail text edit history available offline", async ({
   await expect(input).toContainText("MAIL_OFFLINE_HISTORY");
 });
 
+test("keeps Compression text edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/compression");
+  const input = page.getByRole("textbox", { name: "Text to compress" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  await input.fill("COMPRESSION_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Undo" }).click();
+  await expect(input).not.toContainText("COMPRESSION_OFFLINE_HISTORY");
+  await toolbar.getByRole("button", { name: "Redo" }).click();
+  await expect(input).toContainText("COMPRESSION_OFFLINE_HISTORY");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

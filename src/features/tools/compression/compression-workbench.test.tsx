@@ -1,5 +1,6 @@
 import { gzipSync } from "node:zlib";
-import { render, screen, waitFor } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,6 +20,25 @@ const executor: ToolExecutor<CompressionRequest, CompressionResponse> = {
   },
 };
 
+function editorViewFor(element: HTMLElement) {
+  const view = EditorView.findFromDOM(element);
+  if (!view) throw new Error("Expected CodeMirror editor view");
+  return view;
+}
+
+function replaceEditor(element: HTMLElement, value: string) {
+  const view = editorViewFor(element);
+  act(() => {
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: value },
+    });
+  });
+}
+
+function editorValue(element: HTMLElement) {
+  return editorViewFor(element).state.doc.toString();
+}
+
 describe("CompressionWorkbench", () => {
   it("compresses empty or populated UTF-8 text and exposes byte outputs", async () => {
     const user = userEvent.setup();
@@ -26,7 +46,7 @@ describe("CompressionWorkbench", () => {
 
     const run = screen.getByRole("button", { name: "Compress" });
     expect(run).toBeEnabled();
-    await user.type(screen.getByLabelText("Text to compress"), "Hello 世界");
+    replaceEditor(screen.getByLabelText("Text to compress"), "Hello 世界");
     await user.click(run);
 
     await waitFor(() =>
@@ -53,7 +73,7 @@ describe("CompressionWorkbench", () => {
 
     await chooseSelectOption(user, "Operation", "Decompress");
     const compressed = gzipSync(new TextEncoder().encode("restored text"));
-    await user.type(
+    replaceEditor(
       screen.getByLabelText("HEX compressed input"),
       bytesToHex(compressed),
     );
@@ -68,6 +88,47 @@ describe("CompressionWorkbench", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("isolates text history across operations and file input", async () => {
+    const user = userEvent.setup();
+    render(<CompressionWorkbench locale="en" executor={executor} />);
+
+    const source = screen.getByLabelText("Text to compress");
+    expect(screen.getByRole("toolbar", { name: "Edit history" })).toBeVisible();
+    replaceEditor(source, "source text");
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(editorValue(source)).toBe(""));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(editorValue(source)).toBe("source text");
+
+    await chooseSelectOption(user, "Operation", "Decompress");
+    const binary = screen.getByLabelText("HEX compressed input");
+    expect(screen.getByRole("toolbar", { name: "Edit history" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    replaceEditor(binary, "1f8b");
+
+    await chooseSelectOption(user, "Input mode", "Base64");
+    expect(editorValue(screen.getByLabelText("BASE64 compressed input"))).toBe(
+      "1f8b",
+    );
+    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+    await chooseSelectOption(user, "Input mode", "File");
+    expect(
+      screen.queryByRole("toolbar", { name: "Edit history" }),
+    ).not.toBeInTheDocument();
+    await chooseSelectOption(user, "Input mode", "Hex");
+    expect(editorValue(screen.getByLabelText("HEX compressed input"))).toBe(
+      "1f8b",
+    );
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+    await chooseSelectOption(user, "Operation", "Compress");
+    expect(editorValue(screen.getByLabelText("Text to compress"))).toBe(
+      "source text",
+    );
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
   it("switches quality ranges and accepts a zero-byte file", async () => {

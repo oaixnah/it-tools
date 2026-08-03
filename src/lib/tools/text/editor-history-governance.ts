@@ -76,6 +76,15 @@ export const codeEditorHistorySourceContracts = [
     excludedFields: ["processed output"],
   },
   {
+    sourceFile: "src/features/tools/compression/compression-workbench.tsx",
+    toolSlugs: ["compression"],
+    editableEditors: 2,
+    readOnlyEditors: 0,
+    conditionalEditors: 0,
+    editableFields: ["compression text", "decompression Hex/Base64 text"],
+    excludedFields: ["selected file bytes and read-only output"],
+  },
+  {
     sourceFile:
       "src/features/tools/conventional-commit-validator/conventional-commit-validator.tsx",
     toolSlugs: ["conventional-commit-validator"],

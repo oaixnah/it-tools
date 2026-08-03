@@ -175,7 +175,7 @@ describe("CodeMirror edit history governance", () => {
     }
 
     expect({ editable, readOnly, conditional }).toEqual({
-      editable: 47,
+      editable: 49,
       readOnly: 10,
       conditional: 1,
     });
@@ -536,5 +536,44 @@ describe("CodeMirror edit history governance", () => {
         "WorkspaceTextarea",
       ).map((instance) => instance.mode),
     ).toEqual(["editable", "readOnly"]);
+  });
+
+  it("locks Compression history to mutually exclusive text modes", () => {
+    expect(getTool("compression")).toMatchObject({
+      executionMode: "local",
+      sensitivity: "normal",
+      privacy: { retention: "none" },
+      inputTypes: ["text", "file"],
+      outputTypes: ["text", "file"],
+      capabilities: expect.arrayContaining([
+        "offline",
+        "file-input",
+        "file-output",
+        "history",
+      ]),
+      workspace: {
+        ports: expect.arrayContaining([
+          expect.objectContaining({
+            direction: "input",
+            kind: "text",
+            primary: true,
+          }),
+          expect.objectContaining({
+            direction: "output",
+            kind: "text",
+            primary: true,
+          }),
+        ]),
+      },
+    });
+    expect(
+      inspectWorkspaceFields(
+        join(
+          repositoryRoot,
+          "src/features/tools/compression/compression-workbench.tsx",
+        ),
+        "WorkspaceTextarea",
+      ).map((instance) => instance.mode),
+    ).toEqual(["readOnly"]);
   });
 });

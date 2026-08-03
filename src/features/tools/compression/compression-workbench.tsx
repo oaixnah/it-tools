@@ -23,7 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import { base64ToBytes, bytesToBase64 } from "@/lib/tools/binary";
 import type {
@@ -35,6 +38,8 @@ import type {
   CompressionResponse,
 } from "@/lib/tools/compression/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { getCodeLanguage } from "../data-format/editor-language";
+import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
 import { compressionWorkerExecutor } from "./worker-executor";
@@ -346,7 +351,7 @@ export function CompressionWorkbench({
           <Button
             key={item}
             size="sm"
-            variant={format === item ? "default" : "outline"}
+            variant={format === item ? "secondary" : "outline"}
             aria-pressed={format === item}
             onClick={() => {
               setFormat(item);
@@ -521,6 +526,13 @@ export function CompressionWorkbench({
                     ? "文件输入"
                     : "File input"}
             </h2>
+            <span id="compression-editor-label" className="sr-only">
+              {operation === "compress"
+                ? zh
+                  ? "待压缩文本"
+                  : "Text to compress"
+                : `${encoding.toUpperCase()} ${zh ? "压缩数据" : "compressed input"}`}
+            </span>
             <>
               <Button
                 size="sm"
@@ -539,18 +551,21 @@ export function CompressionWorkbench({
             </>
           </div>
           {operation === "compress" && inputMode === "text" ? (
-            <Textarea
-              aria-label={zh ? "待压缩文本" : "Text to compress"}
-              className="min-h-80 flex-1 resize-none font-mono text-sm"
+            <CodeEditor
+              key="compress-text"
+              ariaLabelledBy="compression-editor-label"
+              className="min-h-80 flex-1"
               value={text}
-              spellCheck={false}
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
               placeholder={
                 zh
                   ? "输入文本；空文本也是有效输入"
                   : "Enter text; an empty stream is also valid"
               }
-              onChange={(event) => {
-                setText(event.target.value);
+              onChange={(value) => {
+                setText(value);
                 resetResult();
               }}
             />
@@ -571,13 +586,16 @@ export function CompressionWorkbench({
               )}
             </div>
           ) : (
-            <Textarea
-              aria-label={`${encoding.toUpperCase()} ${zh ? "压缩数据" : "compressed input"}`}
-              className="min-h-80 flex-1 resize-none font-mono text-sm break-all"
+            <CodeEditor
+              key="decompress-binary"
+              ariaLabelledBy="compression-editor-label"
+              className="min-h-80 flex-1"
               value={binaryText}
-              spellCheck={false}
-              onChange={(event) => {
-                setBinaryText(event.target.value);
+              language={getCodeLanguage("plain-text")}
+              languageName="plain-text"
+              historyControls={getEditorHistoryControls(locale)}
+              onChange={(value) => {
+                setBinaryText(value);
                 resetResult();
               }}
             />

@@ -1107,6 +1107,12 @@ Mail Encoding 的共享文本态迁入 plain-text CodeMirror，Quoted-printable/
 
 定向治理/组件 2 文件 22 项、全量 391 文件 3,037 项、Chromium/Pixel 7 新历史与既有共享 Worker 主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,825,154 字节且保持 target。下一任务纵向交付 Compression 互斥文本输入历史；发布和产品状态不提升。
 
+### 里程碑 EM：Compression 互斥文本输入会话历史
+
+Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-text CodeMirror，只在对应操作挂载独立实例；切换操作或进入文件模式会销毁旧栈，Hex/Base64 切换沿用当前解压栈。清空可撤销，文件字节、压缩参数和只读输出不进入目标栈。注册、主文本端口、执行历史、预设及共享 Worker/快照协议不变，格式选中态补充高对比 `secondary` 与 `aria-pressed`。
+
+定向治理/组件 2 文件 21 项、全量 391 文件 3,039 项、Chromium/Pixel 7 新历史与既有 Gzip/Brotli 主流程 4 项、专项键盘/axe、lint、格式、276 页生产构建和生产冷启动离线通过；PWA 为 51 条、11,825,577 字节且保持 target。下一任务纵向交付 Binary Serialization 动态文本输入历史；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1343,3 +1349,4 @@ Mail Encoding 的共享文本态迁入 plain-text CodeMirror，Quoted-printable/
 | 2026-08-03 | Unicode 不可见字符文本新增会话撤销/重做并修复模式选中态对比度                      |
 | 2026-08-03 | Base 文本输入新增会话撤销/重做并隔离二进制文件模式                                 |
 | 2026-08-03 | Mail 共享文本新增会话撤销/重做并隔离编码用二进制文件模式                           |
+| 2026-08-03 | Compression 压缩/解压文本新增独立会话历史并隔离文件字节模式                        |
