@@ -19,6 +19,29 @@ import { RegexTester } from "./regex-tester/regex-tester";
 import { TextDiffTool } from "./text-diff/text-diff-tool";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    readOnly,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    readOnly?: boolean;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      readOnly={readOnly}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 const history = vi.hoisted(() => ({
   recordSuccess: vi.fn(async () => undefined),
@@ -55,6 +78,10 @@ describe("milestone 6 text and code tools", () => {
     const globalFlag = flagControls.getByRole("button", { name: "g" });
     const insensitiveFlag = flagControls.getByRole("button", { name: "i" });
     const multilineFlag = flagControls.getByRole("button", { name: "m" });
+    expect(screen.getByLabelText("Test text")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     expect(globalFlag).toHaveAttribute("aria-pressed", "true");
     expect(insensitiveFlag).toHaveAttribute("aria-pressed", "true");
     expect(multilineFlag).toHaveAttribute("aria-pressed", "false");
@@ -127,6 +154,10 @@ describe("milestone 6 text and code tools", () => {
       screen.getByRole("dialog", { name: "Replace “Code input”?" }),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Replace field" }));
+    expect(screen.getByRole("textbox", { name: /Input/u })).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
     expect(screen.getByLabelText("Language")).toHaveTextContent(
       "JavaScript / JSX",
     );

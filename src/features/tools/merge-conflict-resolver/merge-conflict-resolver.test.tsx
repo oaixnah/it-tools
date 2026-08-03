@@ -25,6 +25,29 @@ vi.mock("@/components/layout/tool-history-provider", () => ({
   }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/code-editor", () => ({
+  CodeEditor: ({
+    value,
+    onChange,
+    readOnly,
+    ariaLabelledBy,
+    historyControls,
+  }: {
+    value: string;
+    onChange?: (value: string) => void;
+    readOnly?: boolean;
+    ariaLabelledBy: string;
+    historyControls?: { label: string };
+  }) => (
+    <textarea
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+      readOnly={readOnly}
+      aria-labelledby={ariaLabelledBy}
+      data-history-controls={historyControls?.label}
+    />
+  ),
+}));
 
 const executor: ToolExecutor<MergeConflictRequest, MergeConflictResponse> = {
   execute: async (input) => executeMergeConflict(input),
@@ -40,6 +63,11 @@ describe("MergeConflictResolver", () => {
   it("parses diff3, resolves a block, and records a restorable snapshot", async () => {
     const user = userEvent.setup();
     render(<MergeConflictResolver locale="en" executor={executor} />);
+
+    expect(screen.getByLabelText("Conflicted text")).toHaveAttribute(
+      "data-history-controls",
+      "Edit history",
+    );
 
     await user.click(screen.getByRole("button", { name: "Parse conflicts" }));
     expect(await screen.findByText("1 conflict blocks")).toBeVisible();

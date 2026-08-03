@@ -250,6 +250,31 @@ test("keeps advanced data editor history keyboard accessible", async ({
   await expectNoSeriousViolations(page);
 });
 
+test("keeps advanced text editor history keyboard accessible", async ({
+  page,
+}) => {
+  const cases = [
+    ["code-formatter", /Input/u],
+    ["markdown-workbench", /Markdown · example\.md/u],
+    ["regex-tester", "Test text"],
+    ["merge-conflict-resolver", "Conflicted text"],
+  ] as const;
+
+  for (const [slug, label] of cases) {
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: label });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await editor.fill("accessible edit");
+    await undo.focus();
+    await expect(undo).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(redo).toBeEnabled();
+    await expectNoSeriousViolations(page);
+  }
+});
+
 test("keeps Hash file batch selection and results accessible", async ({
   page,
 }) => {

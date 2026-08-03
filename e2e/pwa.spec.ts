@@ -801,6 +801,25 @@ test("keeps advanced data edit history available offline", async ({
   await expect(input).toContainText("offlineAdvancedHistory");
 });
 
+test("keeps advanced text edit history available offline", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "pwa-mobile");
+  await installOfflinePack(page);
+  await context.setOffline(true);
+  await page.goto("/en/tools/merge-conflict-resolver");
+  const input = page.getByRole("textbox", { name: "Conflicted text" });
+  const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+  const undo = toolbar.getByRole("button", { name: "Undo" });
+  const redo = toolbar.getByRole("button", { name: "Redo" });
+  await input.fill("offlineAdvancedTextHistory");
+  await undo.click();
+  await expect(input).not.toContainText("offlineAdvancedTextHistory");
+  await redo.click();
+  await expect(input).toContainText("offlineAdvancedTextHistory");
+});
+
 test("keeps the Pro value and regional boundary readable offline", async ({
   page,
   context,

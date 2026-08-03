@@ -97,6 +97,9 @@ function copyFor(locale: Locale) {
     clear: zh ? "清空" : "Clear",
     copy: zh ? "复制" : "Copy",
     download: zh ? "下载" : "Download",
+    editHistory: zh ? "编辑历史" : "Edit history",
+    undo: zh ? "撤销" : "Undo",
+    redo: zh ? "重做" : "Redo",
     run: zh ? "转换为 Markdown" : "Convert to Markdown",
     cancel: zh ? "取消" : "Cancel",
     updating: zh ? "正在更新安全预览…" : "Updating safe preview…",
@@ -590,6 +593,11 @@ export function MarkdownWorkbench({
               language={getCodeLanguage("markdown")}
               languageName="markdown"
               ariaLabelledBy="markdown-source-label"
+              historyControls={{
+                label: copy.editHistory,
+                undo: copy.undo,
+                redo: copy.redo,
+              }}
               className="min-h-[380px] flex-1"
             />
           </section>
@@ -863,6 +871,11 @@ export function MarkdownWorkbench({
                   language={getCodeLanguage("html")}
                   languageName="html"
                   ariaLabelledBy="html-source-label"
+                  historyControls={{
+                    label: copy.editHistory,
+                    undo: copy.undo,
+                    redo: copy.redo,
+                  }}
                   className="min-h-[380px] flex-1"
                 />
               </section>

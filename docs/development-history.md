@@ -993,6 +993,12 @@ SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 移除宽松
 
 治理 Unit 4 项、全量 390 文件 3,021 项、Chromium/Pixel 7 八组入口 16 项、七类覆盖弹窗键盘/axe 7 项、完整生产 PWA 87 项通过且另 87 项按项目条件跳过；276 页构建通过。PWA 为 51 条、11,835,488 字节，保持 target，证明治理矩阵未进入运行时包；发布和产品状态不提升。
 
+### 里程碑 DT：高级文本编辑器会话历史扩展
+
+Code Formatter 的源码、Markdown Workbench 的 Markdown/HTML、Regex Tester 的测试文本和 Merge Conflict Resolver 的冲突源码接入共享 CodeMirror 会话撤销/重做。Regex 与 Merge 仅迁移主长文本输入；只读替换预览、合并结果和冲突块短输入继续使用原控件且不显示历史操作。所有入口提供双语标签、禁用状态、原生快捷键与可聚焦按钮，不建立第二套字符快照。
+
+编辑栈只存在于当前 CodeMirror 实例，刷新后清空；工具已有草稿、执行历史、严格文件导入、覆盖确认和工作区持久化边界不变。定向组件 4 文件 16 项、Chromium/Pixel 7 各 1 项、键盘/axe 1 项和生产冷启动离线 1 项通过；全量 390 文件 3,021 项、lint、格式和 276 页生产构建通过。PWA 为 51 条、11,836,703 字节并保持 target；发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1210,3 +1216,4 @@ SVG Sanitizer & Viewer、SVG Formatter & Minifier 与 SVG Converter 移除宽松
 | 2026-08-03 | Env、Dockerfile、Compose 与 Kubernetes 统一严格文件覆盖和脱敏历史边界              |
 | 2026-08-03 | SVG 净化、格式压缩与转换统一严格文件覆盖并保持净化先行和零持久化                   |
 | 2026-08-03 | 三十一个严格文本入口完成字段、类型、上限、持久化矩阵与完整 PWA 模块治理            |
+| 2026-08-03 | Code、Markdown、Regex 与冲突辅助的主长文本新增可见会话撤销/重做                    |

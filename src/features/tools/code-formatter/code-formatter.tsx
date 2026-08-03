@@ -545,6 +545,11 @@ export function CodeFormatter({
             language={getCodeLanguage(language)}
             languageName={language}
             ariaLabelledBy="formatter-input-label"
+            historyControls={{
+              label: zh ? "编辑历史" : "Edit history",
+              undo: zh ? "撤销" : "Undo",
+              redo: zh ? "重做" : "Redo",
+            }}
             className="min-h-[340px] flex-1"
           />
         </section>

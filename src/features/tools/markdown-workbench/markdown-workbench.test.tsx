@@ -50,6 +50,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder,
     ariaLabelledBy,
     languageName,
+    historyControls,
   }: {
     value: string;
     onChange?: (value: string) => void;
@@ -57,6 +58,7 @@ vi.mock("@/components/ui/code-editor", () => ({
     placeholder?: string;
     ariaLabelledBy: string;
     languageName: string;
+    historyControls?: { label: string };
   }) => (
     <textarea
       value={value}
@@ -65,6 +67,7 @@ vi.mock("@/components/ui/code-editor", () => ({
       placeholder={placeholder}
       aria-labelledby={ariaLabelledBy}
       data-language={languageName}
+      data-history-controls={historyControls?.label}
     />
   ),
 }));
@@ -102,6 +105,9 @@ describe("MarkdownWorkbench", () => {
     expect(
       screen.getByRole("region", { name: "Rendered" }).querySelector("img"),
     ).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: /Markdown · example.md/ }),
+    ).toHaveAttribute("data-history-controls", "Edit history");
 
     await user.click(screen.getByRole("tab", { name: "Outline" }));
     expect(screen.getByRole("button", { name: "Features" })).toBeVisible();
@@ -115,6 +121,7 @@ describe("MarkdownWorkbench", () => {
     await user.click(screen.getByRole("tab", { name: "Convert" }));
     await user.click(screen.getByRole("tab", { name: "HTML → Markdown" }));
     const input = screen.getByRole("textbox", { name: /HTML · example.html/ });
+    expect(input).toHaveAttribute("data-history-controls", "Edit history");
     const run = screen.getByRole("button", { name: "Convert to Markdown" });
     expect(run).toBeEnabled();
 

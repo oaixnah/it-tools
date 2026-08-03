@@ -20,7 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
   regexTemplates,
@@ -35,6 +38,7 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
+import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { regexWorkerExecutor } from "./worker-executor";
 
@@ -69,6 +73,9 @@ const copy = {
     upload: "上传文本文件",
     copy: "复制替换结果",
     download: "下载替换结果",
+    editHistory: "编辑历史",
+    undo: "撤销",
+    redo: "重做",
   },
   en: {
     pattern: "Regular expression",
@@ -85,6 +92,9 @@ const copy = {
     upload: "Upload text file",
     copy: "Copy replacement",
     download: "Download replacement",
+    editHistory: "Edit history",
+    undo: "Undo",
+    redo: "Redo",
   },
 } as const;
 
@@ -317,7 +327,12 @@ export function RegexTester({
             </label>
           </div>
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
-            <span className="mr-auto text-xs font-semibold">{t.text}</span>
+            <span
+              id="regex-test-text-label"
+              className="mr-auto text-xs font-semibold"
+            >
+              {t.text}
+            </span>
             <Button
               size="sm"
               variant="ghost"
@@ -343,17 +358,23 @@ export function RegexTester({
               {fileImport.fileError}
             </p>
           ) : null}
-          <Textarea
-            aria-label={t.text}
+          <CodeEditor
+            ariaLabelledBy="regex-test-text-label"
             value={text}
-            onChange={(event) => {
+            onChange={(value) => {
               fileImport.clearFileError();
-              setText(event.target.value);
+              setText(value);
               setTextWasImported(false);
             }}
             workspacePersistenceDisabled={textWasImported}
-            className="min-h-[300px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
-            spellCheck={false}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            historyControls={{
+              label: t.editHistory,
+              undo: t.undo,
+              redo: t.redo,
+            }}
+            className="min-h-[300px] flex-1"
           />
         </section>
         <section className="flex min-h-[420px] min-w-0 flex-col">

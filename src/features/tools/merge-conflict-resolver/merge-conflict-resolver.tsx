@@ -13,7 +13,10 @@ import * as React from "react";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { Button } from "@/components/ui/button";
-import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
+import {
+  WorkspaceCodeEditor as CodeEditor,
+  WorkspaceTextarea as Textarea,
+} from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   MergeConflictBlock,
@@ -34,6 +37,7 @@ import {
   strictTextFileErrorMessage,
   TextFileOverwriteDialog,
 } from "../text/strict-text-file-import";
+import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { mergeConflictWorkerExecutor } from "./worker-executor";
 
@@ -375,15 +379,24 @@ export function MergeConflictResolver({
       <section className="grid border-b lg:grid-cols-2 lg:divide-x">
         <div className="flex min-h-[360px] flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3 text-xs font-semibold">
+            <span id="merge-conflict-source-label" className="sr-only">
+              {zh ? "冲突文本" : "Conflicted text"}
+            </span>
             {zh ? "包含冲突标记的文本" : "Text with conflict markers"}
           </div>
-          <Textarea
-            aria-label={zh ? "冲突文本" : "Conflicted text"}
+          <CodeEditor
+            ariaLabelledBy="merge-conflict-source-label"
             value={source}
-            onChange={(event) => updateSource(event.target.value)}
+            onChange={updateSource}
             workspacePersistenceDisabled={sourceWasImported}
-            className="min-h-[320px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
-            spellCheck={false}
+            language={getCodeLanguage("plain-text")}
+            languageName="plain-text"
+            historyControls={{
+              label: zh ? "编辑历史" : "Edit history",
+              undo: zh ? "撤销" : "Undo",
+              redo: zh ? "重做" : "Redo",
+            }}
+            className="min-h-[320px] flex-1"
           />
         </div>
         <div className="flex min-h-[360px] flex-col">

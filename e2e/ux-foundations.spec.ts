@@ -1239,6 +1239,53 @@ test("undoes and redoes advanced data editors without persisting their edit stac
   for (const marker of markers) expect(stored).not.toContain(marker);
 });
 
+test("undoes and redoes advanced text editors without persisting their edit stack", async ({
+  page,
+}, testInfo) => {
+  const cases = [
+    ["code-formatter", /Input/u],
+    ["markdown-workbench", /Markdown · example\.md/u],
+    ["regex-tester", "Test text"],
+    ["merge-conflict-resolver", "Conflicted text"],
+  ] as const;
+  const markers: string[] = [];
+
+  for (const [slug, inputLabel] of cases) {
+    const marker = `SESSION_TEXT_EDIT_${slug.toUpperCase().replaceAll("-", "_")}_42`;
+    markers.push(marker);
+    await page.goto(`/en/tools/${slug}`);
+    const editor = page.getByRole("textbox", { name: inputLabel });
+    const toolbar = page.getByRole("toolbar", { name: "Edit history" });
+    const undo = toolbar.getByRole("button", { name: "Undo" });
+    const redo = toolbar.getByRole("button", { name: "Redo" });
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
+
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(marker);
+    await expect(editor).toContainText(marker);
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(editor).not.toContainText(marker);
+    await expect(redo).toBeEnabled();
+    await redo.click();
+    await expect(editor).toContainText(marker);
+
+    if (testInfo.project.name === "mobile") {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(430);
+    }
+  }
+
+  const stored = await page.evaluate(
+    () =>
+      `${JSON.stringify({ ...localStorage })} ${JSON.stringify({ ...sessionStorage })}`,
+  );
+  for (const marker of markers) expect(stored).not.toContain(marker);
+});
+
 test("keeps content recommendations within the Pixel 7 viewport", async ({
   page,
 }, testInfo) => {
