@@ -37,3 +37,25 @@ export function createExternalEvidenceTemplate(
   candidateReport: unknown,
   expectedCommit: string,
 ): unknown;
+
+export interface ExternalEvidenceStatusReport {
+  schemaVersion: 1;
+  ok: boolean;
+  decision: "not-ready" | "ready-for-strict-verification";
+  candidateCommit: string;
+  gates: Record<
+    "candidate" | "remote" | "regionalPromotion" | "manual" | "usability",
+    {
+      status: "ready" | "not-ready" | "blocked";
+      issue: { code: string; message: string } | null;
+    }
+  >;
+  strictVerificationRequired: true;
+  manualApprovalRequired: true;
+}
+
+export function createExternalEvidenceStatusReport(
+  rawEvidence: unknown,
+  regionalPromotion: unknown,
+  expectedCommit: string,
+): ExternalEvidenceStatusReport;

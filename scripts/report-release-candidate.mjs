@@ -22,6 +22,7 @@ const requiredScripts = [
   "test:e2e",
   "test:e2e:pwa",
   "release:prepare-external",
+  "release:status-external",
   "release:verify-external",
 ];
 

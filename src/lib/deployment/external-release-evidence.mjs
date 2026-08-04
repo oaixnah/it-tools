@@ -412,11 +412,7 @@ function verifyUsability(usability, candidateCommit) {
   };
 }
 
-export function createExternalReleaseGateReport(
-  rawEvidence,
-  regionalPromotion,
-  expectedCommit,
-) {
+function verifyCandidateEvidence(rawEvidence, expectedCommit) {
   const evidence = record(rawEvidence, "evidence", [
     "schemaVersion",
     "candidate",
@@ -438,6 +434,18 @@ export function createExternalReleaseGateReport(
   }
   const branch = nonEmpty(candidate.branch, "candidate.branch");
   const prUrl = evidenceUrl(candidate.prUrl, "candidate.prUrl");
+  return { evidence, commit, branch, prUrl };
+}
+
+export function createExternalReleaseGateReport(
+  rawEvidence,
+  regionalPromotion,
+  expectedCommit,
+) {
+  const { evidence, commit, branch, prUrl } = verifyCandidateEvidence(
+    rawEvidence,
+    expectedCommit,
+  );
   const remote = verifyRemote(evidence.remote, commit);
   const regionalDecision = verifyRegionalPromotion(regionalPromotion, commit);
   const manual = verifyManual(evidence.manual, commit);
@@ -458,6 +466,73 @@ export function createExternalReleaseGateReport(
     regionalPromotion: regionalDecision,
     manualEvidence: manual,
     usability,
+    manualApprovalRequired: true,
+  };
+}
+
+function issueFrom(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = /^([A-Z_]+):/u.exec(message)?.[1] ?? "INVALID_EVIDENCE";
+  return { code, message };
+}
+
+function statusGate(check) {
+  try {
+    check();
+    return { status: "ready", issue: null };
+  } catch (error) {
+    return { status: "not-ready", issue: issueFrom(error) };
+  }
+}
+
+export function createExternalEvidenceStatusReport(
+  rawEvidence,
+  regionalPromotion,
+  expectedCommit,
+) {
+  let candidate;
+  const candidateGate = statusGate(() => {
+    candidate = verifyCandidateEvidence(rawEvidence, expectedCommit);
+  });
+  const blockedGate = {
+    status: "blocked",
+    issue: {
+      code: "CANDIDATE_REQUIRED",
+      message: "CANDIDATE_REQUIRED: fix candidate evidence first",
+    },
+  };
+  let gates;
+  if (!candidate) {
+    gates = {
+      candidate: candidateGate,
+      remote: blockedGate,
+      regionalPromotion: blockedGate,
+      manual: blockedGate,
+      usability: blockedGate,
+    };
+  } else {
+    const { evidence, commit } = candidate;
+    gates = {
+      candidate: candidateGate,
+      remote: statusGate(() => verifyRemote(evidence.remote, commit)),
+      regionalPromotion: statusGate(() => {
+        if (!regionalPromotion) {
+          fail("MISSING_EVIDENCE", "regional promotion evidence is missing");
+        }
+        verifyRegionalPromotion(regionalPromotion, commit);
+      }),
+      manual: statusGate(() => verifyManual(evidence.manual, commit)),
+      usability: statusGate(() => verifyUsability(evidence.usability, commit)),
+    };
+  }
+  const ready = Object.values(gates).every((gate) => gate.status === "ready");
+  return {
+    schemaVersion: 1,
+    ok: ready,
+    decision: ready ? "ready-for-strict-verification" : "not-ready",
+    candidateCommit: expectedCommit,
+    gates,
+    strictVerificationRequired: true,
     manualApprovalRequired: true,
   };
 }

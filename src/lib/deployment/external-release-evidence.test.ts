@@ -1,5 +1,6 @@
 import {
   createExternalEvidenceTemplate,
+  createExternalEvidenceStatusReport,
   createExternalReleaseGateReport,
 } from "./external-release-evidence.mjs";
 
@@ -312,5 +313,91 @@ describe("external release evidence template", () => {
         revision,
       ),
     ).toThrow(/clean release candidate report/);
+  });
+});
+
+describe("external release evidence status", () => {
+  it("reports one actionable issue for every pending gate", () => {
+    const pending = createExternalEvidenceTemplate(
+      {
+        schemaVersion: 1,
+        candidate: {
+          commit: revision,
+          branch: "codex/dev",
+          trackedWorktreeClean: true,
+        },
+      },
+      revision,
+    );
+    expect(
+      createExternalEvidenceStatusReport(pending, null, revision),
+    ).toMatchObject({
+      ok: false,
+      decision: "not-ready",
+      gates: {
+        candidate: { status: "ready", issue: null },
+        remote: {
+          status: "not-ready",
+          issue: { code: "REMOTE_CHECK_FAILED" },
+        },
+        regionalPromotion: {
+          status: "not-ready",
+          issue: { code: "MISSING_EVIDENCE" },
+        },
+        manual: {
+          status: "not-ready",
+          issue: { code: "MANUAL_CHECK_FAILED" },
+        },
+        usability: {
+          status: "not-ready",
+          issue: { code: "INVALID_EVIDENCE" },
+        },
+      },
+      strictVerificationRequired: true,
+      manualApprovalRequired: true,
+    });
+  });
+
+  it("only becomes ready for strict verification when every group is valid", () => {
+    const report = createExternalEvidenceStatusReport(
+      validEvidence(),
+      validPromotion(),
+      revision,
+    );
+    expect(report).toMatchObject({
+      ok: true,
+      decision: "ready-for-strict-verification",
+      strictVerificationRequired: true,
+      manualApprovalRequired: true,
+    });
+    expect(
+      Object.values(report.gates).every(
+        (gate) => gate.status === "ready" && gate.issue === null,
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(report)).not.toContain("eligible-for-final");
+  });
+
+  it("blocks downstream groups when candidate evidence is stale", () => {
+    const evidence = validEvidence();
+    evidence.candidate.commit = "b".repeat(40);
+    expect(
+      createExternalEvidenceStatusReport(evidence, validPromotion(), revision),
+    ).toMatchObject({
+      ok: false,
+      gates: {
+        candidate: {
+          status: "not-ready",
+          issue: { code: "REVISION_MISMATCH" },
+        },
+        remote: {
+          status: "blocked",
+          issue: { code: "CANDIDATE_REQUIRED" },
+        },
+        regionalPromotion: { status: "blocked" },
+        manual: { status: "blocked" },
+        usability: { status: "blocked" },
+      },
+    });
   });
 });
