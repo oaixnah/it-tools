@@ -1133,6 +1133,10 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 
 新增失败关闭的 `release:verify-external`：脱敏 JSON 必须把 PR quality、global/cn 容器、候选或有无应用改动差异证据的后继提交三次连续完整浏览器/PWA（至少一次定时）、`main`/`codex/dev` 分支保护、真实双区域晋级、键盘/VoiceOver/隐私和 5–8 名双语试用汇总绑定到当前完整 SHA。证据 URL 仅允许无凭据、query 和 fragment 的 HTTPS，人工 reviewer 使用匿名 ID，试用只接收聚合计数；脚本限制输入体积、要求已跟踪工作树干净且只向 `.next/` 写脱敏报告。总体独立完成率必须至少 80%，重复阻断、未解决阻断/严重问题或隐私理解失败均拒绝。机器结论固定为 `eligible-for-final-manual-go-no-go` 并保留人工批准，不授权部署、切流或销售。当前环境无 GitHub CLI/凭据且 Docker daemon 未运行，故只完成 2 文件 15 项合成证据回归，真实证据仍未采集，发布和产品状态不提升。
 
+### 里程碑 ER：候选绑定外部证据模板
+
+新增 `release:prepare-external`，只接受当前完整 SHA 的干净候选报告，在 `.next/` 生成不覆盖旧文件的最小脱敏模板。候选提交和分支自动带入，PR/CI/分支保护/人工/试用引用使用无凭据占位 URL；远端状态固定 pending、分支保护关闭、连续运行未确认、人工未通过、参与者为零且隐私理解失败，因此模板未经真实证据填写必定被总验收器拒绝。模板不含 Token、readiness 密钥、密码或用户内容；过期/脏候选报告直接失败。定向 2 文件 17 项和提交后 CLI 实跑通过；真实外部环境仍未提供，发布和产品状态不提升。
+
 ## 更新记录
 
 | 日期       | 说明                                                                               |
@@ -1374,3 +1378,4 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-03 | Unicode/Base/Mail/Compression/Serialization 完成联合历史、移动端与 PWA 模块治理    |
 | 2026-08-03 | 候选报告收敛离线 pnpm 证据并把部署、PWA 与候选完整 SHA 失败关闭地绑定              |
 | 2026-08-03 | 外部证据验收器绑定远端、双区域、人工和试用门槛且只允许进入最终人工 Go/No-Go        |
+| 2026-08-04 | 候选报告可生成同 SHA、默认 No-Go 且无敏感信息的外部证据待填写模板                  |

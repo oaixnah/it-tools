@@ -4,12 +4,19 @@
 
 ## 使用顺序
 
-1. 在候选提交上完成 `release:report`，保存 CI 上传的候选、部署和 PWA 报告。
+1. 在候选提交上完成 `release:report`，保存 CI 上传的候选、部署和 PWA 报告；然后生成与当前 SHA 绑定的待填写模板：
+
+   ```bash
+   pnpm release:prepare-external
+   ```
+
+   默认输出为 `.next/release/external-evidence-template.json`。模板中的远端、分支保护、人工和试用状态故意保持 `pending`/失败值，未经真实证据填写一定不能通过验收；重复生成时使用新的 `--output` 路径，命令不会覆盖已有文件。
+
 2. 收集候选 PR 的 `CI / quality`、global/cn 容器任务，以及候选或未改变应用代码的后继提交连续三次成功的完整浏览器/PWA 运行；其中至少一次由 `schedule` 触发。后继提交必须附不含应用改动的差异证据。
 3. 由管理员确认 `main` 与 `codex/dev` 都要求 `CI / quality` 和两个区域容器检查。
 4. 用真实本区域名、不可变 registry digest 和独立 readiness 密钥生成部署计划、两份区域 smoke 报告，再运行 `deployment:verify-promotion`。
 5. 完成发布清单中的 Chromium 键盘、Safari + VoiceOver、隐私检查，以及 5–8 名开发者试用汇总。
-6. 将下面的脱敏 JSON 保存到受控路径，不要提交；然后运行：
+6. 在生成的模板中填写下面定义的脱敏字段，保存在受控路径且不要提交；然后运行：
 
 ```bash
 pnpm release:verify-external -- \

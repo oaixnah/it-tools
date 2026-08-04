@@ -32,3 +32,8 @@ export function createExternalReleaseGateReport(
   regionalPromotion: unknown,
   expectedCommit: string,
 ): ExternalReleaseGateReport;
+
+export function createExternalEvidenceTemplate(
+  candidateReport: unknown,
+  expectedCommit: string,
+): unknown;

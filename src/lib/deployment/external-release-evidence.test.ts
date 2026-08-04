@@ -1,4 +1,7 @@
-import { createExternalReleaseGateReport } from "./external-release-evidence.mjs";
+import {
+  createExternalEvidenceTemplate,
+  createExternalReleaseGateReport,
+} from "./external-release-evidence.mjs";
 
 const revision = "a".repeat(40);
 const checks = [
@@ -256,5 +259,58 @@ describe("external release evidence", () => {
         revision,
       ),
     ).toThrow(/USABILITY_FAILED/);
+  });
+});
+
+describe("external release evidence template", () => {
+  function candidateReport(commit = revision, clean = true) {
+    return {
+      schemaVersion: 1,
+      candidate: {
+        commit,
+        branch: "codex/dev",
+        trackedWorktreeClean: clean,
+      },
+    };
+  }
+
+  it("prefills the candidate but remains deliberately ineligible", () => {
+    const template = createExternalEvidenceTemplate(
+      candidateReport(),
+      revision,
+    );
+    expect(template).toMatchObject({
+      candidate: { commit: revision, branch: "codex/dev" },
+      remote: {
+        quality: { status: "pending" },
+        fullBrowserConsecutive: false,
+        branchProtection: [
+          { branch: "main", enabled: false },
+          { branch: "codex/dev", enabled: false },
+        ],
+      },
+      usability: {
+        participants: { total: 0, zh: 0, en: 0 },
+        privacyUnderstandingPassed: false,
+      },
+    });
+    expect(JSON.stringify(template)).not.toMatch(
+      /token|secret|password|readiness/iu,
+    );
+    expect(() =>
+      createExternalReleaseGateReport(template, validPromotion(), revision),
+    ).toThrow(/REMOTE_CHECK_FAILED/);
+  });
+
+  it("rejects stale or dirty candidate reports", () => {
+    expect(() =>
+      createExternalEvidenceTemplate(candidateReport("b".repeat(40)), revision),
+    ).toThrow(/REVISION_MISMATCH/);
+    expect(() =>
+      createExternalEvidenceTemplate(
+        candidateReport(revision, false),
+        revision,
+      ),
+    ).toThrow(/clean release candidate report/);
   });
 });

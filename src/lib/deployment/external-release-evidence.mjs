@@ -7,6 +7,7 @@ const requiredChecks = [
   "Regional container / image (global)",
   "Regional container / image (cn)",
 ];
+const placeholderOrigin = "https://replace.invalid";
 
 function fail(code, message) {
   throw new Error(`${code}: ${message}`);
@@ -458,5 +459,95 @@ export function createExternalReleaseGateReport(
     manualEvidence: manual,
     usability,
     manualApprovalRequired: true,
+  };
+}
+
+function pendingCheck(commit, name) {
+  return {
+    commit,
+    status: "pending",
+    evidenceUrl: `${placeholderOrigin}/${name}`,
+  };
+}
+
+export function createExternalEvidenceTemplate(
+  candidateReport,
+  expectedCommit,
+) {
+  const candidate = candidateReport?.candidate;
+  const commit = fullSha(candidate?.commit, "candidateReport.candidate.commit");
+  if (commit !== expectedCommit) {
+    fail("REVISION_MISMATCH", "candidate report does not match current HEAD");
+  }
+  if (
+    candidateReport?.schemaVersion !== 1 ||
+    candidate?.trackedWorktreeClean !== true
+  ) {
+    fail("INVALID_EVIDENCE", "a clean release candidate report is required");
+  }
+  const branch = nonEmpty(candidate.branch, "candidateReport.candidate.branch");
+  const manualCheck = (name) => ({
+    commit,
+    status: "pending",
+    reviewerId: `pending-${name}`,
+    completedAt: "2000-01-01T00:00:00Z",
+    evidenceUrl: `${placeholderOrigin}/manual/${name}`,
+  });
+  const browserRun = (index, trigger, completedAt) => ({
+    ...pendingCheck(commit, `full-browser-${index}`),
+    applicationCommit: commit,
+    trigger,
+    completedAt,
+    unchangedApplicationEvidenceUrl: null,
+  });
+  const task = (id) => ({
+    id,
+    attempts: 0,
+    independent: 0,
+    assisted: 0,
+    failed: 0,
+  });
+
+  return {
+    schemaVersion: 1,
+    candidate: {
+      commit,
+      branch,
+      prUrl: `${placeholderOrigin}/pull-request`,
+    },
+    remote: {
+      quality: pendingCheck(commit, "quality"),
+      regionalContainers: [
+        { region: "global", ...pendingCheck(commit, "container-global") },
+        { region: "cn", ...pendingCheck(commit, "container-cn") },
+      ],
+      fullBrowser: [
+        browserRun(1, "push", "2000-01-01T00:00:00Z"),
+        browserRun(2, "schedule", "2000-01-02T00:00:00Z"),
+        browserRun(3, "workflow_dispatch", "2000-01-03T00:00:00Z"),
+      ],
+      fullBrowserConsecutive: false,
+      fullBrowserSequenceUrl: `${placeholderOrigin}/full-browser-sequence`,
+      branchProtection: requiredBranches.map((protectedBranch) => ({
+        branch: protectedBranch,
+        enabled: false,
+        requiredChecks: [],
+        evidenceUrl: `${placeholderOrigin}/branch-protection/${protectedBranch.replace("/", "-")}`,
+      })),
+    },
+    manual: {
+      keyboard: manualCheck("keyboard"),
+      voiceOver: manualCheck("voiceover"),
+      privacy: manualCheck("privacy"),
+    },
+    usability: {
+      commit,
+      participants: { total: 0, zh: 0, en: 0, excluded: 0 },
+      tasks: taskIds.map(task),
+      repeatedBlockingIssueByLocale: true,
+      unresolvedBlockerOrSevere: true,
+      privacyUnderstandingPassed: false,
+      evidenceUrl: `${placeholderOrigin}/usability-summary`,
+    },
   };
 }
