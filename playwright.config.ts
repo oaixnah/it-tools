@@ -33,6 +33,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     env: {
       ...process.env,
+      IT_TOOLS_DEPLOYMENT_REGION: "global",
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
       TURNSTILE_ALLOWED_HOSTNAMES: "127.0.0.1,localhost",

@@ -4,6 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FeedbackForm } from "./feedback-form";
 
+const enabledConfiguration = {
+  enabled: true,
+  provider: "turnstile-upstash-resend",
+  siteKey: "test-site-key",
+  reason: null,
+} as const;
+
+const unavailableConfiguration = {
+  enabled: false,
+  provider: null,
+  siteKey: "",
+  reason: "configuration-unavailable",
+} as const;
+
 vi.mock("next/script", () => ({
   default: ({ onReady }: { onReady?: () => void }) => {
     onReady?.();
@@ -32,13 +46,30 @@ describe("FeedbackForm", () => {
     render(
       <FeedbackForm
         locale="en"
-        siteKey=""
-        enabled={false}
+        configuration={unavailableConfiguration}
         appRevision="test"
       />,
     );
     expect(screen.getByText(/temporarily unavailable/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send feedback/i })).toBeNull();
+  });
+
+  it("explains the mainland provider boundary without naming global delivery services", () => {
+    render(
+      <FeedbackForm
+        locale="en"
+        configuration={{
+          enabled: false,
+          provider: null,
+          siteKey: "",
+          reason: "provider-unavailable-in-region",
+        }}
+        appRevision="test"
+      />,
+    );
+    expect(screen.getByText(/mainland China providers/i)).toBeInTheDocument();
+    expect(screen.getByText(/never forwarded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Resend|Turnstile|Upstash/i)).toBeNull();
   });
 
   it("submits explicit fields with tool context and resets the token", async () => {
@@ -55,8 +86,7 @@ describe("FeedbackForm", () => {
     render(
       <FeedbackForm
         locale="en"
-        siteKey="test-site-key"
-        enabled
+        configuration={enabledConfiguration}
         appRevision="test"
       />,
     );
@@ -82,8 +112,7 @@ describe("FeedbackForm", () => {
     render(
       <FeedbackForm
         locale="en"
-        siteKey="test-site-key"
-        enabled
+        configuration={enabledConfiguration}
         appRevision="test"
       />,
     );

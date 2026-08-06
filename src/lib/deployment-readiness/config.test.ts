@@ -128,8 +128,10 @@ describe("deployment readiness configuration", () => {
     );
     expect(report.deploymentRegion).toBe("cn");
     expect(report.ok).toBe(false);
+    expect(
+      report.capabilities.find((entry) => entry.id === "feedback")?.issues,
+    ).toEqual(["PROVIDER_NOT_ALLOWED_IN_REGION"]);
     for (const id of [
-      "feedback",
       "auth",
       "billing",
       "account-deletion-worker",

@@ -18,6 +18,7 @@ import type {
   FeedbackApiResponse,
   FeedbackCategory,
 } from "@/lib/feedback/types";
+import type { FeedbackPublicConfig } from "@/lib/feedback/server";
 import type { Locale } from "@/lib/i18n/config";
 import { isToolSlug } from "@/lib/tools/registry";
 
@@ -42,16 +43,21 @@ declare global {
   }
 }
 
-function copyFor(locale: Locale) {
+function copyFor(locale: Locale, reason: FeedbackPublicConfig["reason"]) {
   const zh = locale === "zh";
   return {
     title: zh ? "提交反馈" : "Send feedback",
     description: zh
       ? "请勿填写密码、令牌或工具输入内容。反馈不会读取剪贴板、草稿或历史。"
       : "Do not include passwords, tokens, or tool input. Feedback never reads your clipboard, drafts, or history.",
-    unavailable: zh
-      ? "反馈目前暂不可用。帮助内容仍可正常阅读。"
-      : "Feedback is temporarily unavailable. Help content remains available.",
+    unavailable:
+      reason === "provider-unavailable-in-region"
+        ? zh
+          ? "中国大陆区反馈尚未接入国内供应商，且不会转发到非大陆区域。帮助内容仍可正常阅读。"
+          : "Feedback is not yet connected to mainland China providers and is never forwarded to the global region. Help content remains available."
+        : zh
+          ? "反馈目前暂不可用。帮助内容仍可正常阅读。"
+          : "Feedback is temporarily unavailable. Help content remains available.",
     category: zh ? "问题类型" : "Category",
     categories: {
       bug: zh ? "问题或故障" : "Bug or issue",
@@ -95,16 +101,16 @@ function copyFor(locale: Locale) {
 
 export function FeedbackForm({
   locale,
-  siteKey,
-  enabled,
+  configuration,
   appRevision,
 }: {
   locale: Locale;
-  siteKey: string;
-  enabled: boolean;
+  configuration: FeedbackPublicConfig;
   appRevision: string;
 }) {
-  const copy = copyFor(locale);
+  const copy = copyFor(locale, configuration.reason);
+  const enabled = configuration.enabled;
+  const siteKey = configuration.siteKey;
   const widgetHost = React.useRef<HTMLDivElement>(null);
   const widgetId = React.useRef<string | null>(null);
   const [category, setCategory] = React.useState<FeedbackCategory>("bug");

@@ -145,14 +145,13 @@ export function evaluateDeploymentConfiguration(
   const feedbackRequested = hasAny(environment, feedbackNames);
   const feedbackConfig = readFeedbackConfig(environment);
   const feedbackIssues: DeploymentReadinessIssueCode[] = [...regionIssues];
-  if (
+  if (feedbackRequested && deploymentRegion === "cn") {
+    feedbackIssues.push("PROVIDER_NOT_ALLOWED_IN_REGION");
+  } else if (
     feedbackRequested &&
     (!feedbackConfig || !value(environment, "NEXT_PUBLIC_TURNSTILE_SITE_KEY"))
   ) {
     feedbackIssues.push("CONFIG_INVALID");
-  }
-  if (feedbackRequested && deploymentRegion === "cn") {
-    feedbackIssues.push("PROVIDER_NOT_ALLOWED_IN_REGION");
   }
   const feedback = capability("feedback", feedbackRequested, feedbackIssues);
 

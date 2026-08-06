@@ -27,6 +27,7 @@ function request(value: unknown = body) {
 
 describe("POST /api/feedback", () => {
   beforeEach(() => {
+    vi.stubEnv("IT_TOOLS_DEPLOYMENT_REGION", "global");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "turnstile-secret");
     vi.stubEnv("TURNSTILE_ALLOWED_HOSTNAMES", "tools.example.com");
     vi.stubEnv("RESEND_API_KEY", "resend-key");
@@ -80,6 +81,19 @@ describe("POST /api/feedback", () => {
 
   it("reports unavailable configuration without calling external services", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      code: "UNAVAILABLE",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps cn unavailable even when global provider variables are present", async () => {
+    vi.stubEnv("IT_TOOLS_DEPLOYMENT_REGION", "cn");
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
     const response = await POST(request());

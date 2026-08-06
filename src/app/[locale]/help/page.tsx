@@ -16,10 +16,25 @@ import { notFound } from "next/navigation";
 import { OfflineLink } from "@/components/layout/offline-link";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { Badge } from "@/components/ui/badge";
+import {
+  readFeedbackPublicConfig,
+  type FeedbackAvailabilityReason,
+} from "@/lib/feedback/server";
 import { isLocale } from "@/lib/i18n/config";
 
-function helpCopy(locale: "zh" | "en") {
+function helpCopy(
+  locale: "zh" | "en",
+  feedbackReason: FeedbackAvailabilityReason | null,
+) {
   const zh = locale === "zh";
+  const feedbackPrivacy =
+    feedbackReason === "provider-unavailable-in-region"
+      ? zh
+        ? "中国大陆区反馈尚未接入国内供应商，当前不会收集反馈，也不会把反馈转发到非大陆区域。"
+        : "Feedback is not yet connected to mainland China providers. No feedback is collected there or forwarded to the global region."
+      : zh
+        ? "你主动提交反馈时，Resend 会投递正文；Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
+        : "When you actively submit feedback, Resend delivers its content, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.";
   return {
     title: zh ? "帮助与反馈" : "Help & feedback",
     description: zh
@@ -32,8 +47,8 @@ function helpCopy(locale: "zh" | "en") {
       : "Start from a task card, or intentionally paste up to 64 KiB of text so the browser can recognize JSON, URLs, JWTs, tabular data, configuration, and common security formats. Compatible tools can receive that content directly from current app memory. Header search matches names, descriptions, and keywords in both languages.",
     privacyTitle: zh ? "本地、离线与隐私" : "Local, offline, and private",
     privacyBody: zh
-      ? "工具页的隐私标记会说明处理位置、敏感等级与保留方式。首页内容识别不会读取系统剪贴板，只分析你主动粘贴的文本，并且不联网、不写入草稿、历史或本地存储；只有具备声明文本端口的工具才会通过当前应用内存接收内容。交互式本地工具的输入、输出、文件、密钥、草稿、预设和历史不会因为登录而上传。只有在你主动开启工作流同步后，浏览器才会发送已保存工作流配置的 AES-GCM 密文与无密文删除墓碑；服务器不会取得恢复码或工作流明文。Automation API 仅处理你明确发送到其端点的 JSON。你主动提交反馈时，Resend 会投递正文；Turnstile 处理验证信息，Upstash 只保存 HMAC 匿名限流计数。"
-      : "Each tool's privacy badge explains processing location, sensitivity, and retention. Home-page content recognition never reads the system clipboard: it analyzes only text you intentionally paste, without network access or writes to drafts, history, or local storage. Only tools with a declared text port receive that content through current app memory. Signing in never uploads input, output, files, keys, drafts, presets, or history from interactive local tools. Only after you explicitly enable workflow sync does the browser send AES-GCM ciphertext for saved workflow configurations and content-free deletion tombstones; the server never receives the recovery code or workflow plaintext. The Automation API processes only JSON you explicitly send to its endpoint. When you actively submit feedback, Resend delivers its content, Turnstile processes verification data, and Upstash stores only HMAC-anonymous rate-limit counters.",
+      ? `工具页的隐私标记会说明处理位置、敏感等级与保留方式。首页内容识别不会读取系统剪贴板，只分析你主动粘贴的文本，并且不联网、不写入草稿、历史或本地存储；只有具备声明文本端口的工具才会通过当前应用内存接收内容。交互式本地工具的输入、输出、文件、密钥、草稿、预设和历史不会因为登录而上传。只有在你主动开启工作流同步后，浏览器才会发送已保存工作流配置的 AES-GCM 密文与无密文删除墓碑；服务器不会取得恢复码或工作流明文。Automation API 仅处理你明确发送到其端点的 JSON。${feedbackPrivacy}`
+      : `Each tool's privacy badge explains processing location, sensitivity, and retention. Home-page content recognition never reads the system clipboard: it analyzes only text you intentionally paste, without network access or writes to drafts, history, or local storage. Only tools with a declared text port receive that content through current app memory. Signing in never uploads input, output, files, keys, drafts, presets, or history from interactive local tools. Only after you explicitly enable workflow sync does the browser send AES-GCM ciphertext for saved workflow configurations and content-free deletion tombstones; the server never receives the recovery code or workflow plaintext. The Automation API processes only JSON you explicitly send to its endpoint. ${feedbackPrivacy}`,
     accountTitle: zh
       ? "账号、设备与数据区域"
       : "Account, devices, and data region",
@@ -80,7 +95,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const copy = helpCopy(locale);
+  const copy = helpCopy(locale, null);
   return { title: copy.title, description: copy.description };
 }
 
@@ -91,18 +106,8 @@ export default async function HelpPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const copy = helpCopy(locale);
-  const feedbackEnabled = Boolean(
-    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
-    process.env.TURNSTILE_SECRET_KEY &&
-    process.env.TURNSTILE_ALLOWED_HOSTNAMES &&
-    process.env.RESEND_API_KEY &&
-    process.env.FEEDBACK_FROM_EMAIL &&
-    process.env.FEEDBACK_TO_EMAIL &&
-    process.env.UPSTASH_REDIS_REST_URL &&
-    process.env.UPSTASH_REDIS_REST_TOKEN &&
-    process.env.FEEDBACK_RATE_LIMIT_SECRET,
-  );
+  const feedbackConfiguration = readFeedbackPublicConfig();
+  const copy = helpCopy(locale, feedbackConfiguration.reason);
   const sections = [
     [Search, copy.quickTitle, copy.quickBody],
     [ShieldCheck, copy.privacyTitle, copy.privacyBody],
@@ -156,8 +161,7 @@ export default async function HelpPage({
       </section>
       <FeedbackForm
         locale={locale}
-        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
-        enabled={feedbackEnabled}
+        configuration={feedbackConfiguration}
         appRevision={process.env.NEXT_PUBLIC_PWA_REVISION ?? "development"}
       />
     </div>

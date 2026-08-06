@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import {
-  createFeedbackDependencies,
+  createFeedbackRuntime,
   getNetworkAddress,
   hmacNetworkIdentifier,
   readFeedbackConfig,
@@ -54,16 +54,16 @@ export async function POST(request: Request) {
 
   const config = readFeedbackConfig();
   if (!config) return errorResponse("UNAVAILABLE", 503);
+  const runtime = createFeedbackRuntime(config);
   const networkAddress = getNetworkAddress(request.headers);
   const networkId = hmacNetworkIdentifier(
     networkAddress,
-    config.rateLimitSecret,
+    runtime.rateLimitSecret,
   );
-  const dependencies = createFeedbackDependencies(config);
 
   let rateLimit;
   try {
-    rateLimit = await dependencies.rateLimit(networkId);
+    rateLimit = await runtime.provider.rateLimit(networkId);
   } catch {
     return errorResponse("UNAVAILABLE", 503);
   }
@@ -73,14 +73,17 @@ export async function POST(request: Request) {
     });
   }
 
-  const verification = await dependencies.verify(submission, networkAddress);
+  const verification = await runtime.provider.verify(
+    submission,
+    networkAddress,
+  );
   if (verification === "unavailable") {
     return errorResponse("UNAVAILABLE", 503);
   }
   if (verification === "failed") {
     return errorResponse("VERIFICATION_FAILED", 400);
   }
-  if (!(await dependencies.deliver(submission))) {
+  if (!(await runtime.provider.deliver(submission))) {
     return errorResponse("DELIVERY_FAILED", 502);
   }
 

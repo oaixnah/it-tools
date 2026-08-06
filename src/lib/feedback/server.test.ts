@@ -1,21 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  createFeedbackDependencies,
+  createFeedbackRuntime,
   getNetworkAddress,
   hmacNetworkIdentifier,
+  readFeedbackConfig,
+  readFeedbackPublicConfig,
   type FeedbackServerConfig,
 } from "./server";
 import type { FeedbackSubmission } from "./types";
 
 const config: FeedbackServerConfig = {
-  turnstileSecret: "turnstile-secret",
-  turnstileAllowedHostnames: ["tools.example.com"],
-  resendApiKey: "resend-key",
-  fromEmail: "IT Tools <feedback@tools.example.com>",
-  toEmail: "maintainer@example.com",
-  upstashUrl: "https://upstash.example.com",
-  upstashToken: "upstash-token",
+  region: "global",
+  provider: "turnstile-upstash-resend",
+  providerConfig: {
+    turnstileSecret: "turnstile-secret",
+    turnstileAllowedHostnames: ["tools.example.com"],
+    resendApiKey: "resend-key",
+    fromEmail: "IT Tools <feedback@tools.example.com>",
+    toEmail: "maintainer@example.com",
+    upstashUrl: "https://upstash.example.com",
+    upstashToken: "upstash-token",
+  },
   rateLimitSecret: "rate-limit-secret",
 };
 
@@ -34,6 +40,75 @@ const submission: FeedbackSubmission = {
 };
 
 describe("feedback server adapters", () => {
+  it("selects the global adapter only for a complete global configuration", () => {
+    const environment = {
+      IT_TOOLS_DEPLOYMENT_REGION: "global",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+      TURNSTILE_SECRET_KEY: "turnstile-secret",
+      TURNSTILE_ALLOWED_HOSTNAMES: "TOOLS.EXAMPLE.COM, tools-alt.example.com",
+      RESEND_API_KEY: "resend-key",
+      FEEDBACK_FROM_EMAIL: "feedback@tools.example.com",
+      FEEDBACK_TO_EMAIL: "maintainer@example.com",
+      UPSTASH_REDIS_REST_URL: "https://upstash.example.com",
+      UPSTASH_REDIS_REST_TOKEN: "upstash-token",
+      FEEDBACK_RATE_LIMIT_SECRET: "rate-limit-secret",
+    };
+
+    expect(readFeedbackConfig(environment)).toMatchObject({
+      region: "global",
+      provider: "turnstile-upstash-resend",
+      providerConfig: {
+        turnstileAllowedHostnames: [
+          "tools.example.com",
+          "tools-alt.example.com",
+        ],
+      },
+    });
+    expect(readFeedbackPublicConfig(environment)).toEqual({
+      enabled: true,
+      provider: "turnstile-upstash-resend",
+      siteKey: "site-key",
+      reason: null,
+    });
+  });
+
+  it("fails closed in cn without exposing or selecting global providers", () => {
+    const environment = {
+      IT_TOOLS_DEPLOYMENT_REGION: "cn",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "wrong-region-site-key",
+      TURNSTILE_SECRET_KEY: "wrong-region-secret",
+      TURNSTILE_ALLOWED_HOSTNAMES: "tools.example.cn",
+      RESEND_API_KEY: "wrong-region-resend-key",
+      FEEDBACK_FROM_EMAIL: "feedback@tools.example.cn",
+      FEEDBACK_TO_EMAIL: "maintainer@example.cn",
+      UPSTASH_REDIS_REST_URL: "https://wrong-region.example.cn",
+      UPSTASH_REDIS_REST_TOKEN: "wrong-region-token",
+      FEEDBACK_RATE_LIMIT_SECRET: "wrong-region-rate-limit-secret",
+    };
+
+    expect(readFeedbackConfig(environment)).toBeNull();
+    expect(readFeedbackPublicConfig(environment)).toEqual({
+      enabled: false,
+      provider: null,
+      siteKey: "",
+      reason: "provider-unavailable-in-region",
+    });
+  });
+
+  it("keeps incomplete global configuration unavailable", () => {
+    expect(
+      readFeedbackPublicConfig({
+        IT_TOOLS_DEPLOYMENT_REGION: "global",
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+      }),
+    ).toEqual({
+      enabled: false,
+      provider: null,
+      siteKey: "",
+      reason: "configuration-unavailable",
+    });
+  });
+
   it("derives a stable HMAC identifier without exposing the network address", () => {
     const headers = new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" });
     expect(getNetworkAddress(headers)).toBe("203.0.113.7");
@@ -60,9 +135,10 @@ describe("feedback server adapters", () => {
         return Response.json({ result: [0, 47] });
       },
     );
-    const result = await createFeedbackDependencies(config, fetcher).rateLimit(
-      "anonymous-network-id",
-    );
+    const result = await createFeedbackRuntime(
+      config,
+      fetcher,
+    ).provider.rateLimit("anonymous-network-id");
     expect(result).toEqual({ allowed: false, retryAfter: 47 });
   });
 
@@ -75,7 +151,7 @@ describe("feedback server adapters", () => {
       }),
     );
     await expect(
-      createFeedbackDependencies(config, verifiedFetch).verify(
+      createFeedbackRuntime(config, verifiedFetch).provider.verify(
         submission,
         "203.0.113.7",
       ),
@@ -89,7 +165,7 @@ describe("feedback server adapters", () => {
       }),
     );
     await expect(
-      createFeedbackDependencies(config, mismatchFetch).verify(
+      createFeedbackRuntime(config, mismatchFetch).provider.verify(
         submission,
         "203.0.113.7",
       ),
@@ -110,7 +186,7 @@ describe("feedback server adapters", () => {
       },
     );
     await expect(
-      createFeedbackDependencies(config, fetcher).deliver(submission),
+      createFeedbackRuntime(config, fetcher).provider.deliver(submission),
     ).resolves.toBe(true);
   });
 });
