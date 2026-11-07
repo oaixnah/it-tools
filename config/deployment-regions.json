@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "platform": "oci-node",
+    "nodeMajor": 24,
+    "port": 3000,
+    "healthPath": "/api/health",
+    "readinessPath": "/api/internal/deployment-readiness"
+  },
+  "artifact": {
+    "strategy": "regional-images-from-one-revision",
+    "immutableReferenceRequired": true,
+    "regionLocalRegistryRequired": true,
+    "revisionPattern": "^[0-9a-f]{40}$",
+    "digestPattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "featureFlags": [
+    "IT_TOOLS_PRO_SALES_ENABLED",
+    "IT_TOOLS_WORKFLOW_SYNC_ENABLED",
+    "IT_TOOLS_AUTOMATION_API_ENABLED",
+    "IT_TOOLS_TEAM_SPACES_ENABLED",
+    "IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED"
+  ],
+  "regions": {
+    "global": {
+      "mode": "services-gated",
+      "dataPlane": "singapore",
+      "buildProfile": "global",
+      "forcedDisabledFlags": []
+    },
+    "cn": {
+      "mode": "local-only",
+      "dataPlane": "mainland-china",
+      "buildProfile": "cn",
+      "forcedDisabledFlags": [
+        "IT_TOOLS_PRO_SALES_ENABLED",
+        "IT_TOOLS_WORKFLOW_SYNC_ENABLED",
+        "IT_TOOLS_AUTOMATION_API_ENABLED",
+        "IT_TOOLS_TEAM_SPACES_ENABLED",
+        "IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED"
+      ]
+    }
+  }
+}

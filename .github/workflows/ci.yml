@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test:coverage
+      - run: pnpm deployment:check
+      - run: pnpm build
+      - run: pnpm release:report
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-reports
+          path: |
+            .next/pwa-budget-report.json
+            .next/deployment-contract-report.json
+            .next/release-candidate-report.json
+          if-no-files-found: ignore
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e:chromium
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-chromium
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore

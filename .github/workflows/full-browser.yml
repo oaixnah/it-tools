@@ -1,0 +1,48 @@
+name: Full browser and PWA
+
+on:
+  push:
+    branches: [main, codex/dev]
+  schedule:
+    - cron: "17 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm test:e2e
+      - run: pnpm test:e2e:pwa
+      - run: pnpm deployment:check
+      - run: pnpm release:report
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-reports-full
+          path: |
+            .next/pwa-budget-report.json
+            .next/deployment-contract-report.json
+            .next/release-candidate-report.json
+          if-no-files-found: ignore
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-full
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore

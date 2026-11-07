@@ -23,6 +23,13 @@ lib-cov
 # Coverage directory used by tools like istanbul
 coverage
 *.lcov
+playwright-report/
+test-results/
+
+# Generated PWA service worker artifacts are served by an App Router handler.
+public/sw*
+public/swe-worker*
+public/workers/
 
 # nyc test coverage
 .nyc_output
@@ -41,6 +48,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+.pnpm-store/
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
@@ -131,4 +139,3 @@ dist
 .pnp.*
 
 .idea/
-

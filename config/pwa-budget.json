@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "commit": "222bc0c",
+    "offlineTools": 47,
+    "entries": 118,
+    "bytes": 12760761
+  },
+  "thresholds": {
+    "entries": {
+      "target": 128,
+      "warning": 132,
+      "hard": 140
+    },
+    "bytes": {
+      "target": 14680064,
+      "warning": 15728640,
+      "hard": 16777216
+    },
+    "installMilliseconds": {
+      "target": 3000,
+      "warning": 5000,
+      "hard": 10000
+    }
+  }
+}
