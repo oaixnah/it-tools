@@ -40,6 +40,9 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 
 ## 验证矩阵
 
+常规收口优先使用 `pnpm verify:quick`、`verify:delivery`、`verify:module` 或
+`verify:release`；下表用于定位单个失败或开发中的定向运行。
+
 | 改动                      | 最小命令                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | 纯逻辑                    | `pnpm test:unit -- <test-file>`                                                        |

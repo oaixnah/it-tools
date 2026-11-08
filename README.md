@@ -10,6 +10,21 @@ shadcn/ui. Tool input is processed locally whenever possible.
 ```bash
 pnpm install
 pnpm dev
+```
+
+Use the aggregate verification entry points for routine work:
+
+```bash
+pnpm verify:quick      # lint, format, unit/component tests, documentation checks
+pnpm verify:delivery   # quick plus deployment contract and production build
+pnpm verify:module     # delivery plus the full production PWA suite
+pnpm verify:release    # module plus clean-worktree release candidate report
+```
+
+`pnpm verify:<mode> -- --dry-run` prints the command sequence without running
+it. Run targeted commands when narrowing a failure:
+
+```bash
 pnpm lint
 pnpm format:check
 pnpm test                  # all Vitest projects (local concurrency capped at 4)

@@ -78,8 +78,15 @@ Use pnpm for dependency management and expose these standard scripts:
 - `pnpm lint` — run oxlint checks.
 - `pnpm test` — run unit tests with Vitest.
 - `pnpm test:e2e` — run Playwright browser tests.
+- `pnpm verify:quick` — lint, format, unit/component tests, and documentation checks.
+- `pnpm verify:delivery` — quick plus deployment contract and production build.
+- `pnpm verify:module` — delivery plus the full production PWA suite.
+- `pnpm verify:release` — module plus a clean-worktree release candidate report.
 
-The full verification matrix is maintained in the `it-tools-delivery` skill; release candidates use `it-tools-release`.
+The aggregate `verify:*` entry points are the default closeout commands. The
+full targeted matrix is maintained in the `it-tools-delivery` skill; release
+candidates use `it-tools-release`. Use `-- --dry-run` to inspect a mode without
+running it.
 
 Do not document or rely on a command until its script exists in `package.json`.
 

@@ -6,37 +6,34 @@
 
 | 项目     | 当前值                                          |
 | -------- | ----------------------------------------------- |
-| 状态     | 双区域反馈适配层已完成                          |
-| 当前模块 | 区域供应商边界与发布证据                        |
-| 当前任务 | 国际反馈适配器和大陆失败关闭                    |
+| 状态     | 维护优化 P0-0/P0-1/P0-2/P0-4 已完成             |
+| 当前模块 | 开发与维护模式优化                              |
+| 当前任务 | P0-3 CI 证据对齐（阻塞：需要 GitHub 权限）      |
 | PWA 累计 | 51 条、11,826,696 字节；entries/bytes 均 target |
-| 基线提交 | `f055a5b`（任务启动）；HEAD `7ff064c`（PR #1）  |
-| 开始日期 | 2026-08-06                                      |
+| 基线提交 | `02f3cbe`（任务起点）；代码基线 `7ff064c`       |
+| 开始日期 | 2026-11-08                                      |
 
 > 开发与维护模式的优先级、验收和排期见[开发与维护模式优化计划](development-optimization-plan.md)。
 
 ## 本次完成
 
-- Turnstile/Upstash/Resend 从通用服务端代码抽离为具名国际区反馈适配器。
-- 配置、API、帮助页与部署预检共同要求 `global` 和完整供应商配置。
-- `cn` 即使误配国际变量也在外部请求前返回不可用，帮助页明确不跨区转发。
-- 保留既有 8 KiB、HMAC 限流、验证码 action/hostname、纯文本和幂等语义。
-- 定向 6 文件 36 项、全量 394 文件 3,069 项和 Chromium 反馈 5 项通过。
-- lint、格式、276 页生产构建和显式 `cn` 构建/静态文案检查通过；PWA 51 条、11,826,696 字节保持 target。
-- 应用内浏览器没有 GitHub 登录态，私有 Actions 仍返回 404，未把它记作远端证据。
-- 未跟踪 `.DS_Store` 和示例文件未读取、未修改、未暂存、未提交。
+- 新增 `scripts/verify-local.mjs` 与 `verify:quick/delivery/module/release`，支持 `--help`、`--dry-run`、失败即停和 release 干净树预检。
+- 新增 `scripts/check-doc-metrics.mjs`，校验 active/progress 行数、工具数与 `registry.ts` 一致、PWA 指标与 `.next/pwa-budget-report.json` 一致。
+- 将 progress 的逐工具验收表和路线流水原样迁移到 history；progress 现为 163 行，active 保持在 80 行以内。
+- 完整基线通过：lint、format、unit 239 文件 2,377 项、component 155 文件 692 项、coverage 394 文件 3,069 项、276 页构建、PWA 99 项通过/99 项跳过、部署预检和候选报告。
+- 未跟踪 `.DS_Store` 未读取、未暂存；`next-env.d.ts` 构建重写不纳入提交。
 
 ## 涉及工作树
 
-- 反馈适配器/配置/API、区域预检、帮助页披露、Playwright 配置和产品文档。
+- `scripts/verify-local.mjs`、`scripts/check-doc-metrics.mjs`、`package.json`、`README.md`、`AGENTS.md`、交付技能、progress/history/active/优化计划。
 
 ## 风险与锁定边界
 
-- 当前没有获批的中国大陆反馈供应商；大陆反馈保持关闭，禁止借国际端点回退。
-- 当前无 GitHub CLI/凭据，唯一应用内浏览器也未登录；Docker daemon 未运行。
+- P0-3 需要 GitHub 权限和一次 PR 运行；当前环境无 GitHub CLI/凭据，CI workflow 未改。
+- `next build` 会重建 `.next`；基线中 `deployment:check` 需在构建后重跑，`release:report` 才能读取部署报告。该顺序问题留给 P0-3 一并处理。
 - 真实 staging、远端 CI/分支保护、人工隐私/VoiceOver 与 5–8 名试用仍未执行。
-- 适配层与本地验证不代表供应商连接、合规批准、公开发布或产品价值已验证。
+- 本地通过不代表供应商连接、合规批准、公开发布或产品价值已验证。
 
 ## 下一任务目标
 
-由有权限的发布环境采集当前提交的真实外部证据：推送 PR，取得 quality、global/cn 容器和三次连续完整运行并核对 `main`/`codex/dev` 分支保护；再用两区真实域名、digest 和独立密钥生成区域晋级报告，完成人工与试用汇总并运行 `release:verify-external`。任何证据缺失时保持 No-Go。
+在具备 GitHub 权限的环境完成 P0-3：候选检出 PR 头 SHA、关键 E2E 使用生产构建、增加 concurrency，并修正 build/deployment 报告顺序；用一次 PR 运行和 artifact 追溯验证。之后按计划进入 P1-1 工具注册一致性。
