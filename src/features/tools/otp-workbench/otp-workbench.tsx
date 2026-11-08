@@ -48,6 +48,7 @@ import type {
   OtpVerificationResult,
 } from "@/lib/tools/otp/types";
 import type { ToolError } from "@/lib/tools/types";
+import { downloadHref } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 
 const modes: OtpMode[] = ["totp", "hotp"];
@@ -430,10 +431,7 @@ export function OtpWorkbench({ locale }: { locale: Locale }) {
 
   function downloadQr() {
     if (!qr) return;
-    const anchor = document.createElement("a");
-    anchor.href = qr.url;
-    anchor.download = "otp-setup.svg";
-    anchor.click();
+    downloadHref(qr.url, "otp-setup.svg");
   }
 
   const remaining = generation?.validUntil

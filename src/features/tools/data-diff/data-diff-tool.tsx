@@ -43,6 +43,7 @@ import {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "../data-format/editor-language";
+import { downloadParts } from "../download-shared";
 import { dataDiffWorkerExecutor } from "./worker-executor";
 
 type ResultTab = "data" | "structure" | "patch";
@@ -589,14 +590,7 @@ export function DataDiffTool({
 
   function download(text: string, fileName: string, mimeType: string) {
     if (!text) return;
-    const url = URL.createObjectURL(
-      new Blob([text], { type: `${mimeType};charset=utf-8` }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts([text], `${mimeType};charset=utf-8`, fileName);
     toast.success(copy.downloadSuccess);
   }
 

@@ -59,6 +59,7 @@ import type {
 } from "@/lib/tools/jws-signing/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { downloadText } from "../download-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
@@ -131,14 +132,6 @@ function downloadReport(result: Extract<EncodingResponse, { kind: "jose" }>) {
     "jose-inspection.json",
     "application/json;charset=utf-8",
   );
-}
-
-function downloadText(value: string, name: string, type: string) {
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(new Blob([value], { type }));
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
 }
 
 function payloadText(payload: JosePayload, zh: boolean) {

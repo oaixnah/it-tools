@@ -26,6 +26,7 @@ import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { getEditorHistoryControls } from "@/features/tools/editor-history";
+import { downloadBlob } from "../download-shared";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
 import type {
@@ -411,12 +412,7 @@ export function AdvancedTableWorkbench({
       artifact.bytes ? [artifact.bytes as BlobPart] : [artifact.text ?? ""],
       { type: artifact.mimeType },
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = artifact.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, artifact.fileName);
   }
   const formatLabel = (value: TabularFormat) =>
     value === "markdown"

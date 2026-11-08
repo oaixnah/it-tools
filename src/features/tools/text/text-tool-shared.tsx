@@ -26,6 +26,8 @@ import {
   useStrictTextFileImport,
 } from "./strict-text-file-import";
 
+export { downloadText } from "../download-shared";
+
 const commonTextFilePolicy = {
   extensions: [".txt", ".md", ".markdown", ".log", ".csv"],
   mimeTypes: ["text/plain", "text/markdown", "text/x-markdown", "text/csv"],
@@ -112,19 +114,6 @@ export function useTextToolExecution(
   }, [executor, locale, request]);
 
   return { result, error, processing };
-}
-
-export function downloadText(
-  text: string,
-  fileName: string,
-  type = "text/plain;charset=utf-8",
-) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function InputPanel({

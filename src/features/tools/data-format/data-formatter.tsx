@@ -62,6 +62,7 @@ import type {
 } from "@/lib/tools/data-format/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
+import { downloadParts } from "../download-shared";
 import { getDataFormatLanguage } from "./editor-language";
 import { JsonTree } from "./json-tree";
 import { dataWorkerExecutor } from "./worker-executor";
@@ -410,15 +411,11 @@ export function DataFormatter({
   function downloadOutput() {
     if (!output || !result) return;
 
-    const blob = new Blob([output], {
-      type: `${result.mimeType};charset=utf-8`,
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts(
+      [output],
+      `${result.mimeType};charset=utf-8`,
+      result.fileName,
+    );
     toast.success(copy.downloadSuccess);
   }
 

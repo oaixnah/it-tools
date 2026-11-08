@@ -4,6 +4,7 @@ import * as React from "react";
 
 import type { GeneratedBarcode } from "@/lib/tools/barcode/types";
 import { maximumBarcodePngBytes } from "@/lib/tools/barcode/transform";
+import { downloadBlob } from "./download-shared";
 import { downloadText } from "./text/text-tool-shared";
 
 export function useBarcodeSvgPreviewUrl(svg: string | null | undefined) {
@@ -59,12 +60,7 @@ export async function downloadBarcodePng(barcode: GeneratedBarcode) {
     const png = await canvasToPng(canvas);
     if (png.size > maximumBarcodePngBytes)
       throw new Error("Generated PNG exceeds the 8 MiB output limit.");
-    const pngUrl = URL.createObjectURL(png);
-    const anchor = document.createElement("a");
-    anchor.href = pngUrl;
-    anchor.download = barcode.pngFileName;
-    anchor.click();
-    URL.revokeObjectURL(pngUrl);
+    downloadBlob(png, barcode.pngFileName);
   } finally {
     URL.revokeObjectURL(svgUrl);
   }

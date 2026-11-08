@@ -48,6 +48,7 @@ import type {
 } from "@/lib/tools/delimited-data/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getDataFormatLanguage } from "../data-format/editor-language";
+import { downloadParts } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { delimitedWorkerExecutor } from "./worker-executor";
 import { AdvancedTableWorkbench } from "./advanced-table-workbench";
@@ -362,15 +363,11 @@ function LegacyDelimitedDataTool({
 
   function downloadOutput() {
     if (!output?.text) return;
-    const blob = new Blob([output.text], {
-      type: `${output.mimeType};charset=utf-8`,
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = output.fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts(
+      [output.text],
+      `${output.mimeType};charset=utf-8`,
+      output.fileName,
+    );
     toast.success(copy.downloadSuccess);
   }
 

@@ -46,6 +46,7 @@ import type {
 } from "@/lib/tools/serialization/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getCodeLanguage } from "../data-format/editor-language";
+import { downloadBlob } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
@@ -125,14 +126,12 @@ function download(result: SerializationResponse) {
     encodeBinary ? [new Uint8Array(result.bytes)] : [report],
     { type: encodeBinary ? result.mimeType : "application/json;charset=utf-8" },
   );
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(blob);
-  anchor.download =
+  downloadBlob(
+    blob,
     result.kind === "conversion"
       ? result.fileName
-      : "protobuf-wire-inspection.json";
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+      : "protobuf-wire-inspection.json",
+  );
 }
 
 export function BinarySerialization({

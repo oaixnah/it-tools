@@ -25,6 +25,7 @@ import type {
   SchemaToolOutput,
 } from "@/lib/tools/schema/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { downloadText } from "../download-shared";
 import { schemaWorkerExecutor } from "./worker-executor";
 
 const examples = {
@@ -201,14 +202,7 @@ export function JsonSchemaMockTool({
 
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(
-      new Blob([result.text], { type: result.mimeType }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadText(result.text, result.fileName, result.mimeType);
   }
 
   const leftValue = mode === "generate" ? sampleText : schemaText;

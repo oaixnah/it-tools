@@ -37,6 +37,7 @@ import type { QrErrorCorrectionLevel } from "@/lib/tools/qr-code/types";
 import { listSupportedTimeZones } from "@/lib/tools/time-zone/transform";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { downloadHref } from "../download-shared";
 import { downloadText } from "../text/text-tool-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
@@ -229,13 +230,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
   return copy.renderFailed;
-}
-
-function startDataUrlDownload(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
 }
 
 export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
@@ -740,7 +734,7 @@ export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    startDataUrlDownload(
+                    downloadHref(
                       result.qrCode.pngDataUrl,
                       "calendar-event-qr-code.png",
                     );

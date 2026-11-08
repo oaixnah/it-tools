@@ -3,6 +3,7 @@ import {
   bytesFromSnapshot,
   bytesToSnapshot,
 } from "@/lib/tools/encoding/transform";
+import { downloadBlob } from "../download-shared";
 
 export function downloadEncodingResult(
   result: Extract<EncodingResponse, { kind: "base" | "text" | "mail" }>,
@@ -13,11 +14,7 @@ export function downloadEncodingResult(
       : [result.text],
     { type: result.mimeType },
   );
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(blob);
-  anchor.download = result.fileName;
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+  downloadBlob(blob, result.fileName);
 }
 
 export function serializeResponse(result: EncodingResponse | null) {

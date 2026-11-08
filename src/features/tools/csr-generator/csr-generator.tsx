@@ -39,6 +39,7 @@ import {
 } from "@/lib/tools/csr-generator/types";
 import type { EcCurve, KeyHash, RsaKeySize } from "@/lib/tools/key-pair/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 import { csrGeneratorWorkerExecutor } from "./worker-executor";
 
@@ -144,15 +145,6 @@ function localizeError(error: ToolError, locale: Locale) {
   if (error.message.includes("private") || error.path === "privateKey")
     return "需要有效的私有 JWK 或 PKCS#8 私钥，且算法配置必须匹配。";
   return `无法生成 CSR：${error.message}`;
-}
-
-function downloadBlob(parts: BlobPart[], type: string, name: string) {
-  const url = URL.createObjectURL(new Blob(parts, { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function wipeResult(result: CsrGenerationResult | null) {
@@ -646,7 +638,7 @@ export function CsrGenerator({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      downloadBlob(
+                      downloadParts(
                         [result.csrPem],
                         "application/pkcs10",
                         "request.csr.pem",
@@ -659,7 +651,7 @@ export function CsrGenerator({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      downloadBlob(
+                      downloadParts(
                         [result.csrDer],
                         "application/pkcs10",
                         "request.csr.der",
@@ -778,7 +770,7 @@ export function CsrGenerator({
                           size="sm"
                           variant="outline"
                           onClick={() =>
-                            downloadBlob(
+                            downloadParts(
                               [result.generatedKey!.privateKeyPem],
                               "application/pkcs8",
                               "private-key.pkcs8.pem",
@@ -791,7 +783,7 @@ export function CsrGenerator({
                           size="sm"
                           variant="outline"
                           onClick={() =>
-                            downloadBlob(
+                            downloadParts(
                               [result.generatedKey!.privateKeyDer],
                               "application/pkcs8",
                               "private-key.pkcs8.der",
@@ -808,7 +800,7 @@ export function CsrGenerator({
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        downloadBlob(
+                        downloadParts(
                           [result.generatedKey!.publicKeyPem],
                           "application/x-pem-file",
                           "public-key.spki.pem",
@@ -821,7 +813,7 @@ export function CsrGenerator({
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        downloadBlob(
+                        downloadParts(
                           [result.generatedKey!.publicKeyDer],
                           "application/octet-stream",
                           "public-key.spki.der",

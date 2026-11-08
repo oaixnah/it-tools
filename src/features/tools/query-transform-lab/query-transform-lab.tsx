@@ -17,6 +17,7 @@ import type {
   ExpressionOutput,
 } from "@/lib/tools/expression/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { downloadText } from "../download-shared";
 import { expressionWorkerExecutor } from "./worker-executor";
 
 const defaults: Record<
@@ -197,14 +198,7 @@ export function QueryTransformLab({
   }
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(
-      new Blob([result.text], { type: result.mimeType }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = result.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(result.text, result.fileName, result.mimeType);
   }
 
   return (

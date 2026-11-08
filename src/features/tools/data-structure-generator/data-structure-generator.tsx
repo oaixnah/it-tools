@@ -27,6 +27,7 @@ import type {
   CodegenSourceFormat,
 } from "@/lib/tools/codegen/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { downloadText } from "../download-shared";
 import { codegenWorkerExecutor } from "./worker-executor";
 
 const languageNames: Record<CodegenLanguage, string> = {
@@ -184,14 +185,7 @@ export function DataStructureGenerator({
   }
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(
-      new Blob([result.text], { type: result.mimeType }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = result.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(result.text, result.fileName, result.mimeType);
   }
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">

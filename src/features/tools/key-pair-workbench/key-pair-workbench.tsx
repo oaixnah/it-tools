@@ -41,6 +41,7 @@ import type {
   RsaKeySize,
 } from "@/lib/tools/key-pair/types";
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 
 const purposes: KeyPurpose[] = [
@@ -149,15 +150,6 @@ function localizeError(message: string, locale: Locale) {
   );
 }
 
-function downloadBlob(bytes: BlobPart[], type: string, name: string) {
-  const url = URL.createObjectURL(new Blob(bytes, { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 function KeyOutput({
   locale,
   label,
@@ -205,7 +197,7 @@ function KeyOutput({
               size="sm"
               variant="ghost"
               onClick={() =>
-                downloadBlob(
+                downloadParts(
                   [material.jwkText],
                   "application/jwk+json;charset=utf-8",
                   `${prefix}.jwk`,
@@ -218,7 +210,7 @@ function KeyOutput({
               size="sm"
               variant="ghost"
               onClick={() =>
-                downloadBlob(
+                downloadParts(
                   [material.pem],
                   "application/x-pem-file",
                   `${prefix}.pem`,
@@ -231,7 +223,7 @@ function KeyOutput({
               size="sm"
               variant="ghost"
               onClick={() =>
-                downloadBlob(
+                downloadParts(
                   [material.der],
                   "application/octet-stream",
                   `${prefix}.der`,

@@ -35,6 +35,7 @@ import type {
 import { pkiFormatInputByteLimit } from "@/lib/tools/pki-format/types";
 import { getToolHref } from "@/lib/tools/registry";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { pemDerWorkerExecutor } from "./worker-executor";
 
@@ -124,17 +125,6 @@ function fileStem(type: PkiArtifactType) {
   if (type === "pkcs10-csr") return "request";
   if (type === "spki-public-key") return "public-key";
   return "private-key";
-}
-
-function downloadBytes(bytes: Uint8Array<ArrayBuffer>, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([bytes], { type: "application/octet-stream" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function inspectorHref(type: PkiArtifactType, locale: Locale) {

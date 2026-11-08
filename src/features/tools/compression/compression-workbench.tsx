@@ -39,6 +39,7 @@ import type {
 } from "@/lib/tools/compression/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getCodeLanguage } from "../data-format/editor-language";
+import { downloadBlob } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
@@ -85,11 +86,7 @@ function download(result: CompressionResponse) {
   const blob = new Blob([new Uint8Array(result.bytes)], {
     type: result.mimeType,
   });
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(blob);
-  anchor.download = result.fileName;
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+  downloadBlob(blob, result.fileName);
 }
 
 function ratioLabel(result: CompressionResponse, zh: boolean) {

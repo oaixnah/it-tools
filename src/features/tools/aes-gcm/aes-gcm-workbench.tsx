@@ -57,6 +57,7 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
+import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { aesGcmWorkerExecutor } from "./worker-executor";
 
@@ -239,17 +240,6 @@ function localizeError(error: ToolError, locale: Locale) {
   if (error.code === "LIMIT_EXCEEDED")
     return `输入超过安全限制：${error.message}`;
   return `无法完成 AES-GCM 操作：${error.message}`;
-}
-
-function downloadBytes(bytes: Uint8Array, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function fileNameForCiphertext(

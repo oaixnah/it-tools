@@ -31,6 +31,7 @@ import type {
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { downloadText } from "../download-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { getCodeLanguage } from "../data-format/editor-language";
@@ -51,16 +52,6 @@ const punycodeTextFilePolicy = {
   ],
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
-
-function downloadText(text: string) {
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
-  );
-  anchor.download = "punycode-result.txt";
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
-}
 
 export function PunycodeConverter({
   locale,
@@ -333,7 +324,9 @@ export function PunycodeConverter({
               size="sm"
               variant="ghost"
               disabled={!result}
-              onClick={() => result && downloadText(result.text)}
+              onClick={() =>
+                result && downloadText(result.text, "punycode-result.txt")
+              }
             >
               <Download />
               {zh ? "下载" : "Download"}

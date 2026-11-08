@@ -34,6 +34,7 @@ import type {
   WifiQrGenerationResult,
 } from "@/lib/tools/qr-code/wifi-types";
 import type { ToolError } from "@/lib/tools/types";
+import { downloadHref } from "../download-shared";
 import { downloadText } from "../text/text-tool-shared";
 
 const authenticationTypes = ["nopass", "WPA", "WEP"] as const;
@@ -139,13 +140,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
   return copy.renderFailed;
-}
-
-function startDataUrlDownload(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
 }
 
 export function WifiQrGenerator({ locale }: { locale: Locale }) {
@@ -437,10 +431,7 @@ export function WifiQrGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    startDataUrlDownload(
-                      result.qrCode.pngDataUrl,
-                      "wifi-qr-code.png",
-                    );
+                    downloadHref(result.qrCode.pngDataUrl, "wifi-qr-code.png");
                     toast.success(copy.downloaded);
                   }}
                 >
