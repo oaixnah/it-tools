@@ -1,0 +1,60 @@
+---
+name: it-tools-release
+description: Use when preparing or verifying a release candidate, deployment, regional promotion, PWA budget, or external release evidence in the it-tools repo (发布、部署、区域晋级、release:report、verify-external、PWA 预算). Enforces same-SHA evidence and No-Go on missing evidence.
+---
+
+# IT Tools 发布与证据
+
+## 硬规则
+
+- 本地通过 ≠ 发布 Go。机器结论最多为 `eligible-for-final-manual-go-no-go`，Go/No-Go 由人工发布负责人签署。
+- 所有证据必须绑定同一个完整 40 位 SHA。
+- 缺少远端 CI、分支保护、真实区域、人工无障碍/隐私或 5–8 名试用证据时保持 No-Go。
+- 中国大陆区失败关闭：不借用国际区反馈、身份、支付或同步供应商，不跨区转发。
+- 不记录密钥、Token、用户输入、完整 HAR 或未脱敏截图。
+
+## 本地链路
+
+1. 确认工作树干净；只允许 `next-env.d.ts` 的机械替换，以 `release:report` 报告为准。
+2. `pnpm deployment:check`
+3. `pnpm build`，生成 `.next/pwa-budget-report.json`。
+4. `pnpm release:report`，读取部署/PWA 报告并写入 `.next/release-candidate-report.json`。
+5. `pnpm release:prepare-external`，生成同 SHA 的 pending 模板，故意保持 No-Go。
+6. 采集期间可反复运行 `pnpm release:status-external` 查看五组门槛的首个缺口。
+7. 按 `docs/external-release-evidence.md` 填写脱敏 JSON。
+8. `pnpm release:verify-external`，全部门槛一致时才输出 `eligible-for-final-manual-go-no-go`。
+9. 区域：`pnpm deployment:plan` → 两区各自 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`。
+10. 区域证据齐备后重跑 `pnpm release:verify-external`。
+
+## 区域边界
+
+- `global` 与 `cn` 使用独立域名、独立 Bearer 密钥、独立报告；任一区域失败不能用另一区域成功替代。
+- `cn` 可以在反馈、账号、支付等服务端能力关闭时发布纯本地工具，但不能配置境外供应商。
+- HMAC 轮换保留 91 天/8 天窗口，旧 Key 成功调用后升级；详见 `docs/regional-hmac-rotation.md`。
+
+## 必须阅读
+
+- `docs/release-readiness-checklist.md`：同一候选 SHA 的完整 Go/No-Go 清单。
+- `docs/external-release-evidence.md`：外部证据 JSON 字段与失败关闭规则。
+- `docs/regional-deployment-readiness.md`：双区域部署与预检。
+- `docs/regional-hmac-rotation.md`：密钥轮换窗口。
+- `docs/pwa-offline-architecture.md`：离线壳与缓存预算；数字以构建报告为准。
+
+## 证据强度
+
+- `release:report` 只证明仓库自动化契约和构建指标；不证明真实镜像 digest、区域探针、人工检查或用户试用。
+- PR CI 的 `GITHUB_SHA` 是合并提交；候选报告要求 PR 头 SHA 时，以 `pull_request.head.sha` 为准。当前 CI 尚未显式检出，需人工核对。
+- `verify-external` 校验自报 JSON 的结构与 SHA，不能证明远端运行真实发生过；链接、run ID 和分支保护仍需人工复核。
+- 当前 CI 的 Chromium E2E 使用开发服务器；`test:e2e:pwa` 才使用生产构建。不要把开发服务器结果表述为生产验证。
+- PWA 预算：target/warning 不阻断；warning 触发模块治理；hard 才阻断构建。阈值只读 `config/pwa-budget.json`。
+
+## 当前环境限制
+
+- 先检查 `gh auth status`、`docker info`、`git remote -v`；没有凭据或 Docker 时不要伪造远端或镜像证据。
+- 真实 staging、域名、digest、独立密钥必须由有权限的环境提供。
+
+## 收尾
+
+- 更新 `docs/active-development.md` 和 `docs/development-progress.md` 中的发布状态；未通过就保持「候选/No-Go」。
+- 一个发布或治理任务一个提交；不混入业务改动。
+- 最终回复列出：候选 SHA、通过项、缺失项、结论（No-Go 或 eligible）、未执行项。
