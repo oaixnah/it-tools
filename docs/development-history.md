@@ -1386,6 +1386,11 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-04 | 外部证据可按候选、远端、区域、人工和试用分组显示缺口且保持非授权状态               |
 | 2026-08-06 | 完成国际反馈适配器、区域一致可用性与大陆零外呼失败关闭契约                         |
 | 2026-11-08 | 新增 verify:* 聚合入口与文档指标校验，并把 progress 逐工具记录迁移到历史归档       |
+| 2026-11-09 | 新增工具注册一致性派生校验并自动发现 Worker 入口，P1-1 完成                        |
+
+## 维护优化 P1-1：工具注册一致性（2026-11-09）
+
+新增 `src/lib/tools/registration-consistency.test.ts` 与 `pnpm registry:check`，派生校验 registry/renderer/icon/feature/worker/PWA 引用；`scripts/build-workers.mjs` 改为自动发现 `src/workers/*.worker.ts`，生成输出与改动前字节一致。负向演练中临时引用不存在的 Worker 会使 `registry:check` 失败。未改业务、UI、隐私或离线行为；未启用单一清单/codegen。
 
 ## 进度文档快照迁移（2026-11-08）
 

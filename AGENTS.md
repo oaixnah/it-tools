@@ -77,6 +77,7 @@ Use pnpm for dependency management and expose these standard scripts:
 - `pnpm build` — create the production build and catch errors.
 - `pnpm lint` — run oxlint checks.
 - `pnpm test` — run unit tests with Vitest.
+- `pnpm registry:check` — verify tool registry, renderer, icon, feature directory, and worker consistency.
 - `pnpm test:e2e` — run Playwright browser tests.
 - `pnpm verify:quick` — lint, format, unit/component tests, and documentation checks.
 - `pnpm verify:delivery` — quick plus deployment contract and production build.

@@ -30,6 +30,7 @@ pnpm format:check
 pnpm test                  # all Vitest projects (local concurrency capped at 4)
 pnpm test:unit             # Node-compatible src/lib logic
 pnpm test:component        # component and interaction tests in jsdom
+pnpm registry:check        # tool registry, renderer, icon, feature, worker consistency
 pnpm test:coverage         # all Vitest projects with coverage thresholds
 pnpm test:e2e:chromium     # everyday Chromium browser check
 pnpm test:e2e              # full desktop, mobile, Firefox, and WebKit matrix

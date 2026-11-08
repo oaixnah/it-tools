@@ -32,9 +32,9 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 ## 交付顺序
 
 1. **契约与纯逻辑**：`src/lib/tools/<module>/types.ts`、`transform.ts`、`*.test.ts`。先定义公共类型、资源上限、错误码、隐私级别。
-2. **Worker**：`src/workers/<name>.worker.ts`，在 `scripts/build-workers.mjs` 注册；执行器放在 `src/features/tools/<slug>/worker-executor.ts`。保持可取消、超时、失败关闭。
+2. **Worker**：`src/workers/<name>.worker.ts` 由 `scripts/build-workers.mjs` 自动发现；执行器放在 `src/features/tools/<slug>/worker-executor.ts`。保持可取消、超时、失败关闭。
 3. **UI**：`src/features/tools/<slug>/*.tsx`，默认 `"use client"`；只通过注入的 executor 调 Worker；复制/下载、错误 `role="alert"`、键盘/axe、中英文文案。
-4. **平台注册**：`src/lib/tools/registry.ts`、`src/components/tools/tool-renderer.tsx`、`tool-icon.tsx`、注册表测试。缺一处就会出现 404、搜索不到或 PWA 离线失败。
+4. **平台注册**：`src/lib/tools/registry.ts`、`src/features/tools/tool-renderer.tsx`、`src/components/layout/tool-icon.tsx`、注册表测试。缺一处就会出现 404、搜索不到或 PWA 离线失败。
 5. **验收**：先跑受影响测试，再按下方矩阵升级。
 6. **文档**：更新 `docs/active-development.md` 和 `docs/development-progress.md`；耐久细节写 `docs/development-history.md`。PWA 数字只抄 `.next/pwa-budget-report.json`。
 
@@ -48,7 +48,7 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 | 纯逻辑                    | `pnpm test:unit -- <test-file>`                                                        |
 | 组件/交互                 | `pnpm test:component -- <test-file>`                                                   |
 | 用户流程                  | `pnpm exec playwright test e2e/app.spec.ts --project=chromium -g "<tool>"`             |
-| 路由/构建/注册表/离线清单 | `pnpm build` + 定向 `pnpm test:e2e:pwa`                                                |
+| 路由/构建/注册表/离线清单 | `pnpm registry:check` + `pnpm build` + 定向 `pnpm test:e2e:pwa`                        |
 | 单工具交付                | `pnpm lint` + `pnpm format:check` + 受影响 unit/component + 定向 Chromium              |
 | 模块治理                  | 交付门槛 + `pnpm build` + 完整 `pnpm test:e2e:pwa` + 关键移动端 + bundle/registry 对比 |
 | 发布候选                  | 交给 `it-tools-release`，不要用本技能代替                                              |
@@ -58,8 +58,8 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 
 ## 易漏点
 
-- `registry.ts` 与 `tool-renderer.tsx` 的 slug 必须一致（`registry.test.ts` 会检查）；新图标要同时改 `tool-icon.tsx` 的 union/map 和期望表。
-- 新 Worker 必须加入 `scripts/build-workers.mjs`，否则构建后路径不存在。
+- `registry.ts` 与 `tool-renderer.tsx` 的 slug 必须一致；新图标要同时改 `types.ts` 的 union、`tool-icon.tsx` 的 map 和 `registry.test.ts` 期望表。`pnpm registry:check` 会锁定 registry/renderer/icon/feature/worker/PWA 引用。
+- 新 Worker 源文件会被 `scripts/build-workers.mjs` 自动构建；运行时引用、PWA 点播资产和 Worker 源必须一致，否则 `pnpm registry:check` 失败。
 - 新增工具会进入 PWA 离线壳；CJK/长文本、文件端口、`secret`/`personal` 保留策略都要有测试。
 - 大量工具使用内联 `zh ? ... : ...` 文案；新增时至少保证中英文都完整，不要只写中文。
 - 不要在 API、Worker 或 UI 日志中输出用户输入、密钥、Token、文件内容。
