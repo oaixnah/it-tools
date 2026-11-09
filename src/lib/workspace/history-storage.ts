@@ -272,11 +272,17 @@ async function openHistoryDatabase() {
   return requestResult(request);
 }
 
+const sessionHistoryStore = new MemoryHistoryStore();
+
+export function getSessionHistoryStore() {
+  return sessionHistoryStore;
+}
+
 export async function createHistoryStore(): Promise<HistoryStore> {
-  if (typeof indexedDB === "undefined") return new MemoryHistoryStore();
+  if (typeof indexedDB === "undefined") return sessionHistoryStore;
   try {
     return new IndexedDbHistoryStore(await openHistoryDatabase());
   } catch {
-    return new MemoryHistoryStore();
+    return sessionHistoryStore;
   }
 }

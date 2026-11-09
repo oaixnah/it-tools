@@ -18,7 +18,7 @@ import type { ToolExecutionEvent } from "@/lib/tools/types";
 import { getHistoryPolicy } from "@/lib/workspace/history-policy";
 import {
   createHistoryStore,
-  MemoryHistoryStore,
+  getSessionHistoryStore,
   type HistoryStore,
   type ToolHistoryRecord,
   type ToolHistorySnapshot,
@@ -175,6 +175,9 @@ export function ToolHistoryProvider({
   const storeRef = React.useRef<HistoryStore | null>(null);
   const restoreRef = React.useRef<RestoreAdapter | null>(null);
   const channelRef = React.useRef<BroadcastChannel | null>(null);
+  const enabledRef = React.useRef(false);
+  const generationRef = React.useRef(0);
+  const clearedAtRef = React.useRef(0);
   const [ready, setReady] = React.useState(!available);
   const [persistent, setPersistent] = React.useState(false);
   const [enabled, setEnabled] = React.useState(false);
@@ -197,7 +200,7 @@ export function ToolHistoryProvider({
     void (async () => {
       const store =
         policy.persistence === "session"
-          ? new MemoryHistoryStore()
+          ? getSessionHistoryStore()
           : await createHistoryStore();
       if (!active) {
         store.close();
@@ -207,7 +210,8 @@ export function ToolHistoryProvider({
       setPersistent(store.persistent && policy.persistence === "persistent");
       const setting = await store.getSetting(tool.slug);
       if (active) {
-        setEnabled(setting?.enabled ?? false);
+        enabledRef.current = setting?.enabled ?? false;
+        setEnabled(enabledRef.current);
         setRecords(await store.list(tool.slug));
         setReady(true);
       }
@@ -216,9 +220,10 @@ export function ToolHistoryProvider({
         channel.onmessage = (event) => {
           if (event.data?.toolSlug === tool.slug) {
             void refresh();
-            void store
-              .getSetting(tool.slug)
-              .then((next) => setEnabled(next?.enabled ?? false));
+            void store.getSetting(tool.slug).then((next) => {
+              enabledRef.current = next?.enabled ?? false;
+              setEnabled(enabledRef.current);
+            });
           }
         };
         channelRef.current = channel;
@@ -241,8 +246,10 @@ export function ToolHistoryProvider({
     async (next: boolean) => {
       const store = storeRef.current;
       if (!store) return;
-      await store.setSetting({ toolSlug: tool.slug, enabled: next });
+      if (!next) generationRef.current += 1;
+      enabledRef.current = next;
       setEnabled(next);
+      await store.setSetting({ toolSlug: tool.slug, enabled: next });
       broadcast();
     },
     [broadcast, tool.slug],
@@ -251,7 +258,9 @@ export function ToolHistoryProvider({
   const recordSuccess = React.useCallback(
     async <Input, Output>(value: RecordExecutionInput<Input, Output>) => {
       const store = storeRef.current;
-      if (!enabled || !store) return;
+      if (!enabledRef.current || !store) return;
+      if (value.startedAt <= clearedAtRef.current) return;
+      const generation = generationRef.current;
       const completedAt = Date.now();
       const event: ToolExecutionEvent<Input, Output> = {
         id: randomId(),
@@ -272,6 +281,10 @@ export function ToolHistoryProvider({
         summary: { label: event.action, detail: value.detail },
         snapshot: value.snapshot,
       });
+      if (generationRef.current !== generation || !enabledRef.current) {
+        if (result.ok) await store.remove(result.record.id);
+        return;
+      }
       if (!result.ok) {
         toast.error(
           result.reason === "too-large" ? copy.tooLarge : copy.disabled,
@@ -285,7 +298,6 @@ export function ToolHistoryProvider({
       broadcast,
       copy.disabled,
       copy.tooLarge,
-      enabled,
       refresh,
       tool.sensitivity,
       tool.slug,
@@ -306,6 +318,8 @@ export function ToolHistoryProvider({
   }
 
   async function clearRecords() {
+    generationRef.current += 1;
+    clearedAtRef.current = Date.now();
     await storeRef.current?.clear(tool.slug);
     await refresh();
     broadcast();
