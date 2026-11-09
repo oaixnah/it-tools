@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,6 +32,21 @@ function outputPath(region) {
   return candidate;
 }
 
+async function readPlan() {
+  const candidate = process.env.REGIONAL_SMOKE_PLAN?.trim();
+  if (!candidate) return undefined;
+  const path = resolve(root, candidate);
+  const source = await readFile(path, "utf8");
+  if (Buffer.byteLength(source) > 64 * 1_024) {
+    throw new Error("REGIONAL_SMOKE_PLAN exceeds 64 KiB");
+  }
+  try {
+    return JSON.parse(source);
+  } catch {
+    throw new Error("REGIONAL_SMOKE_PLAN is not valid JSON");
+  }
+}
+
 async function main() {
   const region = required("REGIONAL_SMOKE_REGION");
   const report = await verifyRegionalDeployment({
@@ -40,13 +55,15 @@ async function main() {
     revision: required("REGIONAL_SMOKE_REVISION"),
     readinessSecret: required("REGIONAL_SMOKE_READINESS_SECRET"),
     forbiddenOrigin: process.env.REGIONAL_SMOKE_FORBIDDEN_ORIGIN?.trim(),
+    plan: await readPlan(),
   });
   const path = outputPath(region);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(report, null, 2)}\n`);
   console.log(
     `Regional smoke: region=${report.region}; revision=${report.revision}; ` +
-      `paths=${report.checkedPaths.length}; report=${relative(root, path)}`,
+      `mode=${report.evidenceMode}; paths=${report.checkedPaths.length}; ` +
+      `report=${relative(root, path)}`,
   );
 }
 

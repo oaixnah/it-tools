@@ -68,9 +68,9 @@
 
 三次完整运行必须连续成功、对应候选提交或其未改变应用代码的后继提交，并至少包含一次定时运行。取消、跳过整个工作流或仅手动重跑失败 job 不计为一次成功运行。
 
-两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 示例 origin 只证明构建契约。真实发布仍须用计划中的本区域名、registry digest 和 readiness 密钥重跑，并附 CDN/入口层没有跨区回退的证据。
+两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 报告标记为 `ci-local`，只证明构建契约，不能进入晋级。真实发布仍须用同一部署计划和本区域名、registry digest、readiness 密钥重跑，生成 `evidenceMode: "staging"` 报告，并附 CDN/入口层没有跨区回退的证据。
 
-真实两区报告必须通过 `deployment:verify-promotion` 与同一份不可变计划绑定；证据中的 origin、revision、区域、13 路覆盖和服务关闭态必须匹配，且结论只能是 `eligible-for-regional-manual-approval`。将 localhost、CI 示例域名、不同候选 SHA 或被改写的计划用作晋级证据均为失败。
+真实两区报告必须通过 `deployment:verify-promotion` 与同一份不可变计划绑定；证据中的 origin、revision、区域、13 路覆盖和服务关闭态必须匹配，且结论只能是 `eligible-for-regional-manual-approval`。将 localhost/CI `ci-local` 报告、不同候选 SHA、脱离计划的 staging 报告或被改写的计划用作晋级证据均为失败。
 
 候选报告完成后先运行 `pnpm release:prepare-external`，生成与当前完整 SHA 绑定且故意保持 No-Go 的待填写模板。采集过程中可用 `pnpm release:status-external` 查看五组门槛各自的首个缺口；状态报告不是证据，也不会宣布 Go。远端、区域、人工和试用证据齐备后，按[外部发布证据包](external-release-evidence.md)填写脱敏 JSON，并运行 `pnpm release:verify-external`。该命令要求所有门槛与当前完整 SHA 一致，并通过 `GITHUB_TOKEN`/`GH_TOKEN` 调用 GitHub API 复核 PR 头 SHA、Actions run、后继提交 diff 和分支保护；缺少 Token 或 API 证据不一致时失败关闭，输出结论最多为 `eligible-for-final-manual-go-no-go`。它不替代本文最后的人工 Go/No-Go，也不授权部署、切流或销售。
 

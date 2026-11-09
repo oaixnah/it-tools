@@ -15,6 +15,7 @@ export interface RegionalPromotionEvidence {
   ok: true;
   decision: "eligible-for-regional-manual-approval";
   revision: string;
+  evidenceMode: "staging";
   artifactStrategy: string;
   crossRegionFallback: false;
   crossRegionDataSync: false;

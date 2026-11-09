@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3e/P2-1 真实远端证据/P2-2/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-3/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3e/P2-1 真实远端证据/P2-2/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -180,7 +180,7 @@
 | P1-4  | P1     | 文档合并              | 已完成 | 维护者 | `docs/release-index.md`；`docs/adr/`；链接/锚点校验；`docs:check`、`format:check`、`verify:quick`                               |
 | P2-1  | P2     | 外部证据校验          | 已完成 | 维护者 | `github-evidence.mjs`；PR/run/compare/分支保护 API 复核；负向测试；真实证据待外部 Token                                         |
 | P2-2  | P2     | 镜像 digest/SBOM/扫描 | 未开始 | 待指定 |                                                                                                                                 |
-| P2-3  | P2     | smoke 语义统一        | 未开始 | 待指定 |                                                                                                                                 |
+| P2-3  | P2     | smoke 语义统一        | 已完成 | 维护者 | `evidenceMode` staging/ci-local；CI plan smoke；promotion/external 拒绝 ci-local；定向测试                                      |
 | P2-4a | P2     | 安全头/CSP 基线       | 已完成 | 维护者 | `src/lib/security/headers.ts`；report-only 默认；单元/E2E/构建通过                                                              |
 | P2-4b | P2     | 受控代理 IP           | 已完成 | 维护者 | `src/lib/security/client-ip.ts`；反馈限流/Turnstile 接入；单元/路由测试                                                         |
 | P2-4c | P2     | internal ACL/限流     | 已完成 | 维护者 | `src/lib/security/internal-access.ts`；403/429/503 与路由测试                                                                   |
@@ -224,3 +224,5 @@ P0-3 本地实现已完成，真实 PR 运行验证见 P0-3e。发布证据采�
 > 2026-11-09：P2-1 GitHub API 复核已完成本地可验证部分（`github-evidence.mjs` 校验 PR 头 SHA、Actions run ID/状态/工作流/事件/提交、后继提交 compare 的 docs-only 变更和 `main`/`codex/dev` 分支保护；`release:verify-external` 缺少 `GITHUB_TOKEN`/`GH_TOKEN` 时失败关闭，并把脱敏 `githubVerification` 写入 `.next/` 报告；16 项定向单元测试覆盖假 run ID、错 SHA、失败 run、伪造 URL、缺保护、错 PR 头和后继应用改动）。真实 PR/run/分支保护证据仍需有权限环境采集，P2-3 为下一项。
 
 > 2026-11-09：P0-3 本地部分已完成（CI 检出 `pull_request.head.sha`、`fetch-depth: 0`、PR concurrency、build 后生成部署/迁移/候选报告、artifact 名称含 SHA；Playwright CI 改为显式生产构建后运行，`next-env.d.ts` 机器替换已恢复；`release:report` 工作流契约加入 head SHA/concurrency/production build/artifact 片段）。生产构建、定向 Chromium 6 项（feedback/security headers）和 dirty `release:report` 演练通过；真实 PR 运行仍待 GitHub 权限，记为 P0-3e。
+
+> 2026-11-09：P2-3 smoke 语义统一已完成（`regional-smoke` 增加 `evidenceMode`，HTTPS staging 必须携带同一部署计划并匹配 origin，loopback/CI 固定为 `ci-local`；`deployment:verify-promotion` 和 `release:verify-external` 拒绝非 staging；区域容器 workflow 生成 CI 计划并用 `REGIONAL_SMOKE_PLAN` 运行 smoke，artifact 含计划和报告）。定向区域 smoke/promotion/external 测试 78 项与本地 CI 计划 smoke 通过；P2-2/P2-4e 继续阻塞。

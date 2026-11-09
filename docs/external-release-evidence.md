@@ -57,7 +57,7 @@ pnpm release:verify-external -- \
 - `main` 与 `codex/dev` 的分支保护由 API 读取，必须包含三项必需检查；设置页链接仍需与同仓库一致。
 - 缺少 Token、Token 权限不足、API 不可用、run/PR/compare 不存在或任何字段不匹配都会拒绝生成报告。报告只追加脱敏的 `githubVerification`，不包含 Token、请求头或响应正文。
 
-区域 smoke 的 staging/ci-local 证据标记由 P2-3 的晋级校验负责；本命令仍要求区域晋级报告与候选 SHA 一致，并拒绝跨区回退、跨区同步或非 eligible 结论。
+区域晋级报告必须带 `evidenceMode: "staging"`；由 localhost/CI 生成的 `ci-local` smoke 报告不能进入晋级，`deployment:verify-promotion` 和本命令都会拒绝。
 
 `release:status-external` 仍可在没有 GitHub 凭据时离线查看结构缺口，但它不是严格验收，也不会执行上述 API 复核。
 
@@ -225,6 +225,7 @@ pnpm release:verify-external -- \
 - 有效参与者不在 5–8 名、任一语言少于 2 名、三项任务数据不完整或总体独立完成率低于 80%；
 - 任一语言存在重复阻断问题、仍有阻断/严重问题，或关键隐私理解未通过；
 - JSON 含多余字段、非 HTTPS/带凭据的证据 URL、非法 reviewer ID 或不一致汇总；
-- 缺少 GitHub Token、API 不可用、PR 头 SHA 不一致、run 不存在/失败/工作流或事件不符、后继提交包含应用改动，或分支保护缺失必需检查。
+- 缺少 GitHub Token、API 不可用、PR 头 SHA 不一致、run 不存在/失败/工作流或事件不符、后继提交包含应用改动，或分支保护缺失必需检查；
+- 区域晋级证据不是 `staging`，或 smoke 报告来自 localhost/CI。
 
 即使机器报告通过，仍必须由发布负责人根据[发布候选就绪清单](release-readiness-checklist.md)作出最终人工 Go/No-Go；区域晋级、切流和销售启用继续分别批准。

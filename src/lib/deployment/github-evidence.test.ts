@@ -139,6 +139,7 @@ function validPromotion() {
     ok: true,
     decision: "eligible-for-regional-manual-approval",
     revision,
+    evidenceMode: "staging",
     artifactStrategy: "regional-images-from-one-revision",
     crossRegionFallback: false,
     crossRegionDataSync: false,

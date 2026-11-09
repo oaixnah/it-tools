@@ -136,6 +136,7 @@ function validPromotion() {
     ok: true,
     decision: "eligible-for-regional-manual-approval",
     revision,
+    evidenceMode: "staging",
     artifactStrategy: "regional-images-from-one-revision",
     crossRegionFallback: false,
     crossRegionDataSync: false,
@@ -228,6 +229,12 @@ describe("external release evidence", () => {
     promotion.crossRegionFallback = true;
     expect(() =>
       createExternalReleaseGateReport(validEvidence(), promotion, revision),
+    ).toThrow(/REGIONAL_PROMOTION_FAILED/);
+
+    const local = validPromotion();
+    local.evidenceMode = "ci-local";
+    expect(() =>
+      createExternalReleaseGateReport(validEvidence(), local, revision),
     ).toThrow(/REGIONAL_PROMOTION_FAILED/);
   });
 

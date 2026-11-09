@@ -71,6 +71,8 @@ const workflowContracts = [
       "IT_TOOLS_DEPLOYMENT_REGION",
       "IT_TOOLS_APP_REVISION",
       "/api/health",
+      "create-regional-deployment-plan.mjs",
+      "REGIONAL_SMOKE_PLAN",
       "smoke-regional-deployment.mjs",
       "regional-smoke-${{ matrix.region }}-${{ github.sha }}",
     ],

@@ -45,7 +45,7 @@ export const regionalSmokeCheckedPaths = [
 ];
 
 export async function verifyRegionalDeployment(
-  { baseUrl, region, revision, readinessSecret, forbiddenOrigin },
+  { baseUrl, region, revision, readinessSecret, forbiddenOrigin, plan },
   fetcher = fetch,
 ) {
   assert(region === "global" || region === "cn", "smoke region is invalid");
@@ -59,6 +59,30 @@ export async function verifyRegionalDeployment(
     "smoke base URL must be HTTPS or loopback HTTP",
   );
   assert(base.pathname === "/", "smoke base URL must be an origin");
+  const evidenceMode = base.protocol === "https:" ? "staging" : "ci-local";
+  let planOrigin = null;
+  if (plan !== undefined) {
+    assert(
+      plan?.schemaVersion === 1 &&
+        plan.crossRegionFallback === false &&
+        plan.crossRegionDataSync === false,
+      "smoke deployment plan is invalid",
+    );
+    assert(plan.revision === revision, "smoke plan revision does not match");
+    const regionPlan = plan.regions?.[region];
+    assert(
+      regionPlan && typeof regionPlan.origin === "string",
+      "smoke plan region is missing",
+    );
+    planOrigin = regionPlan.origin;
+  }
+  if (evidenceMode === "staging") {
+    assert(planOrigin !== null, "staging smoke requires a deployment plan");
+    assert(
+      base.origin === planOrigin,
+      "staging smoke origin does not match the deployment plan",
+    );
+  }
 
   async function request(path, init = {}) {
     const response = await fetcher(new URL(path, base), {
@@ -213,6 +237,7 @@ export async function verifyRegionalDeployment(
     region,
     revision,
     origin: base.origin,
+    evidenceMode,
     serverCapabilities: "disabled",
     checkedPaths: regionalSmokeCheckedPaths,
     crossRegionReferenceFound: false,

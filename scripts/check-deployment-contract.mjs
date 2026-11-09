@@ -164,6 +164,8 @@ async function main() {
       "region: global",
       "region: cn",
       "DEPLOYMENT_READINESS_SECRET",
+      "create-regional-deployment-plan.mjs",
+      "REGIONAL_SMOKE_PLAN",
       "smoke-regional-deployment.mjs",
     ],
     ".github/workflows/regional-container.yml",

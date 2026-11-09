@@ -33,9 +33,9 @@ DNS 或入口层只能把用户带到对应区域域名，不能把失败的写�
 
 公开 `GET/HEAD /api/health` 只证明容器启动契约、区域和完整 revision，失败时不返回配置细节。它不能替代下方受 Bearer 保护的配置/迁移 readiness；上线必须先零流量验证两者，再执行本区 smoke test 和人工批准。失败只回滚当前区域到计划中的旧 digest，首次部署没有旧制品时关闭入口，禁止临时跨区转发。
 
-PR 的 `Regional container` 矩阵会分别构建 global/cn 镜像，并运行 `pnpm deployment:smoke`。它要求 readiness 未授权返回 401、授权后所有服务能力保持 disabled；验证中英文首页、帮助、Pro、离线目录、Manifest 和 Service Worker 共 13 条路径，并拒绝任何对侧 origin。global 只能显示销售关闭的方案预览，cn 只能显示大陆 Pro 暂不可用和免费入口；区域报告不含 Bearer 密钥。真实上线需用本区域名和密钥重复执行，CI 示例域名不能作为生产证据。
+PR 的 `Regional container` 矩阵会分别构建 global/cn 镜像，生成固定 CI 示例 origin 的部署计划，并以 `REGIONAL_SMOKE_PLAN` 运行 `pnpm deployment:smoke`。它要求 readiness 未授权返回 401、授权后所有服务能力保持 disabled；验证中英文首页、帮助、Pro、离线目录、Manifest 和 Service Worker 共 13 条路径，并拒绝任何对侧 origin。global 只能显示销售关闭的方案预览，cn 只能显示大陆 Pro 暂不可用和免费入口；区域报告不含 Bearer 密钥。CI 报告明确标记为 `ci-local`，只能证明构建契约，不能作为生产或晋级证据。
 
-真实两区 smoke 报告必须再与不可变部署计划执行 `pnpm deployment:verify-promotion`。报告记录公开 origin，校验器要求区域、完整 revision、计划 origin、完整 13 路覆盖和关闭态完全一致，并拒绝任何被修改的计划、localhost/CI 报告或跨区标记。产物只表示可以进入区域人工批准，不替代 CDN/入口网络证据、逐步切流、回滚或最终 Go/No-Go。
+真实两区 smoke 必须以同一不可变部署计划运行，并生成 `evidenceMode: "staging"` 报告。报告记录公开 origin；校验器要求区域、完整 revision、计划 origin、完整 13 路覆盖和关闭态完全一致，并拒绝任何被修改的计划、`ci-local` 报告、脱离计划的 HTTPS 报告或跨区标记。产物只表示可以进入区域人工批准，不替代 CDN/入口网络证据、逐步切流、回滚或最终 Go/No-Go。
 
 ## 鉴权与响应
 

@@ -58,6 +58,7 @@ function verifiedSmoke(report, region, plan) {
     report.region !== region ||
     report.revision !== plan.revision ||
     report.origin !== plan.regions[region].origin ||
+    report.evidenceMode !== "staging" ||
     report.serverCapabilities !== "disabled" ||
     report.crossRegionReferenceFound !== false ||
     !same(report.checkedPaths, regionalSmokeCheckedPaths)
@@ -66,6 +67,7 @@ function verifiedSmoke(report, region, plan) {
   }
   return {
     origin: report.origin,
+    evidenceMode: "staging",
     checkedPaths: [...regionalSmokeCheckedPaths],
     serverCapabilities: "disabled",
     crossRegionReferenceFound: false,
@@ -86,6 +88,7 @@ export function createRegionalPromotionEvidence(
     ok: true,
     decision: "eligible-for-regional-manual-approval",
     revision: plan.revision,
+    evidenceMode: "staging",
     artifactStrategy: plan.artifactStrategy,
     crossRegionFallback: false,
     crossRegionDataSync: false,

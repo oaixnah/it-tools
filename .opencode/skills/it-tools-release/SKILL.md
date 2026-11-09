@@ -24,12 +24,13 @@ description: Use when preparing or verifying a release candidate, deployment, re
 7. 采集期间可反复运行 `pnpm release:status-external` 查看五组门槛的首个缺口。
 8. 按 `docs/external-release-evidence.md` 填写脱敏 JSON。
 9. 设置 `GITHUB_TOKEN`（或 `GH_TOKEN`）后运行 `pnpm release:verify-external`；结构校验和 GitHub API 复核全部一致时才输出 `eligible-for-final-manual-go-no-go`。
-10. 区域：`pnpm deployment:plan` → 两区各自 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`。
+10. 区域：`pnpm deployment:plan` → 两区各自用 `REGIONAL_SMOKE_PLAN` 运行 `pnpm deployment:smoke`，生成 staging 报告 → `pnpm deployment:verify-promotion`。
 11. 区域证据齐备后重跑 `pnpm release:verify-external`。
 
 ## 区域边界
 
 - `global` 与 `cn` 使用独立域名、独立 Bearer 密钥、独立报告；任一区域失败不能用另一区域成功替代。
+- staging smoke 必须使用同一部署计划并输出 `evidenceMode: "staging"`；CI/localhost 的 `ci-local` 报告不能进入晋级。
 - `cn` 可以在反馈、账号、支付等服务端能力关闭时发布纯本地工具，但不能配置境外供应商。
 - HMAC 轮换保留 91 天/8 天窗口，旧 Key 成功调用后升级；详见 `docs/adr/2026-08-02-regional-hmac-rotation.md`。
 

@@ -28,6 +28,16 @@ jobs:
             forbidden_origin: https://global.ci.invalid
     steps:
       - uses: actions/checkout@v4
+      - name: Create CI deployment plan
+        run: |
+          node scripts/create-regional-deployment-plan.mjs \
+            --revision "${{ github.sha }}" \
+            --global-origin https://global.ci.invalid \
+            --global-image "registry.global.ci.invalid/it-tools@sha256:$(printf '1%.0s' {1..64})" \
+            --global-first-deploy \
+            --cn-origin https://cn.ci.invalid \
+            --cn-image "registry.cn.ci.invalid/it-tools@sha256:$(printf '2%.0s' {1..64})" \
+            --cn-first-deploy
       - run: >-
           docker build
           --build-arg IT_TOOLS_DEPLOYMENT_REGION=${{ matrix.region }}
@@ -56,12 +66,15 @@ jobs:
           REGIONAL_SMOKE_REVISION=${{ github.sha }} \
           REGIONAL_SMOKE_READINESS_SECRET=ci-readiness-${{ matrix.region }}-${{ github.sha }} \
           REGIONAL_SMOKE_FORBIDDEN_ORIGIN=${{ matrix.forbidden_origin }} \
+          REGIONAL_SMOKE_PLAN=.next/deployment/regional-deployment-plan.json \
           node scripts/smoke-regional-deployment.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: regional-smoke-${{ matrix.region }}-${{ github.sha }}
-          path: .next/regional-smoke-${{ matrix.region }}.json
+          path: |
+            .next/regional-smoke-${{ matrix.region }}.json
+            .next/deployment/regional-deployment-plan.json
           if-no-files-found: ignore
       - if: always()
         run: docker logs it-tools || true

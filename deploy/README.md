@@ -9,7 +9,7 @@
 - `global.runtime.example` 与 `cn.runtime.example` 只包含非密钥身份和关闭状态；真实密钥必须由各区独立的密钥管理器注入，不能写入镜像、计划或 CI artifact。
 - `pnpm deployment:check` 校验 Dockerfile、standalone 输出契约、环境模板和区域策略，并生成 `.next/deployment-contract-report.json`。
 - `pnpm deployment:plan` 把同一完整提交、两个独立域名、两个本区 digest 和各自回滚 digest 固定到一个不含密钥的计划。计划默认拒绝覆盖已有文件。
-- `pnpm deployment:smoke` 在已启动的区域镜像上验证 health、受保护 readiness、首页、帮助、Pro 区域状态、离线目录、Manifest 和 Service Worker，并生成不含密钥的区域报告；PR 容器矩阵会分别执行 global/cn。
+- `pnpm deployment:smoke` 在已启动的区域镜像上验证 health、受保护 readiness、首页、帮助、Pro 区域状态、离线目录、Manifest 和 Service Worker，并生成不含密钥的区域报告；PR 容器矩阵会分别执行 global/cn，并把 loopback 报告标记为 `ci-local`。
 
 ## 分区构建
 
@@ -47,7 +47,7 @@ pnpm deployment:plan -- \
 
 ## 绑定晋级证据
 
-候选在两区零流量入口启动后，分别以计划中的真实 HTTPS origin 和本区 readiness 密钥运行 `pnpm deployment:smoke`。报告会记录被验证的公开 origin，但不会记录 Bearer 密钥；localhost 或 CI 示例 origin 只能作为构建证据，不能进入真实晋级证据。
+候选在两区零流量入口启动后，分别以计划中的真实 HTTPS origin、同一部署计划和本区 readiness 密钥运行 `pnpm deployment:smoke`。HTTPS staging smoke 必须提供 `REGIONAL_SMOKE_PLAN`，报告会记录公开 origin 和 `evidenceMode: "staging"`，但不会记录 Bearer 密钥；localhost/CI 报告标记为 `ci-local`，只能作为构建证据，不能进入真实晋级证据。
 
 ```sh
 REGIONAL_SMOKE_BASE_URL=https://<global-domain> \
@@ -55,6 +55,7 @@ REGIONAL_SMOKE_REGION=global \
 REGIONAL_SMOKE_REVISION=<full-commit-sha> \
 REGIONAL_SMOKE_READINESS_SECRET=<global-readiness-secret> \
 REGIONAL_SMOKE_FORBIDDEN_ORIGIN=https://<cn-domain> \
+REGIONAL_SMOKE_PLAN=.next/deployment/regional-deployment-plan.json \
 REGIONAL_SMOKE_OUTPUT=.next/deployment/global-smoke.json \
 pnpm deployment:smoke
 ```
@@ -68,7 +69,7 @@ pnpm deployment:verify-promotion -- \
   --cn-smoke .next/deployment/cn-smoke.json
 ```
 
-校验器重新规范化整个计划，并要求两份报告的区域、完整 SHA、真实 origin、13 条路径、服务关闭态和禁止跨区结果完全匹配；输出只会给出 `eligible-for-regional-manual-approval`，仍需两区分别人工批准、网络观测和回滚演练，不能解释为 Go 或已上线。
+校验器重新规范化整个计划，并要求两份报告为 `staging`、区域、完整 SHA、真实 origin、13 条路径、服务关闭态和禁止跨区结果完全匹配；输出只会给出 `eligible-for-regional-manual-approval`，仍需两区分别人工批准、网络观测和回滚演练，不能解释为 Go 或已上线。
 
 ## 上线与探针
 
