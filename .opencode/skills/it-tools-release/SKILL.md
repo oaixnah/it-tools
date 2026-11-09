@@ -46,9 +46,9 @@ description: Use when preparing or verifying a release candidate, deployment, re
 ## 证据强度
 
 - `release:report` 只证明仓库自动化契约和构建指标；不证明真实镜像 digest、区域探针、人工检查或用户试用。
-- PR CI 的 `GITHUB_SHA` 是合并提交；候选报告要求 PR 头 SHA 时，以 `pull_request.head.sha` 为准。当前 CI 尚未显式检出，需人工核对。
+- PR CI 显式检出 `pull_request.head.sha`，候选报告和 artifact 名称绑定该提交；人工仍应核对报告 `candidate.commit` 与 PR 头 SHA 一致。
 - `verify-external` 在结构校验后调用 GitHub API 复核 PR 头 SHA、Actions run ID/状态/工作流/提交、后继提交 diff 和分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 或 API 证据不一致时失败关闭。Token 只从环境变量读取；API 复核仍不能替代人工 Go/No-Go。
-- 当前 CI 的 Chromium E2E 使用开发服务器；`test:e2e:pwa` 才使用生产构建。不要把开发服务器结果表述为生产验证。
+- CI 的 Chromium E2E 在显式生产构建后运行；`test:e2e:pwa` 也使用生产构建。本地开发服务器结果不得表述为 CI 或生产验证。
 - PWA 预算：target/warning 不阻断；warning 触发模块治理；hard 才阻断构建。阈值只读 `config/pwa-budget.json`。
 
 ## 当前环境限制

@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P2-1 真实远端证据待权限；P0-3/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3e/P2-1 真实远端证据/P2-2/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -120,7 +120,7 @@
 ## 6. 排期与依赖
 
 ```text
-第 1 周：P0-0 → P0-1 → P0-2 → P0-4；P0-3 需要 GitHub 权限
+第 1 周：P0-0 → P0-1 → P0-2 → P0-3 → P0-4；P0-3e 真实 PR 运行需要 GitHub 权限
 第 2 周：P1-1 → P1-2；P2-1/P2-2 由有权限的环境并行启动
 第 3 周：P1-3 → P1-4；P2-3/P2-4
 第 4 周：回归、文档收口、计划归档；决定是否进入公开发布准备
@@ -160,8 +160,7 @@
 | 候选报告  | `pnpm release:report`（干净树）         | 通过；commit `02f3cbe`                                           | 2026-11-08 | `.next/release-candidate-report.json`   |
 | 工作树    | `git status --short`、`git diff --stat` | 仅 `?? .DS_Store`；无跟踪改动；构建后 `next-env.d.ts` 为生成重写 | 2026-11-08 | git 输出                                |
 
-`pnpm build` 会重建 `.next`；本次在构建后重跑 `deployment:check` 再执行
-`release:report`。该顺序需在 P0-3 修正 CI。
+`pnpm build` 会重建 `.next`；P0-3 已把 CI 顺序改为 build 后生成部署/迁移/候选报告，并显式检出 PR 头 SHA。
 
 ## 9. 跟踪表
 
@@ -170,7 +169,8 @@
 | P0-0  | P0     | 基线冻结              | 已完成 | 维护者 | 第 8 节                                                                                                                         |
 | P0-1  | P0     | 聚合验证脚本          | 已完成 | 维护者 | `scripts/verify-local.mjs`；`--dry-run`、`verify:quick` 通过                                                                    |
 | P0-2  | P0     | progress 快照化       | 已完成 | 维护者 | progress 163 行；迁移段在 history                                                                                               |
-| P0-3  | P0     | CI 证据对齐           | 阻塞   | 维护者 | 需 GitHub 权限；另发现 build 删除部署报告                                                                                       |
+| P0-3  | P0     | CI 证据对齐           | 已完成 | 维护者 | CI 检出 PR 头 SHA、concurrency、生产 E2E 构建、build 后报告与 SHA artifact；本地生产 Chromium 6 项通过                          |
+| P0-3e | P0     | 真实 PR 运行验证      | 阻塞   | 维护者 | 需 GitHub 权限触发一次 PR 并核对 artifact、head SHA 和候选报告                                                                  |
 | P0-4  | P0     | 指标来源校验          | 已完成 | 维护者 | `scripts/check-doc-metrics.mjs`；`docs:check`                                                                                   |
 | P1-1  | P1     | 工具注册一致性        | 已完成 | 维护者 | 派生校验：`registration-consistency.test.ts`、`registry:check`、Worker 自动发现；单一清单/codegen 后置                          |
 | P1-2a | P1     | 下载机制共享          | 已完成 | 维护者 | `download-shared.ts`；`download-shared.test.ts`；一致性守卫；`verify:quick`、`build`                                            |
@@ -197,7 +197,7 @@
 2. 把 `docs/development-progress.md` 的逐工具叙事移到 `docs/development-history.md`，把当前文档压到 200 行以内。
 3. 用 `verify:quick` 和 `pnpm format:check` 验证；提交一个 `chore: streamline verification and progress docs`。
 
-完成后再决定 P0-3（需要 GitHub 权限）与 Phase 2 的顺序。发布证据采集继续作为并行旁线，不阻塞内部优化。
+P0-3 本地实现已完成，真实 PR 运行验证见 P0-3e。发布证据采集继续作为并行旁线，不阻塞内部优化。
 
 > 2026-11-08：P0-1 + P0-2 + P0-4 已完成并验证；P0-3 保持阻塞。
 >
@@ -222,3 +222,5 @@
 > 2026-11-09：P2-4d 迁移台账已完成（顺序/命名/事务/危险语句校验、SHA-256 报告、`schema_migration` 台账、dry-run/apply/baseline、advisory lock；`migrations:check` 进入 `verify:delivery` 与 PR CI）。`pnpm verify:delivery`、完整生产 PWA（99 通过/99 跳过）与定向安全头/反馈 Chromium 通过；完整 Chromium 的 15 条既有 CodeMirror 断言失败不属于本项。P2-4e 保持阻塞。
 
 > 2026-11-09：P2-1 GitHub API 复核已完成本地可验证部分（`github-evidence.mjs` 校验 PR 头 SHA、Actions run ID/状态/工作流/事件/提交、后继提交 compare 的 docs-only 变更和 `main`/`codex/dev` 分支保护；`release:verify-external` 缺少 `GITHUB_TOKEN`/`GH_TOKEN` 时失败关闭，并把脱敏 `githubVerification` 写入 `.next/` 报告；16 项定向单元测试覆盖假 run ID、错 SHA、失败 run、伪造 URL、缺保护、错 PR 头和后继应用改动）。真实 PR/run/分支保护证据仍需有权限环境采集，P2-3 为下一项。
+
+> 2026-11-09：P0-3 本地部分已完成（CI 检出 `pull_request.head.sha`、`fetch-depth: 0`、PR concurrency、build 后生成部署/迁移/候选报告、artifact 名称含 SHA；Playwright CI 改为显式生产构建后运行，`next-env.d.ts` 机器替换已恢复；`release:report` 工作流契约加入 head SHA/concurrency/production build/artifact 片段）。生产构建、定向 Chromium 6 项（feedback/security headers）和 dirty `release:report` 演练通过；真实 PR 运行仍待 GitHub 权限，记为 P0-3e。

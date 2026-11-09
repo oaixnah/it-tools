@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: full-browser-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -25,6 +29,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm build
+        env:
+          IT_TOOLS_DEPLOYMENT_REGION: global
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+          TURNSTILE_ALLOWED_HOSTNAMES: 127.0.0.1,localhost
+          RESEND_API_KEY: re_test_key
+          FEEDBACK_FROM_EMAIL: feedback@example.com
+          FEEDBACK_TO_EMAIL: maintainer@example.com
+          UPSTASH_REDIS_REST_URL: https://upstash.invalid
+          UPSTASH_REDIS_REST_TOKEN: test-token
+          FEEDBACK_RATE_LIMIT_SECRET: test-rate-limit-secret
+          IT_TOOLS_CLIENT_IP_HEADER: x-real-ip
+          IT_TOOLS_CLIENT_IP_HOPS: "1"
       - run: pnpm test:e2e
       - run: pnpm test:e2e:pwa
       - run: pnpm deployment:check
@@ -32,7 +50,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-candidate-reports-full
+          name: release-candidate-reports-full-${{ github.sha }}
           path: |
             .next/pwa-budget-report.json
             .next/deployment-contract-report.json
@@ -41,7 +59,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-full
+          name: playwright-report-full-${{ github.sha }}
           path: |
             playwright-report
             test-results

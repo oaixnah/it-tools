@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: regional-container-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   image:
     name: image (${{ matrix.region }})
@@ -56,7 +60,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: regional-smoke-${{ matrix.region }}
+          name: regional-smoke-${{ matrix.region }}-${{ github.sha }}
           path: .next/regional-smoke-${{ matrix.region }}.json
           if-no-files-found: ignore
       - if: always()
