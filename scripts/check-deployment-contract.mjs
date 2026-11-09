@@ -93,6 +93,7 @@ async function main() {
       "FROM node:24-alpine",
       "IT_TOOLS_DEPLOYMENT_REGION",
       "IT_TOOLS_APP_REVISION",
+      "IT_TOOLS_CSP_MODE",
       "NEXT_PUBLIC_PWA_REVISION",
       "org.opencontainers.image.revision",
       "USER nextjs",
@@ -104,8 +105,24 @@ async function main() {
   assertIncludes(nextConfig, ['output: "standalone"'], "next.config.ts");
   assertIncludes(
     environmentExample,
-    ["IT_TOOLS_PUBLIC_ORIGIN=", "IT_TOOLS_APP_REVISION="],
+    [
+      "IT_TOOLS_PUBLIC_ORIGIN=",
+      "IT_TOOLS_APP_REVISION=",
+      "IT_TOOLS_CSP_MODE=",
+      "IT_TOOLS_CLIENT_IP_HEADER=",
+      "IT_TOOLS_INTERNAL_ALLOWED_CIDRS=",
+    ],
     ".env.example",
+  );
+  assertIncludes(
+    globalTemplate,
+    ["IT_TOOLS_CLIENT_IP_HEADER=", "IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE="],
+    "deploy/global.runtime.example",
+  );
+  assertIncludes(
+    cnTemplate,
+    ["IT_TOOLS_CLIENT_IP_HEADER=", "IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE="],
+    "deploy/cn.runtime.example",
   );
   assertIncludes(
     containerEntrypoint,

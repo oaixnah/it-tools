@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createSecurityHeaders } from "./src/lib/security/headers";
+
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const pwaRevision =
   process.env.IT_TOOLS_APP_REVISION ??
@@ -11,6 +13,11 @@ const pwaRevision =
   process.env.GITHUB_SHA ??
   process.env.CF_PAGES_COMMIT_SHA ??
   randomUUID();
+const securityHeaders = createSecurityHeaders({
+  cspMode: process.env.IT_TOOLS_CSP_MODE,
+  turnstileEnabled: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()),
+  production: process.env.NODE_ENV === "production",
+});
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -24,6 +31,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
       {
         source: "/serwist/:path*",
         headers: [

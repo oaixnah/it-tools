@@ -19,11 +19,14 @@
 docker build \
   --build-arg IT_TOOLS_DEPLOYMENT_REGION=global \
   --build-arg IT_TOOLS_APP_REVISION=<full-commit-sha> \
+  --build-arg IT_TOOLS_CSP_MODE=report-only \
   --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<approved-public-site-key-or-empty> \
   --tag <global-registry>/<repository>:<full-commit-sha> .
 ```
 
 大陆构建把区域改成 `cn`，使用大陆区构建机和大陆区镜像仓库。推送后必须从仓库解析 `sha256:` digest；部署、计划和回滚只使用 `<registry>/<repository>@sha256:<digest>`，不得使用 `latest`、分支名或其他可变标签。
+
+`IT_TOOLS_CSP_MODE` 是构建期参数：保持 `report-only`，先在 staging 观察 Turnstile、反馈、Worker、PWA 和代表工具页的违规；确认没有意外外部来源并完成切流前检查后，才用 `enforce` 重新构建同一候选。大陆构建不得引入境外 Turnstile 来源。`IT_TOOLS_CLIENT_IP_HEADER` 和 `IT_TOOLS_CLIENT_IP_HOPS` 必须匹配本区边缘代理实际覆盖的单个请求头；`IT_TOOLS_INTERNAL_ALLOWED_CIDRS` 可选配置为内部探针来源。迁移执行与回滚演练见[数据库迁移台账](../docs/database-migrations.md)。
 
 ## 生成晋级计划
 
