@@ -1755,3 +1755,5 @@ Binary Serialization 动态文本历史已纵向交付：每个 Protobuf Schema�
 区域反馈适配层已完成：原 Turnstile/Upstash/Resend 组合成为具名国际区适配器，统一运行时负责 HMAC 网络标识和适配器选择；服务端严格要求 `global` 区域与完整配置，帮助页使用同一公开可用性结果。中国大陆区误配国际变量时 API 在任何外部请求前返回 `UNAVAILABLE`，预检只报告供应商不允许，表单和隐私说明明确国内适配器尚未接入且不跨区转发。全量 394 文件 3,069 项、反馈 Chromium 5 项、lint、格式、276 页生产构建及显式 `cn` 构建/静态文案检查通过；PWA 为 51 条、11,826,696 字节并保持 target。真实国际供应商与国内适配器均未连接，发布和产品状态不提升。
 
 发布旁线继续回填远端 CI、分支保护、人工无障碍、隐私、离线和 5–8 名目标开发者试用证据；只有全部通过才记录 `Go：可进入公开发布准备` 并提升产品状态。
+
+双语完整性检查已完成：新增 `src/lib/i18n/bilingual-consistency.test.ts`，从 registry 派生校验分类、工具名称/描述/格式/SEO/工作区端口的 zh/en 非空与 en 无中文，校验两语言关键词非空，递归比较 `getDictionary` 的叶子路径、空值和 en 中文泄漏，并扫描 `src/lib`、`src/components`、`src/app/[locale]` 与 `src/features/tools` 中未受 locale 条件或 `zh` 属性保护的中文 UI 文案及不完整内联 `{ zh, en }`。新增 `pnpm i18n:check` 定向入口，检查同时由 `test:unit` 覆盖。唯一发现的真实耦合是 CSV/TSV 通过 `copy.localBadge.includes("本地")` 反推 locale；现由 `DelimitedDataTool` 显式接收 `locale`，`CsvViewer`、`TsvViewer` 和 renderer 完整转发，并补充显式 locale 组件回归。`pnpm verify:quick`（243 unit 文件 2,391 项；159 component 文件 711 项）、生产构建（51 条、11,805,503 字节，target）与 CSV/TSV 2 项定向 Chromium 通过。下一任务执行 P1-4 文档合并；发布和产品状态不提升。

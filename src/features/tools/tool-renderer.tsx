@@ -160,8 +160,12 @@ export const toolRenderers = {
   "properties-formatter": (locale, dictionary) => (
     <PropertiesFormatter locale={locale} dictionary={dictionary} />
   ),
-  "csv-viewer": (_locale, dictionary) => <CsvViewer dictionary={dictionary} />,
-  "tsv-viewer": (_locale, dictionary) => <TsvViewer dictionary={dictionary} />,
+  "csv-viewer": (locale, dictionary) => (
+    <CsvViewer locale={locale} dictionary={dictionary} />
+  ),
+  "tsv-viewer": (locale, dictionary) => (
+    <TsvViewer locale={locale} dictionary={dictionary} />
+  ),
   "json-schema-mock": (locale) => <JsonSchemaMockTool locale={locale} />,
   "query-transform-lab": (locale) => <QueryTransformLab locale={locale} />,
   "data-structure-generator": (locale) => (

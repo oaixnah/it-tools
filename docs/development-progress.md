@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                  |
-| -------- | ----------------------- |
-| 最近更新 | 2026-11-09              |
-| 发布阶段 | 尚未公开发布            |
-| 当前主线 | 维护模式优化            |
-| 最近完成 | P1-2c 结果/错误组件共享 |
-| 下一交付 | P1-3 双语完整性         |
+| 项目     | 当前值          |
+| -------- | --------------- |
+| 最近更新 | 2026-11-09      |
+| 发布阶段 | 尚未公开发布    |
+| 当前主线 | 维护模式优化    |
+| 最近完成 | P1-3 双语完整性 |
+| 下一交付 | P1-4 文档合并   |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -121,6 +121,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 - 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发与维护模式优化计划](development-optimization-plan.md)和[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
 - 工具注册一致性由 `registration-consistency.test.ts` 派生校验；`pnpm registry:check` 覆盖 registry/renderer/icon/feature/worker/PWA 引用，Worker 入口从 `src/workers/*.worker.ts` 自动发现。
 - 2026-11-09 P1-2c：`src/features/tools/tool-feedback-shared.tsx` 统一结果/错误组件；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、构建与 8 项 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
+- 2026-11-09 P1-3：`src/lib/i18n/bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；新增 `pnpm i18n:check`；csv/tsv 改为显式 `locale` 传递；`verify:quick`、构建与 2 项定向 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
 ## 活跃风险
@@ -145,13 +146,13 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c 已完成：统一 `verify:*` 入口、progress 快照化、文档指标校验、工具注册派生校验、下载/复制共享和结果/错误组件共享；P1-3 为下一项，P0-3 需要 GitHub 权限和一次 PR 运行，保持阻塞。
+- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3 已完成：统一 `verify:*` 入口、progress 快照化、文档指标校验、工具注册派生校验、下载/复制共享、结果/错误组件共享和双语完整性守卫；P1-4 为下一项，P0-3 需要 GitHub 权限和一次 PR 运行，保持阻塞。
 - 发布状态仍为候选：远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。
 
 ### 近期方向
 
 - 外部证据采集继续作为并行旁线；无权限时不伪造证据。
-- 下一阶段按优化计划完成 P1-3 双语完整性，再评估 P1-4 文档合并。
+- 下一阶段按优化计划完成 P1-4 文档合并。
 - 新工具仍按 3–5 个相关工具一个模块交付，模块治理单独收口；详细完成证据写入历史归档。
 
 ### 明确后置

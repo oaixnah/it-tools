@@ -73,6 +73,7 @@ function renderTool(
 ) {
   return render(
     <DelimitedDataTool
+      locale="en"
       format="csv"
       copy={dictionary.csvViewer}
       formatNames={dictionary.formats}
@@ -126,6 +127,25 @@ describe("DelimitedDataTool", () => {
 
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(previewButton).toBeDisabled();
+  });
+
+  it("uses the explicit locale rather than translated copy for UI language", () => {
+    render(
+      <DelimitedDataTool
+        locale="zh"
+        format="csv"
+        copy={dictionary.csvViewer}
+        formatNames={dictionary.formats}
+        executor={createExecutor()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "完整表格工作台" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Full table workspace" }),
+    ).not.toBeInTheDocument();
   });
 
   it("requires an explicit preview and invalidates results after input changes", async () => {

@@ -397,9 +397,7 @@ function LegacyDelimitedDataTool({
           disabled={isProcessing}
         >
           <Table2 />
-          {copy.localBadge.includes("本地")
-            ? "完整表格工作台"
-            : "Full table workspace"}
+          {locale === "zh" ? "完整表格工作台" : "Full table workspace"}
         </Button>
         <Button
           size="sm"
@@ -519,9 +517,7 @@ function LegacyDelimitedDataTool({
             languageName={format}
             ariaLabelledBy={inputLabelId}
             placeholder={copy.inputPlaceholder}
-            historyControls={getEditorHistoryControls(
-              copy.localBadge.includes("本地") ? "zh" : "en",
-            )}
+            historyControls={getEditorHistoryControls(locale)}
             className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>
@@ -778,28 +774,24 @@ function LegacyDelimitedDataTool({
 }
 
 export function DelimitedDataTool(props: {
+  locale: Locale;
   format: DelimitedFormat;
   copy: DelimitedDataDictionary;
   formatNames: Record<DataFormat, string>;
   executor?: ToolExecutor<DelimitedWorkerInput, DelimitedWorkerOutput>;
 }) {
   const [advanced, setAdvanced] = React.useState(false);
-  const locale: Locale = props.copy.localBadge.includes("本地") ? "zh" : "en";
   if (advanced) {
     return (
       <AdvancedTableWorkbench
         initialFormat={props.format}
-        locale={locale}
+        locale={props.locale}
         onBack={() => setAdvanced(false)}
         formatNames={props.formatNames}
       />
     );
   }
   return (
-    <LegacyDelimitedDataTool
-      {...props}
-      locale={locale}
-      onAdvanced={() => setAdvanced(true)}
-    />
+    <LegacyDelimitedDataTool {...props} onAdvanced={() => setAdvanced(true)} />
   );
 }
