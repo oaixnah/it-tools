@@ -10,6 +10,7 @@ export interface ExternalReleaseGateReport {
       runUrl: string;
       commit: string;
       applicationCommit: string;
+      trigger: "push" | "schedule" | "workflow_dispatch";
       unchangedApplicationEvidenceUrl: string | null;
     }>;
     fullBrowserSequence: string;

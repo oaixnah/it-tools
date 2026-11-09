@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                   |
-| -------- | ------------------------ |
-| 最近更新 | 2026-11-09               |
-| 发布阶段 | 尚未公开发布             |
-| 当前主线 | 维护模式优化             |
-| 最近完成 | P2-4a–d 安全收口本地切片 |
-| 下一交付 | P2-4e staging 与回滚演练 |
+| 项目     | 当前值                        |
+| -------- | ----------------------------- |
+| 最近更新 | 2026-11-09                    |
+| 发布阶段 | 尚未公开发布                  |
+| 当前主线 | 维护模式优化                  |
+| 最近完成 | P2-1 外部证据 GitHub API 复核 |
+| 下一交付 | P2-3 smoke 语义统一           |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -120,13 +120,14 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 - 2026-11-09 P1-3：`src/lib/i18n/bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；新增 `pnpm i18n:check`；csv/tsv 改为显式 `locale` 传递；`verify:quick`、构建与 2 项定向 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 2026-11-09 P1-4：新增[发布与证据索引](release-index.md)和 `docs/adr/`；四个 Pro/区域决策迁移为 dated ADR，重复数值/流程收敛到唯一所有者；`docs:check` 增加本地链接与锚点校验；`docs:check`、`format:check`、`verify:quick` 通过。
 - 2026-11-09 P2-4a–d：全站安全头与 `report-only` CSP、受控代理 IP、internal ACL/限流、迁移台账与 dry-run/apply 入口完成；`migrations:check` 进入 `verify:delivery` 与 PR CI；`verify:delivery`（unit 248/2,427、component 159/711、276 页构建）与完整生产 PWA（99 通过、99 跳过）通过。CSP enforce、真实代理头、数据库 apply/baseline 与回滚演练仍需 staging。
+- 2026-11-09 P2-1：新增 `src/lib/deployment/github-evidence.mjs`，`release:verify-external` 通过 GitHub API 复核 PR 头 SHA、Actions run ID/状态/结论/工作流/事件/提交、后继提交 docs-only compare 和 `main`/`codex/dev` 分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 失败关闭，报告只追加脱敏 `githubVerification`。定向 29 项单元测试与 `pnpm verify:quick`（unit 249/2,443、component 159/711）通过；真实远端证据仍需有权限环境。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
 ## 活跃风险
 
 | 风险                          | 当前状态                                     | 控制与下一步                                   |
 | ----------------------------- | -------------------------------------------- | ---------------------------------------------- |
-| 远端 CI 与分支保护证据缺失    | 仓库内基础设施已实现，当前环境无管理证据     | 管理员回填三次完整运行和两条分支保护证据       |
+| 远端 CI 与分支保护证据缺失    | P2-1 已加 GitHub API 复核；当前环境无 Token  | 管理员回填三次完整运行和两条分支保护证据       |
 | 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发               | 日常定向验证；完整矩阵交给 CI 与发布节点       |
 | Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本             | 已锁 Worker/上限；治理复核预算与排除项         |
 | 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑         | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
@@ -145,12 +146,13 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4 已完成；P2-4a–d 完成本地可验证部分：安全头/report-only CSP、受控代理 IP、internal ACL/限流、迁移台账与 apply 入口。P2-4e 需要 staging、真实代理头和数据库备份权限；P0-3 需要 GitHub 权限和一次 PR 运行，均保持阻塞。
+- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1 已完成；P2-4a–d 完成本地可验证部分：安全头/report-only CSP、受控代理 IP、internal ACL/限流、迁移台账与 apply 入口。P2-1 的真实 GitHub 证据、P2-4e staging、P2-2 镜像供应链和 P0-3 PR 运行仍需外部权限。
 - 发布状态仍为候选：远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。
 
 ### 近期方向
 
 - 外部证据采集继续作为并行旁线；无权限时不伪造证据。
+- P2-3 为 smoke 证据增加 staging/ci-local 标记，阻止 localhost/CI 报告混入区域晋级，并为 P2-1 的真实区域证据复核补齐语义。
 - P2-4e 在 staging 收集 CSP 违规并验证 Turnstile/反馈代理头，执行迁移 apply/baseline 与隔离库回滚演练；真实区域、GitHub 和数据库权限仍由外部环境承担。
 - 新工具仍按 3–5 个相关工具一个模块交付，模块治理单独收口；详细完成证据写入历史归档。
 

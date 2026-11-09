@@ -23,7 +23,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 6. `pnpm release:prepare-external`，生成同 SHA 的 pending 模板，故意保持 No-Go。
 7. 采集期间可反复运行 `pnpm release:status-external` 查看五组门槛的首个缺口。
 8. 按 `docs/external-release-evidence.md` 填写脱敏 JSON。
-9. `pnpm release:verify-external`，全部门槛一致时才输出 `eligible-for-final-manual-go-no-go`。
+9. 设置 `GITHUB_TOKEN`（或 `GH_TOKEN`）后运行 `pnpm release:verify-external`；结构校验和 GitHub API 复核全部一致时才输出 `eligible-for-final-manual-go-no-go`。
 10. 区域：`pnpm deployment:plan` → 两区各自 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`。
 11. 区域证据齐备后重跑 `pnpm release:verify-external`。
 
@@ -47,7 +47,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 
 - `release:report` 只证明仓库自动化契约和构建指标；不证明真实镜像 digest、区域探针、人工检查或用户试用。
 - PR CI 的 `GITHUB_SHA` 是合并提交；候选报告要求 PR 头 SHA 时，以 `pull_request.head.sha` 为准。当前 CI 尚未显式检出，需人工核对。
-- `verify-external` 校验自报 JSON 的结构与 SHA，不能证明远端运行真实发生过；链接、run ID 和分支保护仍需人工复核。
+- `verify-external` 在结构校验后调用 GitHub API 复核 PR 头 SHA、Actions run ID/状态/工作流/提交、后继提交 diff 和分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 或 API 证据不一致时失败关闭。Token 只从环境变量读取；API 复核仍不能替代人工 Go/No-Go。
 - 当前 CI 的 Chromium E2E 使用开发服务器；`test:e2e:pwa` 才使用生产构建。不要把开发服务器结果表述为生产验证。
 - PWA 预算：target/warning 不阻断；warning 触发模块治理；hard 才阻断构建。阈值只读 `config/pwa-budget.json`。
 

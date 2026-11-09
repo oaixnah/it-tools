@@ -210,6 +210,7 @@ function verifyRemote(remote, candidateCommit) {
       runUrl,
       commit: runCommit,
       applicationCommit: candidateCommit,
+      trigger: run.trigger,
       unchangedApplicationEvidenceUrl,
     };
   });

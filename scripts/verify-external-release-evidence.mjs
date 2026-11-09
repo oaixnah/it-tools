@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createExternalReleaseGateReport } from "../src/lib/deployment/external-release-evidence.mjs";
+import { verifyGitHubReleaseEvidence } from "../src/lib/deployment/github-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized release gates */
 
@@ -14,7 +15,12 @@ const defaultOutput = join(
   "release",
   "external-release-gate-report.json",
 );
-const argumentNames = new Set(["evidence", "regional-promotion", "output"]);
+const argumentNames = new Set([
+  "evidence",
+  "regional-promotion",
+  "output",
+  "github-repository",
+]);
 
 function run(command, args) {
   return execFileSync(command, args, {
@@ -74,6 +80,40 @@ async function readJson(path, label, maximumBytes) {
   }
 }
 
+function resolveGitHubRepository(explicit) {
+  const configured = explicit?.trim() || process.env.GITHUB_REPOSITORY?.trim();
+  if (configured) return configured;
+  let remote;
+  try {
+    remote = run("git", ["remote", "get-url", "origin"]);
+  } catch {
+    throw new Error(
+      "Pass --github-repository owner/repo; no origin remote is configured.",
+    );
+  }
+  const match =
+    /github\.com[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?$/u.exec(
+      remote,
+    );
+  if (!match) {
+    throw new Error(
+      "Pass --github-repository owner/repo; origin is not a github.com remote.",
+    );
+  }
+  return `${match[1]}/${match[2]}`;
+}
+
+function requireGitHubToken() {
+  const token =
+    process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim();
+  if (!token) {
+    throw new Error(
+      "GITHUB_TOKEN or GH_TOKEN is required to verify remote release evidence.",
+    );
+  }
+  return token;
+}
+
 async function main() {
   const values = parseArguments(process.argv.slice(2));
   const changedPaths = run("git", ["diff", "--name-only", "HEAD", "--"]);
@@ -96,12 +136,24 @@ async function main() {
     regionalPromotion,
     commit,
   );
+  const repository = resolveGitHubRepository(values.get("github-repository"));
+  const token = requireGitHubToken();
+  const githubVerification = await verifyGitHubReleaseEvidence(report, {
+    repository,
+    token,
+    apiBaseUrl: process.env.GITHUB_API_URL?.trim() || "https://api.github.com",
+    serverUrl: process.env.GITHUB_SERVER_URL?.trim() || "https://github.com",
+  });
+  const verifiedReport = { ...report, githubVerification };
   const path = outputPath(values.get("output"));
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, `${JSON.stringify(report, null, 2)}\n`, { flag: "wx" });
+  await writeFile(path, `${JSON.stringify(verifiedReport, null, 2)}\n`, {
+    flag: "wx",
+  });
   console.log(
     `External release gates: revision=${report.candidate.commit}; ` +
-      `decision=${report.decision}; report=${relative(root, path)}`,
+      `repository=${repository}; decision=${report.decision}; ` +
+      `report=${relative(root, path)}`,
   );
   console.log("Final manual Go/No-Go approval is still required.");
 }

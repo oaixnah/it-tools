@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P2-1 真实远端证据待权限；P0-3/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -178,7 +178,7 @@
 | P1-2c | P1     | 结果/错误组件共享     | 已完成 | 维护者 | `tool-feedback-shared.tsx`；144 处 alert、20 结果卡、22 空结果收敛；一致性守卫；`verify:quick`、`build`、8 项 Chromium          |
 | P1-3  | P1     | 双语完整性            | 已完成 | 维护者 | `bilingual-consistency.test.ts`；`i18n:check`；registry/字典/源码守卫；明确 locale 传递；`verify:quick`、`build`、2 项 Chromium |
 | P1-4  | P1     | 文档合并              | 已完成 | 维护者 | `docs/release-index.md`；`docs/adr/`；链接/锚点校验；`docs:check`、`format:check`、`verify:quick`                               |
-| P2-1  | P2     | 外部证据校验          | 未开始 | 待指定 |                                                                                                                                 |
+| P2-1  | P2     | 外部证据校验          | 已完成 | 维护者 | `github-evidence.mjs`；PR/run/compare/分支保护 API 复核；负向测试；真实证据待外部 Token                                         |
 | P2-2  | P2     | 镜像 digest/SBOM/扫描 | 未开始 | 待指定 |                                                                                                                                 |
 | P2-3  | P2     | smoke 语义统一        | 未开始 | 待指定 |                                                                                                                                 |
 | P2-4a | P2     | 安全头/CSP 基线       | 已完成 | 维护者 | `src/lib/security/headers.ts`；report-only 默认；单元/E2E/构建通过                                                              |
@@ -220,3 +220,5 @@
 > 2026-11-09：P2-4c internal ACL/限流已完成（可选 CIDR allowlist、固定窗口限流、403/429/503 与 no-store 响应；两个 internal 路由接入）。
 >
 > 2026-11-09：P2-4d 迁移台账已完成（顺序/命名/事务/危险语句校验、SHA-256 报告、`schema_migration` 台账、dry-run/apply/baseline、advisory lock；`migrations:check` 进入 `verify:delivery` 与 PR CI）。`pnpm verify:delivery`、完整生产 PWA（99 通过/99 跳过）与定向安全头/反馈 Chromium 通过；完整 Chromium 的 15 条既有 CodeMirror 断言失败不属于本项。P2-4e 保持阻塞。
+
+> 2026-11-09：P2-1 GitHub API 复核已完成本地可验证部分（`github-evidence.mjs` 校验 PR 头 SHA、Actions run ID/状态/工作流/事件/提交、后继提交 compare 的 docs-only 变更和 `main`/`codex/dev` 分支保护；`release:verify-external` 缺少 `GITHUB_TOKEN`/`GH_TOKEN` 时失败关闭，并把脱敏 `githubVerification` 写入 `.next/` 报告；16 项定向单元测试覆盖假 run ID、错 SHA、失败 run、伪造 URL、缺保护、错 PR 头和后继应用改动）。真实 PR/run/分支保护证据仍需有权限环境采集，P2-3 为下一项。

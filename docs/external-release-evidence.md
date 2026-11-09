@@ -38,6 +38,29 @@ pnpm release:verify-external -- \
 
 输出写入 `.next/release/external-release-gate-report.json`。命令要求工作树没有已跟踪改动，所有证据与当前 `HEAD` 一致，且输出路径只能位于 `.next/`。
 
+严格验收现在还会调用 GitHub REST API 复核远端证据；只校验自报 JSON 不再能生成可发布报告。
+
+## GitHub API 复核
+
+`release:verify-external` 需要以下环境配置：
+
+- `GITHUB_TOKEN` 或 `GH_TOKEN`：只从环境变量读取，不接受命令行参数，也不会写入报告。Token 必须能读取仓库内容、Actions、Pull requests 和分支保护（分支保护通常需要仓库管理员读取权限）。
+- 仓库：优先使用 `--github-repository owner/repo`，其次 `GITHUB_REPOSITORY`，最后从 `origin` remote 推导。
+- GitHub Enterprise Server 可用 `GITHUB_API_URL` 与 `GITHUB_SERVER_URL` 覆盖默认的 `https://api.github.com` 和 `https://github.com`。
+
+复核内容：
+
+- PR 证据 URL 必须是同仓库 pull request；API 返回的 `head.sha` 必须等于候选提交，`html_url` 必须与证据一致。
+- quality、global/cn 容器和三次 full-browser 证据 URL 必须是同仓库 canonical Actions run URL；API 返回的 run ID、`head_sha`、`status=completed`、`conclusion=success`、工作流路径、事件和 `html_url` 必须匹配。
+- full-browser 运行必须是首次尝试（`run_attempt=1`）；失败后仅重跑 job 或重跑轮次不能作为一次成功运行。
+- 后继提交的 `unchangedApplicationEvidenceUrl` 必须是同仓库 GitHub compare URL；compare API 只能包含 `.opencode/`、`docs/`、`AGENTS.md` 或 `README.md` 变更。比较结果被截断时失败关闭。
+- `main` 与 `codex/dev` 的分支保护由 API 读取，必须包含三项必需检查；设置页链接仍需与同仓库一致。
+- 缺少 Token、Token 权限不足、API 不可用、run/PR/compare 不存在或任何字段不匹配都会拒绝生成报告。报告只追加脱敏的 `githubVerification`，不包含 Token、请求头或响应正文。
+
+区域 smoke 的 staging/ci-local 证据标记由 P2-3 的晋级校验负责；本命令仍要求区域晋级报告与候选 SHA 一致，并拒绝跨区回退、跨区同步或非 eligible 结论。
+
+`release:status-external` 仍可在没有 GitHub 凭据时离线查看结构缺口，但它不是严格验收，也不会执行上述 API 复核。
+
 ## 数据最小化
 
 - 证据 URL 必须是无用户名、密码、查询参数或 fragment 的 HTTPS 地址；不要使用带签名 Token 的临时下载链接。
@@ -201,6 +224,7 @@ pnpm release:verify-external -- \
 - 键盘、VoiceOver、隐私任一人工检查未通过；
 - 有效参与者不在 5–8 名、任一语言少于 2 名、三项任务数据不完整或总体独立完成率低于 80%；
 - 任一语言存在重复阻断问题、仍有阻断/严重问题，或关键隐私理解未通过；
-- JSON 含多余字段、非 HTTPS/带凭据的证据 URL、非法 reviewer ID 或不一致汇总。
+- JSON 含多余字段、非 HTTPS/带凭据的证据 URL、非法 reviewer ID 或不一致汇总；
+- 缺少 GitHub Token、API 不可用、PR 头 SHA 不一致、run 不存在/失败/工作流或事件不符、后继提交包含应用改动，或分支保护缺失必需检查。
 
 即使机器报告通过，仍必须由发布负责人根据[发布候选就绪清单](release-readiness-checklist.md)作出最终人工 Go/No-Go；区域晋级、切流和销售启用继续分别批准。
