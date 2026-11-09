@@ -136,10 +136,10 @@ export const browserPdfTextWatermarkRuntime: PdfTextWatermarkRuntime = {
       (textWidth / 2) * Math.sin(radians) +
       (textHeight / 2) * Math.cos(radians);
     for (const page of document.getPages()) {
-      const { width, height } = page.getSize();
+      const { x, y, width, height } = page.getCropBox();
       page.drawText(options.text, {
-        x: width / 2 - centerX,
-        y: height / 2 - centerY,
+        x: x + width / 2 - centerX,
+        y: y + height / 2 - centerY,
         size: options.fontSize,
         font,
         color: parseHexColor(options.color),

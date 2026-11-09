@@ -169,6 +169,22 @@ describe("SQL DDL generation", () => {
     );
   });
 
+  it.each(["mysql", "mariadb", "sqlserver"] as const)(
+    "rejects large unsupported primary key types for %s",
+    (dialect) => {
+      for (const type of ["text", "json", "binary"] as const) {
+        expect(
+          generate(dialect, [
+            column({ type, primaryKey: true, nullable: false }),
+          ]),
+        ).toMatchObject({
+          ok: false,
+          error: { code: "UNSUPPORTED_VALUE", path: "columns.0.type" },
+        });
+      }
+    },
+  );
+
   it("emits explicit nullability and an ordered table-level composite key", () => {
     const result = generate("postgresql", [
       column({

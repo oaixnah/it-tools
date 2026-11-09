@@ -65,7 +65,6 @@ export function isFreshToolFileHandoff(
     hasFreshBase(handoff, now) &&
     typeof File !== "undefined" &&
     handoff.file instanceof File &&
-    handoff.file.size > 0 &&
     handoff.file.size <= maximumWorkspaceFileBytes &&
     handoff.file.name.length > 0 &&
     handoff.file.name.length <= 255 &&

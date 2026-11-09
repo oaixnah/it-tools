@@ -180,6 +180,21 @@ export function generateDdl(
         "Primary key columns cannot be nullable.",
         `${path}.nullable`,
       );
+    if (column.primaryKey) {
+      const unsupportedKeyType =
+        (request.dialect === "mysql" ||
+          request.dialect === "mariadb" ||
+          request.dialect === "sqlserver") &&
+        (column.type === "text" ||
+          column.type === "json" ||
+          column.type === "binary");
+      if (unsupportedKeyType)
+        return failure(
+          "UNSUPPORTED_VALUE",
+          `${column.type} columns cannot be primary keys for ${request.dialect}.`,
+          `${path}.type`,
+        );
+    }
     if (column.type === "decimal") {
       if (
         !Number.isInteger(column.precision) ||

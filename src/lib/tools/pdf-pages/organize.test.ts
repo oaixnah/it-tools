@@ -46,6 +46,23 @@ describe("parsePdfPageInstructions", () => {
     },
   );
 
+  it("normalizes negative source rotations", async () => {
+    const document = await PDFDocument.create();
+    document.addPage([100, 100]).setRotation(degrees(-90));
+    const file = new File([await document.save()], "negative.pdf", {
+      type: "application/pdf",
+    });
+    const result = await executePdfOrganize(
+      file,
+      "1",
+      browserPdfOrganizeRuntime,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.pages[0]?.outputRotation).toBe(270);
+    }
+  });
+
   it("enforces the expanded page limit", () => {
     expect(parsePdfPageInstructions("1-3", 3, 2)).toMatchObject({
       ok: false,

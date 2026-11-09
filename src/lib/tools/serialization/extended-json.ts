@@ -72,6 +72,10 @@ function decimalBigInt(value: unknown, label: string) {
   return BigInt(value);
 }
 
+function binaryFromBase64(value: string) {
+  return value === "" ? new Uint8Array() : base64ToBytes(value);
+}
+
 function parseMarker(
   payload: Record<string, unknown>,
   visit: (value: unknown) => unknown,
@@ -80,7 +84,7 @@ function parseMarker(
     case "bytes":
       if (typeof payload.base64 !== "string")
         throw new Error("bytes.base64 must be a string.");
-      return base64ToBytes(payload.base64);
+      return binaryFromBase64(payload.base64);
     case "bigint":
       return decimalBigInt(payload.value, "bigint.value");
     case "number":
@@ -113,7 +117,10 @@ function parseMarker(
         throw new Error("MessagePack extension code must fit in int8.");
       if (typeof payload.base64 !== "string")
         throw new Error("messagepack-extension.base64 must be a string.");
-      return new MessagePackExtensionValue(code, base64ToBytes(payload.base64));
+      return new MessagePackExtensionValue(
+        code,
+        binaryFromBase64(payload.base64),
+      );
     }
     case "timestamp": {
       const seconds = decimalBigInt(payload.seconds, "timestamp.seconds");

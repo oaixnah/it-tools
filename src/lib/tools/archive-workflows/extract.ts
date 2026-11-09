@@ -1,5 +1,6 @@
-import { gunzipSync, inflateSync } from "fflate";
+import { Gunzip, inflateSync } from "fflate";
 
+import { crc32 } from "@/lib/tools/checksums";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { archivePathProblem, canonicalArchivePath } from "./path";
 import {
@@ -449,14 +450,36 @@ function parseTar(
   return { ok: true, value: { format, archiveBytes, content: bytes, entries } };
 }
 
-function crc32(bytes: Uint8Array) {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit += 1)
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+function concatChunks(chunks: Uint8Array[], total: number) {
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
   }
-  return (crc ^ 0xffffffff) >>> 0;
+  return output;
+}
+
+function gunzipAll(bytes: Uint8Array, maximumBytes: number) {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let exceeded = false;
+  const stream = new Gunzip((chunk) => {
+    if (exceeded) return;
+    total += chunk.length;
+    if (total > maximumBytes) {
+      exceeded = true;
+      return;
+    }
+    chunks.push(chunk);
+  });
+  try {
+    stream.push(bytes, true);
+  } catch {
+    return null;
+  }
+  if (exceeded) return "limit" as const;
+  return concatChunks(chunks, total);
 }
 
 function parseGzip(bytes: Uint8Array): ToolExecutionResult<ParsedArchive> {
@@ -480,20 +503,24 @@ function parseGzip(bytes: Uint8Array): ToolExecutionResult<ParsedArchive> {
       "The Gzip output exceeds the 100 MiB expanded-data limit.",
       "file",
     );
-  let output: Uint8Array;
-  try {
-    output = gunzipSync(bytes, { out: new Uint8Array(declaredBytes) });
-  } catch {
+  const output = gunzipAll(bytes, maximumArchiveExpandedBytes);
+  if (output === "limit")
+    return fail(
+      "LIMIT_EXCEEDED",
+      "The Gzip output exceeds the 100 MiB expanded-data limit.",
+      "file",
+    );
+  if (!output)
     return fail(
       "INVALID_INPUT",
       "The Gzip stream failed integrity validation.",
       "file",
     );
-  }
-  if (
-    output.byteLength !== declaredBytes ||
-    crc32(output) !== u32(bytes, bytes.length - 8)
-  )
+  const lastMember =
+    output.byteLength >= declaredBytes
+      ? output.subarray(output.byteLength - declaredBytes)
+      : null;
+  if (!lastMember || crc32(lastMember) !== u32(bytes, bytes.length - 8))
     return fail(
       "INVALID_INPUT",
       "The Gzip stream failed integrity validation.",
@@ -520,7 +547,7 @@ function parseGzip(bytes: Uint8Array): ToolExecutionResult<ParsedArchive> {
           dataOffset: 0,
           compressedBytes: bytes.length,
           method: "gzip",
-          crc32: u32(bytes, bytes.length - 8),
+          crc32: crc32(output),
         },
       ],
     },
