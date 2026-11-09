@@ -76,6 +76,20 @@ describe("color foundations", () => {
       },
     });
     expect(
+      parseHexColor("#1122334", "color", {
+        allowAlpha: true,
+        emptyMessage: "Enter a color.",
+        invalidMessage: "Invalid color.",
+      }),
+    ).toEqual({
+      ok: false,
+      error: {
+        code: "INVALID_INPUT",
+        message: "Invalid color.",
+        path: "color",
+      },
+    });
+    expect(
       parseHexColor("#33669980", "color", {
         allowAlpha: false,
         emptyMessage: "Enter a color.",

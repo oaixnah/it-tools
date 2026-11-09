@@ -41,6 +41,30 @@ describe("analyzeCacheControl", () => {
     );
   });
 
+  it("applies field-qualified no-cache and private without disabling reuse or storage", () => {
+    const result = analyzeCacheControl({
+      context: "response",
+      headers:
+        'Cache-Control: max-age=60, no-cache="Set-Cookie", private="Set-Cookie"',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.privateCache).toMatchObject({
+      store: true,
+      reuseWithoutValidation: true,
+    });
+    expect(result.value.sharedCache).toMatchObject({
+      store: true,
+      reuseWithoutValidation: true,
+    });
+    expect(result.value.sharedCache.reasons.join(" ")).toContain(
+      "private only excludes",
+    );
+    expect(result.value.sharedCache.reasons.join(" ")).toContain(
+      "no-cache only requires validation",
+    );
+  });
+
   it("uses Expires minus Date only when max-age is absent", () => {
     const result = analyzeCacheControl({
       context: "response",

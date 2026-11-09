@@ -26,6 +26,32 @@ describe("parseHttpFieldSection", () => {
     );
   });
 
+  it("recognizes absolute-form and CONNECT authority-form request lines", () => {
+    const absolute = parseHttpFieldSection(
+      "GET http://example.com/path HTTP/1.1\nHost: example.com",
+    );
+    expect(absolute.ok).toBe(true);
+    if (absolute.ok) {
+      expect(absolute.value.startLine).toBe(
+        "GET http://example.com/path HTTP/1.1",
+      );
+      expect(getHttpFields(absolute.value, "host")[0]?.value).toBe(
+        "example.com",
+      );
+    }
+
+    const connect = parseHttpFieldSection(
+      "CONNECT example.com:443 HTTP/1.1\nHost: example.com",
+    );
+    expect(connect.ok).toBe(true);
+    if (connect.ok) {
+      expect(connect.value.startLine).toBe("CONNECT example.com:443 HTTP/1.1");
+      expect(getHttpFields(connect.value, "host")[0]?.value).toBe(
+        "example.com",
+      );
+    }
+  });
+
   it.each([
     ["", "EMPTY_INPUT"],
     ["Bad Field: value", "INVALID_INPUT"],

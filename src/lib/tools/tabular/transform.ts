@@ -130,7 +130,7 @@ function markdownCells(line: string) {
   let escaped = false;
   for (const char of body) {
     if (escaped) {
-      cell += char;
+      cell += char === "|" || char === "\\" ? char : `\\${char}`;
       escaped = false;
     } else if (char === "\\") escaped = true;
     else if (char === "|") {
@@ -138,6 +138,7 @@ function markdownCells(line: string) {
       cell = "";
     } else cell += char;
   }
+  if (escaped) cell += "\\";
   cells.push(cell.trim().replace(/<br\s*\/?>/gi, "\n"));
   return cells;
 }
@@ -176,6 +177,39 @@ function splitSqlList(text: string): string[] {
   items.push(value.trim());
   return items;
 }
+function sqlRowGroups(text: string): string[] {
+  const groups: string[] = [];
+  let index = 0;
+  while (index < text.length) {
+    while (index < text.length && /[\s,]/u.test(text[index]!)) index += 1;
+    if (index >= text.length) break;
+    if (text[index] !== "(") throw new Error("Invalid INSERT values.");
+    index += 1;
+    const start = index;
+    let quote = false;
+    while (index < text.length) {
+      const char = text[index]!;
+      if (char === "'") {
+        if (quote && text[index + 1] === "'") {
+          index += 2;
+          continue;
+        }
+        quote = !quote;
+        index += 1;
+        continue;
+      }
+      if (!quote && char === ")") break;
+      index += 1;
+    }
+    if (quote) throw new Error("Unclosed SQL string literal.");
+    if (index >= text.length || text[index] !== ")")
+      throw new Error("Invalid INSERT values.");
+    groups.push(text.slice(start, index));
+    index += 1;
+  }
+  return groups;
+}
+
 function sqlCell(token: string): TabularCell {
   if (/^null$/i.test(token)) return null;
   if (/^(true|false)$/i.test(token)) return /^true$/i.test(token);
@@ -195,11 +229,11 @@ function parseSql(text: string): TabularDataset {
   const names = splitSqlList(match[1]).map((name) =>
     name.trim().replace(/^["`[]|["`\]]$/g, ""),
   );
-  const groups = [...match[2].matchAll(/\(([^()]*)\)\s*(?:,|$)/g)];
+  const groups = sqlRowGroups(match[2]);
   if (!groups.length) throw new Error("INSERT contains no rows.");
   return checkWidth({
     columns: columns(names),
-    rows: groups.map((group) => splitSqlList(group[1]).map(sqlCell)),
+    rows: groups.map((group) => splitSqlList(group).map(sqlCell)),
   });
 }
 
@@ -402,11 +436,13 @@ export function convertColumn(
         return type === "date" ? new Date(raw).toISOString() : raw;
       }
       if (type === "integer") {
+        if (!raw.trim()) return null;
         const number = Number(raw);
         if (!Number.isInteger(number)) throw new Error();
         return number;
       }
       if (type === "number") {
+        if (!raw.trim()) return null;
         const number = Number(raw);
         if (!Number.isFinite(number)) throw new Error();
         return number;

@@ -903,7 +903,7 @@ function assertValidUnicode(value: string) {
     const code = value.charCodeAt(index);
     if (code >= 0xd800 && code <= 0xdbff) {
       const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff)
+      if (!Number.isInteger(next) || next < 0xdc00 || next > 0xdfff)
         throw new Error("Input contains an isolated high surrogate.");
       index++;
     } else if (code >= 0xdc00 && code <= 0xdfff) {

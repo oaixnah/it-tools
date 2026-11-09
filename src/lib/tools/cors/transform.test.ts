@@ -63,6 +63,64 @@ describe("analyzeCors", () => {
     }
   });
 
+  it("treats a simple Range header as safelisted and multi-range as preflighted", () => {
+    const simple = analyzeCors({
+      ...base,
+      requestHeaders: "Range: bytes=0-1",
+    });
+    expect(simple.ok).toBe(true);
+    if (simple.ok) {
+      expect(simple.value.preflightRequired).toBe(false);
+      expect(simple.value.readable).toBe(true);
+      expect(simple.value.nonSafelistedRequestHeaders).toEqual([]);
+    }
+
+    const complex = analyzeCors({
+      ...base,
+      requestHeaders: "Range: bytes=0-1, 5-6",
+    });
+    expect(complex.ok).toBe(true);
+    if (complex.ok) {
+      expect(complex.value.preflightRequired).toBe(true);
+      expect(complex.value.nonSafelistedRequestHeaders).toEqual(["range"]);
+    }
+  });
+
+  it("does not let a header wildcard allow Authorization", () => {
+    const result = analyzeCors({
+      ...base,
+      requestHeaders: "Authorization: Bearer token",
+      responseHeaders: [
+        "Access-Control-Allow-Origin: https://app.example",
+        "Access-Control-Allow-Methods: GET",
+        "Access-Control-Allow-Headers: *",
+      ].join("\n"),
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.preflightRequired).toBe(true);
+      expect(result.value.preflightAllowed).toBe(false);
+      expect(result.value.readable).toBe(false);
+    }
+  });
+
+  it("does not require Allow-Methods for a safelisted method", () => {
+    const result = analyzeCors({
+      ...base,
+      requestHeaders: "X-Trace: one",
+      responseHeaders: [
+        "Access-Control-Allow-Origin: https://app.example",
+        "Access-Control-Allow-Headers: X-Trace",
+      ].join("\n"),
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.preflightRequired).toBe(true);
+      expect(result.value.preflightAllowed).toBe(true);
+      expect(result.value.readable).toBe(true);
+    }
+  });
+
   it("rejects credentialed wildcards and missing credential permission", () => {
     const result = analyzeCors({
       ...base,

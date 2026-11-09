@@ -9,14 +9,12 @@ import type { ExpressionInput, ExpressionOutput } from "./types";
 function parseObject(
   text: string | undefined,
   label: string,
-): Record<string, string> {
+): Record<string, unknown> {
   if (!text?.trim()) return {};
   const value = JSON.parse(text) as unknown;
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new Error(`${label} must be a JSON object.`);
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, String(item)]),
-  );
+  return Object.fromEntries(Object.entries(value));
 }
 
 function parseXml(text: string) {
