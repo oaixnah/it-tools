@@ -8,7 +8,7 @@ export function downloadHref(href: string, fileName: string) {
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   downloadHref(url, fileName);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function downloadParts(

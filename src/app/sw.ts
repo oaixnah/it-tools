@@ -18,6 +18,7 @@ import {
 import {
   getPwaOfflineToolsUrl,
   pwaOfflineUrl,
+  pwaPrecacheIgnoredParameters,
   resolvePwaOfflineToolPath,
 } from "@/lib/pwa/config";
 
@@ -106,7 +107,7 @@ const serwist = new Serwist({
   precacheOptions: {
     cleanupOutdatedCaches: true,
     concurrency: 10,
-    ignoreURLParametersMatching: [/^utm_/, /^source$/],
+    ignoreURLParametersMatching: pwaPrecacheIgnoredParameters,
   },
   skipWaiting: false,
   clientsClaim: true,

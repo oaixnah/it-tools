@@ -40,31 +40,26 @@ export function getDataFormatLanguage(format: DataFormat): Language {
   return dataFormatLanguages[format];
 }
 
-export function getCodeLanguage(language: string): Extension {
-  switch (language) {
-    case "typescript":
-      return StreamLanguage.define(typescript);
-    case "javascript":
-      return javascriptLanguage({ jsx: true });
-    case "html":
-      return html();
-    case "css":
-      return css();
-    case "markdown":
-      return markdown();
-    case "sql":
-      return StreamLanguage.define(standardSQL);
-    case "go":
-      return StreamLanguage.define(c);
-    case "java":
-      return StreamLanguage.define(java);
-    case "python":
-      return StreamLanguage.define(python);
-    case "csharp":
-      return StreamLanguage.define(csharp);
-    case "rust":
-      return StreamLanguage.define(rust);
-    default:
-      return plainTextLanguage;
-  }
+const codeLanguages = {
+  "plain-text": plainTextLanguage,
+  text: plainTextLanguage,
+  typescript: StreamLanguage.define(typescript),
+  javascript: javascriptLanguage({ jsx: true }),
+  json: jsonLanguage,
+  xml: xmlLanguage,
+  html: html(),
+  css: css(),
+  markdown: markdown(),
+  sql: StreamLanguage.define(standardSQL),
+  go: StreamLanguage.define(c),
+  java: StreamLanguage.define(java),
+  python: StreamLanguage.define(python),
+  csharp: StreamLanguage.define(csharp),
+  rust: StreamLanguage.define(rust),
+} satisfies Record<string, Extension>;
+
+export type CodeLanguage = keyof typeof codeLanguages;
+
+export function getCodeLanguage(language: CodeLanguage): Extension {
+  return codeLanguages[language];
 }

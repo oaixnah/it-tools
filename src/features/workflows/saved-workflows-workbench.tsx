@@ -160,6 +160,7 @@ function copyFor(locale: Locale) {
       : "This removes only the locally saved tool order and does not affect tool data.",
     deleted: zh ? "工作流已删除" : "Workflow deleted",
     close: zh ? "取消" : "Cancel",
+    dialogClose: zh ? "关闭" : "Close",
     confirmDelete: zh ? "确认删除" : "Delete workflow",
     steps: (count: number) => (zh ? `${count} 步` : `${count} steps`),
     updatedAt: zh ? "更新于" : "Updated",
@@ -661,7 +662,7 @@ export function SavedWorkflowsWorkbench({
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
       >
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.dialogClose} className="p-5">
           <DialogTitle>{copy.deleteTitle}</DialogTitle>
           <DialogDescription>{copy.deleteDescription}</DialogDescription>
           <div className="mt-5 flex justify-end gap-2">

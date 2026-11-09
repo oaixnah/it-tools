@@ -96,6 +96,10 @@ function copyFor(locale: Locale, reason: FeedbackPublicConfig["reason"]) {
     offlineError: zh
       ? "当前离线，恢复网络后再提交。"
       : "You are offline. Reconnect before submitting.",
+    verificationUnavailable: zh
+      ? "验证组件加载失败，请重试。"
+      : "Verification could not load. Please retry.",
+    retryVerification: zh ? "重试验证" : "Retry verification",
   };
 }
 
@@ -122,6 +126,8 @@ export function FeedbackForm({
   const [submitting, setSubmitting] = React.useState(false);
   const [status, setStatus] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState(false);
+  const [verificationError, setVerificationError] = React.useState(false);
+  const [scriptAttempt, setScriptAttempt] = React.useState(0);
 
   React.useEffect(() => {
     const update = () => setIsOnline(navigator.onLine);
@@ -143,13 +149,19 @@ export function FeedbackForm({
     ) {
       return;
     }
-    widgetId.current = window.turnstile.render(widgetHost.current, {
-      sitekey: siteKey,
-      action: "feedback",
-      callback: setToken,
-      "expired-callback": () => setToken(""),
-      "error-callback": () => setToken(""),
-    });
+    try {
+      widgetId.current = window.turnstile.render(widgetHost.current, {
+        sitekey: siteKey,
+        action: "feedback",
+        callback: setToken,
+        "expired-callback": () => setToken(""),
+        "error-callback": () => setToken(""),
+      });
+      setVerificationError(false);
+    } catch {
+      widgetId.current = null;
+      setVerificationError(true);
+    }
   }, [enabled, siteKey]);
 
   React.useEffect(() => {
@@ -167,6 +179,16 @@ export function FeedbackForm({
     if (widgetId.current && window.turnstile) {
       window.turnstile.reset(widgetId.current);
     }
+  }
+
+  function retryVerification() {
+    setToken("");
+    setVerificationError(false);
+    if (widgetId.current && window.turnstile) {
+      window.turnstile.remove(widgetId.current);
+      widgetId.current = null;
+    }
+    setScriptAttempt((current) => current + 1);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -257,9 +279,11 @@ export function FeedbackForm({
       aria-labelledby="feedback-title"
     >
       <Script
+        key={scriptAttempt}
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
         onReady={renderWidget}
+        onError={() => setVerificationError(true)}
       />
       <h2 id="feedback-title" className="text-base font-semibold">
         {copy.title}
@@ -331,6 +355,21 @@ export function FeedbackForm({
           </label>
         ) : null}
         <div ref={widgetHost} role="group" aria-label="Cloudflare Turnstile" />
+        {verificationError ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-destructive text-xs">
+              {copy.verificationUnavailable}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={retryVerification}
+            >
+              {copy.retryVerification}
+            </Button>
+          </div>
+        ) : null}
         <p className="text-muted-foreground text-[11px] leading-5">
           {copy.provider}
         </p>

@@ -90,7 +90,10 @@ export async function executeExpression(
         null,
         evaluateXPath.ALL_RESULTS_TYPE,
         {
-          namespaceResolver: (prefix) => namespaces[prefix] ?? null,
+          namespaceResolver: (prefix) => {
+            const value = namespaces[prefix];
+            return typeof value === "string" ? value : null;
+          },
         },
       );
       const serializer = new XMLSerializer();

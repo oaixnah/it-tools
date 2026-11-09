@@ -1390,6 +1390,7 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-11-09 | P1-2a 下载机制共享完成，20 个工具统一落盘 helper                                   |
 | 2026-11-09 | P1-2b 复制反馈共享完成，统一提示并移除 7 处直接 clipboard 写入与重复 toast         |
 | 2026-11-09 | P1-2c 结果/错误组件共享完成，144 处 alert 与 42 个结果/空状态收敛                  |
+| 2026-11-10 | UI 框架与公共模块修复批次完成并验证；离线、工作区、历史、编辑器与本地化边界收敛    |
 
 ## 维护优化 P1-1：工具注册一致性（2026-11-09）
 
@@ -1771,3 +1772,7 @@ CI 证据对齐 P0-3 已完成本地可验证部分。PR quality 任务显式检
 区域镜像供应链 P2-2a 已完成本地可验证切片。`config/deployment-regions.json` 新增 SPDX SBOM、Trivy 阻断严重度和分区签名策略；`supply-chain-evidence.mjs` 校验两区不可变 `sha256` digest、不同本区 registry、SBOM 哈希/大小、扫描严重度、global GitHub OIDC keyless identity 与 cn 区域本地 cosign key fingerprint，并只输出 `eligible-for-registry-manual-approval`。`create-supply-chain-evidence.mjs` 从 Syft/Trivy/cosign 报告生成脱敏证据，`verify-supply-chain-evidence.mjs` 将其绑定当前完整 SHA 和工作树。PR `Regional container` 改为检出 PR 头 SHA，并为每个区域上传 SPDX SBOM 与 Trivy JSON artifact，仅证明构建产物；新增 `Regional supply chain` `workflow_dispatch` 骨架，要求区域本地 self-hosted runner、独立 environment/registry、global keyless 与 cn 本地密钥，并在推送后解析 digest、签名、验证、扫描和产出证据。`deployment:check` 与 `release:report` 已锁定工作流片段。定向供应链单元测试、`deployment:check`、`verify:delivery` 通过；真实 registry 推送、digest、签名和两区 artifact 仍需区域权限，记为 P2-2b，发布和产品状态不提升。下一任务推进 P2-4e 的本地可验证准备。
 
 Staging 安全演练证据 P2-4e 已完成本地可验证切片。新增 `src/lib/deployment/staging-security-evidence.mjs`，把两区 CSP report-only 观察、受控代理 IP、internal ACL/限流状态码和迁移 dry-run/apply/restore 绑定到同一完整 SHA 与当前 `migrations/*.sql` 最新校验和；`global` 要求 Turnstile/反馈覆盖和 `remoteip` 稳定性，`cn` 将对应字段固定为 `null`，证据缺失、意外来源、伪造左侧转发项、错误状态码、迁移台账漂移或恢复后台账不一致均失败关闭。`security:prepare-drill` 生成故意 pending 的模板，`security:verify-drill` 重新读取当前迁移台账并输出脱敏 gate report，结论最多为 `eligible-for-staging-security-manual-approval`；`release:report` 已锁定两个脚本入口。新增定向 10 项负向测试，`pnpm verify:quick`（unit 251 文件 2,473 项、component 159 文件 711 项）、`pnpm verify:delivery`（276 页构建、迁移台账 7 文件、PWA 51 条/11,805,503 字节 target）通过；提交后 pending 模板演练以 `CSP_NOT_OBSERVED` 失败关闭且未生成 gate report。真实 staging CSP 观察、代理头验证、数据库 apply/回滚和区域权限仍未执行，记为 P2-4f，发布和产品状态不提升。下一任务评估优化计划收口与归档。
+
+## UI 框架与公共模块修复批次（2026-11-10）
+
+本批次集中修复跨工具 UI 框架与公共模块边界，不改变工具注册、PWA 预缓存集合、隐私边界或服务端默认值。PWA 修复让预缓存匹配忽略帮助链接的 `?tool=` 反馈上下文，离线从工具页进入帮助不再落入未缓存兜底；语言切换保留 search/hash，404 与共享 Dialog 关闭按钮按 zh/en 本地化。工作区修复在 store 异步打开后卸载时关闭 IndexedDB 连接，同源 stale handoff 在 30 秒宽限期后清理，自动草稿仅在主输入为空时恢复，避免覆盖当前内容。历史动作标签集中到共享模块并覆盖字面与动态 action，无冲突恢复会自动关闭抽屉。共享编辑器语言扩展改为模块级缓存并补 `json`/`xml`/`text`；Turnstile 加载失败可重试，文本执行 hook 处理 rejection，文本 Worker 增加 10 秒超时；下载 object URL 延后 revoke；搜索与预设名改用确定性小写；主题菜单图标统一 16px；首页工具数与任务分组改为动态/派生校验；XPath namespaceResolver 同步收紧类型。`pnpm verify:quick` 与 `pnpm verify:delivery` 通过（lint、format、unit 254 文件 2,513 项、component 162 文件 729 项、docs:check、deployment contract、migration ledger、276 页生产构建）；定向 Chromium 6 项与离线帮助 PWA 1 项通过；PWA 指标读取 `.next/pwa-budget-report.json`，entries/bytes 保持 target。

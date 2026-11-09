@@ -11,9 +11,9 @@ import {
   useToolHistory,
 } from "./tool-history-provider";
 
-function Harness() {
+function Harness({ initialValue = "current" }: { initialValue?: string }) {
   const history = useToolHistory();
-  const [value, setValue] = React.useState("current");
+  const [value, setValue] = React.useState(initialValue);
   React.useEffect(
     () =>
       history.registerRestore({
@@ -218,5 +218,54 @@ describe("ToolHistoryProvider", () => {
     expect(
       await screen.findByText("No restorable executions yet."),
     ).toBeInTheDocument();
+  });
+
+  it("closes the drawer when restoring over an empty workspace", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolHistoryProvider tool={toolRegistry[0]} locale="en">
+        <Harness initialValue="" />
+      </ToolHistoryProvider>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Open execution history" }),
+      ).toBeEnabled(),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Open execution history" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Enable history for this tool" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "record" }));
+    await user.click(
+      screen.getByRole("button", { name: "Open execution history" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+
+    expect(screen.getByTestId("value")).toHaveTextContent("saved");
+    expect(
+      screen.queryByRole("dialog", { name: "Execution history" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("localizes the drawer close control", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolHistoryProvider tool={toolRegistry[0]} locale="zh">
+        <Harness />
+      </ToolHistoryProvider>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "打开执行历史" }),
+      ).toBeEnabled(),
+    );
+    await user.click(screen.getByRole("button", { name: "打开执行历史" }));
+    expect(screen.getByRole("button", { name: "关闭" })).toBeVisible();
   });
 });

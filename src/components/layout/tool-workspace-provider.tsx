@@ -67,6 +67,7 @@ import { useOptionalSavedWorkflowRun } from "./saved-workflow-run-provider";
 
 const channelName = "it-tools-workspace-data-v1";
 const storageSignalKey = "it-tools-workspace-data-signal-v1";
+const handoffSourceGraceMs = 30_000;
 export {
   isFreshToolFileHandoff,
   isFreshToolTextHandoff,
@@ -265,6 +266,7 @@ function workspaceCopy(locale: Locale) {
     incompatible: zh
       ? "该工作区数据与当前工具不兼容。"
       : "This workspace data is incompatible with the current tool.",
+    close: zh ? "关闭" : "Close",
   };
 }
 
@@ -343,7 +345,10 @@ export function ToolWorkspaceProvider({
         tool.sensitivity === "secret"
           ? getSessionWorkspaceDataStore()
           : await createWorkspaceDataStore();
-      if (!active) return;
+      if (!active) {
+        store.close();
+        return;
+      }
       storeRef.current = store;
       setPersistent(store.persistent && tool.sensitivity !== "secret");
       await refresh();
@@ -566,6 +571,7 @@ export function ToolWorkspaceProvider({
     if (pendingTextHandoff) return;
     hydratedDraftRef.current = true;
     if (primaryInput.persistable === false) return;
+    if (primaryInput.value.length > 0) return;
     if (!draft || draft.adapterVersion !== adapter.version) return;
     adapter.restoreDraft(draft.text);
   }, [adapter, draft, draftEnabled, pendingTextHandoff, primaryInput, ready]);
@@ -649,7 +655,19 @@ export function ToolWorkspaceProvider({
       setConfirmOverwrite(false);
       return;
     }
-    if (!ready || pendingHandoff.sourceTool === tool.slug) return;
+    if (!ready) return;
+    if (pendingHandoff.sourceTool === tool.slug) {
+      const elapsed = Date.now() - pendingHandoff.createdAt;
+      if (elapsed >= handoffSourceGraceMs) {
+        handoffContext.setHandoff(null);
+        return;
+      }
+      const timer = window.setTimeout(
+        () => handoffContext.setHandoff(null),
+        handoffSourceGraceMs - elapsed,
+      );
+      return () => window.clearTimeout(timer);
+    }
     if (!isFreshToolHandoff(pendingHandoff)) {
       handoffContext.setHandoff(null);
       return;
@@ -695,8 +713,7 @@ export function ToolWorkspaceProvider({
     if (!captured || !storeRef.current) return;
     const normalized = presetName.trim();
     const existing = presets.find(
-      (item) =>
-        item.name.toLocaleLowerCase() === normalized.toLocaleLowerCase(),
+      (item) => item.name.toLowerCase() === normalized.toLowerCase(),
     );
     const result = await storeRef.current.writePreset({
       id: existing?.id ?? randomId(),
@@ -882,7 +899,10 @@ export function ToolWorkspaceProvider({
         {children}
       </ToolWorkflowActionContext.Provider>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl">
+        <DialogContent
+          closeLabel={copy.close}
+          className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl"
+        >
           <DialogTitle className="flex items-center gap-2">
             <BriefcaseBusiness className="size-4" />
             {copy.title}
@@ -1206,7 +1226,7 @@ export function ToolWorkspaceProvider({
         open={persistenceEnabled && confirmEnable}
         onOpenChange={setConfirmEnable}
       >
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.confirmTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {copy.confirmDescription}
@@ -1234,7 +1254,7 @@ export function ToolWorkspaceProvider({
           if (!next) handoffContext!.setHandoff(null);
         }}
       >
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.overwriteTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {handoffContext.handoff &&

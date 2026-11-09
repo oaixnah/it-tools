@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import { toolRegistry, type RegisteredTool } from "@/lib/tools/registry";
 import { createSavedWorkflow } from "@/lib/workspace/saved-workflows";
+import type { ToolHandoff } from "@/lib/workspace/handoff";
 import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
 import {
   SavedWorkflowRunProvider,
@@ -26,6 +27,7 @@ import {
   isFreshToolTextHandoff,
   useToolFileInput,
   useToolFileOutput,
+  useToolHandoffSender,
   useToolPresetAdapter,
   useToolTextOutput,
 } from "./tool-workspace-provider";
@@ -93,16 +95,25 @@ function Harness({
   );
 }
 
-function WorkspaceHarness() {
+function WorkspaceHarness({
+  initialInput = "initial input",
+}: {
+  initialInput?: string;
+}) {
   return (
     <WorkspaceProvider>
       <ToolHandoffProvider>
         <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
-          <Harness />
+          <Harness initialInput={initialInput} />
         </ToolWorkspaceProvider>
       </ToolHandoffProvider>
     </WorkspaceProvider>
   );
+}
+
+function HandoffSeeder({ handoff }: { handoff: ToolHandoff }) {
+  const setHandoff = useToolHandoffSender();
+  return <button onClick={() => setHandoff(handoff)}>seed handoff</button>;
 }
 
 function ImportedDraftHarness() {
@@ -295,9 +306,9 @@ describe("ToolWorkspaceProvider", () => {
     ).toBe(false);
   });
 
-  it("opts into automatic drafts and restores the primary text input", async () => {
+  it("opts into automatic drafts and restores an empty primary text input", async () => {
     const user = userEvent.setup();
-    const view = render(<WorkspaceHarness />);
+    const view = render(<WorkspaceHarness initialInput="" />);
     await user.click(
       screen.getByRole("button", { name: "Open continuous workspace" }),
     );
@@ -316,10 +327,62 @@ describe("ToolWorkspaceProvider", () => {
     );
 
     view.unmount();
-    render(<WorkspaceHarness />);
+    render(<WorkspaceHarness initialInput="" />);
     expect(
       await screen.findByDisplayValue("saved draft", {}, { timeout: 2_000 }),
     ).toBeVisible();
+  });
+
+  it("keeps a non-empty current input instead of restoring an older draft", async () => {
+    const store = getSessionWorkspaceDataStore();
+    await store.setSetting({ toolSlug: "json-formatter", enabled: true });
+    await store.writeDraft({
+      toolSlug: "json-formatter",
+      adapterVersion: 1,
+      text: "older draft",
+      updatedAt: Date.now(),
+    });
+
+    render(<WorkspaceHarness initialInput="current input" />);
+
+    const input = await screen.findByDisplayValue("current input");
+    await new Promise((resolve) => window.setTimeout(resolve, 800));
+    expect(input).toHaveValue("current input");
+    expect(
+      (await getSessionWorkspaceDataStore().getDraft("json-formatter"))?.text,
+    ).toBe("current input");
+  });
+
+  it("does not apply a same-source handoff to the source tool or a later target", async () => {
+    const user = userEvent.setup();
+    const handoff: ToolHandoff = {
+      version: 1,
+      sourceTool: "json-formatter",
+      outputPortId: "primary-text-output",
+      text: "stale handoff",
+      createdAt: Date.now() - 30_000,
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <HandoffSeeder handoff={handoff} />
+        <ToolHarness slug="json-formatter" initialInput="current input" />
+      </ToolHandoffProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "seed handoff" }));
+    expect(screen.getByDisplayValue("current input")).toBeVisible();
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <HandoffSeeder handoff={handoff} />
+        <ToolHarness slug="yaml-formatter" initialInput="" />
+      </ToolHandoffProvider>,
+    );
+
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+    expect(screen.getByRole("textbox", { name: "primary input" })).toHaveValue(
+      "",
+    );
   });
 
   it("keeps local edits when another tab updates the same draft", async () => {

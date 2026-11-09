@@ -13,6 +13,8 @@ function cancelledResult(): ToolExecutionResult<TextToolResponse> {
   };
 }
 
+export const textWorkerTimeoutMs = 10_000;
+
 export class TextWorkerExecutor implements ToolExecutor<
   TextToolRequest,
   TextToolResponse
@@ -29,9 +31,11 @@ export class TextWorkerExecutor implements ToolExecutor<
       const worker = new Worker("/workers/text.worker.js", { type: "module" });
       const id = crypto.randomUUID();
       let settled = false;
+      let timer: number | undefined;
       const finish = (result: ToolExecutionResult<TextToolResponse>) => {
         if (settled) return;
         settled = true;
+        if (timer !== undefined) window.clearTimeout(timer);
         worker.terminate();
         options.signal?.removeEventListener("abort", handleAbort);
         resolve(result);
@@ -50,6 +54,17 @@ export class TextWorkerExecutor implements ToolExecutor<
               "The text worker could not complete the request.",
           },
         });
+      timer = window.setTimeout(
+        () =>
+          finish({
+            ok: false,
+            error: {
+              code: "INTERNAL_ERROR",
+              message: "The text worker exceeded the safe execution time.",
+            },
+          }),
+        textWorkerTimeoutMs,
+      );
       options.signal?.addEventListener("abort", handleAbort, { once: true });
       const request: TextWorkerRequest = { id, input };
       worker.postMessage(request);

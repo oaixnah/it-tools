@@ -91,4 +91,22 @@ describe("SidebarContent", () => {
       screen.queryByRole("link", { name: "Pro plans" }),
     ).not.toBeInTheDocument();
   });
+
+  it("labels primary navigation and only links rendered category panels", async () => {
+    const user = userEvent.setup();
+    render(<SidebarContent locale="en" dictionary={getDictionary("en")} />);
+
+    expect(
+      screen.getByRole("navigation", { name: "Primary navigation" }),
+    ).toBeInTheDocument();
+    const category = screen.getByRole("button", {
+      name: /Data & conversion/,
+    });
+    expect(category).not.toHaveAttribute("aria-controls");
+    await user.click(category);
+    expect(category).toHaveAttribute(
+      "aria-controls",
+      "sidebar-category-data-conversion",
+    );
+  });
 });

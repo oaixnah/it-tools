@@ -60,7 +60,7 @@ export function TextFileOverwriteDialog({
   const zh = locale === "zh";
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="p-5">
+      <DialogContent closeLabel={zh ? "关闭" : "Close"} className="p-5">
         <DialogTitle>
           {zh ? `覆盖“${targetLabel}”？` : `Replace “${targetLabel}”?`}
         </DialogTitle>

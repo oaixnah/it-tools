@@ -305,7 +305,8 @@ export function ToolLauncher({
               </p>
               <div className="mt-3 space-y-1 border-t pt-2">
                 {group.tools.map((slug) => {
-                  const taskTool = getTool(slug)!;
+                  const taskTool = getTool(slug);
+                  if (!taskTool) return null;
                   return (
                     <OfflineLink
                       key={slug}

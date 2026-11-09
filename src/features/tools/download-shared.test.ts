@@ -13,6 +13,7 @@ const revokeObjectURL = vi.fn();
 let downloadName = "";
 
 beforeEach(() => {
+  vi.useFakeTimers();
   createObjectURL.mockClear();
   revokeObjectURL.mockClear();
   downloadName = "";
@@ -26,6 +27,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -36,6 +39,7 @@ describe("shared download helpers", () => {
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
     expect(blob.type).toBe("text/plain;charset=utf-8");
     expect(downloadName).toBe("hello.txt");
+    vi.runAllTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:shared-download");
   });
 
@@ -80,6 +84,8 @@ describe("shared download helpers", () => {
   it("revokes the object URL after the anchor click", () => {
     const click = vi.mocked(HTMLAnchorElement.prototype.click);
     downloadText("hello", "hello.txt");
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
     expect(click.mock.invocationCallOrder[0]).toBeLessThan(
       revokeObjectURL.mock.invocationCallOrder[0]!,
     );

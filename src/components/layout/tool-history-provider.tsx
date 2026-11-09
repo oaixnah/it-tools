@@ -16,6 +16,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { RegisteredTool } from "@/lib/tools/registry";
 import type { ToolExecutionEvent } from "@/lib/tools/types";
 import { getHistoryPolicy } from "@/lib/workspace/history-policy";
+import { getHistoryActionLabel } from "@/lib/workspace/history-actions";
 import {
   createHistoryStore,
   getSessionHistoryStore,
@@ -104,6 +105,7 @@ function historyCopy(locale: Locale) {
       : "This tool may handle sensitive content. Enabling history stores restorable successful-operation snapshots on this device.",
     confirm: zh ? "确认开启" : "Enable",
     cancel: zh ? "取消" : "Cancel",
+    close: zh ? "关闭" : "Close",
     disableTitle: zh ? "关闭执行历史" : "Disable execution history",
     disableDescription: zh
       ? "停止记录新的操作。你可以保留或同时清空已有记录。"
@@ -119,44 +121,6 @@ function historyCopy(locale: Locale) {
       : "This record is incompatible with the current tool version.",
   };
 }
-
-const actionCopy: Record<string, { zh: string; en: string }> = {
-  format: { zh: "格式化", en: "Format" },
-  minify: { zh: "压缩", en: "Minify" },
-  validate: { zh: "校验", en: "Validate" },
-  convert: { zh: "转换", en: "Convert" },
-  sort: { zh: "排序键", en: "Sort keys" },
-  repair: { zh: "修复", en: "Repair" },
-  inspect: { zh: "树形查看", en: "Tree view" },
-  query: { zh: "查询", en: "Query" },
-  escape: { zh: "转义", en: "Escape" },
-  unescape: { zh: "反转义", en: "Unescape" },
-  compare: { zh: "比较", en: "Compare" },
-  resolve: { zh: "解决冲突", en: "Resolve conflicts" },
-  apply: { zh: "应用", en: "Apply" },
-  preview: { zh: "预览", en: "Preview" },
-  export: { zh: "导出", en: "Export" },
-  generate: { zh: "生成", en: "Generate" },
-  mock: { zh: "生成 Mock", en: "Generate mock" },
-  parse: { zh: "解析", en: "Parse" },
-  transform: { zh: "表格转换", en: "Table transform" },
-  analyze: { zh: "分析", en: "Analyze" },
-  merge: { zh: "合并表格", en: "Merge tables" },
-  split: { zh: "拆分表格", en: "Split table" },
-  run: { zh: "运行", en: "Run" },
-  encode: { zh: "编码", en: "Encode" },
-  decode: { zh: "解码", en: "Decode" },
-  compress: { zh: "压缩", en: "Compress" },
-  decompress: { zh: "解压", en: "Decompress" },
-  build: { zh: "构建", en: "Build" },
-  hash: { zh: "计算摘要", en: "Calculate digest" },
-  "address-inspect": { zh: "检查地址", en: "Inspect address" },
-  "subnet-calculate": { zh: "计算子网", en: "Calculate subnet" },
-  "range-to-cidrs": { zh: "范围转 CIDR", en: "Convert range to CIDRs" },
-  "cidr-to-ip-range": { zh: "CIDR 转范围", en: "Convert CIDR to range" },
-  "cidr-membership": { zh: "匹配地址归属", en: "Match address membership" },
-  "network-compare": { zh: "比较网络", en: "Compare networks" },
-};
 
 export function ToolHistoryProvider({
   tool,
@@ -337,7 +301,10 @@ export function ToolHistoryProvider({
       return;
     }
     if (adapter.hasContent()) setPendingRestore(record);
-    else adapter.restore(record.snapshot);
+    else {
+      adapter.restore(record.snapshot);
+      setOpen(false);
+    }
   }
 
   const context = React.useMemo<ToolHistoryContextValue>(
@@ -368,7 +335,10 @@ export function ToolHistoryProvider({
     <ToolHistoryContext.Provider value={context}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-0 right-0 left-auto h-svh w-[min(28rem,100%)] max-w-none translate-x-0 translate-y-0 rounded-none p-0">
+        <DialogContent
+          closeLabel={copy.close}
+          className="top-0 right-0 left-auto h-svh w-[min(28rem,100%)] max-w-none translate-x-0 translate-y-0 rounded-none p-0"
+        >
           <div className="flex h-full flex-col">
             <div className="border-b p-4 pr-12">
               <DialogTitle className="flex items-center gap-2 text-sm">
@@ -412,8 +382,7 @@ export function ToolHistoryProvider({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-xs font-medium">
-                            {actionCopy[record.action]?.[locale] ??
-                              record.action}
+                            {getHistoryActionLabel(record.action, locale)}
                           </p>
                           <p className="text-muted-foreground mt-1 text-[11px]">
                             {new Intl.DateTimeFormat(locale, {
@@ -470,7 +439,7 @@ export function ToolHistoryProvider({
       </Dialog>
 
       <Dialog open={confirmEnable} onOpenChange={setConfirmEnable}>
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.enableConfirmTitle}</DialogTitle>
           <DialogDescription className="text-muted-foreground mt-2 text-sm leading-6">
             {copy.enableConfirm}
@@ -492,7 +461,7 @@ export function ToolHistoryProvider({
       </Dialog>
 
       <Dialog open={confirmDisable} onOpenChange={setConfirmDisable}>
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.disableTitle}</DialogTitle>
           <DialogDescription className="text-muted-foreground mt-2 text-sm leading-6">
             {copy.disableDescription}
@@ -531,7 +500,7 @@ export function ToolHistoryProvider({
           if (!next) setPendingRestore(null);
         }}
       >
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.restoreTitle}</DialogTitle>
           <DialogDescription className="text-muted-foreground mt-2 text-sm leading-6">
             {copy.restoreDescription}

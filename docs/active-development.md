@@ -4,47 +4,48 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                           |
-| -------- | ------------------------------------------------ |
-| 状态     | 逻辑 bug 修复完成；A–D 四批已提交，无进行中任务  |
-| 当前模块 | 跨工具维护（调度、数据、工作区、Web/编码、文件） |
-| 当前任务 | 无；P2 低风险边界项待按需评估                    |
-| PWA 累计 | 51 条、11,805,503 字节；entries/bytes 均 target  |
-| 基线提交 | `e62976b`（批次 D 之前）；开始日期 2026-11-09    |
+| 项目     | 当前值                                            |
+| -------- | ------------------------------------------------- |
+| 状态     | UI 框架与公共模块修复完成并通过验证；工作树待提交 |
+| 当前模块 | UI 框架、共享 providers 与公共模块                |
+| 当前任务 | 无                                                |
+| PWA 累计 | 52 条、11,798,539 字节；entries/bytes 均 target   |
+| 基线提交 | `c649a26`；开始日期 2026-11-10                    |
 
 ## 本次完成
 
-- 批次 A：Cron Vixie OR 与 `JUL/WED` 别名、闰日月份归一化、MySQL/MariaDB 反斜杠、XML/Sitemap 实体解码、JSON-LD 源码转义。
-- 批次 B：跨标签页草稿覆盖、交接/草稿竞态、覆盖确认框挂起、工作流提前推进、session 历史、删除草稿复活、历史清空竞态。
-- 批次 C：CORS 三项、HTTP absolute-form/CONNECT、Cache-Control 字段级指令、颜色 HEX、Tabular 三项、行替换、Dockerfile here-string、Unicode 生成名称、末尾代理、JOSE `crit`/`__proto__`、XSLT 参数类型。
-- 批次 D：
-  - 多成员 Gzip 拼接并校验最后一个 member；压缩工具补 Gzip CRC/ISIZE 与 zlib Adler-32 校验。
-  - Extended JSON 空 `bytes` / `messagepack-extension` 可往返。
-  - PDF 负 `/Rotate` 归一化；水印使用 CropBox/MediaBox 原点。
-  - 0 字节文件可正常交接。
-  - MySQL/MariaDB/SQL Server 拒绝不可建键的 `text`/`json`/`binary` 主键。
+- PWA：离线帮助链接的 `?tool=` 参数不再破坏预缓存匹配；移动端离线反馈上下文可恢复。
+- 导航：语言切换保留 search 与 hash；404 按 zh/en 本地化。
+- 工作区：提前卸载时关闭 IndexedDB；同源 stale handoff 在宽限期后清理；草稿仅在主输入为空时恢复，避免覆盖当前内容。
+- 历史：动作标签集中到 `src/lib/workspace/history-actions.ts` 并补齐字面/动态动作；无冲突恢复后自动关闭抽屉；Dialog 关闭按钮支持本地化。
+- 共享编辑器：语言扩展改为模块级缓存，补 `json`/`xml`/`text`，消除每次渲染重建语言扩展。
+- 韧性：Turnstile 加载失败可重试；文本执行 hook 处理 rejection；文本 Worker 增加 10s 超时。
+- 其他：主题菜单图标统一 16px；下载 object URL 延后 revoke；搜索与预设名改用确定性小写；首页硬编码工具数改为动态读取；`homeTaskGroups` 增加空安全与注册一致性校验；修正 XPath namespaceResolver 类型。
 
 ## 涉及工作树
 
-- `src/lib/tools/{cron,date-difference,data-to-sql,data-format,seo-metadata,xml-entities}.*`
-- `src/components/layout/tool-workspace-provider.tsx`、`tool-history-provider.tsx`、`src/lib/workspace/history-storage.ts`
-- `src/lib/tools/{cors,http,cache-control,color,tabular,text,dockerfile,unicode,encoding,expression}/*`
-- `src/lib/tools/{checksums,archive-workflows,compression,serialization,pdf-pages,database-ddl}/*`、`src/lib/workspace/handoff.ts`
+- `src/app/sw.ts`、`src/lib/pwa/config.ts`、`src/lib/i18n/dictionaries.ts`、`src/app/[locale]/{pro,not-found}.tsx`
+- `src/components/layout/{language-switch,sidebar-content,tool-launcher,tool-history-provider,tool-workspace-provider}.tsx`
+- `src/components/ui/{dialog,dropdown-menu}.tsx`、`src/components/feedback/feedback-form.tsx`
+- `src/features/tools/{data-format/editor-language,text/text-tool-shared,text/worker-executor,download-shared}.ts`
+- `src/lib/tools/{search,registration-consistency.test}.ts`、`src/lib/workspace/{history-actions,workspace-data-storage}.ts`、`src/lib/tools/expression/transform.ts`
 
 ## 验证
 
-- 批次 A：7 文件 139 项；批次 B：2 文件 28 项；批次 C：11 文件 124 项；批次 D：8 文件 76 项。
-- 最终 `pnpm verify:quick`：通过（unit 253 文件 2,507 项；component 159 文件 718 项；docs:check 通过）。
-- 四批均跑 `pnpm lint` 与 `pnpm format:check`。
-- 未跑完整 Chromium/PWA/生产构建：无路由、Worker、离线清单或公共契约变更。
+- `pnpm verify:quick`：通过（lint、format、unit 254/2,513、component 162/729、docs:check）。
+- `pnpm verify:delivery`：通过（deployment contract、migration ledger、276 页生产构建）；PWA 报告 52 条/11,798,539 字节，target。
+- 定向 Chromium 6 项通过：语言切换、帮助 query、404、执行历史、搜索图标、主题。
+- 定向 PWA 1 项通过：离线 `/en/help?tool=json-formatter` 可读。
+- `pnpm registry:check`、`pnpm i18n:check` 通过。
 
 ## 风险与锁定边界
 
-- P2 低风险边界项未纳入：OTP 冒号、Base64 填充位、Cron 参考时刻宽松解析、TOML 日期、CSV 公式负数、ZIP EOCD、Protobuf 空消息、Compose 插值卷、Punycode 孤立代理、PAX size、下载 revoke 时机、E2EE 同步快照等。
+- P2 低风险边界项仍待按需评估：OTP 冒号、Base64 填充位、Cron 参考时刻宽松解析、TOML 日期、CSV 公式负数、ZIP EOCD、Protobuf 空消息、Compose 插值卷、Punycode 孤立代理、PAX size、E2EE 同步快照等。
 - 跨标签页删除草稿仍可能被另一标签页自动保存重建。
 - 文件检查器按设计只读 Gzip 头尾、不解压内容；多成员 Gzip 的 listing 仍只显示最后一个 member 的 ISIZE。
-- 不改变工具注册、路由、PWA 集合、隐私边界或服务端默认值。
+- `getToolPrivacyCopy` 仍假设 local 执行模式；首个 server/hybrid 工具交付时需同步隐私文案。
+- 未改变工具注册、PWA 预缓存集合、隐私边界或服务端默认值。
 
 ## 下一任务目标
 
-- 按产品价值评估 P2 清单；或启动新的工具/模块交付。
+- 复核并提交当前修复批次；或按产品价值评估剩余 P2 清单。

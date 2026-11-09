@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { toolRegistry } from "./registry";
 
 function normalize(value: string) {
-  return value.trim().toLocaleLowerCase();
+  return value.trim().toLowerCase();
 }
 
 export function searchTools(query: string, locale: Locale) {

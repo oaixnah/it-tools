@@ -176,7 +176,7 @@ export class MemoryWorkspaceDataStore implements WorkspaceDataStore {
       existing.some(
         (item) =>
           item.id !== preset.id &&
-          item.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+          item.name.toLowerCase() === name.toLowerCase(),
       )
     ) {
       return { ok: false, reason: "duplicate" } as const;
@@ -305,7 +305,7 @@ class IndexedDbWorkspaceDataStore implements WorkspaceDataStore {
       existing.some(
         (item) =>
           item.id !== preset.id &&
-          item.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+          item.name.toLowerCase() === name.toLowerCase(),
       )
     ) {
       return { ok: false, reason: "duplicate" } as const;
