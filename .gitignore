@@ -139,3 +139,6 @@ dist
 .pnp.*
 
 .idea/
+
+# macOS Finder metadata
+.DS_Store
