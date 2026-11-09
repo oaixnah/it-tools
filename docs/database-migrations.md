@@ -30,7 +30,7 @@ pnpm migrations:apply -- --dry-run
 1. 记录目标版本、校验和、备份或快照编号。
 2. 在隔离库执行 `--apply`，确认受保护 readiness 返回 200。
 3. 从备份恢复隔离库，重跑 readiness 与代表查询，确认版本和台账一致。
-4. 把结果、执行人、日期和脱敏证据追加到本页；失败时保持候选 No-Go。
+4. 把结果、执行人、日期和脱敏证据追加到本页；同一记录填入 [Staging 安全演练证据](staging-security-evidence.md) 并运行 `pnpm security:verify-drill`，失败或证据不完整时保持候选 No-Go。
 
 ## 当前状态
 
@@ -41,6 +41,7 @@ pnpm migrations:apply -- --dry-run
 | 本地 apply      | 未执行（当前环境无数据库）           |
 | 真实 staging    | 未执行（需要区域数据库与备份权限）   |
 | 回滚演练        | 未执行（需要隔离库或快照恢复权限）   |
+| 演练证据门禁    | 本地 `security:verify-drill` 已实现  |
 | 生产 apply 权限 | 需要独立区域密钥与人工审批           |
 
 本地校验和 dry-run 只证明文件契约，不证明真实数据库已应用、可恢复或可回滚。

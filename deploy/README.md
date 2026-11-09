@@ -26,7 +26,7 @@ docker build \
 
 大陆构建把区域改成 `cn`，使用大陆区构建机和大陆区镜像仓库。推送后必须从仓库解析 `sha256:` digest；部署、计划和回滚只使用 `<registry>/<repository>@sha256:<digest>`，不得使用 `latest`、分支名或其他可变标签。
 
-`IT_TOOLS_CSP_MODE` 是构建期参数：保持 `report-only`，先在 staging 观察 Turnstile、反馈、Worker、PWA 和代表工具页的违规；确认没有意外外部来源并完成切流前检查后，才用 `enforce` 重新构建同一候选。大陆构建不得引入境外 Turnstile 来源。`IT_TOOLS_CLIENT_IP_HEADER` 和 `IT_TOOLS_CLIENT_IP_HOPS` 必须匹配本区边缘代理实际覆盖的单个请求头；`IT_TOOLS_INTERNAL_ALLOWED_CIDRS` 可选配置为内部探针来源。迁移执行与回滚演练见[数据库迁移台账](../docs/database-migrations.md)。
+`IT_TOOLS_CSP_MODE` 是构建期参数：保持 `report-only`，先在 staging 观察 Turnstile、反馈、Worker、PWA 和代表工具页的违规；确认没有意外外部来源并完成切流前检查后，才用 `enforce` 重新构建同一候选。大陆构建不得引入境外 Turnstile 来源。`IT_TOOLS_CLIENT_IP_HEADER` 和 `IT_TOOLS_CLIENT_IP_HOPS` 必须匹配本区边缘代理实际覆盖的单个请求头；`IT_TOOLS_INTERNAL_ALLOWED_CIDRS` 可选配置为内部探针来源。迁移执行与回滚演练见[数据库迁移台账](../docs/database-migrations.md)；两区 CSP、代理、internal ACL 和回滚证据用 `pnpm security:prepare-drill` 与 `pnpm security:verify-drill` 校验，字段和失败关闭规则见[Staging 安全演练证据](../docs/staging-security-evidence.md)。
 
 ## 供应链证据（SBOM/扫描/签名）
 
@@ -108,4 +108,4 @@ pnpm deployment:verify-promotion -- \
 
 ## 回滚
 
-出现健康失败、区域预检失败或本区 smoke test 失败时，停止晋级并把该区域流量切回计划中的 `previousImage` digest。只回滚受影响区域，不修改另一地区域，不把请求临时转发到另一地区域。回滚后重新验证健康、区域预检和代表流程，并保留失败候选 digest 供脱敏调查；若是首次部署且没有旧 digest，则关闭入口而不是跨区回退。
+出现健康失败、区域预检失败或本区 smoke test 失败时，停止晋级并把该区域流量切回计划中的 `previousImage` digest。只回滚受影响区域，不修改另一地区域，不把请求临时转发到另一地区域。回滚后重新验证健康、区域预检和代表流程，并保留失败候选 digest 供脱敏调查；若是首次部署且没有旧 digest，则关闭入口而不是跨区回退。迁移回滚与安全演练记录按[Staging 安全演练证据](../docs/staging-security-evidence.md)绑定同一完整 SHA，并分别覆盖 `global` 与 `cn`。

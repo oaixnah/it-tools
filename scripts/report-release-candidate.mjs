@@ -26,6 +26,8 @@ const requiredScripts = [
   "release:verify-external",
   "supply-chain:evidence",
   "supply-chain:verify",
+  "security:prepare-drill",
+  "security:verify-drill",
 ];
 
 const workflowContracts = [

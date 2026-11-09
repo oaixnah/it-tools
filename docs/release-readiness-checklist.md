@@ -55,6 +55,8 @@
 - [ ] `pnpm migrations:apply -- --dry-run` 在 staging 只读台账；获得审批后才执行 apply 或 baseline。
 - [ ] 使用备份或快照恢复隔离库完成一次迁移回滚演练，并把脱敏记录追加到 [数据库迁移台账](database-migrations.md)。
 
+执行后用 `pnpm security:prepare-drill` 生成模板，填写两区脱敏证据并运行 `pnpm security:verify-drill -- --evidence <path>`。字段、两区差异和失败关闭规则见 [Staging 安全演练证据](staging-security-evidence.md)；报告最多输出 `eligible-for-staging-security-manual-approval`，不切换 enforce，也不表示最终 Go。
+
 ### 区域镜像供应链（staging）
 
 - [ ] `Regional supply chain` 在 `global` 与 `cn` 区域本地 runner 上分别处理同一完整 SHA；两区使用独立 environment、registry 和签名材料。
@@ -181,20 +183,21 @@
 
 只有下列门槛全部通过才可记录 Go：
 
-| 门槛                                   | 证据             | 结论   |
-| -------------------------------------- | ---------------- | ------ |
-| 本地质量基线全绿                       | 本文自动化记录   | 未验证 |
-| 候选 PR `CI / quality` 成功            | GitHub Actions   | 未验证 |
-| 国际与大陆 OCI 镜像构建/健康检查成功   | GitHub Actions   | 未验证 |
-| 两区 digest/SBOM/扫描/签名证据通过     | GitHub Actions   | 未验证 |
-| 三次连续完整运行成功，至少一次定时运行 | GitHub Actions   | 未验证 |
-| `main` 与 `codex/dev` 分支保护已启用   | GitHub 设置      | 未验证 |
-| 隐私关键检查 100% 通过                 | 本文人工隐私记录 | 未验证 |
-| 没有未解决的阻断或严重问题             | 问题表           | 未验证 |
-| 键盘与 VoiceOver 检查通过              | 本文无障碍记录   | 未验证 |
-| 5–8 名目标开发者，中英文各至少 2 名    | 试用汇总         | 未验证 |
-| 三项任务总体独立完成率至少 80%         | 试用汇总         | 未验证 |
-| 任一语言均无重复阻断问题               | 试用汇总         | 未验证 |
+| 门槛                                   | 证据                         | 结论   |
+| -------------------------------------- | ---------------------------- | ------ |
+| 本地质量基线全绿                       | 本文自动化记录               | 未验证 |
+| staging 安全基线与回滚演练通过         | `security:verify-drill` 报告 | 未验证 |
+| 候选 PR `CI / quality` 成功            | GitHub Actions               | 未验证 |
+| 国际与大陆 OCI 镜像构建/健康检查成功   | GitHub Actions               | 未验证 |
+| 两区 digest/SBOM/扫描/签名证据通过     | GitHub Actions               | 未验证 |
+| 三次连续完整运行成功，至少一次定时运行 | GitHub Actions               | 未验证 |
+| `main` 与 `codex/dev` 分支保护已启用   | GitHub 设置                  | 未验证 |
+| 隐私关键检查 100% 通过                 | 本文人工隐私记录             | 未验证 |
+| 没有未解决的阻断或严重问题             | 问题表                       | 未验证 |
+| 键盘与 VoiceOver 检查通过              | 本文无障碍记录               | 未验证 |
+| 5–8 名目标开发者，中英文各至少 2 名    | 试用汇总                     | 未验证 |
+| 三项任务总体独立完成率至少 80%         | 试用汇总                     | 未验证 |
+| 任一语言均无重复阻断问题               | 试用汇总                     | 未验证 |
 
 最终结论只能填写：
 

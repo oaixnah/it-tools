@@ -34,6 +34,8 @@
     "release:prepare-external": "node scripts/prepare-external-release-evidence.mjs",
     "release:status-external": "node scripts/status-external-release-evidence.mjs",
     "release:verify-external": "node scripts/verify-external-release-evidence.mjs",
+    "security:prepare-drill": "node scripts/prepare-staging-security-evidence.mjs",
+    "security:verify-drill": "node scripts/verify-staging-security-evidence.mjs",
     "deployment:check": "node scripts/check-deployment-contract.mjs",
     "deployment:plan": "node scripts/create-regional-deployment-plan.mjs",
     "deployment:smoke": "node scripts/smoke-regional-deployment.mjs",

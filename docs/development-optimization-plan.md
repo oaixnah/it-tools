@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-2a/P2-3/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3e/P2-1 真实远端证据/P2-2b/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-2a/P2-3/P2-4a/P2-4b/P2-4c/P2-4d/P2-4e 已完成；P0-3e/P2-1 真实远端证据/P2-2b/P2-4f 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -164,29 +164,30 @@
 
 ## 9. 跟踪表
 
-| ID    | 优先级 | 任务               | 状态   | 负责人 | 证据                                                                                                                                                                        |
-| ----- | ------ | ------------------ | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P0-0  | P0     | 基线冻结           | 已完成 | 维护者 | 第 8 节                                                                                                                                                                     |
-| P0-1  | P0     | 聚合验证脚本       | 已完成 | 维护者 | `scripts/verify-local.mjs`；`--dry-run`、`verify:quick` 通过                                                                                                                |
-| P0-2  | P0     | progress 快照化    | 已完成 | 维护者 | progress 163 行；迁移段在 history                                                                                                                                           |
-| P0-3  | P0     | CI 证据对齐        | 已完成 | 维护者 | CI 检出 PR 头 SHA、concurrency、生产 E2E 构建、build 后报告与 SHA artifact；本地生产 Chromium 6 项通过                                                                      |
-| P0-3e | P0     | 真实 PR 运行验证   | 阻塞   | 维护者 | 需 GitHub 权限触发一次 PR 并核对 artifact、head SHA 和候选报告                                                                                                              |
-| P0-4  | P0     | 指标来源校验       | 已完成 | 维护者 | `scripts/check-doc-metrics.mjs`；`docs:check`                                                                                                                               |
-| P1-1  | P1     | 工具注册一致性     | 已完成 | 维护者 | 派生校验：`registration-consistency.test.ts`、`registry:check`、Worker 自动发现；单一清单/codegen 后置                                                                      |
-| P1-2a | P1     | 下载机制共享       | 已完成 | 维护者 | `download-shared.ts`；`download-shared.test.ts`；一致性守卫；`verify:quick`、`build`                                                                                        |
-| P1-2b | P1     | 复制反馈共享       | 已完成 | 维护者 | `src/lib/clipboard.ts`；`clipboard.test.ts`；一致性守卫；7 直接写入 + 3 静默复制收敛；`verify:quick`、`build`、5 项 Chromium                                                |
-| P1-2c | P1     | 结果/错误组件共享  | 已完成 | 维护者 | `tool-feedback-shared.tsx`；144 处 alert、20 结果卡、22 空结果收敛；一致性守卫；`verify:quick`、`build`、8 项 Chromium                                                      |
-| P1-3  | P1     | 双语完整性         | 已完成 | 维护者 | `bilingual-consistency.test.ts`；`i18n:check`；registry/字典/源码守卫；明确 locale 传递；`verify:quick`、`build`、2 项 Chromium                                             |
-| P1-4  | P1     | 文档合并           | 已完成 | 维护者 | `docs/release-index.md`；`docs/adr/`；链接/锚点校验；`docs:check`、`format:check`、`verify:quick`                                                                           |
-| P2-1  | P2     | 外部证据校验       | 已完成 | 维护者 | `github-evidence.mjs`；PR/run/compare/分支保护 API 复核；负向测试；真实证据待外部 Token                                                                                     |
-| P2-2a | P2     | 供应链证据骨架     | 已完成 | 维护者 | `supply-chain-evidence.mjs`；PR SBOM/Trivy artifact；`regional-supply-chain.yml` dispatch 骨架；`supply-chain:verify`；14 项单元测试、`deployment:check`、`verify:delivery` |
-| P2-2b | P2     | 真实 registry 证据 | 阻塞   | 维护者 | 需区域本地 runner、registry digest、cosign 密钥、cn Trivy 镜像源和两区 artifact                                                                                             |
-| P2-3  | P2     | smoke 语义统一     | 已完成 | 维护者 | `evidenceMode` staging/ci-local；CI plan smoke；promotion/external 拒绝 ci-local；定向测试                                                                                  |
-| P2-4a | P2     | 安全头/CSP 基线    | 已完成 | 维护者 | `src/lib/security/headers.ts`；report-only 默认；单元/E2E/构建通过                                                                                                          |
-| P2-4b | P2     | 受控代理 IP        | 已完成 | 维护者 | `src/lib/security/client-ip.ts`；反馈限流/Turnstile 接入；单元/路由测试                                                                                                     |
-| P2-4c | P2     | internal ACL/限流  | 已完成 | 维护者 | `src/lib/security/internal-access.ts`；403/429/503 与路由测试                                                                                                               |
-| P2-4d | P2     | 迁移台账           | 已完成 | 维护者 | `migration-ledger.mjs`；`migrations:check`、dry-run/apply/baseline；报告进 CI                                                                                               |
-| P2-4e | P2     | staging 与回滚演练 | 阻塞   | 维护者 | 需 staging、真实代理头、数据库备份和区域权限                                                                                                                                |
+| ID    | 优先级 | 任务                     | 状态   | 负责人 | 证据                                                                                                                                                                                |
+| ----- | ------ | ------------------------ | ------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0-0  | P0     | 基线冻结                 | 已完成 | 维护者 | 第 8 节                                                                                                                                                                             |
+| P0-1  | P0     | 聚合验证脚本             | 已完成 | 维护者 | `scripts/verify-local.mjs`；`--dry-run`、`verify:quick` 通过                                                                                                                        |
+| P0-2  | P0     | progress 快照化          | 已完成 | 维护者 | progress 163 行；迁移段在 history                                                                                                                                                   |
+| P0-3  | P0     | CI 证据对齐              | 已完成 | 维护者 | CI 检出 PR 头 SHA、concurrency、生产 E2E 构建、build 后报告与 SHA artifact；本地生产 Chromium 6 项通过                                                                              |
+| P0-3e | P0     | 真实 PR 运行验证         | 阻塞   | 维护者 | 需 GitHub 权限触发一次 PR 并核对 artifact、head SHA 和候选报告                                                                                                                      |
+| P0-4  | P0     | 指标来源校验             | 已完成 | 维护者 | `scripts/check-doc-metrics.mjs`；`docs:check`                                                                                                                                       |
+| P1-1  | P1     | 工具注册一致性           | 已完成 | 维护者 | 派生校验：`registration-consistency.test.ts`、`registry:check`、Worker 自动发现；单一清单/codegen 后置                                                                              |
+| P1-2a | P1     | 下载机制共享             | 已完成 | 维护者 | `download-shared.ts`；`download-shared.test.ts`；一致性守卫；`verify:quick`、`build`                                                                                                |
+| P1-2b | P1     | 复制反馈共享             | 已完成 | 维护者 | `src/lib/clipboard.ts`；`clipboard.test.ts`；一致性守卫；7 直接写入 + 3 静默复制收敛；`verify:quick`、`build`、5 项 Chromium                                                        |
+| P1-2c | P1     | 结果/错误组件共享        | 已完成 | 维护者 | `tool-feedback-shared.tsx`；144 处 alert、20 结果卡、22 空结果收敛；一致性守卫；`verify:quick`、`build`、8 项 Chromium                                                              |
+| P1-3  | P1     | 双语完整性               | 已完成 | 维护者 | `bilingual-consistency.test.ts`；`i18n:check`；registry/字典/源码守卫；明确 locale 传递；`verify:quick`、`build`、2 项 Chromium                                                     |
+| P1-4  | P1     | 文档合并                 | 已完成 | 维护者 | `docs/release-index.md`；`docs/adr/`；链接/锚点校验；`docs:check`、`format:check`、`verify:quick`                                                                                   |
+| P2-1  | P2     | 外部证据校验             | 已完成 | 维护者 | `github-evidence.mjs`；PR/run/compare/分支保护 API 复核；负向测试；真实证据待外部 Token                                                                                             |
+| P2-2a | P2     | 供应链证据骨架           | 已完成 | 维护者 | `supply-chain-evidence.mjs`；PR SBOM/Trivy artifact；`regional-supply-chain.yml` dispatch 骨架；`supply-chain:verify`；14 项单元测试、`deployment:check`、`verify:delivery`         |
+| P2-2b | P2     | 真实 registry 证据       | 阻塞   | 维护者 | 需区域本地 runner、registry digest、cosign 密钥、cn Trivy 镜像源和两区 artifact                                                                                                     |
+| P2-3  | P2     | smoke 语义统一           | 已完成 | 维护者 | `evidenceMode` staging/ci-local；CI plan smoke；promotion/external 拒绝 ci-local；定向测试                                                                                          |
+| P2-4a | P2     | 安全头/CSP 基线          | 已完成 | 维护者 | `src/lib/security/headers.ts`；report-only 默认；单元/E2E/构建通过                                                                                                                  |
+| P2-4b | P2     | 受控代理 IP              | 已完成 | 维护者 | `src/lib/security/client-ip.ts`；反馈限流/Turnstile 接入；单元/路由测试                                                                                                             |
+| P2-4c | P2     | internal ACL/限流        | 已完成 | 维护者 | `src/lib/security/internal-access.ts`；403/429/503 与路由测试                                                                                                                       |
+| P2-4d | P2     | 迁移台账                 | 已完成 | 维护者 | `migration-ledger.mjs`；`migrations:check`、dry-run/apply/baseline；报告进 CI                                                                                                       |
+| P2-4e | P2     | staging 安全演练证据契约 | 已完成 | 维护者 | `staging-security-evidence.mjs`；`security:prepare-drill`/`security:verify-drill`；两区 CSP/代理/internal/迁移回滚负向测试；`verify:quick`、`verify:delivery`、pending 模板失败关闭 |
+| P2-4f | P2     | 真实 staging 安全演练    | 阻塞   | 维护者 | 需 staging、真实代理头、数据库备份和区域权限                                                                                                                                        |
 
 状态只使用：未开始 / 进行中 / 阻塞 / 已完成。完成项必须附命令、报告或提交 SHA。
 
@@ -229,3 +230,5 @@ P0-3 本地实现已完成，真实 PR 运行验证见 P0-3e。发布证据采�
 > 2026-11-09：P2-3 smoke 语义统一已完成（`regional-smoke` 增加 `evidenceMode`，HTTPS staging 必须携带同一部署计划并匹配 origin，loopback/CI 固定为 `ci-local`；`deployment:verify-promotion` 和 `release:verify-external` 拒绝非 staging；区域容器 workflow 生成 CI 计划并用 `REGIONAL_SMOKE_PLAN` 运行 smoke，artifact 含计划和报告）。定向区域 smoke/promotion/external 测试 78 项与本地 CI 计划 smoke 通过；P2-2/P2-4e 继续阻塞。
 
 > 2026-11-09：P2-2a 供应链本地切片已完成（`supply-chain-evidence.mjs` 校验两区不可变 digest、SPDX SBOM 哈希、Trivy 严重度、global keyless 与 cn 区域本地 key 签名；PR 容器矩阵改为检出 PR 头 SHA 并上传 SBOM/Trivy artifact；新增 `Regional supply chain` dispatch 骨架和 `supply-chain:verify` 门禁；`deployment:check` 与 `release:report` 锁定工作流片段）。真实 registry 推送、digest、签名和两区 artifact 仍需区域权限，记为 P2-2b。
+
+> 2026-11-09：P2-4e staging 安全演练证据契约已完成本地切片（`staging-security-evidence.mjs` 校验两区 CSP report-only 观察、受控代理 IP、internal ACL/限流状态码和迁移 dry-run/apply/restore；证据绑定当前完整 SHA 和 `migrations/*.sql` 最新校验和；新增 `security:prepare-drill`/`security:verify-drill` 与负向测试；结论最多 `eligible-for-staging-security-manual-approval`）。真实 staging、代理头、数据库备份与区域权限仍未执行，记为 P2-4f，发布和产品状态不提升。

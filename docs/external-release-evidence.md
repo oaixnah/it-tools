@@ -59,6 +59,8 @@ pnpm release:verify-external -- \
 
 区域晋级报告必须带 `evidenceMode: "staging"`；由 localhost/CI 生成的 `ci-local` smoke 报告不能进入晋级，`deployment:verify-promotion` 和本命令都会拒绝。
 
+Staging 安全演练（CSP、代理、internal ACL 和迁移回滚）由[Staging 安全演练证据](staging-security-evidence.md)独立校验，当前不进入本 JSON 门槛；发布负责人仍须在最终人工 Go/No-Go 前核对 `security:verify-drill` 报告。
+
 `release:status-external` 仍可在没有 GitHub 凭据时离线查看结构缺口，但它不是严格验收，也不会执行上述 API 复核。
 
 ## 数据最小化
