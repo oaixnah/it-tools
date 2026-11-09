@@ -143,6 +143,64 @@ describe("Cron previews", () => {
     ]);
   });
 
+  it("supports JUL and WED aliases without rejecting their L/W letters", () => {
+    expect(parseCronExpression("0 0 * JUL *")).toMatchObject({
+      ok: true,
+      value: { fields: { month: { values: [7] } } },
+    });
+    expect(parseCronExpression("0 0 * * WED")).toMatchObject({
+      ok: true,
+      value: { fields: { dayOfWeek: { values: [3] } } },
+    });
+    expect(parseCronExpression("0 0 * JUL-AUG WED")).toMatchObject({
+      ok: true,
+      value: {
+        fields: { month: { values: [7, 8] }, dayOfWeek: { values: [3] } },
+      },
+    });
+  });
+
+  it("uses Vixie OR when a full-range day field is not written as *", () => {
+    expect(parseCronExpression("0 0 1 * 0-6")).toMatchObject({
+      ok: true,
+      value: { dayMatching: "or" },
+    });
+    expect(parseCronExpression("0 0 1-31 * MON")).toMatchObject({
+      ok: true,
+      value: { dayMatching: "or" },
+    });
+
+    const everyDayByWeek = previewCron({
+      expression: "0 0 1 * 0-6",
+      timeZone: "UTC",
+      referenceInstant: "2025-12-31T00:00:00Z",
+      count: 3,
+    });
+    expect(
+      everyDayByWeek.ok &&
+        everyDayByWeek.value.executions.map((item) => item.iso8601),
+    ).toEqual([
+      "2026-01-01T00:00:00.000Z",
+      "2026-01-02T00:00:00.000Z",
+      "2026-01-03T00:00:00.000Z",
+    ]);
+
+    const everyDayByMonth = previewCron({
+      expression: "0 0 1-31 * MON",
+      timeZone: "UTC",
+      referenceInstant: "2025-12-31T00:00:00Z",
+      count: 3,
+    });
+    expect(
+      everyDayByMonth.ok &&
+        everyDayByMonth.value.executions.map((item) => item.iso8601),
+    ).toEqual([
+      "2026-01-01T00:00:00.000Z",
+      "2026-01-02T00:00:00.000Z",
+      "2026-01-03T00:00:00.000Z",
+    ]);
+  });
+
   it("handles leap days and month boundaries", () => {
     const result = previewCron({
       expression: "0 0 29 FEB *",

@@ -83,7 +83,11 @@ function sqlLiteral(
         path,
       },
     };
-  const literal = `'${value.replaceAll("'", "''")}'`;
+  const escaped =
+    dialect === "mysql" || dialect === "mariadb"
+      ? value.replaceAll("\\", "\\\\").replaceAll("'", "''")
+      : value.replaceAll("'", "''");
+  const literal = `'${escaped}'`;
   return {
     ok: true,
     value: dialect === "sqlserver" ? `N${literal}` : literal,

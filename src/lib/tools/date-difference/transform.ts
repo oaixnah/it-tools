@@ -44,6 +44,10 @@ function calculateCalendarSpan(
     months -= 1;
     afterMonths = addCalendarMonthsConstrained(afterYears, months);
   }
+  if (months === 12) {
+    months = 11;
+    afterMonths = addCalendarMonthsConstrained(afterYears, months);
+  }
 
   return {
     years,

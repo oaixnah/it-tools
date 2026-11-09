@@ -150,6 +150,21 @@ describe("analyzeSitemap", () => {
     expect(index.ok && index.value.kind).toBe("index");
   });
 
+  it("decodes XML entities in locations and escapes them once when formatting", () => {
+    const result = analyzeSitemap(
+      `<urlset xmlns="${sitemapNamespace}"><url><loc>https://example.com/search?a=1&amp;b=2</loc></url></urlset>`,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.entries[0]?.loc).toBe(
+      "https://example.com/search?a=1&b=2",
+    );
+    expect(result.value.formatted).toContain(
+      "<loc>https://example.com/search?a=1&amp;b=2</loc>",
+    );
+    expect(result.value.formatted).not.toContain("&amp;amp;");
+  });
+
   it("returns stable structural and value diagnostics", () => {
     const result = analyzeSitemap(
       `<urlset xmlns="${sitemapNamespace}">` +

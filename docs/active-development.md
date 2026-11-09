@@ -4,41 +4,42 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                           |
-| -------- | ------------------------------------------------ |
-| 状态     | 优化计划本地项收口，计划文档已删除；无进行中任务 |
-| 当前模块 | 无                                               |
-| 当前任务 | 无；外部阻塞任务已忽略，不再跟踪                 |
-| PWA 累计 | 51 条、11,805,503 字节；entries/bytes 均 target  |
-| 基线提交 | `34ff88d`（收口起点）；代码基线 `7ff064c`        |
-| 开始日期 | 2026-11-09                                       |
+| 项目     | 当前值                                            |
+| -------- | ------------------------------------------------- |
+| 状态     | 逻辑 bug 修复进行中；批次 A 已完成，B–D 待做      |
+| 当前模块 | 跨工具维护（调度、数据格式、SEO、SQL、工作区）    |
+| 当前任务 | 按审计清单修复逻辑缺陷；每批验证后提交一个 commit |
+| PWA 累计 | 51 条、11,805,503 字节；entries/bytes 均 target   |
+| 基线提交 | `d3cecdd`（批次 A 之前）；开始日期 2026-11-09     |
 
 ## 本次完成
 
-- 删除 `docs/development-optimization-plan.md`，不归档、不写入历史记录。
-- 清理 README、开发进度和本页中的计划引用。
-- 从当前任务、活跃风险和近期路线移除外部阻塞项；仅保留「发布仍为候选、尚未公开发布」这一事实状态。
-- 更新维护技能：移除过期基线数字，补充周/月/每模块/每季度巡检节奏。
+- 批次 A：
+  - Cron 日字段按源码是否为精确 `*` 判断 Vixie OR；`JUL`/`WED` 别名不再被 L/W 过滤器误杀。
+  - 日期差/年龄在闰日生日跨到后续闰年 2 月 28 日时不再输出 `months: 12`。
+  - MySQL/MariaDB 字符串字面量转义反斜杠。
+  - `data-format` 与 Sitemap 解析后安全解码 XML 命名实体及数字字符引用，格式化只转义一次。
+  - JSON-LD 生成源码将 `<`、U+2028/U+2029 转义，避免 `</script>` 提前闭合。
 
 ## 涉及工作树
 
-- `README.md`、`docs/active-development.md`、`docs/development-progress.md`。
-- `.opencode/skills/it-tools-maintenance/SKILL.md`。
-- 删除 `docs/development-optimization-plan.md`。
+- `src/lib/tools/cron/*`、`date-difference/*`、`data-to-sql/*`、`data-format/*`。
+- `src/lib/tools/seo-metadata/{sitemap,json-ld}.*`。
+- 新增 `src/lib/tools/xml-entities.ts` 及测试。
 
 ## 验证
 
-- `pnpm docs:check`：通过（128 工具；PWA 51 条、11,805,503 字节 target）。
-- `pnpm format:check`：通过。
-- `pnpm verify:quick`：通过（unit 251 文件 2,473 项；component 159 文件 711 项）。
-- 未跑 `build` / PWA：仅文档与技能变更，无运行时或构建契约变化。
+- 定向 Vitest：7 文件 139 项通过。
+- `pnpm lint`、`pnpm format:check`：通过。
+- `pnpm verify:quick`：通过（unit 252 文件 2,484 项；component 159 文件 711 项；docs:check 通过）。
+- 未跑 `build`/PWA：本批仅纯逻辑与共享解析变更，无路由、Worker 或离线契约变化。
 
 ## 风险与锁定边界
 
-- 外部阻塞任务已按用户要求忽略，不作为当前任务、风险或路线项。
-- 发布和产品状态不提升；不得把本地通过表述为公开发布或用户验证。
-- 未改业务逻辑、隐私/离线边界、CSP 默认模式、PWA 集合或服务端默认值。
+- 批次 B–D 尚未开始；P2 低风险边界项不在本次四批范围。
+- 不改变工具注册、路由、PWA 集合、隐私边界或服务端默认值。
+- 每批仍按测试先行、定向验证和单一 Conventional Commit 收口。
 
 ## 下一任务目标
 
-- 无本地待办；按新需求启动下一工具或模块交付。
+- 批次 B：修复跨标签页草稿覆盖、文件/文本交接与草稿 hydration 竞态、覆盖确认框挂起、工作流提前推进、session 历史丢失、删除草稿复活和历史清空竞态；补组件测试与定向 Chromium。

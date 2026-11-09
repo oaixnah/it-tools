@@ -72,6 +72,20 @@ describe("date difference", () => {
     },
   );
 
+  it("normalizes month overflow for a leap-day start date", () => {
+    expect(
+      difference({ startDate: "2000-02-29", endDate: "2004-02-28" }),
+    ).toMatchObject({
+      absoluteTotalDays: 1460,
+      calendarSpan: { years: 3, months: 11, days: 31 },
+    });
+    expect(
+      difference({ startDate: "2004-02-28", endDate: "2000-02-29" }),
+    ).toMatchObject({
+      calendarSpan: { years: 3, months: 11, days: 31 },
+    });
+  });
+
   it("handles leap years and Gregorian century rules", () => {
     expect(
       difference({ startDate: "1899-03-01", endDate: "1901-03-01" }),
@@ -131,6 +145,15 @@ describe("age calculation", () => {
       years: 0,
       months: 11,
       days: 29,
+    });
+  });
+
+  it("normalizes month overflow for a leap-day birthday", () => {
+    expect(
+      age({ birthDate: "2000-02-29", asOfDate: "2004-02-28" }),
+    ).toMatchObject({
+      totalDays: 1460,
+      age: { years: 3, months: 11, days: 31 },
     });
   });
 

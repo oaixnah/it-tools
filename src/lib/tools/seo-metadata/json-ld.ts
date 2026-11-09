@@ -27,6 +27,16 @@ const supportedTypes = new Set([
 const urlProperties = new Set(["url", "image", "logo", "sameAs", "item"]);
 const dateProperties = new Set(["datePublished", "dateModified"]);
 
+function stringifyJsonLdSource(value: unknown) {
+  return JSON.stringify(value, null, 2)
+    .replaceAll("<", "\\u003c")
+    .replace(
+      /[\u2028\u2029]/gu,
+      (character) =>
+        `\\u${character.codePointAt(0)!.toString(16).padStart(4, "0")}`,
+    );
+}
+
 function compactObject(
   entries: ReadonlyArray<readonly [string, JsonLdValue | undefined]>,
 ): JsonLdObject {
@@ -216,7 +226,7 @@ export function generateJsonLdTemplate(
     value: {
       kind: input.kind,
       value,
-      source: JSON.stringify(value, null, 2),
+      source: stringifyJsonLdSource(value),
     },
   };
 }

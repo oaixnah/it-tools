@@ -307,6 +307,28 @@ describe("transformData", () => {
     if (!malformed.ok) expect(malformed.error.location).toBeDefined();
   });
 
+  it("decodes XML entities and character references exactly once", () => {
+    const formatted = execute({
+      text: "<root>Tom &amp; Jerry &#65;&#x42;</root>",
+      sourceFormat: "xml",
+      operation: "format",
+    });
+    expect(formatted.text).toBe("<root>Tom &amp; Jerry AB</root>\n");
+
+    const converted = execute({
+      text: '<root name="A&amp;B">Tom &lt; Jerry &quot;x&quot;</root>',
+      sourceFormat: "xml",
+      targetFormat: "json",
+      operation: "convert",
+    });
+    expect(JSON.parse(converted.text ?? "")).toEqual({
+      root: {
+        "@_name": "A&B",
+        "#text": 'Tom < Jerry "x"',
+      },
+    });
+  });
+
   it("uses an existing XML root or wraps JSON values predictably", () => {
     expect(
       execute({
