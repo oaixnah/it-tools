@@ -29,6 +29,7 @@ import type {
 import type { ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../download-shared";
 import { codegenWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const languageNames: Record<CodegenLanguage, string> = {
   typescript: "TypeScript",
@@ -319,12 +320,9 @@ export function DataStructureGenerator({
             className="min-h-[320px] flex-1"
           />
           {error ? (
-            <div
-              role="alert"
-              className="text-destructive border-t px-3 py-2 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="strip">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
       </div>

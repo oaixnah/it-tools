@@ -32,6 +32,7 @@ import {
 } from "@/lib/tools/ai-development/openai-definition-types";
 import type { ToolError } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert, ToolResultEmpty } from "../tool-feedback-shared";
 
 const sampleSchema = JSON.stringify(
   {
@@ -287,9 +288,9 @@ export function OpenAiDefinition({ locale }: { locale: Locale }) {
       </div>
 
       {error ? (
-        <p role="alert" className="text-destructive px-1 text-sm">
+        <ToolErrorAlert variant="plain" className="px-1">
           {error}
-        </p>
+        </ToolErrorAlert>
       ) : null}
 
       <Card className="min-w-0">
@@ -320,14 +321,14 @@ export function OpenAiDefinition({ locale }: { locale: Locale }) {
         </CardHeader>
         <CardContent className="p-0">
           {!result ? (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-sm">
+            <ToolResultEmpty className="min-h-56 text-left">
               {mode === "structured-output" ? (
                 <Braces className="size-8" />
               ) : (
                 <Wrench className="size-8" />
               )}
               {copy.empty}
-            </div>
+            </ToolResultEmpty>
           ) : (
             <>
               <pre

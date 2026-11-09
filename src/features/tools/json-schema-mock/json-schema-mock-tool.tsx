@@ -27,6 +27,7 @@ import type {
 import type { ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../download-shared";
 import { schemaWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const examples = {
   schema: `{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"name":{"type":"string","minLength":2},"age":{"type":"integer","minimum":0}},"required":["name"]}`,
@@ -376,12 +377,9 @@ export function JsonSchemaMockTool({
             className="min-h-[320px] flex-1"
           />
           {error ? (
-            <div
-              role="alert"
-              className="text-destructive border-t px-3 py-2 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="strip">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
       </div>

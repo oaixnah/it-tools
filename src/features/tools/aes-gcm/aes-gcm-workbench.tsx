@@ -60,6 +60,7 @@ import {
 import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { aesGcmWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Operation = "encrypt" | "decrypt";
 type KeyKind = "encoded" | "jwk";
@@ -924,12 +925,9 @@ export function AesGcmWorkbench({
                     onChange={(event) => void envelopeFileImport.upload(event)}
                   />
                   {envelopeFileImport.fileError ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-red-600 dark:text-red-400"
-                    >
+                    <ToolErrorAlert variant="compact">
                       {envelopeFileImport.fileError}
-                    </p>
+                    </ToolErrorAlert>
                   ) : null}
                 </>
               ) : (
@@ -1224,12 +1222,9 @@ export function AesGcmWorkbench({
             ) : null}
           </div>
           {error ? (
-            <div
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-sm"
-              role="alert"
-            >
+            <ToolErrorAlert as="div" variant="banner" className="text-sm">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
           {!result ? (
             <p className="text-muted-foreground text-sm">{copy.noResult}</p>

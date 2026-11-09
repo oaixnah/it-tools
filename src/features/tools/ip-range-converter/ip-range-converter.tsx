@@ -18,6 +18,7 @@ import {
 import type { IpRangeConversion } from "@/lib/tools/ip-address/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ConversionMode = "range-to-cidrs" | "cidr-to-range";
 
@@ -374,9 +375,7 @@ export function IpRangeConverter({ locale }: { locale: Locale }) {
             </label>
           )}
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

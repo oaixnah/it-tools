@@ -24,6 +24,7 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "./strict-text-file-import";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 export { copyText } from "@/lib/clipboard";
 export { downloadText } from "../download-shared";
@@ -186,12 +187,7 @@ export function InputPanel({
         </Button>
       </div>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
       <CodeEditor
         ariaLabelledBy="text-input-label"
@@ -259,14 +255,7 @@ export function OutputPanel({
           {t.download}
         </Button>
       </div>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       <Textarea
         aria-labelledby="text-output-label"
         value={value}

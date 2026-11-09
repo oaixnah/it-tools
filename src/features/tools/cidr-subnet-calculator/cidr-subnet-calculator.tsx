@@ -16,6 +16,7 @@ import {
 import type { CidrSubnetCalculation } from "@/lib/tools/ip-address/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface CalculatorState {
   cidr: string;
@@ -240,9 +241,7 @@ export function CidrSubnetCalculator({ locale }: { locale: Locale }) {
             />
           </label>
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

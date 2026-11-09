@@ -43,6 +43,7 @@ import type {
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const purposes: KeyPurpose[] = [
   "ecdsa",
@@ -485,14 +486,7 @@ export function KeyPairWorkbench({
           {copy.compatibility}
         </p>
       ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       <div
         className={`grid flex-1 ${operation === "import" ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:divide-x" : ""}`}

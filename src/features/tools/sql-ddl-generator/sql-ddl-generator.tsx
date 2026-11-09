@@ -52,6 +52,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DdlColumnRow extends DdlColumnDefinition {
   id: string;
@@ -635,14 +636,14 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
           {error &&
           !error.path?.startsWith("columns.") &&
           error.path !== "tableName" ? (
-            <p role="alert" className="text-destructive mt-3 text-sm">
+            <ToolErrorAlert variant="plain" className="mt-3">
               {errorMessage}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error?.path?.startsWith("columns.") ? (
-            <p role="alert" className="text-destructive mt-3 text-sm">
+            <ToolErrorAlert variant="plain" className="mt-3">
               {errorMessage}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

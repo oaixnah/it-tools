@@ -34,6 +34,11 @@ import {
   downloadImageBlob,
   useImageObjectUrl,
 } from "../image-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -219,79 +224,74 @@ export function FaviconPackageGenerator({
             {copy.privacy}
           </p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.outputTitle}</CardTitle>
-          <CardDescription>{copy.outputDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result || !previewUrl ? (
-            <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileImage className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        title={copy.outputTitle}
+        description={copy.outputDescription}
+      >
+        {!result || !previewUrl ? (
+          <ToolResultEmpty className="min-h-72">
+            <FileImage className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {result.sourceWidth} × {result.sourceHeight}
+              </Badge>
+              <Badge variant="outline">{result.sourceMimeType}</Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes ZIP
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.sourceWidth} × {result.sourceHeight}
-                </Badge>
-                <Badge variant="outline">{result.sourceMimeType}</Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes ZIP
-                </Badge>
-              </div>
-              {/* Blob URLs are local and revoked whenever the result changes. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt={copy.outputTitle}
-                className="bg-checkerboard mx-auto size-48 rounded-md border object-contain"
-              />
-              <div>
-                <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                  <Archive className="size-4" />
-                  {copy.files}
-                </h2>
-                <ul className="divide-y rounded-md border text-xs">
-                  {result.entries.map((entry) => (
-                    <li
-                      key={entry.fileName}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
-                    >
-                      <code>{entry.fileName}</code>
-                      <span className="text-muted-foreground">
-                        {entry.format === "ICO"
-                          ? copy.icoSizes
-                          : `${entry.width} × ${entry.height}`}
-                        {" · "}
-                        {number.format(entry.bytes)} bytes
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadImageBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
+            {/* Blob URLs are local and revoked whenever the result changes. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt={copy.outputTitle}
+              className="bg-checkerboard mx-auto size-48 rounded-md border object-contain"
+            />
+            <div>
+              <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold">
+                <Archive className="size-4" />
+                {copy.files}
+              </h2>
+              <ul className="divide-y rounded-md border text-xs">
+                {result.entries.map((entry) => (
+                  <li
+                    key={entry.fileName}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                  >
+                    <code>{entry.fileName}</code>
+                    <span className="text-muted-foreground">
+                      {entry.format === "ICO"
+                        ? copy.icoSizes
+                        : `${entry.width} × ${entry.height}`}
+                      {" · "}
+                      {number.format(entry.bytes)} bytes
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadImageBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

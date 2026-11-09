@@ -39,6 +39,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type CalculatorMode = MathCalculatorRequest["mode"];
 type CalculatorOperation = MathCalculatorRequest["operation"];
@@ -705,12 +706,9 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
             ))}
           </div>
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

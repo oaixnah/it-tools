@@ -32,6 +32,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface GitignoreState {
   presets: GitignorePresetId[];
@@ -285,9 +286,9 @@ export function GitignoreGenerator({ locale }: { locale: Locale }) {
             </span>
           </div>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {errorFor(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 flex-col">

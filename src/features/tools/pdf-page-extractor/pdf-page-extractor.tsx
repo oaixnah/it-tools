@@ -31,6 +31,11 @@ import {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { pdfExtractWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -235,63 +240,58 @@ export function PdfPageExtractor({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileOutput className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileOutput className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {number.format(result.sourcePageCount)} {copy.sourcePages}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.extractedPageCount)} {copy.extractedPages}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {number.format(result.sourcePageCount)} {copy.sourcePages}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.extractedPageCount)}{" "}
-                  {copy.extractedPages}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes
-                </Badge>
-              </div>
-              <div>
-                <h2 className="text-muted-foreground mb-2 text-xs font-semibold">
-                  {copy.order}
-                </h2>
-                <code className="bg-muted/35 block max-h-32 overflow-auto rounded-md border p-3 text-sm break-all">
-                  {result.selectedPages.join(", ")}
-                </code>
-              </div>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
+            <div>
+              <h2 className="text-muted-foreground mb-2 text-xs font-semibold">
+                {copy.order}
+              </h2>
+              <code className="bg-muted/35 block max-h-32 overflow-auto rounded-md border p-3 text-sm break-all">
+                {result.selectedPages.join(", ")}
               </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadPdfBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadPdfBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

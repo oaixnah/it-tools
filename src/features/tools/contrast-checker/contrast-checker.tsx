@@ -32,6 +32,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sampleRequest: ContrastCheckRequest = {
   foreground: "#1D4ED8",
@@ -319,12 +320,9 @@ export function ContrastChecker({ locale }: { locale: Locale }) {
           </div>
           <p className="text-muted-foreground text-xs">{copy.alphaNotice}</p>
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

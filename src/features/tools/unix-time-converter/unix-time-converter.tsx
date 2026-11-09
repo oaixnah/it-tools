@@ -32,6 +32,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type InputMode = UnixTimeRequest["mode"];
 
@@ -361,12 +362,9 @@ export function UnixTimeConverter({ locale }: { locale: Locale }) {
             }}
           />
           {error ? (
-            <p
-              role="alert"
-              className="mt-3 text-xs text-red-600 dark:text-red-400"
-            >
+            <ToolErrorAlert variant="compact" className="mt-3">
               {error}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 flex-col p-3">

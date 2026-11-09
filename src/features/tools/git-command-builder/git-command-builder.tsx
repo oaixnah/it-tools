@@ -44,6 +44,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface CommandState {
   workflow: GitCommandWorkflow;
@@ -446,9 +447,9 @@ export function GitCommandBuilder({ locale }: { locale: Locale }) {
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

@@ -34,6 +34,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Mode = NumberBaseConverterRequest["mode"];
 type IeeeDirection = "encode" | "decode";
@@ -780,12 +781,9 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
             </label>
           ) : null}
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

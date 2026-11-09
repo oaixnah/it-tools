@@ -36,6 +36,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ColorState = {
   [Model in ColorModel]: Extract<ColorConversionRequest, { model: Model }>;
@@ -457,12 +458,9 @@ export function ColorConverter({ locale }: { locale: Locale }) {
             </p>
           ) : null}
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

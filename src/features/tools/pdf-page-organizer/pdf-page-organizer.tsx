@@ -31,6 +31,11 @@ import {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { pdfOrganizeWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -239,68 +244,64 @@ export function PdfPageOrganizer({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileOutput className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileOutput className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {number.format(result.sourcePageCount)} {copy.sourcePages}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.outputPageCount)} {copy.outputPages}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {number.format(result.sourcePageCount)} {copy.sourcePages}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputPageCount)} {copy.outputPages}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes
-                </Badge>
-              </div>
-              <div>
-                <h2 className="text-muted-foreground mb-2 text-xs font-semibold">
-                  {copy.order}
-                </h2>
-                <ol className="bg-muted/35 max-h-40 space-y-1 overflow-auto rounded-md border p-3 font-mono text-xs">
-                  {result.pages.map((page, index) => (
-                    <li key={`${index}-${page.sourcePage}`}>
-                      {copy.output} {index + 1} ← {copy.source}{" "}
-                      {page.sourcePage} · {copy.rotate} +{page.rotation}° ·{" "}
-                      {copy.final} {page.outputRotation}°
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadPdfBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
+            <div>
+              <h2 className="text-muted-foreground mb-2 text-xs font-semibold">
+                {copy.order}
+              </h2>
+              <ol className="bg-muted/35 max-h-40 space-y-1 overflow-auto rounded-md border p-3 font-mono text-xs">
+                {result.pages.map((page, index) => (
+                  <li key={`${index}-${page.sourcePage}`}>
+                    {copy.output} {index + 1} ← {copy.source} {page.sourcePage}{" "}
+                    · {copy.rotate} +{page.rotation}° · {copy.final}{" "}
+                    {page.outputRotation}°
+                  </li>
+                ))}
+              </ol>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadPdfBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

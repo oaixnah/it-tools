@@ -29,6 +29,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
@@ -239,16 +240,16 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
             onChange={(event) => updateSource(event.target.value)}
           />
           {fileImport.fileError ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {error.message === copy.invalidFile
                 ? copy.invalidFile
                 : localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

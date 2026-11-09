@@ -45,6 +45,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
   <defs>
@@ -377,16 +378,16 @@ export function SvgConverter({
             }
           />
           {fileImport.fileError ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {error.message === copy.invalidFile
                 ? copy.invalidFile
                 : localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

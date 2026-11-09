@@ -54,6 +54,7 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { digitalSignatureWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type InputKind = "text" | "file";
 
@@ -925,12 +926,12 @@ export function DigitalSignatureWorkbench({
             </section>
           ) : null}
           {error ? (
-            <p
-              role="alert"
-              className="text-destructive rounded-md border border-current/25 p-3 text-sm"
+            <ToolErrorAlert
+              variant="plain"
+              className="rounded-md border border-current/25 p-3"
             >
               {error}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </div>
 

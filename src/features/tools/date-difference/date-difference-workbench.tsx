@@ -34,6 +34,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type CalculationMode = "difference" | "age";
 
@@ -500,12 +501,9 @@ export function DateDifferenceWorkbench({ locale }: { locale: Locale }) {
             </>
           )}
           {error ? (
-            <p
-              role="alert"
-              className="text-xs text-red-600 sm:col-span-2 dark:text-red-400"
-            >
+            <ToolErrorAlert variant="compact" className="sm:col-span-2">
               {error}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 flex-col p-3">

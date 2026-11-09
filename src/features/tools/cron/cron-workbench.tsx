@@ -43,6 +43,7 @@ import { listSupportedTimeZones } from "@/lib/tools/time-zone/transform";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type CronMode = "expression" | "builder";
 
@@ -571,12 +572,7 @@ export function CronWorkbench({ locale }: { locale: Locale }) {
             </div>
           </label>
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

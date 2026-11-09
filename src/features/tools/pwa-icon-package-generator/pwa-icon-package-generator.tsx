@@ -35,6 +35,11 @@ import {
   downloadImageBlob,
   useImageObjectUrl,
 } from "../image-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -256,88 +261,83 @@ export function PwaIconPackageGenerator({
             {copy.privacy}
           </p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.outputTitle}</CardTitle>
-          <CardDescription>{copy.outputDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result || !previewUrl ? (
-            <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileImage className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        title={copy.outputTitle}
+        description={copy.outputDescription}
+      >
+        {!result || !previewUrl ? (
+          <ToolResultEmpty className="min-h-72">
+            <FileImage className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {result.sourceWidth} × {result.sourceHeight}
+              </Badge>
+              <Badge variant="outline">{result.backgroundColor}</Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes ZIP
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.sourceWidth} × {result.sourceHeight}
-                </Badge>
-                <Badge variant="outline">{result.backgroundColor}</Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes ZIP
-                </Badge>
-              </div>
-              <div className="relative mx-auto size-64 max-w-full">
-                {/* Blob URLs are local and revoked whenever the result changes. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewUrl}
-                  alt={copy.outputTitle}
-                  className="size-full rounded-md border object-contain"
-                />
-                <div
-                  data-testid="maskable-safe-zone"
-                  className="pointer-events-none absolute inset-[10%] rounded-full border-2 border-dashed border-white/85 shadow-[0_0_0_1px_rgba(0,0,0,0.45)]"
-                  title={copy.safeZone}
-                />
-              </div>
-              <p className="text-muted-foreground text-center text-xs">
-                {copy.safeZone}: {result.maskableSafeZoneDiameter}px ·{" "}
-                {copy.artworkBox}: {result.maskableArtworkBox}px
-              </p>
-              <div>
-                <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                  <Archive className="size-4" />
-                  {copy.files}
-                </h2>
-                <ul className="divide-y rounded-md border text-xs">
-                  {result.entries.map((entry) => (
-                    <li
-                      key={entry.fileName}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
-                    >
-                      <code>{entry.fileName}</code>
-                      <span className="text-muted-foreground">
-                        {entry.width} × {entry.height} ·{" "}
-                        {copy.purposes[entry.purpose]} ·{" "}
-                        {number.format(entry.bytes)} bytes
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadImageBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
+            <div className="relative mx-auto size-64 max-w-full">
+              {/* Blob URLs are local and revoked whenever the result changes. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt={copy.outputTitle}
+                className="size-full rounded-md border object-contain"
+              />
+              <div
+                data-testid="maskable-safe-zone"
+                className="pointer-events-none absolute inset-[10%] rounded-full border-2 border-dashed border-white/85 shadow-[0_0_0_1px_rgba(0,0,0,0.45)]"
+                title={copy.safeZone}
+              />
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <p className="text-muted-foreground text-center text-xs">
+              {copy.safeZone}: {result.maskableSafeZoneDiameter}px ·{" "}
+              {copy.artworkBox}: {result.maskableArtworkBox}px
+            </p>
+            <div>
+              <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold">
+                <Archive className="size-4" />
+                {copy.files}
+              </h2>
+              <ul className="divide-y rounded-md border text-xs">
+                {result.entries.map((entry) => (
+                  <li
+                    key={entry.fileName}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                  >
+                    <code>{entry.fileName}</code>
+                    <span className="text-muted-foreground">
+                      {entry.width} × {entry.height} ·{" "}
+                      {copy.purposes[entry.purpose]} ·{" "}
+                      {number.format(entry.bytes)} bytes
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadImageBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

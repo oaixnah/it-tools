@@ -29,6 +29,7 @@ import { certificateInputByteLimit } from "@/lib/tools/certificate/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { certificateWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -403,14 +404,7 @@ export function CertificateInspector({
         </p>
         <p className="text-muted-foreground mt-1">{copy.offline}</p>
       </div>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       <div className="grid flex-1 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:divide-x">
         <section className="min-w-0 p-3">

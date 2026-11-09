@@ -39,6 +39,7 @@ import {
   isStructuredQrAppearance,
   useQrSvgPreviewUrl,
 } from "../structured-qr-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
 
@@ -409,9 +410,7 @@ export function GeoQrGenerator({ locale }: { locale: Locale }) {
             </label>
           </fieldset>
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

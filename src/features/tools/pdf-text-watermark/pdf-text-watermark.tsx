@@ -49,6 +49,11 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { pdfTextWatermarkWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 const defaults = {
   text: "CONFIDENTIAL",
@@ -375,50 +380,46 @@ export function PdfTextWatermark({
           </p>
           <p className="text-muted-foreground text-xs">{c.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{c.resultTitle}</CardTitle>
-          <CardDescription>{c.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileOutput className="size-8" />
-              {c.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={c.resultTitle}
+        description={c.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileOutput className="size-8" />
+            {c.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-4" data-testid="pdf-text-watermark-result">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {result.pageCount} {c.pages}
+              </Badge>
+              <Badge variant="outline">
+                {result.outputBytes.toLocaleString()} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-4" data-testid="pdf-text-watermark-result">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.pageCount} {c.pages}
-                </Badge>
-                <Badge variant="outline">
-                  {result.outputBytes.toLocaleString()} bytes
-                </Badge>
-              </div>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadPdfBlob(result.blob, result.fileName);
-                  toast.success(c.downloaded);
-                }}
-              >
-                <Download />
-                {c.download}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadPdfBlob(result.blob, result.fileName);
+                toast.success(c.downloaded);
+              }}
+            >
+              <Download />
+              {c.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

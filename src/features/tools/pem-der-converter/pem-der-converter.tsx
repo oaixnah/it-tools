@@ -38,6 +38,7 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { pemDerWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ConvertedResult = Extract<PkiFormatResult, { status: "converted" }>;
 
@@ -336,12 +337,9 @@ export function PemDerConverter({
 
         <section className="flex min-h-[24rem] flex-col gap-4 p-4">
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="banner" className="text-sm">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
 
           {candidates.length ? (

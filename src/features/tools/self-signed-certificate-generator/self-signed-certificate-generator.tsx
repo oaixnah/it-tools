@@ -46,6 +46,7 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 import { selfSignedCertificateWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Mode = "generate" | "import";
 
@@ -669,9 +670,7 @@ export function SelfSignedCertificateGenerator({
             <p>{copy.scopeWarning}</p>
           </div>
           {error ? (
-            <p className="text-destructive" role="alert">
-              {error}
-            </p>
+            <ToolErrorAlert variant="bare">{error}</ToolErrorAlert>
           ) : null}
         </div>
 

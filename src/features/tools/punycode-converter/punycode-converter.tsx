@@ -41,6 +41,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const punycodeTextFilePolicy = {
   extensions: [".txt", ".csv", ".tsv", ".url", ".uri", ".idn"],
@@ -256,21 +257,9 @@ export function PunycodeConverter({
           : "This tool checks Punycode and basic DNS structure, not registrability, confusables, or the full UTS #46 policy."}
       </p>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       {result?.warnings.map((warning) => (
         <p
           key={warning}

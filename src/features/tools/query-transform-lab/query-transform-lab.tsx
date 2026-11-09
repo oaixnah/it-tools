@@ -19,6 +19,7 @@ import type {
 import type { ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../download-shared";
 import { expressionWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const defaults: Record<
   ExpressionEngine,
@@ -329,12 +330,9 @@ export function QueryTransformLab({
             className="min-h-[300px] flex-1"
           />
           {error ? (
-            <div
-              role="alert"
-              className="text-destructive border-t px-3 py-2 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="strip">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
       </div>

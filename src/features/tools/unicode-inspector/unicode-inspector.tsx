@@ -24,6 +24,7 @@ import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { unicodeWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Mode = UnicodeToolRequest["kind"];
 
@@ -281,14 +282,7 @@ export function UnicodeInspector({
           {zh ? "下载报告" : "Download report"}
         </Button>
       </div>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       {mode === "inspect" ? (
         <section className="border-b p-3">
           <span

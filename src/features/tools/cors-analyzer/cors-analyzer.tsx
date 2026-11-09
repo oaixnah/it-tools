@@ -32,6 +32,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sample: CorsAnalysisRequest = {
   requestOrigin: "https://app.example.com",
@@ -367,12 +368,9 @@ export function CorsAnalyzer({ locale }: { locale: Locale }) {
             />
           </div>
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded border p-3 text-xs"
-            >
+            <ToolErrorAlert variant="banner" className="rounded">
               {error}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 flex-col gap-4 p-3">

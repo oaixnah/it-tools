@@ -40,6 +40,11 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { FileTypeBatch } from "./file-type-batch";
 import { fileInspectionWorkerExecutor } from "./worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -330,162 +335,154 @@ export function FileTypeInspector({
                 {copy.privacy}
               </p>
               {error ? (
-                <p role="alert" className="text-destructive text-sm">
-                  {error}
-                </p>
+                <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
               ) : null}
             </CardContent>
           </Card>
 
-          <Card aria-live="polite">
-            <CardHeader>
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle>{copy.resultTitle}</CardTitle>
-                {result ? (
-                  <Badge
-                    variant={
-                      result.report.consistency === "matched"
-                        ? "local"
-                        : "outline"
-                    }
-                  >
-                    {consistencyCopy[locale][result.report.consistency]}
-                  </Badge>
-                ) : null}
-              </div>
-              <CardDescription>{copy.resultDescription}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {!result ? (
-                <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-center text-sm">
-                  <FileSearch className="size-8" />
-                  {copy.empty}
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <dt className="text-muted-foreground text-xs">
-                        {copy.fileSize}
-                      </dt>
-                      <dd className="mt-1 font-mono text-sm">
-                        {number.format(result.report.fileSize)} bytes
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs">
-                        {copy.inspected}
-                      </dt>
-                      <dd className="mt-1 font-mono text-sm">
-                        {number.format(result.report.magic.inspectedBytes)}{" "}
-                        bytes
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs">
-                        {copy.extension}
-                      </dt>
-                      <dd className="mt-1">
-                        <ClaimValue
-                          value={result.report.extension.value}
-                          recognized={result.report.extension.recognized}
-                          none={copy.none}
-                          recognizedLabel={copy.recognized}
-                          unrecognizedLabel={copy.unrecognized}
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs">
-                        {copy.mime}
-                      </dt>
-                      <dd className="mt-1">
-                        <ClaimValue
-                          value={result.report.declaredMime.value}
-                          recognized={result.report.declaredMime.recognized}
-                          none={copy.none}
-                          recognizedLabel={copy.recognized}
-                          unrecognizedLabel={copy.unrecognized}
-                        />
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <section>
-                    <h3 className="text-sm font-semibold">{copy.magic}</h3>
-                    {result.report.magic.matches.length ? (
-                      <ul className="mt-2 space-y-2">
-                        {result.report.magic.matches.map((item) => (
-                          <li
-                            key={`${item.typeId}-${item.offset}`}
-                            className="bg-muted/35 rounded-md border p-3 text-sm"
-                          >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <strong>{item.label}</strong>
-                              <Badge variant="outline">{item.typeId}</Badge>
-                            </div>
-                            <p className="text-muted-foreground mt-1 font-mono text-xs">
-                              {item.mime} · offset {item.offset} ·{" "}
-                              {copy.confidence}: {item.confidence}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-muted-foreground mt-2 text-sm">
-                        {copy.unknown}
-                      </p>
-                    )}
-                  </section>
-
-                  <section>
-                    <h3 className="text-sm font-semibold">
-                      {copy.diagnostics}
-                    </h3>
-                    {result.report.diagnostics.length ? (
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                        {result.report.diagnostics.map((item) => (
-                          <li key={`${item.code}-${item.path}`}>
-                            {diagnosticCopy[locale][item.code]}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-muted-foreground mt-2 text-sm">
-                        {copy.none}
-                      </p>
-                    )}
-                  </section>
-
-                  <div className="flex flex-wrap gap-2 border-t pt-4">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void copyText(result.reportJson, locale)}
-                    >
-                      <Clipboard />
-                      {copy.copy}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        downloadText(
-                          result.reportJson,
-                          "file-type-report.json",
-                          "application/json;charset=utf-8",
-                        );
-                        toast.success(copy.downloaded);
-                      }}
-                    >
-                      <Download />
-                      {copy.download}
-                    </Button>
+          <ToolResultCard
+            title={copy.resultTitle}
+            description={copy.resultDescription}
+            headerExtra={
+              result ? (
+                <Badge
+                  variant={
+                    result.report.consistency === "matched"
+                      ? "local"
+                      : "outline"
+                  }
+                >
+                  {consistencyCopy[locale][result.report.consistency]}
+                </Badge>
+              ) : null
+            }
+          >
+            {!result ? (
+              <ToolResultEmpty className="min-h-56">
+                <FileSearch className="size-8" />
+                {copy.empty}
+              </ToolResultEmpty>
+            ) : (
+              <div className="space-y-5">
+                <dl className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted-foreground text-xs">
+                      {copy.fileSize}
+                    </dt>
+                    <dd className="mt-1 font-mono text-sm">
+                      {number.format(result.report.fileSize)} bytes
+                    </dd>
                   </div>
+                  <div>
+                    <dt className="text-muted-foreground text-xs">
+                      {copy.inspected}
+                    </dt>
+                    <dd className="mt-1 font-mono text-sm">
+                      {number.format(result.report.magic.inspectedBytes)} bytes
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground text-xs">
+                      {copy.extension}
+                    </dt>
+                    <dd className="mt-1">
+                      <ClaimValue
+                        value={result.report.extension.value}
+                        recognized={result.report.extension.recognized}
+                        none={copy.none}
+                        recognizedLabel={copy.recognized}
+                        unrecognizedLabel={copy.unrecognized}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground text-xs">
+                      {copy.mime}
+                    </dt>
+                    <dd className="mt-1">
+                      <ClaimValue
+                        value={result.report.declaredMime.value}
+                        recognized={result.report.declaredMime.recognized}
+                        none={copy.none}
+                        recognizedLabel={copy.recognized}
+                        unrecognizedLabel={copy.unrecognized}
+                      />
+                    </dd>
+                  </div>
+                </dl>
+
+                <section>
+                  <h3 className="text-sm font-semibold">{copy.magic}</h3>
+                  {result.report.magic.matches.length ? (
+                    <ul className="mt-2 space-y-2">
+                      {result.report.magic.matches.map((item) => (
+                        <li
+                          key={`${item.typeId}-${item.offset}`}
+                          className="bg-muted/35 rounded-md border p-3 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong>{item.label}</strong>
+                            <Badge variant="outline">{item.typeId}</Badge>
+                          </div>
+                          <p className="text-muted-foreground mt-1 font-mono text-xs">
+                            {item.mime} · offset {item.offset} ·{" "}
+                            {copy.confidence}: {item.confidence}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-muted-foreground mt-2 text-sm">
+                      {copy.unknown}
+                    </p>
+                  )}
+                </section>
+
+                <section>
+                  <h3 className="text-sm font-semibold">{copy.diagnostics}</h3>
+                  {result.report.diagnostics.length ? (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                      {result.report.diagnostics.map((item) => (
+                        <li key={`${item.code}-${item.path}`}>
+                          {diagnosticCopy[locale][item.code]}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-muted-foreground mt-2 text-sm">
+                      {copy.none}
+                    </p>
+                  )}
+                </section>
+
+                <div className="flex flex-wrap gap-2 border-t pt-4">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void copyText(result.reportJson, locale)}
+                  >
+                    <Clipboard />
+                    {copy.copy}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      downloadText(
+                        result.reportJson,
+                        "file-type-report.json",
+                        "application/json;charset=utf-8",
+                      );
+                      toast.success(copy.downloaded);
+                    }}
+                  >
+                    <Download />
+                    {copy.download}
+                  </Button>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            )}
+          </ToolResultCard>
         </div>
       )}
     </div>

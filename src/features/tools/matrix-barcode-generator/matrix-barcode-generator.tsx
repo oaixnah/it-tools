@@ -45,6 +45,7 @@ import {
   downloadBarcodeSvg,
   useBarcodeSvgPreviewUrl,
 } from "../barcode-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type PngDownloader = (barcode: GeneratedMatrixBarcode) => Promise<void>;
 
@@ -342,9 +343,7 @@ export function MatrixBarcodeGenerator({
             </label>
           </fieldset>
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 min-w-0 flex-col gap-3 p-3">

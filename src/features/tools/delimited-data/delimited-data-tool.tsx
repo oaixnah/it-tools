@@ -53,6 +53,7 @@ import { downloadParts } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { delimitedWorkerExecutor } from "./worker-executor";
 import { AdvancedTableWorkbench } from "./advanced-table-workbench";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const PAGE_SIZE = 100;
 
@@ -760,13 +761,14 @@ function LegacyDelimitedDataTool({
               </div>
             ) : null}
             {error ? (
-              <div
-                role="alert"
-                className="border-destructive/25 bg-destructive/8 text-destructive absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
+              <ToolErrorAlert
+                as="div"
+                variant="bare"
+                className="border-destructive/25 bg-destructive/8 absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
               >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{error}</span>
-              </div>
+              </ToolErrorAlert>
             ) : null}
           </div>
         </section>

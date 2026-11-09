@@ -42,6 +42,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ManifestFields = Pick<
   WebAppManifestRequest,
@@ -539,9 +540,9 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
           </label>
           <p className="text-muted-foreground text-xs">{copy.iconNote}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {errorFor(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

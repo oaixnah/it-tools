@@ -35,6 +35,11 @@ import {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { pdfMergeWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -290,54 +295,50 @@ export function PdfMerger({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <Files className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <Files className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {result.sourceFileCount} {copy.files}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.pageCount)} {copy.pages}
+              </Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.sourceFileCount} {copy.files}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.pageCount)} {copy.pages}
-                </Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes
-                </Badge>
-              </div>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadPdfBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadPdfBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

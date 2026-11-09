@@ -42,6 +42,7 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 import { csrGeneratorWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert, ToolResultEmpty } from "../tool-feedback-shared";
 
 type Mode = "generate" | "import";
 
@@ -603,9 +604,7 @@ export function CsrGenerator({
             <p>{copy.offline}</p>
           </div>
           {error ? (
-            <p className="text-destructive" role="alert">
-              {error}
-            </p>
+            <ToolErrorAlert variant="bare">{error}</ToolErrorAlert>
           ) : null}
         </div>
 
@@ -831,10 +830,10 @@ export function CsrGenerator({
               </p>
             </>
           ) : (
-            <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
+            <ToolResultEmpty className="min-h-72">
               <ShieldCheck className="size-8" />
               <p>{copy.generate}</p>
-            </div>
+            </ToolResultEmpty>
           )}
         </div>
       </div>

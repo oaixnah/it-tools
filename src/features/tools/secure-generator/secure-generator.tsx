@@ -35,6 +35,7 @@ import type {
 } from "@/lib/tools/secure-generator/types";
 import type { ToolError } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const kinds: SecureGeneratorKind[] = [
   "uuid-v4",
@@ -552,14 +553,7 @@ export function SecureGenerator({
         <ShieldCheck className="text-primary size-3.5 shrink-0" />
         {copy.localNotice}
       </p>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       <section className="flex min-h-[420px] flex-1 flex-col p-3">
         <div className="mb-2 flex flex-wrap items-center gap-1">

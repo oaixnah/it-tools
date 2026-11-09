@@ -49,6 +49,7 @@ import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface JsonLdFields {
   name: string;
@@ -928,12 +929,7 @@ export function JsonLdWorkbench({ locale }: { locale: Locale }) {
 
           <div className="flex min-h-80 flex-col p-3">
             {error ? (
-              <p
-                role="alert"
-                className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-              >
-                {error}
-              </p>
+              <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
             ) : analysis ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

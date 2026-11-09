@@ -38,6 +38,7 @@ import type {
   TabularTask,
   TabularTaskOutput,
 } from "@/lib/tools/tabular/types";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const formats: TabularFormat[] = [
   "csv",
@@ -932,9 +933,9 @@ export function AdvancedTableWorkbench({
             </div>
           )}
           {error ? (
-            <div role="alert" className="text-destructive border-t p-3 text-sm">
+            <ToolErrorAlert as="div" variant="strip" className="p-3">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
           {warnings.length ? (
             <div className="border-t border-amber-500/35 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">

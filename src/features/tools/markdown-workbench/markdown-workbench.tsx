@@ -34,6 +34,7 @@ import {
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { markdownWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type MainTab = "preview" | "convert";
 type PreviewView = "rendered" | "outline";
@@ -487,12 +488,7 @@ export function MarkdownWorkbench({
         </div>
       ) : null}
       {activeError ? (
-        <p
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-          role="alert"
-        >
-          {activeError}
-        </p>
+        <ToolErrorAlert variant="inline">{activeError}</ToolErrorAlert>
       ) : null}
 
       {mainTab === "preview" ? (
@@ -571,12 +567,9 @@ export function MarkdownWorkbench({
               </Button>
             </div>
             {markdownFileError ? (
-              <p
-                role="alert"
-                className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-              >
+              <ToolErrorAlert variant="inline">
                 {markdownFileError}
-              </p>
+              </ToolErrorAlert>
             ) : null}
             <CodeEditor
               value={markdownSource}
@@ -846,12 +839,9 @@ export function MarkdownWorkbench({
                   ) : null}
                 </div>
                 {htmlFileError ? (
-                  <p
-                    role="alert"
-                    className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-                  >
+                  <ToolErrorAlert variant="inline">
                     {htmlFileError}
-                  </p>
+                  </ToolErrorAlert>
                 ) : null}
                 <CodeEditor
                   value={htmlSource}

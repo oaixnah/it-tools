@@ -48,6 +48,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { HashFileBatch } from "./hash-file-batch";
 import { hashWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const modes: HashMode[] = ["hash", "hmac"];
 const inputKinds = ["text", "file", "batch"] as const;
@@ -569,14 +570,7 @@ export function HashHmacWorkbench({
         </div>
       ) : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       {inputKind === "batch" ? (
         <HashFileBatch

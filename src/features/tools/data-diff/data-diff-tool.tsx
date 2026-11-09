@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "../data-format/editor-language";
 import { downloadParts } from "../download-shared";
 import { dataDiffWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ResultTab = "data" | "structure" | "patch";
 
@@ -950,13 +951,14 @@ export function DataDiffTool({
         </div>
       ) : null}
       {error ? (
-        <div
-          role="alert"
-          className="border-destructive/25 bg-destructive/8 text-destructive fixed right-3 bottom-3 left-3 z-50 flex items-start gap-2 rounded-[4px] border px-3 py-2 text-xs leading-5 shadow-lg md:left-auto md:max-w-xl"
+        <ToolErrorAlert
+          as="div"
+          variant="bare"
+          className="border-destructive/25 bg-destructive/8 fixed right-3 bottom-3 left-3 z-50 flex items-start gap-2 rounded-[4px] border px-3 py-2 text-xs leading-5 shadow-lg md:left-auto md:max-w-xl"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 break-words">{error}</span>
-        </div>
+        </ToolErrorAlert>
       ) : null}
     </div>
   );

@@ -37,6 +37,7 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { promptDiffWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert, ToolResultEmpty } from "../tool-feedback-shared";
 
 const samples = {
   left: "You are a concise coding assistant.\nReturn JSON with a summary field.\n",
@@ -318,9 +319,9 @@ export function PromptDiff({
       </p>
       <p className="text-muted-foreground px-1 text-xs">{copy.limit}</p>
       {error ? (
-        <p role="alert" className="text-destructive px-1 text-sm">
+        <ToolErrorAlert variant="plain" className="px-1">
           {error}
-        </p>
+        </ToolErrorAlert>
       ) : null}
 
       <Card className="min-w-0">
@@ -347,10 +348,10 @@ export function PromptDiff({
         </CardHeader>
         <CardContent className="p-0">
           {!result ? (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-sm">
+            <ToolResultEmpty className="min-h-56 text-left">
               <FileDiff className="size-8" />
               {copy.empty}
-            </div>
+            </ToolResultEmpty>
           ) : (
             <>
               <pre

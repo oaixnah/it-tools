@@ -67,6 +67,7 @@ import { downloadParts } from "../download-shared";
 import { getDataFormatLanguage } from "./editor-language";
 import { JsonTree } from "./json-tree";
 import { dataWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DataFormatterHistoryState {
   input: string;
@@ -748,9 +749,9 @@ export function DataFormatter({
               }}
             />
             {fileError ? (
-              <p role="alert" className="text-destructive basis-full text-xs">
+              <ToolErrorAlert variant="compact" className="basis-full">
                 {fileError}
-              </p>
+              </ToolErrorAlert>
             ) : null}
           </div>
           <CodeEditor
@@ -886,13 +887,14 @@ export function DataFormatter({
               </div>
             ) : null}
             {error ? (
-              <div
-                role="alert"
-                className="border-destructive/25 bg-destructive/8 text-destructive absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
+              <ToolErrorAlert
+                as="div"
+                variant="bare"
+                className="border-destructive/25 bg-destructive/8 absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
               >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{error}</span>
-              </div>
+              </ToolErrorAlert>
             ) : null}
           </div>
         </section>

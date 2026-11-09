@@ -51,6 +51,7 @@ import { advancedTableWorkerExecutor } from "../delimited-data/advanced-worker-e
 import { getEditorHistoryControls } from "../editor-history";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DataToSqlHistoryState {
   request: DataToSqlRequest;
@@ -468,12 +469,9 @@ export function DataToSql({ locale }: { locale: Locale }) {
             historyControls={getEditorHistoryControls(locale)}
           />
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
+            <ToolErrorAlert variant="banner">
               {localizedError(locale, error)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

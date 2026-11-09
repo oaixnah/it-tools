@@ -37,6 +37,7 @@ import type {
 } from "@/lib/tools/ai-development/token-cost-types";
 import type { ToolError } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert, ToolResultEmpty } from "../tool-feedback-shared";
 
 interface TokenInputs {
   uncachedInputTokens: string;
@@ -223,9 +224,7 @@ export function TokenCostEstimator({ locale }: { locale: Locale }) {
           </div>
 
           {error ? (
-            <p className="text-destructive text-sm" role="alert">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
 
           <div className="flex flex-wrap gap-2">
@@ -270,10 +269,10 @@ export function TokenCostEstimator({ locale }: { locale: Locale }) {
         </CardHeader>
         <CardContent>
           {!result ? (
-            <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-sm">
+            <ToolResultEmpty className="min-h-72 text-left">
               <Calculator className="size-8" />
               {copy.empty}
-            </div>
+            </ToolResultEmpty>
           ) : (
             <div
               className="space-y-4"
