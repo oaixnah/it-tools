@@ -6,7 +6,7 @@
 
 | 阶段        | 动作                                                                                              | 所有者                                                                                           |
 | ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1. 本地候选 | `pnpm deployment:check` → `pnpm build` → `pnpm release:report`                                    | [发布候选就绪清单](release-readiness-checklist.md)、`it-tools-release` 技能                      |
+| 1. 本地候选 | `pnpm deployment:check` → `pnpm migrations:check` → `pnpm build` → `pnpm release:report`          | [发布候选就绪清单](release-readiness-checklist.md)、`it-tools-release` 技能                      |
 | 2. 外部证据 | `pnpm release:prepare-external` → `pnpm release:status-external` → `pnpm release:verify-external` | [外部发布证据包](external-release-evidence.md)                                                   |
 | 3. 区域晋级 | `pnpm deployment:plan` → 两区 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`        | [ADR-0003](adr/2026-08-02-regional-deployment-readiness.md)、[OCI 运行手册](../deploy/README.md) |
 | 4. 人工检查 | Chromium 键盘、Safari + VoiceOver、隐私与离线                                                     | [发布候选就绪清单](release-readiness-checklist.md)                                               |
@@ -22,6 +22,7 @@
 | 试用协议与记录模板       | [首轮用户试用协议](usability-trial-protocol.md)             | 任务、样本、匿名记录和汇总           |
 | 双区域模型、预检与晋级   | [ADR-0003](adr/2026-08-02-regional-deployment-readiness.md) | 区域边界、readiness、OCI 和晋级      |
 | 区域 HMAC 轮换           | [ADR-0004](adr/2026-08-02-regional-hmac-rotation.md)        | 环境变量、轮换窗口、回滚             |
+| 数据库迁移台账与回滚     | [数据库迁移台账](database-migrations.md)                    | 文件契约、apply/baseline、演练       |
 | PWA 离线架构             | [PWA 离线工具壳架构](pwa-offline-architecture.md)           | 离线壳与缓存策略；数值以构建报告为准 |
 | Pro/区域决策             | [架构决策记录](adr/README.md)                               | ADR-0001/0002/0003/0004              |
 

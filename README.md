@@ -31,6 +31,7 @@ pnpm test                  # all Vitest projects (local concurrency capped at 4)
 pnpm test:unit             # Node-compatible src/lib logic
 pnpm test:component        # component and interaction tests in jsdom
 pnpm registry:check        # tool registry, renderer, icon, feature, worker consistency
+pnpm migrations:check      # migration ordering, checksums, and ledger report
 pnpm test:coverage         # all Vitest projects with coverage thresholds
 pnpm test:e2e:chromium     # everyday Chromium browser check
 pnpm test:e2e              # full desktop, mobile, Firefox, and WebKit matrix
@@ -64,4 +65,5 @@ Specialized contracts:
 - [Release and evidence index](docs/release-index.md) — single entry for candidate gates, external evidence, regional promotion, PWA offline, and human Go/No-Go.
 - [Architecture decisions](docs/adr/README.md) — dated Pro and regional ADRs.
 - [Automation API](docs/automation-api.md), [Team spaces](docs/team-spaces.md), and [account deletion operations](docs/account-deletion-operations.md).
+- [Database migrations](docs/database-migrations.md) — file contract, ledger, apply/baseline, and rollback drill.
 - [Code editor history governance](docs/code-editor-history-governance.md) and [strict text file import governance](docs/strict-text-file-import-governance.md).

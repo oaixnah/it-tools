@@ -20,9 +20,10 @@ const MODE_DEFINITIONS = {
     ],
   },
   delivery: {
-    description: "quick plus deployment contract and production build",
+    description:
+      "quick plus deployment contract, migration ledger, and production build",
     extends: "quick",
-    commands: [["deployment:check"], ["build"]],
+    commands: [["deployment:check"], ["migrations:check"], ["build"]],
   },
   module: {
     description: "delivery plus the full production PWA suite",
