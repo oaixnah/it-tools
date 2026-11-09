@@ -53,7 +53,6 @@ The executable checklists live in `.opencode/skills/`. PWA limits live in
 Start with:
 
 - [Repository guidelines](AGENTS.md) — workflow rules, verification ladder, and handoff/commit conventions.
-- [Development optimization plan](docs/development-optimization-plan.md) — prioritized maintenance, verification, tooling, security, and release-evidence improvements.
 - [Product blueprint](docs/product-blueprint.md) — complete feature catalog, platform capabilities, monetization, and acceptance criteria.
 - [Active development](docs/active-development.md) — compact checkpoint scope, working-tree state, verification, and executable handoff.
 - [Development progress](docs/development-progress.md) — current implementation status, known gaps, quality baseline, and roadmap.

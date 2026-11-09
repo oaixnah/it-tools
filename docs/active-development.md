@@ -4,44 +4,41 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                                          |
-| -------- | --------------------------------------------------------------- |
-| 状态     | P2-4e staging 安全演练证据契约完成；P2-4f 真实 staging 演练阻塞 |
-| 当前模块 | 开发与维护模式优化                                              |
-| 当前任务 | P2-4e 本地切片已收口；下一任务评估优化计划收口                  |
-| PWA 累计 | 51 条、11,805,503 字节；entries/bytes 均 target                 |
-| 基线提交 | `f9711b8`（P2-4e 起点）；代码基线 `7ff064c`                     |
-| 开始日期 | 2026-11-09                                                      |
-
-> 开发与维护模式的优先级、验收和排期见[开发与维护模式优化计划](development-optimization-plan.md)。
+| 项目     | 当前值                                           |
+| -------- | ------------------------------------------------ |
+| 状态     | 优化计划本地项收口，计划文档已删除；无进行中任务 |
+| 当前模块 | 无                                               |
+| 当前任务 | 无；外部阻塞任务已忽略，不再跟踪                 |
+| PWA 累计 | 51 条、11,805,503 字节；entries/bytes 均 target  |
+| 基线提交 | `34ff88d`（收口起点）；代码基线 `7ff064c`        |
+| 开始日期 | 2026-11-09                                       |
 
 ## 本次完成
 
-- P2-4e：新增 `staging-security-evidence.mjs`，校验两区 CSP report-only 观察、受控代理 IP、internal ACL/限流和迁移 dry-run/apply/restore。
-- 证据绑定当前完整 SHA 与 `migrations/*.sql` 最新校验和；`global` 要求 Turnstile/反馈覆盖，`cn` 将对应字段固定为 `null`。
-- 新增 `security:prepare-drill`、`security:verify-drill`；`release:report` 锁定两个脚本入口。
-- 新增 `docs/staging-security-evidence.md`，并同步发布索引、候选清单、迁移台账、部署手册和 release 技能。
-- 结论固定为 `eligible-for-staging-security-manual-approval`；不切换 CSP enforce，不并入外部证据 JSON。
+- 删除 `docs/development-optimization-plan.md`，不归档、不写入历史记录。
+- 清理 README、开发进度和本页中的计划引用。
+- 从当前任务、活跃风险和近期路线移除外部阻塞项；仅保留「发布仍为候选、尚未公开发布」这一事实状态。
+- 更新维护技能：移除过期基线数字，补充周/月/每模块/每季度巡检节奏。
 
 ## 涉及工作树
 
-- `src/lib/deployment/staging-security-evidence.mjs`、`.d.mts`、`.test.ts`。
-- `scripts/prepare-staging-security-evidence.mjs`、`scripts/verify-staging-security-evidence.mjs`、`package.json`、`scripts/report-release-candidate.mjs`。
-- `docs/staging-security-evidence.md`、`docs/release-index.md`、`docs/release-readiness-checklist.md`、`docs/database-migrations.md`、`docs/external-release-evidence.md`、`docs/development-optimization-plan.md`、`deploy/README.md`、`.opencode/skills/it-tools-release/SKILL.md`。
+- `README.md`、`docs/active-development.md`、`docs/development-progress.md`。
+- `.opencode/skills/it-tools-maintenance/SKILL.md`。
+- 删除 `docs/development-optimization-plan.md`。
 
 ## 验证
 
-- 定向 `staging-security-evidence.test.ts`：10 项通过。
+- `pnpm docs:check`：通过（128 工具；PWA 51 条、11,805,503 字节 target）。
+- `pnpm format:check`：通过。
 - `pnpm verify:quick`：通过（unit 251 文件 2,473 项；component 159 文件 711 项）。
-- `pnpm verify:delivery`：通过（276 页构建；迁移台账 7 文件；PWA 51 条、11,805,503 字节 target）。
-- 提交后失败关闭演练：`security:prepare-drill` 生成 pending 模板；`security:verify-drill` 以 `CSP_NOT_OBSERVED` 退出 1，未生成 gate report。
+- 未跑 `build` / PWA：仅文档与技能变更，无运行时或构建契约变化。
 
 ## 风险与锁定边界
 
-- P2-4f 未执行真实 staging CSP 观察、代理头验证、数据库 apply/恢复或区域权限采集。
-- P0-3e、P2-1 真实远端证据、P2-2b 真实 registry/digest/签名证据仍阻塞。
-- 未改运行时业务逻辑、CSP 默认模式、功能开关、PWA 集合或服务端默认值。
+- 外部阻塞任务已按用户要求忽略，不作为当前任务、风险或路线项。
+- 发布和产品状态不提升；不得把本地通过表述为公开发布或用户验证。
+- 未改业务逻辑、隐私/离线边界、CSP 默认模式、PWA 集合或服务端默认值。
 
 ## 下一任务目标
 
-评估优化计划收口与归档；真实 staging 安全演练和远端/区域证据继续由有权限环境采集。
+- 无本地待办；按新需求启动下一工具或模块交付。

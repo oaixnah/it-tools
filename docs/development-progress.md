@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                 |
-| -------- | -------------------------------------- |
-| 最近更新 | 2026-11-09                             |
-| 发布阶段 | 尚未公开发布                           |
-| 当前主线 | 维护模式优化                           |
-| 最近完成 | P2-4e staging 安全演练证据契约（本地） |
-| 下一交付 | 优化计划收口评估（真实外部证据仍阻塞） |
+| 项目     | 当前值                             |
+| -------- | ---------------------------------- |
+| 最近更新 | 2026-11-09                         |
+| 发布阶段 | 尚未公开发布                       |
+| 当前主线 | 工具开发与维护                     |
+| 最近完成 | 优化计划本地项收口，计划文档已删除 |
+| 下一交付 | 无；按新需求启动下一工具或模块     |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -103,10 +103,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 ### 发布证据
 
 - 发布与证据的唯一入口是[发布与证据索引](release-index.md)；候选门槛、外部证据、试用和区域证据只在各自所有者文档维护。
-- 发布状态仍为候选：本地候选报告可生成；远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。
-- 区域镜像供应链证据由[OCI 运行手册](../deploy/README.md)所有；PR SBOM/扫描 artifact 只是构建证据，真实 digest、签名和两区证据仍需区域 runner 和 registry 权限。
-- Staging CSP/代理/internal/迁移回滚证据由[Staging 安全演练证据](staging-security-evidence.md)所有；当前只有本地契约，真实 staging 证据未采集，且尚未并入外部证据 JSON。
-- 当前环境没有 GitHub CLI/凭据，远端为需认证仓库，Docker daemon 也未运行；远端运行、分支保护和真实镜像/区域证据必须由具有权限的环境生成并回填。
+- 发布状态仍为候选：本地候选报告可生成；远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ## 工程质量基线
 
@@ -116,54 +113,47 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发与维护模式优化计划](development-optimization-plan.md)和[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
+- 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
 - 工具注册一致性由 `registration-consistency.test.ts` 派生校验；`pnpm registry:check` 覆盖 registry/renderer/icon/feature/worker/PWA 引用，Worker 入口从 `src/workers/*.worker.ts` 自动发现。
 - 2026-11-09 P1-2c：`src/features/tools/tool-feedback-shared.tsx` 统一结果/错误组件；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、构建与 8 项 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 2026-11-09 P1-3：`src/lib/i18n/bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；新增 `pnpm i18n:check`；csv/tsv 改为显式 `locale` 传递；`verify:quick`、构建与 2 项定向 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 2026-11-09 P1-4：新增[发布与证据索引](release-index.md)和 `docs/adr/`；四个 Pro/区域决策迁移为 dated ADR，重复数值/流程收敛到唯一所有者；`docs:check` 增加本地链接与锚点校验；`docs:check`、`format:check`、`verify:quick` 通过。
-- 2026-11-09 P2-4a–d：全站安全头与 `report-only` CSP、受控代理 IP、internal ACL/限流、迁移台账与 dry-run/apply 入口完成；`migrations:check` 进入 `verify:delivery` 与 PR CI；`verify:delivery`（unit 248/2,427、component 159/711、276 页构建）与完整生产 PWA（99 通过、99 跳过）通过。CSP enforce、真实代理头、数据库 apply/baseline 与回滚演练仍需 staging。
-- 2026-11-09 P2-1：新增 `src/lib/deployment/github-evidence.mjs`，`release:verify-external` 通过 GitHub API 复核 PR 头 SHA、Actions run ID/状态/结论/工作流/事件/提交、后继提交 docs-only compare 和 `main`/`codex/dev` 分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 失败关闭，报告只追加脱敏 `githubVerification`。定向 29 项单元测试与 `pnpm verify:quick`（unit 249/2,443、component 159/711）通过；真实远端证据仍需有权限环境。
-- 2026-11-09 P0-3：CI 显式检出 PR 头 SHA、加入 PR concurrency、在 build 后生成部署/迁移/候选报告，并把 artifact 名称绑定 SHA；Chromium E2E 改为在生产构建后运行，full-browser 同步对齐。三个 workflow YAML、276 页生产构建、定向 Chromium 6 项和 dirty `release:report` 演练通过；真实 PR 运行仍待权限（P0-3e）。
+- 2026-11-09 P2-4a–d：全站安全头与 `report-only` CSP、受控代理 IP、internal ACL/限流、迁移台账与 dry-run/apply 入口完成；`migrations:check` 进入 `verify:delivery` 与 PR CI；`verify:delivery`（unit 248/2,427、component 159/711、276 页构建）与完整生产 PWA（99 通过、99 跳过）通过。CSP enforce、真实代理头、数据库 apply/baseline 与回滚演练未在本地执行。
+- 2026-11-09 P2-1：新增 `src/lib/deployment/github-evidence.mjs`，`release:verify-external` 通过 GitHub API 复核 PR 头 SHA、Actions run ID/状态/结论/工作流/事件/提交、后继提交 docs-only compare 和 `main`/`codex/dev` 分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 失败关闭，报告只追加脱敏 `githubVerification`。定向 29 项单元测试与 `pnpm verify:quick`（unit 249/2,443、component 159/711）通过；真实远端证据未采集。
+- 2026-11-09 P0-3：CI 显式检出 PR 头 SHA、加入 PR concurrency、在 build 后生成部署/迁移/候选报告，并把 artifact 名称绑定 SHA；Chromium E2E 改为在生产构建后运行，full-browser 同步对齐。三个 workflow YAML、276 页生产构建、定向 Chromium 6 项和 dirty `release:report` 演练通过；真实 PR 运行未采集。
 - 2026-11-09 P2-3：区域 smoke 增加 `evidenceMode`；HTTPS staging 必须使用同一部署计划并匹配 origin，loopback/CI 固定为 `ci-local`；`deployment:verify-promotion` 与 `release:verify-external` 拒绝非 staging。CI 容器矩阵生成计划并通过 `REGIONAL_SMOKE_PLAN` 运行 smoke；区域 smoke/promotion/external 定向 78 项与本地计划 smoke 通过。
-- 2026-11-09 P2-2a：新增区域镜像供应链证据契约与 `supply-chain:verify` 门禁；PR 容器矩阵改为检出 PR 头 SHA 并上传 SPDX SBOM/Trivy artifact，新增区域本地 runner 的 `Regional supply chain` dispatch 骨架，global 使用 OIDC keyless、cn 使用区域本地 cosign 密钥。14 项定向单元测试、`deployment:check` 与 `verify:delivery`（unit 250/2,463、component 159/711、276 页构建）通过；dirty `release:report` 演练通过。真实 registry digest、签名和两区 artifact 仍待 P2-2b。
-- 2026-11-09 P2-4e：新增 staging 安全演练证据契约、`security:prepare-drill`/`security:verify-drill` 和负向测试；两区 evidence 绑定同一完整 SHA、当前迁移台账、CSP report-only 覆盖、受控代理 IP、internal ACL/限流与 apply/restore 结果。定向 10 项、`verify:quick`（unit 251/2,473、component 159/711）与 `verify:delivery`（276 页构建、PWA 51 条/11,805,503 字节 target）通过；pending 模板演练以 `CSP_NOT_OBSERVED` 失败关闭且未生成 gate report。真实 staging、代理头、数据库备份与区域权限仍待 P2-4f。
+- 2026-11-09 P2-2a：新增区域镜像供应链证据契约与 `supply-chain:verify` 门禁；PR 容器矩阵改为检出 PR 头 SHA 并上传 SPDX SBOM/Trivy artifact，新增区域本地 runner 的 `Regional supply chain` dispatch 骨架，global 使用 OIDC keyless、cn 使用区域本地 cosign 密钥。14 项定向单元测试、`deployment:check` 与 `verify:delivery`（unit 250/2,463、component 159/711、276 页构建）通过；dirty `release:report` 演练通过。真实 registry digest、签名和两区 artifact 未采集。
+- 2026-11-09 P2-4e：新增 staging 安全演练证据契约、`security:prepare-drill`/`security:verify-drill` 和负向测试；两区 evidence 绑定同一完整 SHA、当前迁移台账、CSP report-only 覆盖、受控代理 IP、internal ACL/限流与 apply/restore 结果。定向 10 项、`verify:quick`（unit 251/2,473、component 159/711）与 `verify:delivery`（276 页构建、PWA 51 条/11,805,503 字节 target）通过；pending 模板演练以 `CSP_NOT_OBSERVED` 失败关闭且未生成 gate report。真实 staging、代理头、数据库备份与区域权限未采集。
+- 2026-11-09 优化计划收口：计划文档已删除，当前任务、活跃风险和近期路线不再跟踪外部阻塞项；`docs:check`、`format:check` 与 `verify:quick`（unit 251/2,473、component 159/711）通过。未跑 build/PWA：仅文档与技能变更。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
 ## 活跃风险
 
-| 风险                          | 当前状态                                             | 控制与下一步                                                  |
-| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| 远端 CI 与分支保护证据缺失    | P0-3 已对齐，P2-1 已加 API 复核；无真实 PR 运行      | 管理员触发 PR 并回填三次完整运行和两条分支保护                |
-| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                       | 日常定向验证；完整矩阵交给 CI 与发布节点                      |
-| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本                     | 已锁 Worker/上限；治理复核预算与排除项                        |
-| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑                 | 完成 Chromium 键盘和 Safari + VoiceOver 验证                  |
-| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`          | 后续重型平台先锁定体积预算                                    |
-| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计           | 启用前完成零正文日志、并发压力和区域轮换演练                  |
-| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益         | 启用前完成锁压力、区域轮换、删除恢复和定价审批                |
-| 区域配置与迁移漂移            | 脱敏预检、迁移台账与演练证据契约已实现；无真实库证据 | P2-4f 在两区执行 apply/回滚演练并运行 `security:verify-drill` |
-| 安全头与代理策略未 staging    | report-only CSP、受控 IP 与证据契约已实现            | P2-4f 观察违规、验证边缘代理头并回填两区证据                  |
-| Staging 安全演练未执行        | 本地契约完成；无真实 CSP/代理/回滚证据               | 用同一候选 SHA 在两区采集并运行 `security:verify-drill`       |
-| CI 与 staging smoke 证据混用  | P2-3 已加 evidenceMode；staging 必须计划             | 用同一 plan 重跑 staging 并保留 staging 标记                  |
-| 区域镜像供应链未验证          | P2-2a 已加 SBOM/扫描/签名骨架；无真实 registry       | 在区域 runner 执行 dispatch 并回填两区 artifact               |
-| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                  | 保持开关关闭；逐区完成归档与恢复重放审计                      |
-| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                             | 将热点拆分作为独立技术检查点，不与新功能混做                  |
-| 跨浏览器仅覆盖关键流程        | 持续存在                                             | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展                 |
-| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                         | 完成 5–8 名目标开发者试用                                     |
-| 本地数据模型缺少长期升级样本  | 可控                                                 | 保持版本化、严格校验，并为升级补兼容测试                      |
+| 风险                          | 当前状态                                     | 控制与下一步                                   |
+| ----------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发               | 日常定向验证；完整矩阵交给 CI 与发布节点       |
+| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本             | 已锁 Worker/上限；治理复核预算与排除项         |
+| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑         | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
+| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`  | 后续重型平台先锁定体积预算                     |
+| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计   | 启用前完成零正文日志、并发压力和区域轮换演练   |
+| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益 | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
+| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接          | 保持开关关闭；逐区完成归档与恢复重放审计       |
+| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                     | 将热点拆分作为独立技术检查点，不与新功能混做   |
+| 跨浏览器仅覆盖关键流程        | 持续存在                                     | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
+| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                 | 完成 5–8 名目标开发者试用                      |
+| 本地数据模型缺少长期升级样本  | 可控                                         | 保持版本化、严格校验，并为升级补兼容测试       |
 
 ## 当前路线
 
 ### 当前焦点
 
-- P0-0/P0-1/P0-2/P0-3/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-1/P2-2a/P2-3/P2-4a–d/P2-4e 已完成；P2-4e 完成 staging CSP/代理/internal/迁移回滚证据契约。P0-3e 真实 PR 运行、P2-1 的真实 GitHub 证据、P2-2b 真实镜像供应链和 P2-4f 真实 staging 演练仍需外部权限。
-- 发布状态仍为候选：远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。
+- 优化计划本地项已收口，计划文档已删除；无进行中任务。
+- 发布状态仍为候选：远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向
 
-- 外部证据采集继续作为并行旁线；无权限时不伪造证据。
-- P2-2a 已完成本地供应链证据骨架；P2-2b 在区域 runner 执行真实推送、digest、签名和 artifact 回填。
-- P2-4e 本地证据契约已完成；P2-4f 在 staging 收集违规、验证 Turnstile/反馈代理头、执行隔离库回滚并运行 `security:verify-drill`；真实区域、GitHub 和数据库权限仍由外部环境承担。
-- 新工具仍按 3–5 个相关工具一个模块交付，模块治理单独收口；详细完成证据写入历史归档。
+- 按新需求启动下一工具或模块；仍按 3–5 个相关工具一个模块交付，模块治理单独收口，详细完成证据写入历史归档。
+- 维护巡检节奏见 `.opencode/skills/it-tools-maintenance/SKILL.md`；PWA 指标只读构建报告。
 
 ### 明确后置
 
