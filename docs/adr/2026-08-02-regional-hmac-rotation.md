@@ -1,4 +1,10 @@
-# Regional HMAC zero-downtime rotation
+# ADR-0004: Regional HMAC zero-downtime rotation
+
+> Status: Accepted | Decision date: 2026-08-02 | Last updated: 2026-08-02 | Decision owner: Maintainer
+>
+> Implementation: V1 dual-key verification and opportunistic upgrade are implemented; no production rotation drill has been executed (as of 2026-11-09).
+>
+> Related: [ADR index](README.md) · [ADR-0003 regional deployment](2026-08-02-regional-deployment-readiness.md) · [Release and evidence index](../release-index.md)
 
 Automation API keys and Team invitations use independent HMAC keyrings in each deployment region. A keyring contains one required current secret and one optional previous secret. New fingerprints always use the current secret; verification accepts both. No raw API key, invitation token, request body, or email is persisted or logged by this mechanism.
 

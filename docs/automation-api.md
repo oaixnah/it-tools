@@ -27,7 +27,7 @@ Automation API 与 E2EE 工作流同步的边界不同：调用者明确发送�
 4. 服务端只保存 `HMAC-SHA-256(AUTOMATION_API_KEY_SECRET, token)`；Key 最长 90 天，最多 10 个有效 Key。
 5. 撤销要求最近验证并立即失效；原始 Key 无法恢复，只能重新创建。
 
-`AUTOMATION_API_KEY_SECRET` 是每区域独立的当前密钥，至少 32 字符。`AUTOMATION_API_KEY_SECRET_PREVIOUS` 可在轮换期间保存上一个密钥；两者必须不同。新 Key、请求指纹和幂等记录始终使用当前密钥，验证同时接受当前与上一个密钥。旧 Key 成功执行或幂等重试时会在事务内升级为当前 HMAC，不需要数据库迁移或重新向用户显示 Key。完整步骤见[区域 HMAC 零停机轮换](regional-hmac-rotation.md)。
+`AUTOMATION_API_KEY_SECRET` 是每区域独立的当前密钥，至少 32 字符。`AUTOMATION_API_KEY_SECRET_PREVIOUS` 可在轮换期间保存上一个密钥；两者必须不同。新 Key、请求指纹和幂等记录始终使用当前密钥，验证同时接受当前与上一个密钥。旧 Key 成功执行或幂等重试时会在事务内升级为当前 HMAC，不需要数据库迁移或重新向用户显示 Key。完整步骤见[区域 HMAC 零停机轮换](adr/2026-08-02-regional-hmac-rotation.md)。
 
 ## 请求与响应
 

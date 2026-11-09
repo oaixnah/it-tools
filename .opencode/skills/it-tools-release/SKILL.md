@@ -30,14 +30,15 @@ description: Use when preparing or verifying a release candidate, deployment, re
 
 - `global` 与 `cn` 使用独立域名、独立 Bearer 密钥、独立报告；任一区域失败不能用另一区域成功替代。
 - `cn` 可以在反馈、账号、支付等服务端能力关闭时发布纯本地工具，但不能配置境外供应商。
-- HMAC 轮换保留 91 天/8 天窗口，旧 Key 成功调用后升级；详见 `docs/regional-hmac-rotation.md`。
+- HMAC 轮换保留 91 天/8 天窗口，旧 Key 成功调用后升级；详见 `docs/adr/2026-08-02-regional-hmac-rotation.md`。
 
 ## 必须阅读
 
+- `docs/release-index.md`：发布、部署和外部证据的唯一入口与文档所有者。
 - `docs/release-readiness-checklist.md`：同一候选 SHA 的完整 Go/No-Go 清单。
 - `docs/external-release-evidence.md`：外部证据 JSON 字段与失败关闭规则。
-- `docs/regional-deployment-readiness.md`：双区域部署与预检。
-- `docs/regional-hmac-rotation.md`：密钥轮换窗口。
+- `docs/adr/2026-08-02-regional-deployment-readiness.md`：双区域部署与预检。
+- `docs/adr/2026-08-02-regional-hmac-rotation.md`：密钥轮换窗口。
 - `docs/pwa-offline-architecture.md`：离线壳与缓存预算；数字以构建报告为准。
 
 ## 证据强度

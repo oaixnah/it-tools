@@ -22,6 +22,7 @@ description: Use when auditing the it-tools repository's development or maintena
    - `development-progress` 只放当前快照、风险和近期路线，不应有逐工具流水。
    - `development-history` 追加式归档；允许保留历史数字，但必须标注为当时快照。
    - `product-blueprint` 只放长期范围。
+   - 发布/部署文档只从 `release-index.md` 进入；Pro/区域决策在 `docs/adr/`，其他文档只链接。
 5. 规则重复：同一规则是否同时出现在 `AGENTS.md`、`README.md`、`development-progress.md`；保留一处，其余链接。
 6. 验证链：`package.json` scripts 与 `.github/workflows/*.yml` 是否覆盖 lint、format、unit、component、coverage、build、E2E、PWA、release；本地是否有聚合入口。
 7. 安全/隐私：新增 API、第三方脚本或日志；`rg -n "console\\.log|fetch\\(|https?://" src/app/api src/lib`（排除生成代码字符串）；检查 CSP、限流、密钥轮换。

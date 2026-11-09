@@ -1,6 +1,6 @@
 # PWA 离线工具壳架构
 
-> 本文档的「验证基线」是 2026-07-28 决策时快照；当前工具数、预缓存条目和字节数以 `src/lib/tools/registry.ts` 和 `pnpm build` 生成的 `.next/pwa-budget-report.json` 为准。
+> 本文档的「验证基线」是 2026-07-28 决策时快照；当前工具数、预缓存条目和字节数以 `src/lib/tools/registry.ts` 和 `pnpm build` 生成的 `.next/pwa-budget-report.json` 为准。发布证据入口见[发布与证据索引](release-index.md)。
 
 ## 决策
 

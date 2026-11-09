@@ -1,6 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import GithubSlugger from "github-slugger";
 
 /* oxlint-disable no-console -- this verifier intentionally writes CLI output */
 
@@ -14,6 +16,15 @@ const requiredProgressReferences = [
   "config/pwa-budget.json",
   ".next/pwa-budget-report.json",
 ];
+const markdownRoots = [
+  "README.md",
+  "AGENTS.md",
+  "docs",
+  "deploy",
+  ".opencode/skills",
+];
+const linkPattern = /\[[^\]]*\]\(([^)]+)\)/g;
+const protocolPattern = /^[a-z][a-z0-9+.-]*:/i;
 
 function countLines(source) {
   if (source.length === 0) return 0;
@@ -34,6 +45,157 @@ async function readOptionalJson(path) {
 
 function parseNumber(value) {
   return Number(value.replaceAll(",", ""));
+}
+
+function linesOutsideFences(source) {
+  const result = [];
+  let inFence = false;
+
+  source.split("\n").forEach((text, index) => {
+    if (/^\s*(```|~~~)/.test(text)) {
+      inFence = !inFence;
+      return;
+    }
+    if (!inFence) result.push({ number: index + 1, text });
+  });
+
+  return result;
+}
+
+function headingSlugs(source) {
+  const slugger = new GithubSlugger();
+  const slugs = new Set();
+
+  for (const { text } of linesOutsideFences(source)) {
+    const heading = /^#{1,6}\s+(.*)$/.exec(text);
+    if (heading) slugs.add(slugger.slug(heading[1].trim()));
+
+    for (const anchor of text.matchAll(/\b(?:id|name)=["']([^"']+)["']/g)) {
+      slugs.add(anchor[1]);
+    }
+  }
+
+  return slugs;
+}
+
+async function listMarkdownFiles() {
+  const files = [];
+
+  async function walk(absolutePath, relativePath) {
+    const info = await stat(absolutePath);
+    if (info.isFile()) {
+      if (relativePath.endsWith(".md")) files.push(relativePath);
+      return;
+    }
+
+    const entries = await readdir(absolutePath, { withFileTypes: true });
+    for (const entry of entries) {
+      const childAbsolute = join(absolutePath, entry.name);
+      const childRelative = join(relativePath, entry.name).replaceAll(
+        "\\",
+        "/",
+      );
+      if (entry.isDirectory()) {
+        await walk(childAbsolute, childRelative);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        files.push(childRelative);
+      }
+    }
+  }
+
+  for (const markdownRoot of markdownRoots) {
+    await walk(join(root, markdownRoot), markdownRoot);
+  }
+
+  return files.sort();
+}
+
+function decodeLinkPart(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function localLinkTarget(rawTarget) {
+  let target = rawTarget.trim();
+  if (target.startsWith("<") && target.endsWith(">")) {
+    target = target.slice(1, -1);
+  }
+  target = target.replace(/\s+["'].*$/, "");
+  if (!target || target.startsWith("#")) return target;
+  if (protocolPattern.test(target)) return null;
+  return target;
+}
+
+export async function checkDocLinks() {
+  const problems = [];
+  const slugCache = new Map();
+  const files = await listMarkdownFiles();
+
+  async function loadSlugs(file) {
+    if (!slugCache.has(file)) {
+      slugCache.set(
+        file,
+        headingSlugs(await readFile(join(root, file), "utf8")),
+      );
+    }
+    return slugCache.get(file);
+  }
+
+  for (const file of files) {
+    const source = await readFile(join(root, file), "utf8");
+
+    for (const { number, text } of linesOutsideFences(source)) {
+      const withoutInlineCode = text.replace(/`[^`]*`/g, "");
+
+      for (const match of withoutInlineCode.matchAll(linkPattern)) {
+        const target = localLinkTarget(match[1]);
+        if (!target) continue;
+
+        const [filePart = "", anchor] = target.split("#", 2);
+        const targetAbsolute = filePart
+          ? resolve(root, dirname(file), decodeLinkPart(filePart))
+          : join(root, file);
+        const targetFile = relative(root, targetAbsolute).replaceAll("\\", "/");
+
+        if (targetFile.startsWith("..")) {
+          problems.push(
+            `${file}:${number} link points outside the repository: ${match[1]}`,
+          );
+          continue;
+        }
+
+        let info;
+        try {
+          info = await stat(targetAbsolute);
+        } catch {
+          problems.push(
+            `${file}:${number} link target is missing: ${match[1]}`,
+          );
+          continue;
+        }
+
+        if (!info.isFile()) {
+          problems.push(
+            `${file}:${number} link target is not a file: ${match[1]}`,
+          );
+          continue;
+        }
+
+        if (anchor) {
+          const decodedAnchor = decodeLinkPart(anchor);
+          const slugs = await loadSlugs(targetFile);
+          if (!slugs.has(decodedAnchor)) {
+            problems.push(`${file}:${number} anchor is missing: ${match[1]}`);
+          }
+        }
+      }
+    }
+  }
+
+  return problems;
 }
 
 export async function checkDocMetrics() {
@@ -101,6 +263,8 @@ export async function checkDocMetrics() {
     }
   }
 
+  problems.push(...(await checkDocLinks()));
+
   return { problems, notes, registryCount, pwaReport };
 }
 
@@ -119,7 +283,7 @@ async function main() {
     ? `${pwaReport.current?.entries} entries/${pwaReport.current?.bytes} bytes`
     : "report unavailable";
   console.log(
-    `docs:check passed: registry=${registryCount} tools; PWA=${pwa}; active/progress limits hold.`,
+    `docs:check passed: registry=${registryCount} tools; PWA=${pwa}; active/progress limits hold; markdown links resolve.`,
   );
 }
 

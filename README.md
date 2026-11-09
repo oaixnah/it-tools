@@ -61,11 +61,7 @@ Start with:
 Specialized contracts:
 
 - [Roadmap decision framework](docs/roadmap-decision-framework.md) — four-axis status, evidence levels, and weighted prioritization.
-- [Release readiness checklist](docs/release-readiness-checklist.md) — candidate identity, CI, accessibility, privacy, offline, and Go/No-Go gates.
-- [External release evidence](docs/external-release-evidence.md) — same-SHA remote, regional, manual, and trial evidence.
-- [Usability trial protocol](docs/usability-trial-protocol.md) — bilingual moderated tasks, anonymous session records, and evidence aggregation.
-- [Regional deployment readiness](docs/regional-deployment-readiness.md) and [HMAC rotation](docs/regional-hmac-rotation.md).
-- [PWA offline architecture](docs/pwa-offline-architecture.md).
-- [Pro value contract](docs/pro-value-contract.md) and [provider decision](docs/pro-provider-decision.md).
+- [Release and evidence index](docs/release-index.md) — single entry for candidate gates, external evidence, regional promotion, PWA offline, and human Go/No-Go.
+- [Architecture decisions](docs/adr/README.md) — dated Pro and regional ADRs.
 - [Automation API](docs/automation-api.md), [Team spaces](docs/team-spaces.md), and [account deletion operations](docs/account-deletion-operations.md).
 - [Code editor history governance](docs/code-editor-history-governance.md) and [strict text file import governance](docs/strict-text-file-import-governance.md).

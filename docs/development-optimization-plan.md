@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3 已完成；P1-4 待办；P0-3 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4 已完成；P0-3 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -177,7 +177,7 @@
 | P1-2b | P1     | 复制反馈共享          | 已完成 | 维护者 | `src/lib/clipboard.ts`；`clipboard.test.ts`；一致性守卫；7 直接写入 + 3 静默复制收敛；`verify:quick`、`build`、5 项 Chromium    |
 | P1-2c | P1     | 结果/错误组件共享     | 已完成 | 维护者 | `tool-feedback-shared.tsx`；144 处 alert、20 结果卡、22 空结果收敛；一致性守卫；`verify:quick`、`build`、8 项 Chromium          |
 | P1-3  | P1     | 双语完整性            | 已完成 | 维护者 | `bilingual-consistency.test.ts`；`i18n:check`；registry/字典/源码守卫；明确 locale 传递；`verify:quick`、`build`、2 项 Chromium |
-| P1-4  | P1     | 文档合并              | 未开始 | 待指定 |                                                                                                                                 |
+| P1-4  | P1     | 文档合并              | 已完成 | 维护者 | `docs/release-index.md`；`docs/adr/`；链接/锚点校验；`docs:check`、`format:check`、`verify:quick`                               |
 | P2-1  | P2     | 外部证据校验          | 未开始 | 待指定 |                                                                                                                                 |
 | P2-2  | P2     | 镜像 digest/SBOM/扫描 | 未开始 | 待指定 |                                                                                                                                 |
 | P2-3  | P2     | smoke 语义统一        | 未开始 | 待指定 |                                                                                                                                 |
@@ -206,3 +206,5 @@
 > 2026-11-09：P1-2c 结果/错误组件共享已完成（`tool-feedback-shared.tsx`；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、`build`、8 项定向 Chromium 通过），P1-3/P1-4 待办。
 >
 > 2026-11-09：P1-3 双语完整性已完成（`bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；`i18n:check` 定向入口；csv/tsv 改为显式 `locale` 传递；`verify:quick`、`build`、2 项定向 Chromium 通过），P1-4 待办。
+>
+> 2026-11-09：P1-4 文档合并已完成（新增 `release-index.md` 单一发布入口与 `docs/adr/` dated ADR；Pro/区域决策迁移并保守去重；`docs:check` 增加本地链接/锚点校验；`docs:check`、`format:check`、`verify:quick` 通过），Phase 2 收口；P0-3 继续阻塞。

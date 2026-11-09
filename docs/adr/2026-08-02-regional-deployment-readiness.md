@@ -1,4 +1,10 @@
-# 区域部署预检
+# ADR-0003：区域部署预检与晋级模型
+
+> 状态：已接受 | 决策日期：2026-08-02 | 最后更新：2026-08-06 | 决策者：产品负责人 / 维护者
+>
+> 实施状态：双区域部署契约、预检、OCI 构建和晋级校验已实现；真实 registry/digest、staging 域名、区域探针和回滚演练未执行（截至 2026-11-09）。
+>
+> 关联：[ADR 索引](README.md) · [ADR-0002 供应商决策](2026-08-02-pro-provider-decision.md) · [ADR-0004 HMAC 轮换](2026-08-02-regional-hmac-rotation.md) · [发布与证据索引](../release-index.md)
 
 `GET /api/internal/deployment-readiness` 是国际区与中国大陆区各自独立的配置和数据库迁移预检入口。它只读取环境配置是否成形，并用 `to_regclass` 检查已启用能力需要的迁移 001–007；不读取业务表行、用户输入、反馈正文、工作流、密文、API Key、邀请令牌、邮箱或供应商响应。
 
@@ -23,7 +29,7 @@ DNS 或入口层只能把用户带到对应区域域名，不能把失败的写�
 
 运行平台统一为 Node 24 OCI standalone 容器，但两区必须在本区受控构建环境从同一个 40 位完整提交分别构建，并推入不同的本区镜像仓库。`Dockerfile` 固定非 root 用户、端口 3000、公开健康探针和启动前区域门禁；`config/deployment-regions.json` 是运行平台、探针、功能开关和区域模式的机器契约。镜像仓库、运行平台账号和制品供应链不跨区共用。
 
-部署只接受带 `sha256:` digest 的不可变镜像引用。`pnpm deployment:plan` 要求两个独立 HTTPS 域名、两个不同的本区镜像仓库、同一完整提交，以及各区独立的旧稳定 digest；没有旧镜像时必须显式声明首次部署。生成计划不含密钥，并固定 `crossRegionFallback: false` 与 `crossRegionDataSync: false`。完整构建、探针、晋级和回滚步骤见[双区域 OCI 运行手册](../deploy/README.md)。
+部署只接受带 `sha256:` digest 的不可变镜像引用。`pnpm deployment:plan` 要求两个独立 HTTPS 域名、两个不同的本区镜像仓库、同一完整提交，以及各区独立的旧稳定 digest；没有旧镜像时必须显式声明首次部署。生成计划不含密钥，并固定 `crossRegionFallback: false` 与 `crossRegionDataSync: false`。完整构建、探针、晋级和回滚步骤见[双区域 OCI 运行手册](../../deploy/README.md)。
 
 公开 `GET/HEAD /api/health` 只证明容器启动契约、区域和完整 revision，失败时不返回配置细节。它不能替代下方受 Bearer 保护的配置/迁移 readiness；上线必须先零流量验证两者，再执行本区 smoke test 和人工批准。失败只回滚当前区域到计划中的旧 digest，首次部署没有旧制品时关闭入口，禁止临时跨区转发。
 
@@ -69,4 +75,9 @@ Authorization: Bearer <regional-readiness-secret>
 - `FEATURE_FLAG_INVALID` 表示开关不是空值、`true` 或 `false`；`CONFIG_INVALID` 表示显式启用的能力无法形成严格服务端配置；`DEPENDENCY_UNAVAILABLE` 表示其身份、账单或生命周期依赖尚未就绪。
 - `SALES_REQUIRES_WORKFLOW_SYNC` 防止在首个付费价值尚未启用时单独打开销售开关。
 
-部署时先保持功能开关关闭并执行预检，再逐项应用迁移和供应商配置。每开启一项能力都重新检查，只有报告稳定、真实演练和[发布候选就绪清单](release-readiness-checklist.md)全部通过后，才可单独作出该区域的上线决定。
+部署时先保持功能开关关闭并执行预检，再逐项应用迁移和供应商配置。每开启一项能力都重新检查，只有报告稳定、真实演练和[发布候选就绪清单](../release-readiness-checklist.md)全部通过后，才可单独作出该区域的上线决定。
+
+## 后果
+
+- 两个区域分别构建、晋级和回滚；任一区域失败不能用另一区域成功替代，也不能跨区回退或同步数据。
+- CI 示例域名和本地 smoke 只证明构建契约；真实发布必须使用本区域名、不可变 digest 和独立 readiness 密钥重新采集证据。
