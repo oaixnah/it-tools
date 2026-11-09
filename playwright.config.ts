@@ -43,6 +43,8 @@ export default defineConfig({
       UPSTASH_REDIS_REST_URL: "https://upstash.invalid",
       UPSTASH_REDIS_REST_TOKEN: "test-token",
       FEEDBACK_RATE_LIMIT_SECRET: "test-rate-limit-secret",
+      IT_TOOLS_CLIENT_IP_HEADER: "none",
+      IT_TOOLS_CLIENT_IP_HOPS: "1",
     },
   },
 });

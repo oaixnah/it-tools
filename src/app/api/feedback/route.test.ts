@@ -36,6 +36,8 @@ describe("POST /api/feedback", () => {
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://upstash.example.com");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "upstash-token");
     vi.stubEnv("FEEDBACK_RATE_LIMIT_SECRET", "rate-secret");
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "x-real-ip");
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HOPS", "1");
   });
 
   afterEach(() => {
@@ -141,6 +143,63 @@ describe("POST /api/feedback", () => {
     await expect(delivery.json()).resolves.toMatchObject({
       code: "DELIVERY_FAILED",
     });
+  });
+
+  it("uses only the configured trusted forwarded hop", async () => {
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "x-forwarded-for");
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HOPS", "1");
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ result: [1, 0] }))
+      .mockResolvedValueOnce(
+        Response.json({
+          success: true,
+          action: "feedback",
+          hostname: "tools.example.com",
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ id: "email-id" }));
+    vi.stubGlobal("fetch", fetcher);
+    const response = await POST(
+      new Request("https://tools.example.com/api/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "203.0.113.7, 198.51.100.9",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(response.status).toBe(202);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    const verificationInit = fetcher.mock.calls[1]![1] as RequestInit;
+    const verificationBody = JSON.parse(
+      String(verificationInit.body),
+    ) as Record<string, unknown>;
+    expect(verificationBody.remoteip).toBe("198.51.100.9");
+  });
+
+  it("fails closed when the trusted client address is unavailable", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const response = await POST(
+      new Request("https://tools.example.com/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the client IP policy is invalid", async () => {
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "forwarded");
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("rejects invalid and oversized JSON before external requests", async () => {
