@@ -29,6 +29,7 @@ import type {
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import { copyText, downloadText } from "./text/text-tool-shared";
+import { ToolErrorAlert } from "./tool-feedback-shared";
 
 export interface NonImageFileBatchArtifact {
   text: string;
@@ -383,9 +384,9 @@ export function NonImageFileBatchSelection({
         </p>
       )}
       {error ? (
-        <p className="mt-3 text-xs text-red-600 dark:text-red-400" role="alert">
+        <ToolErrorAlert variant="compact" className="mt-3">
           {error}
-        </p>
+        </ToolErrorAlert>
       ) : null}
       {footer}
     </>

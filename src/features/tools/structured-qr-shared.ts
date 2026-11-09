@@ -7,6 +7,7 @@ import {
   minimumQrCodeMargin,
 } from "@/lib/tools/qr-code/transform";
 import type { QrErrorCorrectionLevel } from "@/lib/tools/qr-code/types";
+import { downloadHref } from "./download-shared";
 import { downloadText } from "./text/text-tool-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
@@ -60,8 +61,5 @@ export function downloadQrSvg(svg: string, fileName: string) {
 }
 
 export function downloadQrPng(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
+  downloadHref(dataUrl, fileName);
 }

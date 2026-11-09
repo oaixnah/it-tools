@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   keyring: {
@@ -55,6 +55,10 @@ describe("deployment readiness route", () => {
     mocks.probe.mockImplementation(async () => mocks.report);
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("fails closed when its independent secret is unavailable", async () => {
     mocks.keyring = null;
     const response = await GET(
@@ -104,5 +108,36 @@ describe("deployment readiness route", () => {
     );
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ ok: false, error: "UNAVAILABLE" });
+  });
+
+  it("rejects addresses outside the configured internal allowlist", async () => {
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "x-real-ip");
+    vi.stubEnv("IT_TOOLS_INTERNAL_ALLOWED_CIDRS", "203.0.113.0/24");
+    const response = await GET(
+      new Request("https://tools.example/api/internal/deployment-readiness", {
+        headers: { "x-real-ip": "198.51.100.9" },
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(mocks.probe).not.toHaveBeenCalled();
+  });
+
+  it("rate limits internal requests without leaking probe details", async () => {
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "x-real-ip");
+    vi.stubEnv("IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE", "1");
+    const request = () =>
+      new Request("https://tools.example/api/internal/deployment-readiness", {
+        headers: { "x-real-ip": "198.51.100.77" },
+      });
+    expect((await GET(request())).status).toBe(200);
+    const limited = await GET(request());
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBeTruthy();
+    expect(await limited.json()).toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+    expect(mocks.probe).toHaveBeenCalledTimes(1);
   });
 });

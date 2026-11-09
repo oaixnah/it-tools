@@ -16,6 +16,7 @@ import {
   InputPanel,
   useTextToolExecution,
 } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const example =
   "IT Tools helps developers work locally.\n隐私优先，支持离线使用。😀";
@@ -94,12 +95,7 @@ export function TextStatisticsTool({
     });
   }
   async function copy() {
-    try {
-      await copyText(report, locale);
-      recordExport();
-    } catch {
-      toast.error(locale === "zh" ? "复制失败" : "Copy failed");
-    }
+    if (await copyText(report, locale)) recordExport();
   }
   function download() {
     downloadText(report, "text-statistics.txt");
@@ -172,12 +168,7 @@ export function TextStatisticsTool({
           </Button>
         </div>
         {error ? (
-          <p
-            role="alert"
-            className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-          >
-            {error}
-          </p>
+          <ToolErrorAlert variant="inline">{error}</ToolErrorAlert>
         ) : null}
         <div className="grid grid-cols-2 border-b sm:grid-cols-3">
           {statisticLabels[locale].map((label, index) => (

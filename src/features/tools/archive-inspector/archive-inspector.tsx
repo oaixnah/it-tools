@@ -32,6 +32,11 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { archiveInspectionWorkerExecutor } from "./worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -258,175 +263,167 @@ export function ArchiveInspector({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{copy.resultTitle}</CardTitle>
-            {report ? <Badge variant="outline">{report.format}</Badge> : null}
-          </div>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!report ? (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-center text-sm">
-              <Archive className="size-8" />
-              {copy.empty}
-            </div>
-          ) : (
-            <div className="min-w-0 space-y-5">
-              <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
-                {[
-                  [copy.format, report.format],
-                  [copy.fileSize, `${number.format(report.fileSize)} bytes`],
-                  [
-                    copy.inspectedBytes,
-                    `${number.format(report.inspectedBytes)} bytes`,
-                  ],
-                  [
-                    copy.declaredEntries,
-                    report.declaredEntryCount === null
-                      ? copy.unknown
-                      : number.format(report.declaredEntryCount),
-                  ],
-                  [copy.listedEntries, number.format(report.listedEntryCount)],
-                  [
-                    copy.encryptedEntries,
-                    number.format(report.encryptedEntryCount),
-                  ],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-muted-foreground text-xs">{label}</dt>
-                    <dd className="mt-1 font-mono">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+        headerExtra={
+          report ? <Badge variant="outline">{report.format}</Badge> : null
+        }
+      >
+        {!report ? (
+          <ToolResultEmpty className="min-h-56">
+            <Archive className="size-8" />
+            {copy.empty}
+          </ToolResultEmpty>
+        ) : (
+          <div className="min-w-0 space-y-5">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
+              {[
+                [copy.format, report.format],
+                [copy.fileSize, `${number.format(report.fileSize)} bytes`],
+                [
+                  copy.inspectedBytes,
+                  `${number.format(report.inspectedBytes)} bytes`,
+                ],
+                [
+                  copy.declaredEntries,
+                  report.declaredEntryCount === null
+                    ? copy.unknown
+                    : number.format(report.declaredEntryCount),
+                ],
+                [copy.listedEntries, number.format(report.listedEntryCount)],
+                [
+                  copy.encryptedEntries,
+                  number.format(report.encryptedEntryCount),
+                ],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground text-xs">{label}</dt>
+                  <dd className="mt-1 font-mono">{value}</dd>
+                </div>
+              ))}
+            </dl>
 
-              <section>
-                <h3 className="text-sm font-semibold">{copy.entries}</h3>
-                {report.entries.length ? (
-                  <div
-                    className="mt-2 max-h-[28rem] overflow-auto rounded-md border"
-                    role="region"
-                    aria-label={copy.entryTable}
-                    tabIndex={0}
-                  >
-                    <table className="w-full min-w-[52rem] text-left text-sm">
-                      <thead className="bg-muted sticky top-0">
-                        <tr>
-                          <th className="px-3 py-2">#</th>
-                          <th className="px-3 py-2">{copy.path}</th>
-                          <th className="px-3 py-2">{copy.kind}</th>
-                          <th className="px-3 py-2">{copy.size}</th>
-                          <th className="px-3 py-2">{copy.compressed}</th>
-                          <th className="px-3 py-2">{copy.method}</th>
-                          <th className="px-3 py-2">{copy.modified}</th>
-                          <th className="px-3 py-2">{copy.encrypted}</th>
+            <section>
+              <h3 className="text-sm font-semibold">{copy.entries}</h3>
+              {report.entries.length ? (
+                <div
+                  className="mt-2 max-h-[28rem] overflow-auto rounded-md border"
+                  role="region"
+                  aria-label={copy.entryTable}
+                  tabIndex={0}
+                >
+                  <table className="w-full min-w-[52rem] text-left text-sm">
+                    <thead className="bg-muted sticky top-0">
+                      <tr>
+                        <th className="px-3 py-2">#</th>
+                        <th className="px-3 py-2">{copy.path}</th>
+                        <th className="px-3 py-2">{copy.kind}</th>
+                        <th className="px-3 py-2">{copy.size}</th>
+                        <th className="px-3 py-2">{copy.compressed}</th>
+                        <th className="px-3 py-2">{copy.method}</th>
+                        <th className="px-3 py-2">{copy.modified}</th>
+                        <th className="px-3 py-2">{copy.encrypted}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.entries.map((entry) => (
+                        <tr
+                          key={entry.index}
+                          className="border-t"
+                          data-testid="archive-entry"
+                        >
+                          <td className="px-3 py-2 font-mono">
+                            {entry.index + 1}
+                          </td>
+                          <td className="max-w-80 px-3 py-2 font-mono break-all">
+                            {entry.path ?? copy.none}
+                          </td>
+                          <td className="px-3 py-2">{entry.kind}</td>
+                          <td className="px-3 py-2 font-mono">
+                            {entry.uncompressedSize === null
+                              ? copy.unknown
+                              : number.format(entry.uncompressedSize)}
+                          </td>
+                          <td className="px-3 py-2 font-mono">
+                            {entry.compressedSize === null
+                              ? copy.unknown
+                              : number.format(entry.compressedSize)}
+                          </td>
+                          <td className="px-3 py-2">{entry.method}</td>
+                          <td className="px-3 py-2 font-mono">
+                            {entry.modifiedAt ?? copy.unknown}
+                          </td>
+                          <td className="px-3 py-2">
+                            {entry.encrypted ? copy.yes : copy.no}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {report.entries.map((entry) => (
-                          <tr
-                            key={entry.index}
-                            className="border-t"
-                            data-testid="archive-entry"
-                          >
-                            <td className="px-3 py-2 font-mono">
-                              {entry.index + 1}
-                            </td>
-                            <td className="max-w-80 px-3 py-2 font-mono break-all">
-                              {entry.path ?? copy.none}
-                            </td>
-                            <td className="px-3 py-2">{entry.kind}</td>
-                            <td className="px-3 py-2 font-mono">
-                              {entry.uncompressedSize === null
-                                ? copy.unknown
-                                : number.format(entry.uncompressedSize)}
-                            </td>
-                            <td className="px-3 py-2 font-mono">
-                              {entry.compressedSize === null
-                                ? copy.unknown
-                                : number.format(entry.compressedSize)}
-                            </td>
-                            <td className="px-3 py-2">{entry.method}</td>
-                            <td className="px-3 py-2 font-mono">
-                              {entry.modifiedAt ?? copy.unknown}
-                            </td>
-                            <td className="px-3 py-2">
-                              {entry.encrypted ? copy.yes : copy.no}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground mt-2 text-sm">
-                    {copy.none}
-                  </p>
-                )}
-              </section>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-muted-foreground mt-2 text-sm">
+                  {copy.none}
+                </p>
+              )}
+            </section>
 
-              <section>
-                <h3 className="text-sm font-semibold">{copy.diagnostics}</h3>
-                {report.diagnostics.length ? (
-                  <ul className="mt-2 space-y-2">
-                    {report.diagnostics.map((item, index) => (
-                      <li
-                        key={`${item.code}-${item.entryIndex ?? "file"}-${index}`}
-                        className="bg-muted/35 rounded-md border p-3 text-sm"
-                      >
-                        <Badge variant="outline">{item.code}</Badge>
-                        <p className="mt-2">
-                          {diagnosticCopy[locale][item.code]}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-muted-foreground mt-2 text-sm">
-                    {copy.none}
-                  </p>
-                )}
-              </section>
+            <section>
+              <h3 className="text-sm font-semibold">{copy.diagnostics}</h3>
+              {report.diagnostics.length ? (
+                <ul className="mt-2 space-y-2">
+                  {report.diagnostics.map((item, index) => (
+                    <li
+                      key={`${item.code}-${item.entryIndex ?? "file"}-${index}`}
+                      className="bg-muted/35 rounded-md border p-3 text-sm"
+                    >
+                      <Badge variant="outline">{item.code}</Badge>
+                      <p className="mt-2">
+                        {diagnosticCopy[locale][item.code]}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground mt-2 text-sm">
+                  {copy.none}
+                </p>
+              )}
+            </section>
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    void copyText(result.reportJson, locale).then(() =>
-                      toast.success(copy.copy),
-                    )
-                  }
-                >
-                  <Clipboard />
-                  {copy.copy}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    downloadText(
-                      result.reportJson,
-                      "archive-report.json",
-                      "application/json;charset=utf-8",
-                    );
-                    toast.success(copy.downloaded);
-                  }}
-                >
-                  <Download />
-                  {copy.download}
-                </Button>
-              </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => void copyText(result.reportJson, locale)}
+              >
+                <Clipboard />
+                {copy.copy}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  downloadText(
+                    result.reportJson,
+                    "archive-report.json",
+                    "application/json;charset=utf-8",
+                  );
+                  toast.success(copy.downloaded);
+                }}
+              >
+                <Download />
+                {copy.download}
+              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

@@ -46,10 +46,12 @@ import type {
 } from "@/lib/tools/serialization/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getCodeLanguage } from "../data-format/editor-language";
+import { downloadBlob } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
 import { serializationWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const defaultSchema = `syntax = "proto3";
 
@@ -125,14 +127,12 @@ function download(result: SerializationResponse) {
     encodeBinary ? [new Uint8Array(result.bytes)] : [report],
     { type: encodeBinary ? result.mimeType : "application/json;charset=utf-8" },
   );
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(blob);
-  anchor.download =
+  downloadBlob(
+    blob,
     result.kind === "conversion"
       ? result.fileName
-      : "protobuf-wire-inspection.json";
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+      : "protobuf-wire-inspection.json",
+  );
 }
 
 export function BinarySerialization({
@@ -662,14 +662,7 @@ export function BinarySerialization({
         </section>
       ) : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">

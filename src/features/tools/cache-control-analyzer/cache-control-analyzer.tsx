@@ -28,6 +28,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface WorkbenchState {
   context: CacheControlContext;
@@ -77,7 +78,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制报告" : "Copy report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
   };
 }
 
@@ -224,11 +224,7 @@ export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
 
   async function copyReport() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.report, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.report, locale);
   }
 
   function downloadReport() {
@@ -312,12 +308,7 @@ export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
             />
           </div>
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
         <section className="flex min-h-96 flex-col gap-4 p-3">

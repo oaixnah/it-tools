@@ -10,6 +10,7 @@ import {
 import { readAutomationApiServerConfig } from "@/lib/automation-api/config";
 import { readBillingServerConfig } from "@/lib/billing/config";
 import { readFeedbackConfig } from "@/lib/feedback/server";
+import { readClientIpPolicy } from "@/lib/security/client-ip";
 import {
   readRegionalHmacKeyring,
   type RegionalHmacKeyring,
@@ -147,11 +148,16 @@ export function evaluateDeploymentConfiguration(
   const feedbackIssues: DeploymentReadinessIssueCode[] = [...regionIssues];
   if (feedbackRequested && deploymentRegion === "cn") {
     feedbackIssues.push("PROVIDER_NOT_ALLOWED_IN_REGION");
-  } else if (
-    feedbackRequested &&
-    (!feedbackConfig || !value(environment, "NEXT_PUBLIC_TURNSTILE_SITE_KEY"))
-  ) {
-    feedbackIssues.push("CONFIG_INVALID");
+  } else if (feedbackRequested) {
+    if (
+      !feedbackConfig ||
+      !value(environment, "NEXT_PUBLIC_TURNSTILE_SITE_KEY")
+    ) {
+      feedbackIssues.push("CONFIG_INVALID");
+    }
+    if (!readClientIpPolicy(environment)) {
+      feedbackIssues.push("CONFIG_INVALID");
+    }
   }
   const feedback = capability("feedback", feedbackRequested, feedbackIssues);
 

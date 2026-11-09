@@ -41,6 +41,7 @@ import {
 import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { regexWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const flags: RegexFlag[] = ["g", "i", "m", "s", "u", "y"];
 const example =
@@ -351,12 +352,9 @@ export function RegexTester({
             />
           </div>
           {fileImport.fileError ? (
-            <p
-              role="alert"
-              className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-            >
+            <ToolErrorAlert variant="inline">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           <CodeEditor
             ariaLabelledBy="regex-test-text-label"
@@ -379,12 +377,7 @@ export function RegexTester({
         </section>
         <section className="flex min-h-[420px] min-w-0 flex-col">
           {error ? (
-            <p
-              role="alert"
-              className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="inline">{error}</ToolErrorAlert>
           ) : null}
           <div className="border-b p-3">
             <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold">

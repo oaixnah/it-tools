@@ -7,18 +7,30 @@ import {
 } from "@/lib/deployment-readiness/config";
 import { probeDeploymentReadiness } from "@/lib/deployment-readiness/database";
 import { hasDeploymentReadinessAuthorization } from "@/lib/deployment-readiness/http";
+import { createInternalAccessGuard } from "@/lib/security/internal-access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
+const checkInternalAccess = createInternalAccessGuard("deployment-readiness");
+
+function respond(body: object, status: number, retryAfter?: number) {
+  const headers: Record<string, string> = {
+    "Cache-Control": "private, no-store, max-age=0",
+  };
+  if (retryAfter) headers["Retry-After"] = String(retryAfter);
+  return NextResponse.json(body, { status, headers });
 }
 
 export async function GET(request: Request) {
+  const access = checkInternalAccess(request.headers);
+  if (!access.ok) {
+    return respond(
+      { ok: false, error: access.code },
+      access.status,
+      access.retryAfter,
+    );
+  }
   const keyring = readDeploymentReadinessKeyring();
   if (!keyring) {
     return respond({ ok: false, error: "UNAVAILABLE" }, 503);

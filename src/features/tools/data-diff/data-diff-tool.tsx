@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeftRight,
   BookOpen,
-  Check,
   Clipboard,
   Download,
   GitCompareArrows,
@@ -27,6 +26,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type { DataDiffDictionary } from "@/lib/i18n/dictionaries";
 import type {
   DataCompareOutput,
@@ -43,7 +44,9 @@ import {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
 import { getDataFormatLanguage } from "../data-format/editor-language";
+import { downloadParts } from "../download-shared";
 import { dataDiffWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ResultTab = "data" | "structure" | "patch";
 
@@ -317,10 +320,12 @@ function EditorPanel({
 }
 
 export function DataDiffTool({
+  locale,
   copy,
   formatNames,
   executor = dataDiffWorkerExecutor,
 }: {
+  locale: Locale;
   copy: DataDiffDictionary;
   formatNames: Record<string, string>;
   executor?: ToolExecutor<DataDiffInput, DataDiffOutput>;
@@ -577,26 +582,9 @@ export function DataDiffTool({
     setMode(nextMode);
   }
 
-  async function copyText(text: string) {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
-  }
-
   function download(text: string, fileName: string, mimeType: string) {
     if (!text) return;
-    const url = URL.createObjectURL(
-      new Blob([text], { type: `${mimeType};charset=utf-8` }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts([text], `${mimeType};charset=utf-8`, fileName);
     toast.success(copy.downloadSuccess);
   }
 
@@ -814,7 +802,7 @@ export function DataDiffTool({
                     size="sm"
                     disabled={!compareResult}
                     onClick={() =>
-                      void copyText(compareResult?.patchText ?? "")
+                      void copyText(compareResult?.patchText ?? "", locale)
                     }
                   >
                     <Clipboard />
@@ -922,7 +910,7 @@ export function DataDiffTool({
                   size="sm"
                   disabled={!patchResult}
                   aria-label={copy.copy}
-                  onClick={() => void copyText(patchResult?.text ?? "")}
+                  onClick={() => void copyText(patchResult?.text ?? "", locale)}
                 >
                   <Clipboard />
                   <span className="hidden sm:inline">{copy.copy}</span>
@@ -963,13 +951,14 @@ export function DataDiffTool({
         </div>
       ) : null}
       {error ? (
-        <div
-          role="alert"
-          className="border-destructive/25 bg-destructive/8 text-destructive fixed right-3 bottom-3 left-3 z-50 flex items-start gap-2 rounded-[4px] border px-3 py-2 text-xs leading-5 shadow-lg md:left-auto md:max-w-xl"
+        <ToolErrorAlert
+          as="div"
+          variant="bare"
+          className="border-destructive/25 bg-destructive/8 fixed right-3 bottom-3 left-3 z-50 flex items-start gap-2 rounded-[4px] border px-3 py-2 text-xs leading-5 shadow-lg md:left-auto md:max-w-xl"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 break-words">{error}</span>
-        </div>
+        </ToolErrorAlert>
       ) : null}
     </div>
   );

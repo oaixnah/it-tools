@@ -31,6 +31,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const maximumVisibleDiagnostics = 500;
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
@@ -81,8 +82,6 @@ function copyFor(locale: Locale) {
     copySvg: zh ? "复制 SVG" : "Copy SVG",
     downloadSvg: zh ? "下载 SVG" : "Download SVG",
     downloadReport: zh ? "下载报告" : "Download report",
-    copied: zh ? "已复制净化 SVG" : "Sanitized SVG copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入 SVG 后运行净化。" : "Enter SVG, then run sanitization.",
     invalidFile: zh
@@ -224,16 +223,16 @@ export function SvgSanitizer({ locale }: { locale: Locale }) {
             onChange={(event) => updateSource(event.target.value)}
           />
           {fileImport.fileError ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {error.message === copy.invalidFile
                 ? copy.invalidFile
                 : localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -249,12 +248,7 @@ export function SvgSanitizer({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.svg.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.svg.content, locale);
               }}
             >
               <Clipboard />

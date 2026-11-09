@@ -2,7 +2,6 @@
 
 import { Clipboard, Download, LoaderCircle, Play, X } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
@@ -10,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   ExpressionEngine,
@@ -17,7 +17,9 @@ import type {
   ExpressionOutput,
 } from "@/lib/tools/expression/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { downloadText } from "../download-shared";
 import { expressionWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const defaults: Record<
   ExpressionEngine,
@@ -192,19 +194,11 @@ export function QueryTransformLab({
   }
   async function copyOutput() {
     if (!result) return;
-    await navigator.clipboard.writeText(result.text);
-    toast.success(locale === "zh" ? "已复制" : "Copied");
+    await copyText(result.text, locale);
   }
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(
-      new Blob([result.text], { type: result.mimeType }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = result.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(result.text, result.fileName, result.mimeType);
   }
 
   return (
@@ -336,12 +330,9 @@ export function QueryTransformLab({
             className="min-h-[300px] flex-1"
           />
           {error ? (
-            <div
-              role="alert"
-              className="text-destructive border-t px-3 py-2 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="strip">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
       </div>

@@ -36,6 +36,7 @@ import { passwordStrengthMaximumLength } from "@/lib/tools/password-strength/typ
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { passwordStrengthWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 export const passwordStrengthDebounceMs = 250;
 
@@ -407,12 +408,9 @@ export function PasswordStrengthAnalyzer({
             ) : null}
           </div>
           {error ? (
-            <p
-              role="alert"
-              className="mt-2 text-xs text-red-600 dark:text-red-400"
-            >
+            <ToolErrorAlert variant="compact" className="mt-2">
               {error}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>

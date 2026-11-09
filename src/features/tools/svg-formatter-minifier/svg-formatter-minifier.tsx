@@ -29,6 +29,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
@@ -74,8 +75,6 @@ function copyFor(locale: Locale) {
     diagnostics: zh ? "净化诊断" : "Sanitization diagnostics",
     copy: zh ? "复制 SVG" : "Copy SVG",
     download: zh ? "下载 SVG" : "Download SVG",
-    copied: zh ? "已复制输出 SVG" : "Output SVG copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入 SVG 后运行处理。" : "Enter SVG, then process it.",
     invalidFile: zh
@@ -241,16 +240,16 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
             onChange={(event) => updateSource(event.target.value)}
           />
           {fileImport.fileError ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {error.message === copy.invalidFile
                 ? copy.invalidFile
                 : localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -263,12 +262,7 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.artifact.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.artifact.content, locale);
               }}
             >
               <Clipboard />

@@ -33,6 +33,11 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { pdfMetadataRemoveWorkerExecutor } from "../pdf-pages-worker-executor";
 import { downloadPdfBlob } from "../pdf-workbench-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -220,57 +225,53 @@ export function PdfMetadataRemover({
           </p>
           <p className="text-muted-foreground text-xs">{c.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{c.resultTitle}</CardTitle>
-          <CardDescription>{c.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileOutput className="size-8" />
-              {c.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={c.resultTitle}
+        description={c.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileOutput className="size-8" />
+            {c.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-4" data-testid="pdf-metadata-remove-result">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {result.pageCount} {c.pages}
+              </Badge>
+              <Badge variant="outline">
+                {result.removedInfo ? c.info : c.untouched}
+              </Badge>
+              <Badge variant="outline">
+                {result.removedXmpMetadata ? c.xmp : c.untouched}
+              </Badge>
+              <Badge variant="outline">
+                {result.outputBytes.toLocaleString()} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-4" data-testid="pdf-metadata-remove-result">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {result.pageCount} {c.pages}
-                </Badge>
-                <Badge variant="outline">
-                  {result.removedInfo ? c.info : c.untouched}
-                </Badge>
-                <Badge variant="outline">
-                  {result.removedXmpMetadata ? c.xmp : c.untouched}
-                </Badge>
-                <Badge variant="outline">
-                  {result.outputBytes.toLocaleString()} bytes
-                </Badge>
-              </div>
-              <p className="text-muted-foreground text-sm">{c.disclaimer}</p>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadPdfBlob(result.blob, result.fileName);
-                  toast.success(c.downloaded);
-                }}
-              >
-                <Download />
-                {c.download}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <p className="text-muted-foreground text-sm">{c.disclaimer}</p>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadPdfBlob(result.blob, result.fileName);
+                toast.success(c.downloaded);
+              }}
+            >
+              <Download />
+              {c.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

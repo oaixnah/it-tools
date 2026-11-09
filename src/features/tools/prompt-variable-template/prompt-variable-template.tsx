@@ -28,6 +28,7 @@ import {
 } from "@/lib/tools/ai-development/prompt-variable-template-types";
 import type { ToolError } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert, ToolResultEmpty } from "../tool-feedback-shared";
 
 interface EditableVariable {
   id: number;
@@ -309,9 +310,9 @@ export function PromptVariableTemplate({ locale }: { locale: Locale }) {
         <p className="text-muted-foreground">{copy.limits}</p>
       </div>
       {error ? (
-        <p role="alert" className="text-destructive px-1 text-sm">
+        <ToolErrorAlert variant="plain" className="px-1">
           {error}
-        </p>
+        </ToolErrorAlert>
       ) : null}
 
       <Card className="min-w-0">
@@ -338,10 +339,10 @@ export function PromptVariableTemplate({ locale }: { locale: Locale }) {
         </CardHeader>
         <CardContent className="p-0">
           {!result ? (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-sm">
+            <ToolResultEmpty className="min-h-56 text-left">
               <FileOutput className="size-8" />
               {copy.empty}
-            </div>
+            </ToolResultEmpty>
           ) : (
             <>
               {result.unusedNames.length ? (

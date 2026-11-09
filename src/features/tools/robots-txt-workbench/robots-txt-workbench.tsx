@@ -40,6 +40,7 @@ import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface GeneratorRule {
   directive: RobotsRuleDirective;
@@ -102,7 +103,6 @@ function copyFor(locale: Locale) {
     copy: zh ? "复制 robots.txt" : "Copy robots.txt",
     download: zh ? "下载 robots.txt" : "Download robots.txt",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     empty: zh
       ? "使用结构化生成器或粘贴 robots.txt 源码后进行分析。"
       : "Use the structured generator or paste robots.txt source, then analyze it.",
@@ -370,11 +370,7 @@ export function RobotsTxtWorkbench({ locale }: { locale: Locale }) {
 
   async function copyOutput() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.formatted, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.formatted, locale);
   }
 
   function downloadOutput() {
@@ -692,12 +688,7 @@ export function RobotsTxtWorkbench({ locale }: { locale: Locale }) {
 
           <div className="flex min-h-80 flex-col p-3">
             {error ? (
-              <p
-                role="alert"
-                className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-              >
-                {error}
-              </p>
+              <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
             ) : analysis ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

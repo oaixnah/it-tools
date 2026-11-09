@@ -40,6 +40,7 @@ import {
 import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { mergeConflictWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const example = [
   "export function greeting(name: string) {\n",
@@ -447,12 +448,7 @@ export function MergeConflictResolver({
       </section>
 
       {fileError || error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileError ?? error}
-        </p>
+        <ToolErrorAlert variant="inline">{fileError ?? error}</ToolErrorAlert>
       ) : null}
 
       {document ? (

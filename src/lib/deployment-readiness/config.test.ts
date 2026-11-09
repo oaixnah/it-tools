@@ -22,6 +22,8 @@ function globalEnvironment(overrides: Record<string, string> = {}) {
     UPSTASH_REDIS_REST_URL: "https://upstash.example",
     UPSTASH_REDIS_REST_TOKEN: "upstash-token",
     FEEDBACK_RATE_LIMIT_SECRET: "feedback-rate-secret-value-123456",
+    IT_TOOLS_CLIENT_IP_HEADER: "x-real-ip",
+    IT_TOOLS_CLIENT_IP_HOPS: "1",
     STRIPE_SECRET_KEY: `sk_test_${"s".repeat(24)}`,
     STRIPE_WEBHOOK_SECRET: `whsec_${"w".repeat(24)}`,
     STRIPE_PRO_MONTHLY_PRICE_ID: "price_monthly",
@@ -66,6 +68,16 @@ describe("deployment readiness configuration", () => {
     ]) {
       expect(serialized).not.toContain(environment[name]);
     }
+  });
+
+  it("requires an explicit trusted client IP policy for feedback", () => {
+    const report = evaluateDeploymentConfiguration(
+      globalEnvironment({ IT_TOOLS_CLIENT_IP_HEADER: "" }),
+    );
+    expect(report.ok).toBe(false);
+    expect(
+      report.capabilities.find((entry) => entry.id === "feedback")?.issues,
+    ).toContain("CONFIG_INVALID");
   });
 
   it("keeps a region-declared local-only deployment ready with services disabled", () => {

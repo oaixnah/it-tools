@@ -1,6 +1,12 @@
-# Pro 价值路径与加密工作流同步契约
+# ADR-0001：Pro 价值路径与加密工作流同步契约
 
-## 决策状态
+> 状态：已接受 | 决策日期：2026-08-02 | 最后更新：2026-08-02 | 决策者：产品负责人 / 维护者
+>
+> 实施状态：V1 已实现，默认关闭，未连接真实数据面（截至 2026-11-09）。
+>
+> 关联：[ADR 索引](README.md) · [ADR-0002 供应商决策](2026-08-02-pro-provider-decision.md) · [ADR-0003 区域部署](2026-08-02-regional-deployment-readiness.md) · [发布与证据索引](../release-index.md)
+
+## 背景与决策状态
 
 本决策已接受为 Pro/Team 工程基础。首个纵向切片是端到端加密的已保存工作流同步；第二个切片是明确改变数据分类、只处理调用者主动提交 JSON 的 Automation API；Team 首个切片是无内容共享的区域权限治理。账号/会话、账单权益、这些能力、最近验证保护的密钥与账号生命周期、区域耐久删除作业，以及 Automation/Team 区域 HMAC 零停机轮换均已实现并保持配置关闭；真实数据面、外部账本、调度、隐私审计和恢复演练仍阻止公开支持。
 
@@ -67,30 +73,30 @@
 
 ## 服务端与会话边界
 
+会话实现、供应商适配器和 Cookie 参数以 [ADR-0002](2026-08-02-pro-provider-decision.md) 为准；本节只保留同步、Automation API 和 Team 的服务端边界。
+
 同步 API 最小面为权益快照、带签名游标的同步列表、条件 PUT 和写墓碑的 DELETE。同步记录是不可解释的密文；日志、错误和指标禁止包含恢复码、明文工作流或密文正文。
 
-Automation API V1 只有 `POST /api/v1/tools/json-formatter`。API Key 由浏览器生成并只显示一次，服务端保存区域 HMAC 和安全前缀；调用者明确发送的 JSON 会进入新加坡服务器内存，但输入和输出不写入数据库、日志、历史或同步。数据库只保存请求指纹和用量时间戳。完整请求、配额、删除和启用门槛见 [JSON Automation API V1](automation-api.md)。
+Automation API V1 只有 `POST /api/v1/tools/json-formatter`。API Key 由浏览器生成并只显示一次，服务端保存区域 HMAC 和安全前缀；调用者明确发送的 JSON 会进入新加坡服务器内存，但输入和输出不写入数据库、日志、历史或同步。数据库只保存请求指纹和用量时间戳。完整请求、配额、删除和启用门槛见 [JSON Automation API V1](../automation-api.md)。
 
-Team spaces V1 只有区域成员与访问治理：空间、角色、七天一次性邀请和 90 天元数据事件。邀请令牌由浏览器生成并只显示一次，服务端只保存区域 HMAC；不存储或共享工具内容、文件、工作流、草稿、预设、历史或 API Key。空间能力由所有者 Team 权益控制，受邀 Free 账号可加入。完整边界见 [Team spaces access governance V1](team-spaces.md)。
+Team spaces V1 只有区域成员与访问治理：空间、角色、七天一次性邀请和 90 天元数据事件。邀请令牌由浏览器生成并只显示一次，服务端只保存区域 HMAC；不存储或共享工具内容、文件、工作流、草稿、预设、历史或 API Key。空间能力由所有者 Team 权益控制，受邀 Free 账号可加入。完整边界见 [Team spaces access governance V1](../team-spaces.md)。
 
-- 登录会话推荐使用同源 Better Auth 和 `Secure`、`HttpOnly`、`SameSite=Lax` Cookie，不把会话令牌写入 Local Storage；Supabase 只作为 PostgreSQL，不使用其需要浏览器访问刷新令牌的标准 Auth SSR 流程。
 - 写请求限制同站来源并包含 CSRF 防护；所有输入继续使用精确字段和大小校验。
 - `/api` 与认证响应不进入 Service Worker 缓存；断网时本地工作流继续可用，同步显示暂停而不阻断编辑，Automation API 明确不可用。
-- 身份、PostgreSQL、邮件和账单保持适配器边界，供应商 ID 不得渗入客户端权益或加密资源模型；已确认组合和商业参数见[Pro 供应商决策](pro-provider-decision.md)。
+- 身份、PostgreSQL、邮件和账单保持适配器边界，供应商 ID 不得渗入客户端权益或加密资源模型；已确认组合和商业参数见 [ADR-0002](2026-08-02-pro-provider-decision.md)。
 
 跨能力统一错误族为 `INVALID_REQUEST`、`UNAUTHENTICATED`、`ENTITLEMENT_REQUIRED`、`PRECONDITION_REQUIRED`、`SYNC_CONFLICT`、`QUOTA_EXCEEDED`、`RATE_LIMITED`、`EXECUTION_FAILED` 和 `UNAVAILABLE`；具体端点只返回其声明子集。服务端内部错误不得暴露供应商响应或用户数据。
 
 ## 已确认决策与下一实施门
 
-产品负责人已确认：
-
-1. Better Auth + Supabase PostgreSQL + Resend + Stripe 的推荐组合；
-2. 国际区使用新加坡数据平面、中国大陆区独立部署，以及 7 天日备份、在线删除 24 小时和正常备份 8 天的边界；
-3. 14 天无卡试用、7 天欠费只读和 30 天取消后只读出口期；
-4. 恢复码完整重新输入、设备撤销和不可恢复的密钥重置流程；
-5. Pro 月付 5 美元、年付 48 美元及现有同步额度是否作为首发承诺。
+产品负责人已确认本 ADR 的同步范围、恢复码完整重新输入、设备撤销、不可恢复的密钥重置流程和免费边界（见上）。供应商组合、价格、试用、备份/删除窗口和区域数据边界分别以 [ADR-0002](2026-08-02-pro-provider-decision.md)、[ADR-0003](2026-08-02-regional-deployment-readiness.md) 为唯一来源，本 ADR 不再重复。
 
 账号/会话、Stripe 账单权益、E2EE 同步、受控 JSON Automation API、Team 权限治理与生命周期 V1 已实现 provider-neutral 适配器、PostgreSQL 迁移、账户界面、短期权益、区域 HMAC、零停机双密钥轮换、事务配额、密文同步和区域耐久清理作业，但尚未连接真实账号、数据库、外部账本、调度器或 Stripe sandbox，所有服务端能力开关默认关闭。下一独立交付需要部署授权与区域凭据，用于逐区迁移、代理/APM 零正文审计、自动化和 Team 并发压力测试、账本归档、HMAC 轮换演练、Stripe/国内支付适配及备份恢复演练；Passkey、定时/Webhook 自动化与 Team 内容共享继续后置。
+
+## 后果
+
+- 免费本地能力不被收费墙限制；同步、Automation API 和 Team 能力必须默认关闭，并分别受权益、区域和人工发布门控制。
+- 真实供应商、账本、调度、备份恢复和隐私审计完成前，不提升发布或产品状态；发布证据入口见[发布与证据索引](../release-index.md)。
 
 ## 规范依据
 

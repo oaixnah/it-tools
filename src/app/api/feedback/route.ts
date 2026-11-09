@@ -8,6 +8,7 @@ import {
 } from "@/lib/feedback/server";
 import type { FeedbackApiResponse } from "@/lib/feedback/types";
 import { validateFeedbackSubmission } from "@/lib/feedback/validation";
+import { readClientIpPolicy } from "@/lib/security/client-ip";
 
 export const runtime = "nodejs";
 const maxBodyBytes = 8 * 1024;
@@ -54,8 +55,11 @@ export async function POST(request: Request) {
 
   const config = readFeedbackConfig();
   if (!config) return errorResponse("UNAVAILABLE", 503);
+  const clientIpPolicy = readClientIpPolicy();
+  if (!clientIpPolicy) return errorResponse("UNAVAILABLE", 503);
+  const networkAddress = getNetworkAddress(request.headers, clientIpPolicy);
+  if (!networkAddress) return errorResponse("UNAVAILABLE", 503);
   const runtime = createFeedbackRuntime(config);
-  const networkAddress = getNetworkAddress(request.headers);
   const networkId = hmacNetworkIdentifier(
     networkAddress,
     runtime.rateLimitSecret,

@@ -76,9 +76,7 @@ function copyFor(locale: Locale) {
       : "Adjust the settings and generate deterministic EditorConfig.",
     copy: zh ? "复制" : "Copy",
     download: zh ? "下载 .editorconfig" : "Download .editorconfig",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     note: zh
       ? "部分浏览器会保存为 editorconfig；请重命名为 .editorconfig。"
       : "Some browsers save this as editorconfig; rename it to .editorconfig.",
@@ -351,12 +349,7 @@ export function EditorConfigGenerator({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.content, locale);
               }}
             >
               <Clipboard />

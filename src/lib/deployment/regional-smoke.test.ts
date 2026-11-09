@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import contract from "../../../config/deployment-regions.json";
+import { createRegionalDeploymentPlan } from "./artifact-plan.mjs";
 import { verifyRegionalDeployment } from "./regional-smoke.mjs";
 
 const revision = "a".repeat(40);
@@ -14,6 +16,25 @@ const capabilityIds = [
   "automation-api",
   "team-spaces",
 ];
+
+function deploymentPlan() {
+  return createRegionalDeploymentPlan(
+    {
+      revision,
+      global: {
+        origin: "https://tools.example.com",
+        image: `registry.global.example/it-tools/app@sha256:${"1".repeat(64)}`,
+        firstDeploy: true,
+      },
+      cn: {
+        origin: "https://tools.example.cn",
+        image: `registry.cn.example/it-tools/app@sha256:${"2".repeat(64)}`,
+        firstDeploy: true,
+      },
+    },
+    contract,
+  );
+}
 
 function regionalFetcher(
   region: "global" | "cn",
@@ -103,12 +124,108 @@ describe("regional deployment smoke contract", () => {
         region,
         revision,
         origin: "http://127.0.0.1:3100",
+        evidenceMode: "ci-local",
         serverCapabilities: "disabled",
         crossRegionReferenceFound: false,
       });
       expect(report.checkedPaths).toContain("/serwist/sw.js");
     },
   );
+
+  it("binds staging smoke to the deployment plan", async () => {
+    const plan = deploymentPlan();
+    const report = await verifyRegionalDeployment(
+      {
+        baseUrl: "https://tools.example.com",
+        region: "global",
+        revision,
+        readinessSecret,
+        plan,
+      },
+      regionalFetcher("global"),
+    );
+    expect(report).toMatchObject({
+      ok: true,
+      region: "global",
+      revision,
+      origin: "https://tools.example.com",
+      evidenceMode: "staging",
+    });
+  });
+
+  it("rejects staging smoke without a deployment plan", async () => {
+    await expect(
+      verifyRegionalDeployment(
+        {
+          baseUrl: "https://tools.example.com",
+          region: "global",
+          revision,
+          readinessSecret,
+        },
+        regionalFetcher("global"),
+      ),
+    ).rejects.toThrow(/requires a deployment plan/);
+  });
+
+  it("rejects staging smoke from another origin", async () => {
+    await expect(
+      verifyRegionalDeployment(
+        {
+          baseUrl: "https://other.example.com",
+          region: "global",
+          revision,
+          readinessSecret,
+          plan: deploymentPlan(),
+        },
+        regionalFetcher("global"),
+      ),
+    ).rejects.toThrow(/origin does not match/);
+  });
+
+  it("rejects a plan from another revision", async () => {
+    const plan = createRegionalDeploymentPlan(
+      {
+        revision: "b".repeat(40),
+        global: {
+          origin: "https://tools.example.com",
+          image: `registry.global.example/it-tools/app@sha256:${"1".repeat(64)}`,
+          firstDeploy: true,
+        },
+        cn: {
+          origin: "https://tools.example.cn",
+          image: `registry.cn.example/it-tools/app@sha256:${"2".repeat(64)}`,
+          firstDeploy: true,
+        },
+      },
+      contract,
+    );
+    await expect(
+      verifyRegionalDeployment(
+        {
+          baseUrl: "https://tools.example.com",
+          region: "global",
+          revision,
+          readinessSecret,
+          plan,
+        },
+        regionalFetcher("global"),
+      ),
+    ).rejects.toThrow(/revision does not match/);
+  });
+
+  it("keeps loopback smoke ci-local even when a plan is supplied", async () => {
+    const report = await verifyRegionalDeployment(
+      {
+        baseUrl: "http://127.0.0.1:3100",
+        region: "global",
+        revision,
+        readinessSecret,
+        plan: deploymentPlan(),
+      },
+      regionalFetcher("global"),
+    );
+    expect(report.evidenceMode).toBe("ci-local");
+  });
 
   it("rejects cross-region references in documents", async () => {
     await expect(

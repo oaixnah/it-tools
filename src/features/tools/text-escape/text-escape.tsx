@@ -43,6 +43,7 @@ import { getEditorHistoryControls } from "../editor-history";
 import { copyText } from "../text/text-tool-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { downloadEncodingResult, restoreResponse } from "../encoding/shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const formats: EscapeFormat[] = ["html", "unicode", "javascript"];
 const escapeTextFilePolicy = {
@@ -439,21 +440,9 @@ export function TextEscape({
         </Button>
       </div>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <label

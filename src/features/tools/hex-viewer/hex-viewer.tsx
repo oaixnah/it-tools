@@ -36,6 +36,11 @@ import type {
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { hexPageWorkerExecutor } from "./worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -252,161 +257,157 @@ export function HexViewer({
             {copy.privacy}
           </p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-center text-sm">
-              <Binary className="size-8" />
-              {copy.empty}
-            </div>
-          ) : (
-            <div className="min-w-0 space-y-4">
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground text-xs">
-                    {copy.pageMeta}
-                  </dt>
-                  <dd className="mt-1 font-mono">
-                    {page?.offset}–{pageEnd}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs">
-                    {copy.bytesRead}
-                  </dt>
-                  <dd className="mt-1 font-mono">
-                    {number.format(page?.readBytes ?? 0)}
-                  </dd>
-                </div>
-              </dl>
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty className="min-h-56">
+            <Binary className="size-8" />
+            {copy.empty}
+          </ToolResultEmpty>
+        ) : (
+          <div className="min-w-0 space-y-4">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground text-xs">
+                  {copy.pageMeta}
+                </dt>
+                <dd className="mt-1 font-mono">
+                  {page?.offset}–{pageEnd}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-xs">
+                  {copy.bytesRead}
+                </dt>
+                <dd className="mt-1 font-mono">
+                  {number.format(page?.readBytes ?? 0)}
+                </dd>
+              </div>
+            </dl>
 
-              {result.rows.length ? (
-                <div
-                  className="max-w-full overflow-x-auto rounded-md border"
-                  role="region"
-                  aria-label={copy.tableRegion}
-                  tabIndex={0}
-                >
-                  <table className="min-w-[46rem] border-collapse font-mono text-xs">
-                    <thead className="bg-muted/50">
-                      <tr>
-                        <th className="px-3 py-2 text-left">{copy.address}</th>
-                        <th className="px-3 py-2 text-left">{copy.hex}</th>
-                        <th className="px-3 py-2 text-left">{copy.ascii}</th>
+            {result.rows.length ? (
+              <div
+                className="max-w-full overflow-x-auto rounded-md border"
+                role="region"
+                aria-label={copy.tableRegion}
+                tabIndex={0}
+              >
+                <table className="min-w-[46rem] border-collapse font-mono text-xs">
+                  <thead className="bg-muted/50">
+                    <tr>
+                      <th className="px-3 py-2 text-left">{copy.address}</th>
+                      <th className="px-3 py-2 text-left">{copy.hex}</th>
+                      <th className="px-3 py-2 text-left">{copy.ascii}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.rows.map((row) => (
+                      <tr
+                        key={row.offset}
+                        data-testid="hex-row"
+                        className="border-t"
+                      >
+                        <td className="px-3 py-1.5 text-sky-700 dark:text-sky-300">
+                          {row.address}
+                        </td>
+                        <td className="px-3 py-1.5 whitespace-pre">
+                          {row.hexText}
+                        </td>
+                        <td className="px-3 py-1.5 whitespace-pre">
+                          {row.ascii}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {result.rows.map((row) => (
-                        <tr
-                          key={row.offset}
-                          data-testid="hex-row"
-                          className="border-t"
-                        >
-                          <td className="px-3 py-1.5 text-sky-700 dark:text-sky-300">
-                            {row.address}
-                          </td>
-                          <td className="px-3 py-1.5 whitespace-pre">
-                            {row.hexText}
-                          </td>
-                          <td className="px-3 py-1.5 whitespace-pre">
-                            {row.ascii}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-muted-foreground rounded-md border p-4 text-sm">
-                  {copy.emptyFile}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-2" aria-label={copy.pageMeta}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label={copy.first}
-                  disabled={!page?.hasPrevious || running}
-                  onClick={() => void loadPage(0)}
-                >
-                  <SkipBack />
-                  {copy.first}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label={copy.previous}
-                  disabled={page?.previousOffset === null || running}
-                  onClick={() => void loadPage(page?.previousOffset ?? 0)}
-                >
-                  <ChevronLeft />
-                  {copy.previous}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label={copy.next}
-                  disabled={page?.nextOffset === null || running}
-                  onClick={() => void loadPage(page?.nextOffset ?? 0)}
-                >
-                  <ChevronRight />
-                  {copy.next}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label={copy.last}
-                  disabled={!page?.hasNext || running}
-                  onClick={() => void loadPage(page?.lastOffset ?? 0)}
-                >
-                  <SkipForward />
-                  {copy.last}
-                </Button>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+            ) : (
+              <p className="text-muted-foreground rounded-md border p-4 text-sm">
+                {copy.emptyFile}
+              </p>
+            )}
 
-              <div className="flex flex-wrap gap-2 border-t pt-4">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!result.pageText}
-                  onClick={() => void copyText(result.pageText, locale)}
-                >
-                  <Clipboard />
-                  {copy.copy}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!result.pageText}
-                  onClick={() => {
-                    downloadText(
-                      result.pageText,
-                      "hex-page.txt",
-                      "text/plain;charset=utf-8",
-                    );
-                    toast.success(copy.downloaded);
-                  }}
-                >
-                  <Download />
-                  {copy.download}
-                </Button>
-              </div>
+            <div className="flex flex-wrap gap-2" aria-label={copy.pageMeta}>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={copy.first}
+                disabled={!page?.hasPrevious || running}
+                onClick={() => void loadPage(0)}
+              >
+                <SkipBack />
+                {copy.first}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={copy.previous}
+                disabled={page?.previousOffset === null || running}
+                onClick={() => void loadPage(page?.previousOffset ?? 0)}
+              >
+                <ChevronLeft />
+                {copy.previous}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={copy.next}
+                disabled={page?.nextOffset === null || running}
+                onClick={() => void loadPage(page?.nextOffset ?? 0)}
+              >
+                <ChevronRight />
+                {copy.next}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={copy.last}
+                disabled={!page?.hasNext || running}
+                onClick={() => void loadPage(page?.lastOffset ?? 0)}
+              >
+                <SkipForward />
+                {copy.last}
+              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+
+            <div className="flex flex-wrap gap-2 border-t pt-4">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!result.pageText}
+                onClick={() => void copyText(result.pageText, locale)}
+              >
+                <Clipboard />
+                {copy.copy}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!result.pageText}
+                onClick={() => {
+                  downloadText(
+                    result.pageText,
+                    "hex-page.txt",
+                    "text/plain;charset=utf-8",
+                  );
+                  toast.success(copy.downloaded);
+                }}
+              >
+                <Download />
+                {copy.download}
+              </Button>
+            </div>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

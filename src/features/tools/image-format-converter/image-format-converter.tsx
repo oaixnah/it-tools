@@ -46,6 +46,7 @@ import {
   useRasterImageBatchWorkbench,
 } from "../image-batch-workbench";
 import { downloadImageBlob } from "../image-workbench-shared";
+import { ToolErrorAlert, ToolResultCard } from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -335,95 +336,88 @@ export function ImageFormatConverter({
             {copy.privacy}
           </p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.outputTitle}</CardTitle>
-          <CardDescription>{copy.outputDescription}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {snapshot ? (
-            <>
-              <RasterImageBatchProgress
-                copy={copy}
-                progressPercent={progressPercent}
-                snapshot={snapshot}
-              />
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.outputTitle}
+        description={copy.outputDescription}
+        contentClassName="space-y-4"
+      >
+        {snapshot ? (
+          <>
+            <RasterImageBatchProgress
+              copy={copy}
+              progressPercent={progressPercent}
+              snapshot={snapshot}
+            />
 
-              {snapshot.items.length === 1 &&
-              singleOutput &&
-              singleResultUrl ? (
-                <SingleResult
-                  copy={copy}
-                  item={snapshot.items[0]!}
-                  result={detailsRef.current.get(files[0]!)}
-                  resultUrl={singleResultUrl}
-                  number={number}
-                  onRelease={() =>
-                    releaseResult(snapshot.items[0]!.id, files[0])
-                  }
-                />
-              ) : (
-                <ul
-                  className="max-h-[34rem] space-y-2 overflow-y-auto"
-                  aria-label={copy.outputTitle}
-                >
-                  {snapshot.items.map((item, index) => {
-                    const source = files[index];
-                    const details = source
-                      ? detailsRef.current.get(source)
-                      : undefined;
-                    const outputName = item.output
-                      ? numberedRasterImageOutputName(
-                          item.output.fileName,
-                          index + 1,
-                        )
-                      : null;
-                    return (
-                      <RasterImageBatchItem
-                        key={item.id}
-                        copy={copy}
-                        error={
-                          item.error ? localizedError(item.error, locale) : null
-                        }
-                        item={item}
-                        number={number}
-                        onCancel={() => queueRef.current?.cancelItem(item.id)}
-                        onRelease={() => releaseResult(item.id, source)}
-                        outputName={outputName}
-                      >
-                        {details && item.output ? (
-                          <p className="text-muted-foreground mt-2 text-xs">
-                            {details.width} × {details.height} ·{" "}
-                            {details.sourceMimeType} → {details.outputMimeType}{" "}
-                            · {copy.outputBytes}{" "}
-                            {number.format(details.outputBytes)} bytes
-                          </p>
-                        ) : null}
-                      </RasterImageBatchItem>
-                    );
-                  })}
-                </ul>
-              )}
-
-              <RasterImageBatchArchiveButton
+            {snapshot.items.length === 1 && singleOutput && singleResultUrl ? (
+              <SingleResult
                 copy={copy}
-                count={retainedSucceeded}
-                onClick={() => void downloadAll()}
-                packaging={packaging}
+                item={snapshot.items[0]!}
+                result={detailsRef.current.get(files[0]!)}
+                resultUrl={singleResultUrl}
+                number={number}
+                onRelease={() => releaseResult(snapshot.items[0]!.id, files[0])}
               />
-            </>
-          ) : (
-            <RasterImageBatchEmpty message={copy.noResult} />
-          )}
-        </CardContent>
-      </Card>
+            ) : (
+              <ul
+                className="max-h-[34rem] space-y-2 overflow-y-auto"
+                aria-label={copy.outputTitle}
+              >
+                {snapshot.items.map((item, index) => {
+                  const source = files[index];
+                  const details = source
+                    ? detailsRef.current.get(source)
+                    : undefined;
+                  const outputName = item.output
+                    ? numberedRasterImageOutputName(
+                        item.output.fileName,
+                        index + 1,
+                      )
+                    : null;
+                  return (
+                    <RasterImageBatchItem
+                      key={item.id}
+                      copy={copy}
+                      error={
+                        item.error ? localizedError(item.error, locale) : null
+                      }
+                      item={item}
+                      number={number}
+                      onCancel={() => queueRef.current?.cancelItem(item.id)}
+                      onRelease={() => releaseResult(item.id, source)}
+                      outputName={outputName}
+                    >
+                      {details && item.output ? (
+                        <p className="text-muted-foreground mt-2 text-xs">
+                          {details.width} × {details.height} ·{" "}
+                          {details.sourceMimeType} → {details.outputMimeType} ·{" "}
+                          {copy.outputBytes}{" "}
+                          {number.format(details.outputBytes)} bytes
+                        </p>
+                      ) : null}
+                    </RasterImageBatchItem>
+                  );
+                })}
+              </ul>
+            )}
+
+            <RasterImageBatchArchiveButton
+              copy={copy}
+              count={retainedSucceeded}
+              onClick={() => void downloadAll()}
+              packaging={packaging}
+            />
+          </>
+        ) : (
+          <RasterImageBatchEmpty message={copy.noResult} />
+        )}
+      </ToolResultCard>
     </div>
   );
 }

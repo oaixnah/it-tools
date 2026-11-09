@@ -49,6 +49,7 @@ import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface JsonLdFields {
   name: string;
@@ -183,7 +184,6 @@ function copyFor(locale: Locale) {
     copy: zh ? "复制 JSON-LD" : "Copy JSON-LD",
     download: zh ? "下载 JSON-LD" : "Download JSON-LD",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     sourceRequired: zh ? "请输入 JSON-LD 源码。" : "Enter JSON-LD source.",
     strictJson: zh
       ? "源码必须使用严格 JSON 语法。"
@@ -525,11 +525,7 @@ export function JsonLdWorkbench({ locale }: { locale: Locale }) {
 
   async function copyOutput() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.formatted, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.formatted, locale);
   }
 
   function downloadOutput() {
@@ -933,12 +929,7 @@ export function JsonLdWorkbench({ locale }: { locale: Locale }) {
 
           <div className="flex min-h-80 flex-col p-3">
             {error ? (
-              <p
-                role="alert"
-                className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-              >
-                {error}
-              </p>
+              <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
             ) : analysis ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

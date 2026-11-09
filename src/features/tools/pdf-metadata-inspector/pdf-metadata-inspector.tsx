@@ -32,6 +32,11 @@ import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import { pdfMetadataInspectWorkerExecutor } from "../pdf-pages-worker-executor";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -43,9 +48,7 @@ function copyFor(locale: Locale) {
     clear: zh ? "清空" : "Clear",
     copy: zh ? "复制 JSON" : "Copy JSON",
     download: zh ? "下载 JSON 报告" : "Download JSON report",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     inputTitle: zh ? "源 PDF" : "Source PDF",
     inputDescription: zh
       ? "只读检查标准文档信息和目录 XMP 元数据是否存在。"
@@ -239,87 +242,78 @@ export function PdfMetadataInspector({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileJson2 className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileJson2 className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-4" data-testid="pdf-metadata-report">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {number.format(result.report.pageCount)} {copy.pages}
+              </Badge>
+              <Badge variant="outline">
+                {copy.xmp}:{" "}
+                {result.report.hasXmpMetadata ? copy.present : copy.absent}
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-4" data-testid="pdf-metadata-report">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {number.format(result.report.pageCount)} {copy.pages}
-                </Badge>
-                <Badge variant="outline">
-                  {copy.xmp}:{" "}
-                  {result.report.hasXmpMetadata ? copy.present : copy.absent}
-                </Badge>
-              </div>
-              <dl className="divide-y rounded-md border">
-                {fields.map((field) => (
-                  <div
-                    key={field.label}
-                    className="grid gap-1 p-3 sm:grid-cols-3"
-                  >
-                    <dt className="text-muted-foreground text-xs font-semibold">
-                      {field.label}
-                    </dt>
-                    <dd className="text-sm break-words sm:col-span-2">
-                      {field.value ?? copy.none}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await copyText(result.reportJson, locale);
-                      toast.success(copy.copied);
-                    } catch {
-                      toast.error(copy.copyFailed);
-                    }
-                  }}
+            <dl className="divide-y rounded-md border">
+              {fields.map((field) => (
+                <div
+                  key={field.label}
+                  className="grid gap-1 p-3 sm:grid-cols-3"
                 >
-                  <Clipboard />
-                  {copy.copy}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    downloadText(
-                      result.reportJson,
-                      result.fileName,
-                      "application/json",
-                    );
-                    toast.success(copy.downloaded);
-                  }}
-                >
-                  <Download />
-                  {copy.download}
-                </Button>
-              </div>
+                  <dt className="text-muted-foreground text-xs font-semibold">
+                    {field.label}
+                  </dt>
+                  <dd className="text-sm break-words sm:col-span-2">
+                    {field.value ?? copy.none}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await copyText(result.reportJson, locale);
+                }}
+              >
+                <Clipboard />
+                {copy.copy}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  downloadText(
+                    result.reportJson,
+                    result.fileName,
+                    "application/json",
+                  );
+                  toast.success(copy.downloaded);
+                }}
+              >
+                <Download />
+                {copy.download}
+              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

@@ -27,6 +27,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 export const maximumVisibleSensitiveDataFindings = 500;
 
@@ -54,7 +55,6 @@ export interface SensitiveDataScannerCopy {
   truncated: string;
   copy: string;
   download: string;
-  copyFailed: string;
   downloaded: string;
   emptyError: string;
   inputError: string;
@@ -140,11 +140,7 @@ export function SensitiveDataScanner({
 
   async function copyReport() {
     if (!result) return;
-    try {
-      await copyText(result.reportJson, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.reportJson, locale);
   }
 
   const findings =
@@ -215,20 +211,12 @@ export function SensitiveDataScanner({
             onChange={(event) => updateSource(event.target.value)}
           />
           {fileImport.fileError ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
+            <ToolErrorAlert variant="banner">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

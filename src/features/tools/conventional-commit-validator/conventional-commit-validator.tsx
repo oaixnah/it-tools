@@ -34,6 +34,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface ValidatorState {
   message: string;
@@ -83,8 +84,6 @@ function copyFor(locale: Locale) {
     noDiagnostics: zh ? "没有诊断。" : "No diagnostics.",
     copy: zh ? "复制 JSON" : "Copy JSON",
     download: zh ? "下载 JSON" : "Download JSON",
-    copied: zh ? "已复制报告" : "Report copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh
       ? "输入提交消息后运行校验。"
@@ -285,9 +284,9 @@ export function ConventionalCommitValidator({ locale }: { locale: Locale }) {
             {copy.showWarnings}
           </label>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -303,12 +302,7 @@ export function ConventionalCommitValidator({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.artifact.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.artifact.content, locale);
               }}
             >
               <Clipboard />

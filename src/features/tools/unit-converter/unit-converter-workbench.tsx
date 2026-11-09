@@ -42,6 +42,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type AnyUnitId = UnitIdByCategory[UnitCategory];
 
@@ -182,7 +183,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     categories: {
       length: zh ? "长度" : "Length",
       area: zh ? "面积" : "Area",
@@ -385,11 +385,7 @@ export function UnitConverterWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {
@@ -522,12 +518,9 @@ export function UnitConverterWorkbench({ locale }: { locale: Locale }) {
             />
           </label>
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

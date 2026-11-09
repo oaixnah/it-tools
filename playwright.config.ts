@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const productionServer = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: "pwa.spec.ts",
@@ -28,9 +30,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm run dev",
+    command: productionServer ? "pnpm run start" : "pnpm run dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
+    timeout: productionServer ? 120_000 : 60_000,
     env: {
       ...process.env,
       IT_TOOLS_DEPLOYMENT_REGION: "global",
@@ -43,6 +46,8 @@ export default defineConfig({
       UPSTASH_REDIS_REST_URL: "https://upstash.invalid",
       UPSTASH_REDIS_REST_TOKEN: "test-token",
       FEEDBACK_RATE_LIMIT_SECRET: "test-rate-limit-secret",
+      IT_TOOLS_CLIENT_IP_HEADER: "x-real-ip",
+      IT_TOOLS_CLIENT_IP_HOPS: "1",
     },
   },
 });

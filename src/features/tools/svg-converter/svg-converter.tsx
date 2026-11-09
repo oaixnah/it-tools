@@ -45,6 +45,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
   <defs>
@@ -95,8 +96,6 @@ function copyFor(locale: Locale) {
     dataOutput: zh ? "Data URI 输出" : "Data URI output",
     copy: zh ? "复制 Data URI" : "Copy Data URI",
     download: zh ? "下载结果" : "Download result",
-    copied: zh ? "已复制 Data URI" : "Data URI copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入 SVG 后运行转换。" : "Enter SVG, then convert it.",
     invalidFile: zh
@@ -379,16 +378,16 @@ export function SvgConverter({
             }
           />
           {fileImport.fileError ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {error.message === copy.invalidFile
                 ? copy.invalidFile
                 : localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -400,12 +399,7 @@ export function SvgConverter({
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  try {
-                    await copyText(result.value.artifact.content, locale);
-                    toast.success(copy.copied);
-                  } catch {
-                    toast.error(copy.copyFailed);
-                  }
+                  await copyText(result.value.artifact.content, locale);
                 }}
               >
                 <Clipboard />

@@ -44,6 +44,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface CommandState {
   workflow: GitCommandWorkflow;
@@ -101,8 +102,6 @@ function copyFor(locale: Locale) {
     output: zh ? "POSIX Shell 命令" : "POSIX shell commands",
     copy: zh ? "复制命令" : "Copy commands",
     download: zh ? "下载脚本" : "Download script",
-    copied: zh ? "已复制命令" : "Commands copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh
       ? "选择工作流并填写必填字段后生成命令。"
@@ -448,9 +447,9 @@ export function GitCommandBuilder({ locale }: { locale: Locale }) {
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {localizedError(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -466,12 +465,7 @@ export function GitCommandBuilder({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.artifact.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.artifact.content, locale);
               }}
             >
               <Clipboard />

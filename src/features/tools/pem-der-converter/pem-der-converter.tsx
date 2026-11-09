@@ -35,8 +35,10 @@ import type {
 import { pkiFormatInputByteLimit } from "@/lib/tools/pki-format/types";
 import { getToolHref } from "@/lib/tools/registry";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { pemDerWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ConvertedResult = Extract<PkiFormatResult, { status: "converted" }>;
 
@@ -124,17 +126,6 @@ function fileStem(type: PkiArtifactType) {
   if (type === "pkcs10-csr") return "request";
   if (type === "spki-public-key") return "public-key";
   return "private-key";
-}
-
-function downloadBytes(bytes: Uint8Array<ArrayBuffer>, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([bytes], { type: "application/octet-stream" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function inspectorHref(type: PkiArtifactType, locale: Locale) {
@@ -346,12 +337,9 @@ export function PemDerConverter({
 
         <section className="flex min-h-[24rem] flex-col gap-4 p-4">
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="banner" className="text-sm">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
 
           {candidates.length ? (

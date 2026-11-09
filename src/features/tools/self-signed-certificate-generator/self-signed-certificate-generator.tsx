@@ -43,8 +43,10 @@ import {
   type SelfSignedCertificateProfile,
 } from "@/lib/tools/self-signed-certificate/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
+import { downloadParts } from "../download-shared";
 import { copyText } from "../text/text-tool-shared";
 import { selfSignedCertificateWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Mode = "generate" | "import";
 
@@ -157,15 +159,6 @@ function localizeError(error: ToolError, locale: Locale) {
     return "需要有效的私有 JWK 或 PKCS#8 私钥，且算法配置必须匹配。";
   }
   return `无法生成证书：${error.message}`;
-}
-
-function downloadBlob(parts: BlobPart[], type: string, name: string) {
-  const url = URL.createObjectURL(new Blob(parts, { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function wipeResult(result: SelfSignedCertificateGenerationResult | null) {
@@ -677,9 +670,7 @@ export function SelfSignedCertificateGenerator({
             <p>{copy.scopeWarning}</p>
           </div>
           {error ? (
-            <p className="text-destructive" role="alert">
-              {error}
-            </p>
+            <ToolErrorAlert variant="bare">{error}</ToolErrorAlert>
           ) : null}
         </div>
 
@@ -712,7 +703,7 @@ export function SelfSignedCertificateGenerator({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      downloadBlob(
+                      downloadParts(
                         [result.certificatePem],
                         "application/pkix-cert",
                         "certificate.pem",
@@ -725,7 +716,7 @@ export function SelfSignedCertificateGenerator({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      downloadBlob(
+                      downloadParts(
                         [result.certificateDer],
                         "application/pkix-cert",
                         "certificate.der",
@@ -738,7 +729,7 @@ export function SelfSignedCertificateGenerator({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      downloadBlob(
+                      downloadParts(
                         [result.reportJson],
                         "application/json",
                         "certificate-report.json",
@@ -840,7 +831,7 @@ export function SelfSignedCertificateGenerator({
                           size="sm"
                           variant="outline"
                           onClick={() =>
-                            downloadBlob(
+                            downloadParts(
                               [result.generatedKey!.privateKeyPem],
                               "application/pkcs8",
                               "private-key.pem",
@@ -853,7 +844,7 @@ export function SelfSignedCertificateGenerator({
                           size="sm"
                           variant="outline"
                           onClick={() =>
-                            downloadBlob(
+                            downloadParts(
                               [result.generatedKey!.privateKeyDer],
                               "application/pkcs8",
                               "private-key.der",
@@ -870,7 +861,7 @@ export function SelfSignedCertificateGenerator({
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        downloadBlob(
+                        downloadParts(
                           [result.generatedKey!.publicKeyPem],
                           "application/octet-stream",
                           "public-key.pem",
@@ -883,7 +874,7 @@ export function SelfSignedCertificateGenerator({
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        downloadBlob(
+                        downloadParts(
                           [result.generatedKey!.publicKeyDer],
                           "application/octet-stream",
                           "public-key.der",

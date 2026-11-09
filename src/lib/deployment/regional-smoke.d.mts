@@ -1,9 +1,12 @@
+import type { RegionalDeploymentPlan } from "./artifact-plan.mjs";
+
 export interface RegionalSmokeOptions {
   baseUrl: string;
   region: "global" | "cn";
   revision: string;
   readinessSecret: string;
   forbiddenOrigin?: string;
+  plan?: RegionalDeploymentPlan;
 }
 
 export interface RegionalSmokeReport {
@@ -12,6 +15,7 @@ export interface RegionalSmokeReport {
   region: "global" | "cn";
   revision: string;
   origin: string;
+  evidenceMode: "staging" | "ci-local";
   serverCapabilities: "disabled";
   checkedPaths: string[];
   crossRegionReferenceFound: false;

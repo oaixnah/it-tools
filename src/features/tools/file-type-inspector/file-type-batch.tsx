@@ -39,6 +39,7 @@ import type {
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../text/text-tool-shared";
+import { ToolResultCard, ToolResultEmpty } from "../tool-feedback-shared";
 
 const fileTypeBatchLimits = {
   maximumItems: maximumFileTypeBatchItems,
@@ -216,104 +217,101 @@ export function FileTypeBatch({
         </CardContent>
       </Card>
 
-      <Card aria-live="polite">
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{copy.resultTitle}</CardTitle>
-            {batch.artifact ? (
-              <Badge variant="outline">
-                {copy.conflicts(
-                  batch.artifact.manifest.summary.consistencyCounts.conflict,
-                )}
-              </Badge>
-            ) : null}
-          </div>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="mr-auto" />
-            <NonImageFileBatchManifestActions
-              locale={locale}
-              artifact={batch.artifact}
-              copyLabel={copy.copyManifest}
-              downloadLabel={copy.downloadManifest}
-              variant="outline"
+      <ToolResultCard
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+        headerExtra={
+          batch.artifact ? (
+            <Badge variant="outline">
+              {copy.conflicts(
+                batch.artifact.manifest.summary.consistencyCounts.conflict,
+              )}
+            </Badge>
+          ) : null
+        }
+      >
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="mr-auto" />
+          <NonImageFileBatchManifestActions
+            locale={locale}
+            artifact={batch.artifact}
+            copyLabel={copy.copyManifest}
+            downloadLabel={copy.downloadManifest}
+            variant="outline"
+          />
+        </div>
+        {batch.snapshot ? (
+          <>
+            <NonImageFileBatchProgress
+              snapshot={batch.snapshot}
+              progressLabel={copy.progress}
+              summaryLabel={copy.summary(
+                batch.snapshot.summary.succeeded,
+                batch.snapshot.summary.failed,
+                batch.snapshot.summary.cancelled,
+              )}
             />
-          </div>
-          {batch.snapshot ? (
-            <>
-              <NonImageFileBatchProgress
-                snapshot={batch.snapshot}
-                progressLabel={copy.progress}
-                summaryLabel={copy.summary(
-                  batch.snapshot.summary.succeeded,
-                  batch.snapshot.summary.failed,
-                  batch.snapshot.summary.cancelled,
-                )}
-              />
-              <ul className="mt-3 space-y-2" aria-label={copy.resultTitle}>
-                {batch.snapshot.items.map((item, index) => {
-                  const result = batch.resultAt(index);
-                  const primary = result?.report.magic.matches[0];
-                  return (
-                    <NonImageFileBatchResultRow
-                      key={item.id}
-                      item={item}
-                      index={index}
-                      statusLabel={copy.statuses[item.status]}
-                      badges={
-                        result ? (
-                          <Badge
-                            variant={
-                              result.report.consistency === "matched"
-                                ? "local"
-                                : "outline"
-                            }
-                          >
-                            {copy.consistency[result.report.consistency]}
-                          </Badge>
-                        ) : null
-                      }
-                      downloadLabel={copy.downloadItem(item.input.fileName)}
-                      onDownload={
-                        result
-                          ? () =>
-                              downloadText(
-                                result.reportJson,
-                                itemDownloadName(index + 1),
-                                "application/json;charset=utf-8",
-                              )
-                          : undefined
-                      }
-                    >
-                      {result ? (
-                        <p className="text-muted-foreground mt-2">
-                          {primary
-                            ? `${primary.label} · ${primary.mime}`
-                            : copy.unknown}
-                          {result.report.diagnostics.length
-                            ? ` · ${result.report.diagnostics.length} ${copy.diagnostics}`
-                            : ""}
-                        </p>
-                      ) : item.error ? (
-                        <p className="mt-2 text-red-600 dark:text-red-400">
-                          {localizeItemError(item.error, locale)}
-                        </p>
-                      ) : null}
-                    </NonImageFileBatchResultRow>
-                  );
-                })}
-              </ul>
-            </>
-          ) : (
-            <div className="text-muted-foreground flex min-h-56 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileSearch className="size-8" />
-              {copy.noResults}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <ul className="mt-3 space-y-2" aria-label={copy.resultTitle}>
+              {batch.snapshot.items.map((item, index) => {
+                const result = batch.resultAt(index);
+                const primary = result?.report.magic.matches[0];
+                return (
+                  <NonImageFileBatchResultRow
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    statusLabel={copy.statuses[item.status]}
+                    badges={
+                      result ? (
+                        <Badge
+                          variant={
+                            result.report.consistency === "matched"
+                              ? "local"
+                              : "outline"
+                          }
+                        >
+                          {copy.consistency[result.report.consistency]}
+                        </Badge>
+                      ) : null
+                    }
+                    downloadLabel={copy.downloadItem(item.input.fileName)}
+                    onDownload={
+                      result
+                        ? () =>
+                            downloadText(
+                              result.reportJson,
+                              itemDownloadName(index + 1),
+                              "application/json;charset=utf-8",
+                            )
+                        : undefined
+                    }
+                  >
+                    {result ? (
+                      <p className="text-muted-foreground mt-2">
+                        {primary
+                          ? `${primary.label} · ${primary.mime}`
+                          : copy.unknown}
+                        {result.report.diagnostics.length
+                          ? ` · ${result.report.diagnostics.length} ${copy.diagnostics}`
+                          : ""}
+                      </p>
+                    ) : item.error ? (
+                      <p className="mt-2 text-red-600 dark:text-red-400">
+                        {localizeItemError(item.error, locale)}
+                      </p>
+                    ) : null}
+                  </NonImageFileBatchResultRow>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <ToolResultEmpty className="min-h-56">
+            <FileSearch className="size-8" />
+            {copy.noResults}
+          </ToolResultEmpty>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

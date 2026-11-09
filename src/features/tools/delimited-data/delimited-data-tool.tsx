@@ -6,7 +6,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   BookOpen,
-  Check,
   Clipboard,
   Download,
   LoaderCircle,
@@ -33,6 +32,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -48,9 +49,11 @@ import type {
 } from "@/lib/tools/delimited-data/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getDataFormatLanguage } from "../data-format/editor-language";
+import { downloadParts } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { delimitedWorkerExecutor } from "./worker-executor";
 import { AdvancedTableWorkbench } from "./advanced-table-workbench";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const PAGE_SIZE = 100;
 
@@ -69,12 +72,14 @@ function nextSort(sort: DelimitedSort | undefined, columnIndex: number) {
 }
 
 function LegacyDelimitedDataTool({
+  locale,
   format,
   copy,
   formatNames,
   executor = delimitedWorkerExecutor,
   onAdvanced,
 }: {
+  locale: Locale;
   format: DelimitedFormat;
   copy: DelimitedDataDictionary;
   formatNames: Record<DataFormat, string>;
@@ -352,25 +357,16 @@ function LegacyDelimitedDataTool({
 
   async function copyOutput() {
     if (!output?.text) return;
-    try {
-      await navigator.clipboard.writeText(output.text);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
+    await copyText(output.text, locale);
   }
 
   function downloadOutput() {
     if (!output?.text) return;
-    const blob = new Blob([output.text], {
-      type: `${output.mimeType};charset=utf-8`,
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = output.fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts(
+      [output.text],
+      `${output.mimeType};charset=utf-8`,
+      output.fileName,
+    );
     toast.success(copy.downloadSuccess);
   }
 
@@ -401,9 +397,7 @@ function LegacyDelimitedDataTool({
           disabled={isProcessing}
         >
           <Table2 />
-          {copy.localBadge.includes("本地")
-            ? "完整表格工作台"
-            : "Full table workspace"}
+          {locale === "zh" ? "完整表格工作台" : "Full table workspace"}
         </Button>
         <Button
           size="sm"
@@ -523,9 +517,7 @@ function LegacyDelimitedDataTool({
             languageName={format}
             ariaLabelledBy={inputLabelId}
             placeholder={copy.inputPlaceholder}
-            historyControls={getEditorHistoryControls(
-              copy.localBadge.includes("本地") ? "zh" : "en",
-            )}
+            historyControls={getEditorHistoryControls(locale)}
             className="min-h-[324px] flex-1 lg:min-h-0"
           />
         </section>
@@ -765,13 +757,14 @@ function LegacyDelimitedDataTool({
               </div>
             ) : null}
             {error ? (
-              <div
-                role="alert"
-                className="border-destructive/25 bg-destructive/8 text-destructive absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
+              <ToolErrorAlert
+                as="div"
+                variant="bare"
+                className="border-destructive/25 bg-destructive/8 absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
               >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{error}</span>
-              </div>
+              </ToolErrorAlert>
             ) : null}
           </div>
         </section>
@@ -781,6 +774,7 @@ function LegacyDelimitedDataTool({
 }
 
 export function DelimitedDataTool(props: {
+  locale: Locale;
   format: DelimitedFormat;
   copy: DelimitedDataDictionary;
   formatNames: Record<DataFormat, string>;
@@ -791,7 +785,7 @@ export function DelimitedDataTool(props: {
     return (
       <AdvancedTableWorkbench
         initialFormat={props.format}
-        locale={props.copy.localBadge.includes("本地") ? "zh" : "en"}
+        locale={props.locale}
         onBack={() => setAdvanced(false)}
         formatNames={props.formatNames}
       />

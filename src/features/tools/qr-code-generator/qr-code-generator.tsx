@@ -28,7 +28,9 @@ import type {
   QrErrorCorrectionLevel,
 } from "@/lib/tools/qr-code/types";
 import type { ToolError } from "@/lib/tools/types";
+import { downloadHref } from "../download-shared";
 import { downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
 
@@ -100,13 +102,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   return copy.renderFailed;
-}
-
-function startDataUrlDownload(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
 }
 
 export function QrCodeGenerator({ locale }: { locale: Locale }) {
@@ -294,9 +289,7 @@ export function QrCodeGenerator({ locale }: { locale: Locale }) {
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 
@@ -326,7 +319,7 @@ export function QrCodeGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    startDataUrlDownload(result.pngDataUrl, "qr-code.png");
+                    downloadHref(result.pngDataUrl, "qr-code.png");
                     toast.success(copy.downloaded);
                   }}
                 >

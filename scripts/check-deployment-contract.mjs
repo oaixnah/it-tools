@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { createRegionalDeploymentPlan } from "../src/lib/deployment/artifact-plan.mjs";
 import { evaluateDeploymentRuntime } from "../src/lib/deployment/runtime-contract.mjs";
+import { validateSupplyChainPolicy } from "../src/lib/deployment/supply-chain-evidence.mjs";
 
 /* oxlint-disable no-console -- this verifier intentionally writes CI output */
 
@@ -55,6 +56,7 @@ async function main() {
     regionalPromotion,
     regionalPromotionCore,
     regionalContainerWorkflow,
+    regionalSupplyChainWorkflow,
   ] = await Promise.all([
     readFile(join(root, "config/deployment-regions.json"), "utf8"),
     readFile(join(root, "Dockerfile"), "utf8"),
@@ -68,8 +70,10 @@ async function main() {
     readFile(join(root, "scripts/verify-regional-promotion.mjs"), "utf8"),
     readFile(join(root, "src/lib/deployment/promotion-evidence.mjs"), "utf8"),
     readFile(join(root, ".github/workflows/regional-container.yml"), "utf8"),
+    readFile(join(root, ".github/workflows/regional-supply-chain.yml"), "utf8"),
   ]);
   const contract = JSON.parse(contractSource);
+  const supplyChain = validateSupplyChainPolicy(contract.artifact?.supplyChain);
   const revision = "a".repeat(40);
   createRegionalDeploymentPlan(
     {
@@ -93,6 +97,7 @@ async function main() {
       "FROM node:24-alpine",
       "IT_TOOLS_DEPLOYMENT_REGION",
       "IT_TOOLS_APP_REVISION",
+      "IT_TOOLS_CSP_MODE",
       "NEXT_PUBLIC_PWA_REVISION",
       "org.opencontainers.image.revision",
       "USER nextjs",
@@ -104,8 +109,24 @@ async function main() {
   assertIncludes(nextConfig, ['output: "standalone"'], "next.config.ts");
   assertIncludes(
     environmentExample,
-    ["IT_TOOLS_PUBLIC_ORIGIN=", "IT_TOOLS_APP_REVISION="],
+    [
+      "IT_TOOLS_PUBLIC_ORIGIN=",
+      "IT_TOOLS_APP_REVISION=",
+      "IT_TOOLS_CSP_MODE=",
+      "IT_TOOLS_CLIENT_IP_HEADER=",
+      "IT_TOOLS_INTERNAL_ALLOWED_CIDRS=",
+    ],
     ".env.example",
+  );
+  assertIncludes(
+    globalTemplate,
+    ["IT_TOOLS_CLIENT_IP_HEADER=", "IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE="],
+    "deploy/global.runtime.example",
+  );
+  assertIncludes(
+    cnTemplate,
+    ["IT_TOOLS_CLIENT_IP_HEADER=", "IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE="],
+    "deploy/cn.runtime.example",
   );
   assertIncludes(
     containerEntrypoint,
@@ -147,9 +168,38 @@ async function main() {
       "region: global",
       "region: cn",
       "DEPLOYMENT_READINESS_SECRET",
+      "create-regional-deployment-plan.mjs",
+      "REGIONAL_SMOKE_PLAN",
       "smoke-regional-deployment.mjs",
+      "github.event.pull_request.head.sha",
+      "anchore/sbom-action@v0",
+      "aquasecurity/trivy-action@0.28.0",
+      "severity: CRITICAL,HIGH",
+      'exit-code: "1"',
+      "regional-supply-chain-${{ matrix.region }}-",
     ],
     ".github/workflows/regional-container.yml",
+  );
+  assertIncludes(
+    regionalSupplyChainWorkflow,
+    [
+      "workflow_dispatch:",
+      "id-token: write",
+      "self-hosted",
+      "environment: regional-${{ matrix.region }}",
+      "docker/login-action@v3",
+      "docker/build-push-action@v6",
+      "docker buildx imagetools inspect",
+      "sigstore/cosign-installer@v3",
+      "cosign sign",
+      "cosign verify",
+      "TRIVY_DB_REPOSITORY",
+      "COSIGN_PRIVATE_KEY",
+      "COSIGN_PUBLIC_KEY",
+      "create-supply-chain-evidence.mjs",
+      "regional-supply-chain-${{ matrix.region }}-${{ inputs.revision }}",
+    ],
+    ".github/workflows/regional-supply-chain.yml",
   );
   for (const [region, source] of [
     ["global", globalTemplate],
@@ -177,6 +227,7 @@ async function main() {
     regions: Object.keys(contract.regions),
     healthPath: contract.runtime.healthPath,
     readinessPath: contract.runtime.readinessPath,
+    supplyChain,
   };
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);

@@ -41,6 +41,11 @@ import type { OpenAiModelId } from "@/lib/tools/ai-development/types";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { tokenizerWorkerExecutor } from "./worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -255,9 +260,7 @@ export function LlmTokenizer({
               ) : null}
             </div>
             {error ? (
-              <p role="alert" className="text-destructive text-sm">
-                {error}
-              </p>
+              <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
             ) : null}
             <p className="flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
@@ -277,122 +280,110 @@ export function LlmTokenizer({
         </Card>
       </div>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>{copy.resultTitle}</CardTitle>
-            {result ? (
-              <Badge variant="outline">{result.modelLabel}</Badge>
-            ) : null}
-          </div>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-80 flex-col items-center justify-center gap-2 text-center text-sm">
-              <Braces className="size-8" />
-              {copy.empty}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {[
-                  [copy.tokens, number.format(result.tokenCount)],
-                  [copy.characters, number.format(result.characterCount)],
-                  [copy.bytes, number.format(result.utf8ByteCount)],
-                  [copy.contextWindow, number.format(result.contextWindow)],
-                  [
-                    copy.remaining,
-                    number.format(result.remainingContextTokens),
-                  ],
-                  [copy.maxOutput, number.format(result.maxOutputTokens)],
-                ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="bg-muted/35 rounded-md border p-3"
-                  >
-                    <dt className="text-muted-foreground text-xs">{label}</dt>
-                    <dd className="mt-1 font-mono text-lg font-semibold">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+        headerExtra={
+          result ? <Badge variant="outline">{result.modelLabel}</Badge> : null
+        }
+      >
+        {!result ? (
+          <ToolResultEmpty className="min-h-80">
+            <Braces className="size-8" />
+            {copy.empty}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-6">
+            <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {[
+                [copy.tokens, number.format(result.tokenCount)],
+                [copy.characters, number.format(result.characterCount)],
+                [copy.bytes, number.format(result.utf8ByteCount)],
+                [copy.contextWindow, number.format(result.contextWindow)],
+                [copy.remaining, number.format(result.remainingContextTokens)],
+                [copy.maxOutput, number.format(result.maxOutputTokens)],
+              ].map(([label, value]) => (
+                <div key={label} className="bg-muted/35 rounded-md border p-3">
+                  <dt className="text-muted-foreground text-xs">{label}</dt>
+                  <dd className="mt-1 font-mono text-lg font-semibold">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-              <section>
-                <div className="mb-2 flex justify-between gap-2 text-sm">
-                  <h3 className="font-medium">{copy.contextUsage}</h3>
-                  <span className="font-mono">
-                    {percent.format(result.contextUsedPercent)}%
-                  </span>
-                </div>
-                <div
-                  className="bg-muted h-2 overflow-hidden rounded-full"
-                  role="progressbar"
-                  aria-label={copy.contextUsage}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.min(100, result.contextUsedPercent)}
-                >
-                  <div
-                    className="bg-primary h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, result.contextUsedPercent)}%`,
-                    }}
-                  />
-                </div>
-              </section>
-
-              <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-muted-foreground text-xs">
-                    {copy.catalogAsOf}
-                  </dt>
-                  <dd className="mt-1 font-mono">{result.catalogAsOf}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs">
-                    {copy.encoding}
-                  </dt>
-                  <dd className="mt-1 font-mono">{result.encoding}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs">
-                    {copy.scope}
-                  </dt>
-                  <dd className="mt-1">{copy.plainTextOnly}</dd>
-                </div>
-              </dl>
-
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void copyText(reportJson(result), locale)}
-                >
-                  <Clipboard />
-                  {copy.copy}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    downloadText(
-                      reportJson(result),
-                      "llm-token-report.json",
-                      "application/json;charset=utf-8",
-                    );
-                    toast.success(copy.downloaded);
-                  }}
-                >
-                  <Download />
-                  {copy.download}
-                </Button>
+            <section>
+              <div className="mb-2 flex justify-between gap-2 text-sm">
+                <h3 className="font-medium">{copy.contextUsage}</h3>
+                <span className="font-mono">
+                  {percent.format(result.contextUsedPercent)}%
+                </span>
               </div>
+              <div
+                className="bg-muted h-2 overflow-hidden rounded-full"
+                role="progressbar"
+                aria-label={copy.contextUsage}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(100, result.contextUsedPercent)}
+              >
+                <div
+                  className="bg-primary h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, result.contextUsedPercent)}%`,
+                  }}
+                />
+              </div>
+            </section>
+
+            <dl className="grid gap-3 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-muted-foreground text-xs">
+                  {copy.catalogAsOf}
+                </dt>
+                <dd className="mt-1 font-mono">{result.catalogAsOf}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-xs">
+                  {copy.encoding}
+                </dt>
+                <dd className="mt-1 font-mono">{result.encoding}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-xs">{copy.scope}</dt>
+                <dd className="mt-1">{copy.plainTextOnly}</dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void copyText(reportJson(result), locale)}
+              >
+                <Clipboard />
+                {copy.copy}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  downloadText(
+                    reportJson(result),
+                    "llm-token-report.json",
+                    "application/json;charset=utf-8",
+                  );
+                  toast.success(copy.downloaded);
+                }}
+              >
+                <Download />
+                {copy.download}
+              </Button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

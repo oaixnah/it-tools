@@ -44,6 +44,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface MetaTagSettings {
   pageType: MetaPageType;
@@ -135,7 +136,6 @@ function copyFor(locale: Locale) {
     copyHtml: zh ? "复制 HTML" : "Copy HTML",
     downloadHtml: zh ? "下载 HTML" : "Download HTML",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     titleRequired: zh ? "请输入页面标题。" : "Enter a page title.",
     canonicalInvalid: zh
       ? "规范 URL 必须是绝对 HTTP 或 HTTPS URL。"
@@ -354,11 +354,7 @@ export function MetaTagGenerator({ locale }: { locale: Locale }) {
 
   async function copyHtml() {
     if (!result) return;
-    try {
-      await copyText(result.html, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.html, locale);
   }
 
   function downloadHtml() {
@@ -549,12 +545,7 @@ export function MetaTagGenerator({ locale }: { locale: Locale }) {
           </div>
           <p className="text-muted-foreground text-xs">{copy.heuristic}</p>
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

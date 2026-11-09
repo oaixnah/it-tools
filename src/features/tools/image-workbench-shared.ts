@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import { downloadBlob } from "./download-shared";
+
 export function useImageObjectUrl(value: Blob | null) {
   const [url, setUrl] = React.useState<string | null>(null);
   React.useEffect(() => {
@@ -17,10 +19,5 @@ export function useImageObjectUrl(value: Blob | null) {
 }
 
 export function downloadImageBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, fileName);
 }

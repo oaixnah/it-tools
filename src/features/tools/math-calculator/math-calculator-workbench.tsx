@@ -39,6 +39,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type CalculatorMode = MathCalculatorRequest["mode"];
 type CalculatorOperation = MathCalculatorRequest["operation"];
@@ -132,7 +133,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     modes: {
       percentage: zh ? "百分比" : "Percentage",
       ratio: zh ? "比例" : "Ratio",
@@ -577,11 +577,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {
@@ -710,12 +706,9 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
             ))}
           </div>
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

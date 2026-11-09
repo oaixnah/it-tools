@@ -2,7 +2,6 @@
 
 import { Clipboard, Download, LoaderCircle, Play, X } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
@@ -19,6 +18,7 @@ import {
   getCodeLanguage,
   getDataFormatLanguage,
 } from "@/features/tools/data-format/editor-language";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   CodegenInput,
@@ -27,7 +27,9 @@ import type {
   CodegenSourceFormat,
 } from "@/lib/tools/codegen/types";
 import type { ToolExecutor } from "@/lib/tools/types";
+import { downloadText } from "../download-shared";
 import { codegenWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const languageNames: Record<CodegenLanguage, string> = {
   typescript: "TypeScript",
@@ -179,19 +181,11 @@ export function DataStructureGenerator({
   }
   async function copyOutput() {
     if (!result) return;
-    await navigator.clipboard.writeText(result.text);
-    toast.success(locale === "zh" ? "已复制" : "Copied");
+    await copyText(result.text, locale);
   }
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(
-      new Blob([result.text], { type: result.mimeType }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = result.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(result.text, result.fileName, result.mimeType);
   }
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
@@ -326,12 +320,9 @@ export function DataStructureGenerator({
             className="min-h-[320px] flex-1"
           />
           {error ? (
-            <div
-              role="alert"
-              className="text-destructive border-t px-3 py-2 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="strip">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
       </div>

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { AccountAccessApiResponse } from "@/lib/auth/account-api";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import type { GeneratedWorkflowSyncKey } from "@/lib/pro/workflow-sync-crypto";
 import type { SavedWorkflowStore } from "@/lib/workspace/saved-workflow-storage";
@@ -630,9 +631,7 @@ export function WorkflowSyncPanel({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  void navigator.clipboard.writeText(generated.recoveryCode)
-                }
+                onClick={() => void copyText(generated.recoveryCode, locale)}
               >
                 <Copy /> {copy.copy}
               </Button>

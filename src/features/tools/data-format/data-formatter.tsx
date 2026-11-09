@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowDownAZ,
   BookOpen,
-  Check,
   CheckCircle2,
   Clipboard,
   Download,
@@ -42,6 +41,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type {
   DataFormatterDictionary,
   JsonExplorerDictionary,
@@ -62,9 +63,11 @@ import type {
 } from "@/lib/tools/data-format/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { cn } from "@/lib/utils";
+import { downloadParts } from "../download-shared";
 import { getDataFormatLanguage } from "./editor-language";
 import { JsonTree } from "./json-tree";
 import { dataWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DataFormatterHistoryState {
   input: string;
@@ -98,12 +101,14 @@ const conversionTargets = Object.fromEntries([
 
 export function DataFormatter({
   sourceFormat,
+  locale,
   copy,
   formatNames,
   jsonExplorerCopy,
   executor = dataWorkerExecutor,
 }: {
   sourceFormat: StructuredDataFormat;
+  locale: Locale;
   copy: DataFormatterDictionary;
   formatNames: Record<DataFormat, string>;
   jsonExplorerCopy?: JsonExplorerDictionary;
@@ -398,27 +403,17 @@ export function DataFormatter({
 
   async function copyOutput() {
     if (!output) return;
-
-    try {
-      await navigator.clipboard.writeText(output);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
+    await copyText(output, locale);
   }
 
   function downloadOutput() {
     if (!output || !result) return;
 
-    const blob = new Blob([output], {
-      type: `${result.mimeType};charset=utf-8`,
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.fileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadParts(
+      [output],
+      `${result.mimeType};charset=utf-8`,
+      result.fileName,
+    );
     toast.success(copy.downloadSuccess);
   }
 
@@ -754,9 +749,9 @@ export function DataFormatter({
               }}
             />
             {fileError ? (
-              <p role="alert" className="text-destructive basis-full text-xs">
+              <ToolErrorAlert variant="compact" className="basis-full">
                 {fileError}
-              </p>
+              </ToolErrorAlert>
             ) : null}
           </div>
           <CodeEditor
@@ -892,13 +887,14 @@ export function DataFormatter({
               </div>
             ) : null}
             {error ? (
-              <div
-                role="alert"
-                className="border-destructive/25 bg-destructive/8 text-destructive absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
+              <ToolErrorAlert
+                as="div"
+                variant="bare"
+                className="border-destructive/25 bg-destructive/8 absolute right-2 bottom-2 left-2 flex items-start gap-2 rounded-[4px] border px-2.5 py-2 text-xs leading-5"
               >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
                 <span className="min-w-0 break-words">{error}</span>
-              </div>
+              </ToolErrorAlert>
             ) : null}
           </div>
         </section>

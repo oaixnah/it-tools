@@ -57,8 +57,10 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
+import { downloadBytes } from "../download-shared";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { aesGcmWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type Operation = "encrypt" | "decrypt";
 type KeyKind = "encoded" | "jwk";
@@ -239,17 +241,6 @@ function localizeError(error: ToolError, locale: Locale) {
   if (error.code === "LIMIT_EXCEEDED")
     return `输入超过安全限制：${error.message}`;
   return `无法完成 AES-GCM 操作：${error.message}`;
-}
-
-function downloadBytes(bytes: Uint8Array, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 function fileNameForCiphertext(
@@ -934,12 +925,9 @@ export function AesGcmWorkbench({
                     onChange={(event) => void envelopeFileImport.upload(event)}
                   />
                   {envelopeFileImport.fileError ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-red-600 dark:text-red-400"
-                    >
+                    <ToolErrorAlert variant="compact">
                       {envelopeFileImport.fileError}
-                    </p>
+                    </ToolErrorAlert>
                   ) : null}
                 </>
               ) : (
@@ -1234,12 +1222,9 @@ export function AesGcmWorkbench({
             ) : null}
           </div>
           {error ? (
-            <div
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-sm"
-              role="alert"
-            >
+            <ToolErrorAlert as="div" variant="banner" className="text-sm">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
           {!result ? (
             <p className="text-muted-foreground text-sm">{copy.noResult}</p>

@@ -1,0 +1,364 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+import { toolCategories, toolRegistry } from "@/lib/tools/registry";
+import { locales, type Locale } from "./config";
+import { getDictionary } from "./dictionaries";
+
+const repositoryRoot = process.cwd();
+const cjkPattern = /[\u3400-\u9fff]/u;
+const excludedSources = new Set(["src/lib/i18n/dictionaries.ts"]);
+const sourceRoots = [
+  "src/lib",
+  "src/components",
+  "src/app/[locale]",
+  "src/features/tools",
+];
+
+function repositoryPath(path: string) {
+  return relative(repositoryRoot, path).replaceAll("\\", "/");
+}
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    if (entry.name.includes(".test.")) return [];
+    return entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")
+      ? [path]
+      : [];
+  });
+}
+
+function parseSource(path: string) {
+  return ts.createSourceFile(
+    path,
+    readFileSync(path, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+}
+
+function checkLocalizedText(
+  label: string,
+  value: Record<Locale, string>,
+  problems: string[],
+) {
+  for (const locale of locales) {
+    const text = value[locale];
+    if (typeof text !== "string" || text.trim().length === 0) {
+      problems.push(`${label} is missing ${locale} copy.`);
+    }
+  }
+
+  if (cjkPattern.test(value.en)) {
+    problems.push(`${label} contains Chinese copy in en: ${value.en}`);
+  }
+}
+
+function flattenDictionary(
+  value: unknown,
+  prefix: string,
+  leaves: Map<string, string>,
+) {
+  if (typeof value === "string") {
+    leaves.set(prefix, value);
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach((item, index) =>
+      flattenDictionary(item, `${prefix}[${index}]`, leaves),
+    );
+    return;
+  }
+
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      flattenDictionary(child, prefix ? `${prefix}.${key}` : key, leaves);
+    }
+  }
+}
+
+function literalText(node: ts.Node) {
+  return ts.isStringLiteralLike(node) ? node.text : undefined;
+}
+
+function isLocaleGuarded(node: ts.Node) {
+  let parent = node.parent;
+
+  while (parent) {
+    if (
+      ts.isPropertyAssignment(parent) &&
+      (ts.isIdentifier(parent.name) || ts.isStringLiteral(parent.name)) &&
+      parent.name.text === "zh"
+    ) {
+      return true;
+    }
+
+    if (
+      ts.isConditionalExpression(parent) &&
+      /\b(zh|locale|lang)\b/i.test(parent.condition.getText())
+    ) {
+      return true;
+    }
+
+    parent = parent.parent;
+  }
+
+  return false;
+}
+
+function isInsideJsxExpression(node: ts.Node) {
+  let parent = node.parent;
+
+  while (parent) {
+    if (ts.isJsxExpression(parent)) return true;
+    if (
+      ts.isFunctionDeclaration(parent) ||
+      ts.isFunctionExpression(parent) ||
+      ts.isArrowFunction(parent)
+    ) {
+      return false;
+    }
+    parent = parent.parent;
+  }
+
+  return false;
+}
+
+function isVisibleJsxCopy(node: ts.Node) {
+  return (
+    ts.isJsxText(node) ||
+    (ts.isStringLiteral(node) && ts.isJsxAttribute(node.parent)) ||
+    isInsideJsxExpression(node)
+  );
+}
+
+describe("bilingual copy consistency", () => {
+  it("provides complete localized registry copy", () => {
+    const problems: string[] = [];
+
+    for (const [category, definition] of Object.entries(toolCategories)) {
+      checkLocalizedText(`category:${category}`, definition.name, problems);
+    }
+
+    for (const tool of toolRegistry) {
+      checkLocalizedText(`tool:${tool.slug}.name`, tool.name, problems);
+      checkLocalizedText(
+        `tool:${tool.slug}.description`,
+        tool.description,
+        problems,
+      );
+      checkLocalizedText(
+        `tool:${tool.slug}.formatLabel`,
+        tool.formatLabel,
+        problems,
+      );
+      checkLocalizedText(
+        `tool:${tool.slug}.seo.title`,
+        tool.seo.title,
+        problems,
+      );
+      checkLocalizedText(
+        `tool:${tool.slug}.seo.description`,
+        tool.seo.description,
+        problems,
+      );
+
+      for (const port of tool.workspace.ports) {
+        checkLocalizedText(
+          `tool:${tool.slug}.port:${port.id}`,
+          port.label,
+          problems,
+        );
+      }
+    }
+
+    expect(problems).toEqual([]);
+  });
+
+  it("provides complete registry keywords for every locale", () => {
+    const problems: string[] = [];
+
+    for (const tool of toolRegistry) {
+      for (const locale of locales) {
+        const keywords: readonly string[] = tool.keywords[locale];
+        if (keywords.length === 0) {
+          problems.push(`tool:${tool.slug} has no ${locale} keywords.`);
+        }
+
+        keywords.forEach((keyword, index) => {
+          if (keyword.trim().length === 0) {
+            problems.push(
+              `tool:${tool.slug} has an empty ${locale} keyword at ${index}.`,
+            );
+          }
+
+          if (locale === "en" && cjkPattern.test(keyword)) {
+            problems.push(
+              `tool:${tool.slug} has Chinese copy in en keywords: ${keyword}`,
+            );
+          }
+        });
+      }
+    }
+
+    expect(problems).toEqual([]);
+  });
+
+  it("keeps zh and en dictionary leaves aligned and non-empty", () => {
+    const problems: string[] = [];
+    const dictionaries = new Map<Locale, Map<string, string>>();
+
+    for (const locale of locales) {
+      const leaves = new Map<string, string>();
+      flattenDictionary(getDictionary(locale), "", leaves);
+      dictionaries.set(locale, leaves);
+    }
+
+    const zh = dictionaries.get("zh")!;
+    const en = dictionaries.get("en")!;
+
+    expect([...en.keys()].sort()).toEqual([...zh.keys()].sort());
+
+    for (const [path, value] of zh) {
+      if (value.trim().length === 0) {
+        problems.push(`dictionary:${path} is empty in zh.`);
+      }
+    }
+
+    for (const [path, value] of en) {
+      if (value.trim().length === 0) {
+        problems.push(`dictionary:${path} is empty in en.`);
+      }
+
+      if (cjkPattern.test(value)) {
+        problems.push(`dictionary:${path} contains Chinese copy in en.`);
+      }
+    }
+
+    expect(problems).toEqual([]);
+  });
+
+  it("keeps inline localized pairs complete", () => {
+    const problems: string[] = [];
+
+    for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
+      for (const file of sourceFiles(root)) {
+        const path = repositoryPath(file);
+        if (excludedSources.has(path)) continue;
+
+        const source = parseSource(file);
+        source.forEachChild(function visit(node) {
+          if (ts.isObjectLiteralExpression(node)) {
+            const properties = new Map<string, ts.Expression>();
+            for (const property of node.properties) {
+              if (!ts.isPropertyAssignment(property)) continue;
+              const name =
+                ts.isIdentifier(property.name) ||
+                ts.isStringLiteral(property.name)
+                  ? property.name.text
+                  : undefined;
+              if (name) properties.set(name, property.initializer);
+            }
+
+            const zh = properties.get("zh");
+            const en = properties.get("en");
+            if (zh && en) {
+              const zhText = literalText(zh);
+              const enText = literalText(en);
+
+              if (zhText !== undefined && enText !== undefined) {
+                if (zhText.trim().length === 0) {
+                  problems.push(`${path} has an empty inline zh value.`);
+                }
+                if (enText.trim().length === 0) {
+                  problems.push(`${path} has an empty inline en value.`);
+                }
+                if (cjkPattern.test(enText)) {
+                  problems.push(
+                    `${path} has Chinese copy in an inline en value: ${enText}`,
+                  );
+                }
+              }
+
+              if (
+                ts.isArrayLiteralExpression(zh) &&
+                ts.isArrayLiteralExpression(en)
+              ) {
+                const zhElements = [...zh.elements];
+                const enElements = [...en.elements];
+                if (zhElements.length === 0 || enElements.length === 0) {
+                  problems.push(`${path} has an empty inline locale list.`);
+                }
+                enElements.forEach((element) => {
+                  const text = literalText(element);
+                  if (text !== undefined && cjkPattern.test(text)) {
+                    problems.push(
+                      `${path} has Chinese copy in an inline en list: ${text}`,
+                    );
+                  }
+                });
+              }
+            }
+          }
+
+          ts.forEachChild(node, visit);
+        });
+      }
+    }
+
+    expect(problems).toEqual([]);
+  });
+
+  it("rejects Chinese-only UI copy outside locale guards", () => {
+    const problems: string[] = [];
+
+    for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
+      for (const file of sourceFiles(root)) {
+        const path = repositoryPath(file);
+        if (excludedSources.has(path)) continue;
+
+        const isFeatureTool = path.startsWith("src/features/tools/");
+        const source = parseSource(file);
+
+        source.forEachChild(function visit(node) {
+          const isCandidate =
+            ts.isStringLiteralLike(node) || ts.isTemplateExpression(node);
+          const copyText = ts.isTemplateExpression(node)
+            ? [
+                node.head.text,
+                ...node.templateSpans.map((span) => span.literal.text),
+              ].join("")
+            : ts.isStringLiteralLike(node)
+              ? node.text
+              : "";
+
+          if (
+            isCandidate &&
+            cjkPattern.test(copyText) &&
+            (!isFeatureTool || isVisibleJsxCopy(node)) &&
+            !isLocaleGuarded(node)
+          ) {
+            const { line } = source.getLineAndCharacterOfPosition(
+              node.getStart(source),
+            );
+            problems.push(
+              `${path}:${line + 1} contains unguarded Chinese UI copy: ${node
+                .getText(source)
+                .slice(0, 80)}`,
+            );
+          }
+
+          ts.forEachChild(node, visit);
+        });
+      }
+    }
+
+    expect(problems).toEqual([]);
+  });
+});

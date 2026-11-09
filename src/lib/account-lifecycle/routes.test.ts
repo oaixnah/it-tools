@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AuthServerConfig } from "@/lib/auth/config";
 import {
@@ -72,6 +72,10 @@ function request(path: string, confirmation: string, origin = baseUrl) {
 describe("account lifecycle routes", () => {
   beforeEach(() => {
     mockedRuntime.value = runtime();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("resets sync state with no-store responses and rejects cross-site calls", async () => {
@@ -154,5 +158,21 @@ describe("account lifecycle routes", () => {
     });
     expect(current.repository.deletionJobs.size).toBe(0);
     expect(current.deletionLedger.deliver).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies the internal allowlist before worker authorization", async () => {
+    vi.stubEnv("IT_TOOLS_CLIENT_IP_HEADER", "x-real-ip");
+    vi.stubEnv("IT_TOOLS_INTERNAL_ALLOWED_CIDRS", "203.0.113.0/24");
+    const response = await runAccountDeletionsRoute(
+      new Request(`${baseUrl}/api/internal/account-deletions/run`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer wrong",
+          "x-real-ip": "198.51.100.9",
+        },
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ ok: false, error: "FORBIDDEN" });
   });
 });

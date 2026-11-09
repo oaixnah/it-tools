@@ -19,6 +19,7 @@ import type {
 } from "@/lib/tools/ip-address/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface InspectorState {
   address: string;
@@ -71,7 +72,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载完整报告" : "Download full report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     emptyInput: zh
       ? "请输入 IPv4 或 IPv6 地址。"
       : "Enter an IPv4 or IPv6 address.",
@@ -177,11 +177,7 @@ export function IpAddressInspector({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   const rows = inspection
@@ -254,9 +250,7 @@ export function IpAddressInspector({ locale }: { locale: Locale }) {
             />
           </label>
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

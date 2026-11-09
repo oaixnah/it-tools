@@ -8,7 +8,6 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   WorkspaceCodeEditor as CodeEditor,
@@ -25,6 +24,10 @@ import {
   TextFileOverwriteDialog,
   useStrictTextFileImport,
 } from "./strict-text-file-import";
+import { ToolErrorAlert } from "../tool-feedback-shared";
+
+export { copyText } from "@/lib/clipboard";
+export { downloadText } from "../download-shared";
 
 const commonTextFilePolicy = {
   extensions: [".txt", ".md", ".markdown", ".log", ".csv"],
@@ -41,7 +44,6 @@ export const commonLabels = {
     clear: "清空",
     copy: "复制",
     download: "下载",
-    copied: "已复制",
     downloaded: "已开始下载",
     processing: "实时处理中…",
     empty: "输入文本后将在这里实时显示结果。",
@@ -55,7 +57,6 @@ export const commonLabels = {
     clear: "Clear",
     copy: "Copy",
     download: "Download",
-    copied: "Copied",
     downloaded: "Download started",
     processing: "Updating…",
     empty: "Enter text to see the result update here.",
@@ -112,19 +113,6 @@ export function useTextToolExecution(
   }, [executor, locale, request]);
 
   return { result, error, processing };
-}
-
-export function downloadText(
-  text: string,
-  fileName: string,
-  type = "text/plain;charset=utf-8",
-) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export function InputPanel({
@@ -199,12 +187,7 @@ export function InputPanel({
         </Button>
       </div>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
       <CodeEditor
         ariaLabelledBy="text-input-label"
@@ -272,14 +255,7 @@ export function OutputPanel({
           {t.download}
         </Button>
       </div>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       <Textarea
         aria-labelledby="text-output-label"
         value={value}
@@ -290,9 +266,4 @@ export function OutputPanel({
       />
     </section>
   );
-}
-
-export async function copyText(text: string, locale: Locale) {
-  await navigator.clipboard.writeText(text);
-  toast.success(commonLabels[locale].copied);
 }

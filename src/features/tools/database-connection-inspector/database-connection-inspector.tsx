@@ -48,6 +48,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const samples: Record<DatabaseDialect, string> = {
   postgresql:
@@ -168,7 +169,6 @@ function copyFor(locale: Locale) {
     sensitive: zh ? "敏感" : "sensitive",
     copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
     downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     emptyInput: zh
       ? "请输入数据库连接串。"
@@ -347,11 +347,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
 
   async function copyReport() {
     if (!inspection) return;
-    try {
-      await copyText(inspection.report, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(inspection.report, locale);
   }
 
   function downloadReport() {
@@ -445,20 +441,12 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
             onChange={updateSource}
           />
           {fileImport.fileError ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
+            <ToolErrorAlert variant="banner">
               {fileImport.fileError}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

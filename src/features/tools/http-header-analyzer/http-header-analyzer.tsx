@@ -27,6 +27,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface AnalyzerState {
   headers: string;
@@ -72,7 +73,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
     downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     invalid: zh ? "HTTP 输入无效。" : "Invalid HTTP input.",
     tooLarge: zh
       ? `输入最多 ${maximumHttpInputBytes / 1024} KiB。`
@@ -209,11 +209,7 @@ export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
 
   async function copyReport() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.report, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.report, locale);
   }
 
   function downloadReport() {
@@ -284,12 +280,7 @@ export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
             />
           </label>
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="banner">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

@@ -43,6 +43,7 @@ import type {
   ToolExecutor,
 } from "@/lib/tools/types";
 import { downloadImageBlob, useImageObjectUrl } from "./image-workbench-shared";
+import { ToolResultEmpty } from "./tool-feedback-shared";
 
 interface RasterImageBatchValidationCopy {
   tooMany: string;
@@ -589,9 +590,9 @@ export function RasterImageBatchArchiveButton({
 
 export function RasterImageBatchEmpty({ message }: { message: string }) {
   return (
-    <div className="text-muted-foreground flex min-h-72 flex-col items-center justify-center gap-2 text-center text-sm">
+    <ToolResultEmpty className="min-h-72">
       <FileImage className="size-8" />
       {message}
-    </div>
+    </ToolResultEmpty>
   );
 }

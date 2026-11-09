@@ -52,6 +52,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DdlColumnRow extends DdlColumnDefinition {
   id: string;
@@ -127,7 +128,6 @@ function copyFor(locale: Locale) {
       ? "所有生成都在当前浏览器完成；工具不会执行 SQL、连接数据库或发送表结构。历史仅在你启用后保留于当前会话。"
       : "Generation stays in this browser. The tool never executes SQL, connects to a database, or sends your schema. History remains in this session only when enabled.",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     columnLimit: zh
       ? `每个表最多 ${maximumDdlColumns} 列。`
       : `A table can contain up to ${maximumDdlColumns} columns.`,
@@ -365,11 +365,7 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
 
   async function copySql() {
     if (!result) return;
-    try {
-      await copyText(result.sql, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.sql, locale);
   }
 
   function downloadSql() {
@@ -640,14 +636,14 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
           {error &&
           !error.path?.startsWith("columns.") &&
           error.path !== "tableName" ? (
-            <p role="alert" className="text-destructive mt-3 text-sm">
+            <ToolErrorAlert variant="plain" className="mt-3">
               {errorMessage}
-            </p>
+            </ToolErrorAlert>
           ) : null}
           {error?.path?.startsWith("columns.") ? (
-            <p role="alert" className="text-destructive mt-3 text-sm">
+            <ToolErrorAlert variant="plain" className="mt-3">
               {errorMessage}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

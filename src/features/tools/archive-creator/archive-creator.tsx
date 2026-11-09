@@ -40,6 +40,11 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveCreationWorkerExecutor } from "../archive-workflow-worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 interface SelectedFile {
   id: number;
@@ -357,57 +362,53 @@ export function ArchiveCreator({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <PackageOpen className="size-8" />
-              {copy.noResult}
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">
-                  {number.format(result.entryCount)} {copy.files}
-                </Badge>
-                <Badge variant="outline">{formatNames[result.format]}</Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes
-                </Badge>
-              </div>
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadArchiveBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
-              <p className="text-muted-foreground flex items-center gap-2 text-xs">
-                <Archive className="size-4" />
-                {number.format(result.inputBytes)} →{" "}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <PackageOpen className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">
+                {number.format(result.entryCount)} {copy.files}
+              </Badge>
+              <Badge variant="outline">{formatNames[result.format]}</Badge>
+              <Badge variant="outline">
                 {number.format(result.outputBytes)} bytes
-              </p>
+              </Badge>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadArchiveBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+            <p className="text-muted-foreground flex items-center gap-2 text-xs">
+              <Archive className="size-4" />
+              {number.format(result.inputBytes)} →{" "}
+              {number.format(result.outputBytes)} bytes
+            </p>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

@@ -30,6 +30,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const sampleRequest: ColorPaletteRequest = {
   seed: "#336699",
@@ -71,8 +72,6 @@ function copyFor(locale: Locale) {
     copyJson: zh ? "复制 JSON" : "Copy JSON",
     downloadCss: zh ? "下载 CSS" : "Download CSS",
     downloadJson: zh ? "下载 JSON" : "Download JSON",
-    copied: zh ? "已复制到剪贴板" : "Copied to clipboard",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     schemes: {
       monochromatic: zh ? "单色" : "Monochromatic",
@@ -218,12 +217,7 @@ export function ColorPaletteGenerator({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-      toast.success(copy.copied);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function download(value: string, filename: string) {
@@ -304,12 +298,9 @@ export function ColorPaletteGenerator({ locale }: { locale: Locale }) {
           </label>
           <p className="text-muted-foreground text-xs">{copy.gamutNotice}</p>
           {error ? (
-            <div
-              role="alert"
-              className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm"
-            >
+            <ToolErrorAlert as="div" variant="block">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

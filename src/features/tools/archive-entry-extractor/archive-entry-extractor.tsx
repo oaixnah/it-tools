@@ -38,6 +38,11 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { downloadArchiveBlob } from "../archive-workflow-shared";
 import { archiveExtractionWorkerExecutor } from "../archive-workflow-worker-executor";
+import {
+  ToolErrorAlert,
+  ToolResultCard,
+  ToolResultEmpty,
+} from "../tool-feedback-shared";
 
 function copyFor(locale: Locale) {
   const zh = locale === "zh";
@@ -257,9 +262,7 @@ export function ArchiveEntryExtractor({
           </p>
           <p className="text-muted-foreground text-xs">{copy.limits}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
 
           <fieldset className="space-y-2">
@@ -326,47 +329,43 @@ export function ArchiveEntryExtractor({
         </CardContent>
       </Card>
 
-      <Card className="min-w-0" aria-live="polite">
-        <CardHeader>
-          <CardTitle>{copy.resultTitle}</CardTitle>
-          <CardDescription>{copy.resultDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!result ? (
-            <div className="text-muted-foreground flex min-h-64 flex-col items-center justify-center gap-2 text-center text-sm">
-              <FileArchive className="size-8" />
-              {copy.noResult}
+      <ToolResultCard
+        className="min-w-0"
+        title={copy.resultTitle}
+        description={copy.resultDescription}
+      >
+        {!result ? (
+          <ToolResultEmpty>
+            <FileArchive className="size-8" />
+            {copy.noResult}
+          </ToolResultEmpty>
+        ) : (
+          <div className="space-y-5" data-testid="archive-extraction-result">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="local">{result.format}</Badge>
+              <Badge variant="outline">
+                {number.format(result.outputBytes)} bytes
+              </Badge>
             </div>
-          ) : (
-            <div className="space-y-5" data-testid="archive-extraction-result">
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="local">{result.format}</Badge>
-                <Badge variant="outline">
-                  {number.format(result.outputBytes)} bytes
-                </Badge>
-              </div>
-              {result.sourcePath ? (
-                <p className="font-mono text-sm break-all">
-                  {result.sourcePath}
-                </p>
-              ) : null}
-              <code className="bg-muted/35 block rounded-md border p-3 text-sm">
-                {result.fileName}
-              </code>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  downloadArchiveBlob(result.blob, result.fileName);
-                  toast.success(copy.downloaded);
-                }}
-              >
-                <Download />
-                {copy.download}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            {result.sourcePath ? (
+              <p className="font-mono text-sm break-all">{result.sourcePath}</p>
+            ) : null}
+            <code className="bg-muted/35 block rounded-md border p-3 text-sm">
+              {result.fileName}
+            </code>
+            <Button
+              variant="outline"
+              onClick={() => {
+                downloadArchiveBlob(result.blob, result.fileName);
+                toast.success(copy.downloaded);
+              }}
+            >
+              <Download />
+              {copy.download}
+            </Button>
+          </div>
+        )}
+      </ToolResultCard>
     </div>
   );
 }

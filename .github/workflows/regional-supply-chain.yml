@@ -1,0 +1,174 @@
+name: Regional supply chain
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full 40-character commit SHA to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+concurrency:
+  group: regional-supply-chain-${{ inputs.revision }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish (${{ matrix.region }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    environment: regional-${{ matrix.region }}
+    env:
+      REGISTRY: ${{ secrets.REGISTRY }}
+      IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - region: global
+            runner: [self-hosted, linux, global]
+            signing: keyless
+          - region: cn
+            runner: [self-hosted, linux, cn]
+            signing: key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify requested revision
+        run: |
+          echo "${{ inputs.revision }}" | grep -Eq '^[0-9a-f]{40}$'
+          test "$(git rev-parse HEAD)" = "${{ inputs.revision }}"
+      - name: Require region environment values
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          test -n "$REGISTRY"
+          test -n "$IMAGE_REPOSITORY"
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_PASSWORD"
+      - name: Require region-local Trivy database
+        if: matrix.region == 'cn'
+        run: test -n "${{ vars.TRIVY_DB_REPOSITORY }}"
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: Build and push regional image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: mode=max
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_REPOSITORY }}:${{ inputs.revision }}-${{ matrix.region }}
+          build-args: |
+            IT_TOOLS_DEPLOYMENT_REGION=${{ matrix.region }}
+            IT_TOOLS_APP_REVISION=${{ inputs.revision }}
+            IT_TOOLS_CSP_MODE=${{ vars.IT_TOOLS_CSP_MODE || 'report-only' }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ matrix.region == 'global' && vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '' }}
+      - name: Resolve immutable digest
+        run: |
+          IMAGE_TAG="$REGISTRY/$IMAGE_REPOSITORY:${{ inputs.revision }}-${{ matrix.region }}"
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE_TAG" --format '{{json .Manifest}}' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);if(!/^sha256:[0-9a-f]{64}$/.test(m.digest))process.exit(1);console.log(m.digest)})')
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "IMAGE_DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          echo "IMAGE_REFERENCE=$IMAGE_TAG@$DIGEST" >> "$GITHUB_ENV"
+          echo "PUSHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image with GitHub OIDC
+        if: matrix.signing == 'keyless'
+        run: cosign sign --yes "$IMAGE_REFERENCE"
+      - name: Verify keyless signature
+        if: matrix.signing == 'keyless'
+        run: |
+          mkdir -p .next/supply-chain
+          cosign verify \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/\.github/workflows/regional-supply-chain\.yml@refs/(heads|tags)/.+$" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE_REFERENCE" > .next/supply-chain/cosign-verify.json
+          echo "SIGNATURE_IDENTITY=https://github.com/${GITHUB_REPOSITORY}/.github/workflows/regional-supply-chain.yml@${GITHUB_REF}" >> "$GITHUB_ENV"
+      - name: Sign image with region-local key
+        if: matrix.signing == 'key'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$IMAGE_REFERENCE"
+      - name: Verify key-based signature
+        if: matrix.signing == 'key'
+        env:
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          mkdir -p .next/supply-chain
+          cosign verify --key env://COSIGN_PUBLIC_KEY "$IMAGE_REFERENCE" > .next/supply-chain/cosign-verify.json
+      - name: Record region-local key fingerprint
+        if: matrix.signing == 'key'
+        env:
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          printf '%s' "$COSIGN_PUBLIC_KEY" > cosign.pub
+          echo "SIGNATURE_KEY_FINGERPRINT=$(sha256sum cosign.pub | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          rm cosign.pub
+      - name: Generate signed-image SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE_REFERENCE }}
+          format: spdx-json
+          output-file: .next/supply-chain/sbom-${{ matrix.region }}.spdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: Scan signed image vulnerabilities
+        uses: aquasecurity/trivy-action@0.28.0
+        env:
+          TRIVY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          TRIVY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          TRIVY_DB_REPOSITORY: ${{ vars.TRIVY_DB_REPOSITORY }}
+        with:
+          image-ref: ${{ env.IMAGE_REFERENCE }}
+          format: json
+          output: .next/supply-chain/trivy-${{ matrix.region }}.json
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: false
+      - name: Create supply-chain evidence
+        run: |
+          node scripts/create-supply-chain-evidence.mjs \
+            --region "${{ matrix.region }}" \
+            --repository "$REGISTRY/$IMAGE_REPOSITORY" \
+            --digest "$IMAGE_DIGEST" \
+            --revision "${{ inputs.revision }}" \
+            --pushed-at "$PUSHED_AT" \
+            --workflow-run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --sbom ".next/supply-chain/sbom-${{ matrix.region }}.spdx.json" \
+            --sbom-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --scan ".next/supply-chain/trivy-${{ matrix.region }}.json" \
+            --scan-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --cosign ".next/supply-chain/cosign-verify.json" \
+            --signature-type "${{ matrix.signing == 'keyless' && 'cosign-keyless' || 'cosign-key' }}" \
+            --signature-issuer "${{ matrix.signing == 'keyless' && 'https://token.actions.githubusercontent.com' || '' }}" \
+            --signature-identity "${{ matrix.signing == 'keyless' && env.SIGNATURE_IDENTITY || '' }}" \
+            --signature-key-fingerprint "${{ matrix.signing == 'key' && env.SIGNATURE_KEY_FINGERPRINT || '' }}" \
+            --signature-verified-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --signature-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output ".next/supply-chain/${{ matrix.region }}.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-supply-chain-${{ matrix.region }}-${{ inputs.revision }}
+          path: |
+            .next/supply-chain/${{ matrix.region }}.json
+            .next/supply-chain/sbom-${{ matrix.region }}.spdx.json
+            .next/supply-chain/trivy-${{ matrix.region }}.json
+          if-no-files-found: ignore
+      - if: always()
+        run: docker logout "$REGISTRY" || true

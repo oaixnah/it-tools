@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Build this minimal scaffold as a Next.js App Router application using TypeScript and shadcn/ui. Keep routes in `src/app/`, primitives in `src/components/ui/`, layouts in `src/components/layout/`, and tool code in `src/features/tools/<tool-name>/`. Put transformations and the tool registry in `src/lib/tools/`, workers in `src/workers/`, static files in `public/`, and end-to-end tests in `e2e/`.
+Build this Next.js App Router application with TypeScript and shadcn/ui. Keep routes in `src/app/`, primitives in `src/components/ui/`, layouts in `src/components/layout/`, and tool code in `src/features/tools/<tool-name>/`. Put transformations and the tool registry in `src/lib/tools/`, workers in `src/workers/`, static files in `public/`, end-to-end tests in `e2e/`, and agent workflow skills in `.opencode/skills/`.
 
 Default to Server Components. Add `"use client"` only for interactive or browser-only code. Keep conversion logic independent of React so it can be tested and reused.
 
@@ -18,6 +18,26 @@ Use the planning documents by role instead of loading all project history into e
 When a change completes a tool, platform capability, or milestone, update `docs/development-progress.md` in the same change. Move durable milestone detail and update-log entries to `docs/development-history.md`; do not grow the current progress document with cumulative narratives.
 
 Only mark capabilities as completed when the implementation and appropriate test evidence exist. Do not report blueprint goals or planned work as implemented. Record only an existing, verified commit as the progress baseline; never prefill a commit hash that has not been created.
+
+## Capability Entry Points
+
+Project-scoped opencode skills encode the repeatable workflows. Load them when the task matches:
+
+- `it-tools-delivery` — tool/module implementation, targeted verification, and closeout.
+- `it-tools-release` — release candidate, regional deployment, PWA budget, and external evidence.
+- `it-tools-maintenance` — repository health audits and documentation reconciliation.
+
+The skills are execution aids. `AGENTS.md`, `docs/development-progress.md`, and `docs/product-blueprint.md` remain authoritative; do not let a skill override a documented boundary.
+
+## Documentation Hygiene
+
+Keep one fact in one place:
+
+- `AGENTS.md` owns workflow rules; `docs/development-progress.md` owns current status; `docs/product-blueprint.md` owns long-term scope; `docs/development-history.md` is append-only.
+- Do not copy the same rule into multiple documents; link to the owner.
+- Never hand-copy changing metrics (tool count, PWA entries/bytes, test counts). Read them from the registry, `.next/pwa-budget-report.json`, or a fresh command in the same change.
+- Each tool narrative belongs in `docs/development-history.md`; `docs/development-progress.md` stays a snapshot and must not grow with per-tool logs. `docs/active-development.md` stays at 80 lines or fewer.
+- Existing cumulative sections are documentation debt: when you touch them, move completed narratives to history instead of adding more.
 
 ## Continuous Development & Handoff
 
@@ -57,7 +77,17 @@ Use pnpm for dependency management and expose these standard scripts:
 - `pnpm build` — create the production build and catch errors.
 - `pnpm lint` — run oxlint checks.
 - `pnpm test` — run unit tests with Vitest.
+- `pnpm registry:check` — verify tool registry, renderer, icon, feature directory, and worker consistency.
 - `pnpm test:e2e` — run Playwright browser tests.
+- `pnpm verify:quick` — lint, format, unit/component tests, and documentation checks.
+- `pnpm verify:delivery` — quick plus deployment contract and production build.
+- `pnpm verify:module` — delivery plus the full production PWA suite.
+- `pnpm verify:release` — module plus a clean-worktree release candidate report.
+
+The aggregate `verify:*` entry points are the default closeout commands. The
+full targeted matrix is maintained in the `it-tools-delivery` skill; release
+candidates use `it-tools-release`. Use `-- --dry-run` to inspect a mode without
+running it.
 
 Do not document or rely on a command until its script exists in `package.json`.
 

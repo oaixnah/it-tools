@@ -31,6 +31,7 @@ import type {
 } from "@/lib/tools/encoding/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { downloadText } from "../download-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { getCodeLanguage } from "../data-format/editor-language";
@@ -40,6 +41,7 @@ import {
   useStrictTextFileImport,
 } from "../text/strict-text-file-import";
 import { copyText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const punycodeTextFilePolicy = {
   extensions: [".txt", ".csv", ".tsv", ".url", ".uri", ".idn"],
@@ -51,16 +53,6 @@ const punycodeTextFilePolicy = {
   ],
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
-
-function downloadText(text: string) {
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
-  );
-  anchor.download = "punycode-result.txt";
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
-}
 
 export function PunycodeConverter({
   locale,
@@ -265,21 +257,9 @@ export function PunycodeConverter({
           : "This tool checks Punycode and basic DNS structure, not registrability, confusables, or the full UTS #46 policy."}
       </p>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       {result?.warnings.map((warning) => (
         <p
           key={warning}
@@ -333,7 +313,9 @@ export function PunycodeConverter({
               size="sm"
               variant="ghost"
               disabled={!result}
-              onClick={() => result && downloadText(result.text)}
+              onClick={() =>
+                result && downloadText(result.text, "punycode-result.txt")
+              }
             >
               <Download />
               {zh ? "下载" : "Download"}

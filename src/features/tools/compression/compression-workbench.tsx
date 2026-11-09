@@ -39,10 +39,12 @@ import type {
 } from "@/lib/tools/compression/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import { getCodeLanguage } from "../data-format/editor-language";
+import { downloadBlob } from "../download-shared";
 import { getEditorHistoryControls } from "../editor-history";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
 import { compressionWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const formats: CompressionFormat[] = ["gzip", "zlib", "deflate-raw", "brotli"];
 
@@ -85,11 +87,7 @@ function download(result: CompressionResponse) {
   const blob = new Blob([new Uint8Array(result.bytes)], {
     type: result.mimeType,
   });
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(blob);
-  anchor.download = result.fileName;
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+  downloadBlob(blob, result.fileName);
 }
 
 function ratioLabel(result: CompressionResponse, zh: boolean) {
@@ -503,14 +501,7 @@ export function CompressionWorkbench({
         </Button>
       </div>
 
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
         <section className="flex min-h-96 min-w-0 flex-col p-3">

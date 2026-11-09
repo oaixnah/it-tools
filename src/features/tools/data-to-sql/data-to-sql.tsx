@@ -51,6 +51,7 @@ import { advancedTableWorkerExecutor } from "../delimited-data/advanced-worker-e
 import { getEditorHistoryControls } from "../editor-history";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface DataToSqlHistoryState {
   request: DataToSqlRequest;
@@ -90,7 +91,6 @@ function copyFor(locale: Locale) {
       ? "数据只在当前浏览器中处理；工具不会连接数据库、执行 SQL 或发送输入。启用的历史仅保留在当前会话。"
       : "Data stays in this browser. The tool never connects to a database, executes SQL, or sends input. Enabled history remains in this session only.",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     invalidFile: zh
       ? "文件必须是有效且不超过 1 MiB 的 UTF-8 文本。"
       : "The file must be valid UTF-8 text no larger than 1 MiB.",
@@ -469,12 +469,9 @@ export function DataToSql({ locale }: { locale: Locale }) {
             historyControls={getEditorHistoryControls(locale)}
           />
           {error ? (
-            <p
-              role="alert"
-              className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-3 text-xs"
-            >
+            <ToolErrorAlert variant="banner">
               {localizedError(locale, error)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 
@@ -489,12 +486,7 @@ export function DataToSql({ locale }: { locale: Locale }) {
                 size="sm"
                 variant="outline"
                 disabled={!result}
-                onClick={() =>
-                  result &&
-                  void copyText(result.sql, locale).catch(() =>
-                    toast.error(copy.copyFailed),
-                  )
-                }
+                onClick={() => result && void copyText(result.sql, locale)}
               >
                 <Clipboard />
                 {copy.copy}

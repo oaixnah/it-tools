@@ -39,6 +39,7 @@ import {
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { codeFormatWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const languages: CodeFormatLanguage[] = [
   "html",
@@ -509,12 +510,7 @@ export function CodeFormatter({
         ) : null}
       </div>
       {fileError || error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileError ?? error}
-        </p>
+        <ToolErrorAlert variant="inline">{fileError ?? error}</ToolErrorAlert>
       ) : null}
       {result?.warnings.map((warning) => (
         <p

@@ -33,7 +33,9 @@ import {
 import type { QrErrorCorrectionLevel } from "@/lib/tools/qr-code/types";
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
+import { downloadHref } from "../download-shared";
 import { downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const errorCorrectionLevels = ["L", "M", "Q", "H"] as const;
 const colorPattern = /^#[0-9A-Fa-f]{6}$/u;
@@ -201,13 +203,6 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
   return copy.renderFailed;
-}
-
-function startDataUrlDownload(dataUrl: string, fileName: string) {
-  const anchor = document.createElement("a");
-  anchor.href = dataUrl;
-  anchor.download = fileName;
-  anchor.click();
 }
 
 export function ContactQrGenerator({ locale }: { locale: Locale }) {
@@ -571,9 +566,7 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
           </fieldset>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 
@@ -603,7 +596,7 @@ export function ContactQrGenerator({ locale }: { locale: Locale }) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    startDataUrlDownload(
+                    downloadHref(
                       result.qrCode.pngDataUrl,
                       "contact-qr-code.png",
                     );

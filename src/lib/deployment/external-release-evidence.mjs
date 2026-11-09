@@ -210,6 +210,7 @@ function verifyRemote(remote, candidateCommit) {
       runUrl,
       commit: runCommit,
       applicationCommit: candidateCommit,
+      trigger: run.trigger,
       unchangedApplicationEvidenceUrl,
     };
   });
@@ -277,6 +278,7 @@ function verifyRegionalPromotion(value, candidateCommit) {
     "ok",
     "decision",
     "revision",
+    "evidenceMode",
     "artifactStrategy",
     "crossRegionFallback",
     "crossRegionDataSync",
@@ -292,6 +294,7 @@ function verifyRegionalPromotion(value, candidateCommit) {
     report.schemaVersion !== 1 ||
     report.ok !== true ||
     report.decision !== "eligible-for-regional-manual-approval" ||
+    report.evidenceMode !== "staging" ||
     report.crossRegionFallback !== false ||
     report.crossRegionDataSync !== false ||
     report.manualApprovalRequired !== true ||

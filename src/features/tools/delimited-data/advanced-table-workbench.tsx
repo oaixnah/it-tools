@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,8 @@ import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { getEditorHistoryControls } from "@/features/tools/editor-history";
+import { copyText } from "@/lib/clipboard";
+import { downloadBlob } from "../download-shared";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
 import type {
@@ -37,6 +38,7 @@ import type {
   TabularTask,
   TabularTaskOutput,
 } from "@/lib/tools/tabular/types";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const formats: TabularFormat[] = [
   "csv",
@@ -402,8 +404,7 @@ export function AdvancedTableWorkbench({
   }
   async function copyOutput() {
     if (!artifact?.text) return;
-    await navigator.clipboard.writeText(artifact.text);
-    toast.success(locale === "zh" ? "已复制" : "Copied");
+    await copyText(artifact.text, locale);
   }
   function download() {
     if (!artifact) return;
@@ -411,12 +412,7 @@ export function AdvancedTableWorkbench({
       artifact.bytes ? [artifact.bytes as BlobPart] : [artifact.text ?? ""],
       { type: artifact.mimeType },
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = artifact.fileName;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, artifact.fileName);
   }
   const formatLabel = (value: TabularFormat) =>
     value === "markdown"
@@ -937,9 +933,9 @@ export function AdvancedTableWorkbench({
             </div>
           )}
           {error ? (
-            <div role="alert" className="text-destructive border-t p-3 text-sm">
+            <ToolErrorAlert as="div" variant="strip" className="p-3">
               {error}
-            </div>
+            </ToolErrorAlert>
           ) : null}
           {warnings.length ? (
             <div className="border-t border-amber-500/35 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">

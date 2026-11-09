@@ -42,6 +42,7 @@ import type {
 import type { ToolError } from "@/lib/tools/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ManifestFields = Pick<
   WebAppManifestRequest,
@@ -117,9 +118,7 @@ function copyFor(locale: Locale) {
     iconCount: zh ? "图标声明" : "Icon declarations",
     copy: zh ? "复制 JSON" : "Copy JSON",
     download: zh ? "下载 Manifest" : "Download manifest",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     invalid: zh
       ? "请检查标出的 Manifest 字段。"
       : "Check the highlighted manifest field.",
@@ -324,12 +323,7 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
 
   async function copyJson() {
     if (!result) return;
-    try {
-      await copyText(result.json, locale);
-      toast.success(copy.copied);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.json, locale);
   }
 
   function downloadManifest() {
@@ -546,9 +540,9 @@ export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
           </label>
           <p className="text-muted-foreground text-xs">{copy.iconNote}</p>
           {error ? (
-            <p role="alert" className="text-destructive text-sm">
+            <ToolErrorAlert variant="plain">
               {errorFor(error, locale)}
-            </p>
+            </ToolErrorAlert>
           ) : null}
         </section>
 

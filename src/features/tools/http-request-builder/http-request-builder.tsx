@@ -42,6 +42,7 @@ import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { getCodeLanguage } from "../data-format/editor-language";
 import { getEditorHistoryControls } from "../editor-history";
 import { copyText, downloadText } from "../text/text-tool-shared";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const commonMethods = [
   "GET",
@@ -112,7 +113,6 @@ function copyFor(locale: Locale) {
     copyRequest: zh ? "复制完整请求" : "Copy complete request",
     downloadRequest: zh ? "下载 .http 文件" : "Download .http file",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     invalidMethod: zh
       ? "HTTP 方法只能包含 token 字符。"
       : "HTTP method must contain token characters only.",
@@ -355,11 +355,7 @@ export function HttpRequestBuilder({ locale }: { locale: Locale }) {
 
   async function copyRequest() {
     if (!result) return;
-    try {
-      await copyText(result.requestText, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.requestText, locale);
   }
 
   const selectedMethod = commonMethods.includes(
@@ -520,9 +516,7 @@ export function HttpRequestBuilder({ locale }: { locale: Locale }) {
             />
           </div>
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
+            <ToolErrorAlert variant="plain">{error}</ToolErrorAlert>
           ) : null}
         </section>
 

@@ -9,7 +9,7 @@
 - `global.runtime.example` 与 `cn.runtime.example` 只包含非密钥身份和关闭状态；真实密钥必须由各区独立的密钥管理器注入，不能写入镜像、计划或 CI artifact。
 - `pnpm deployment:check` 校验 Dockerfile、standalone 输出契约、环境模板和区域策略，并生成 `.next/deployment-contract-report.json`。
 - `pnpm deployment:plan` 把同一完整提交、两个独立域名、两个本区 digest 和各自回滚 digest 固定到一个不含密钥的计划。计划默认拒绝覆盖已有文件。
-- `pnpm deployment:smoke` 在已启动的区域镜像上验证 health、受保护 readiness、首页、帮助、Pro 区域状态、离线目录、Manifest 和 Service Worker，并生成不含密钥的区域报告；PR 容器矩阵会分别执行 global/cn。
+- `pnpm deployment:smoke` 在已启动的区域镜像上验证 health、受保护 readiness、首页、帮助、Pro 区域状态、离线目录、Manifest 和 Service Worker，并生成不含密钥的区域报告；PR 容器矩阵会分别执行 global/cn，并把 loopback 报告标记为 `ci-local`。
 
 ## 分区构建
 
@@ -19,11 +19,37 @@
 docker build \
   --build-arg IT_TOOLS_DEPLOYMENT_REGION=global \
   --build-arg IT_TOOLS_APP_REVISION=<full-commit-sha> \
+  --build-arg IT_TOOLS_CSP_MODE=report-only \
   --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<approved-public-site-key-or-empty> \
   --tag <global-registry>/<repository>:<full-commit-sha> .
 ```
 
 大陆构建把区域改成 `cn`，使用大陆区构建机和大陆区镜像仓库。推送后必须从仓库解析 `sha256:` digest；部署、计划和回滚只使用 `<registry>/<repository>@sha256:<digest>`，不得使用 `latest`、分支名或其他可变标签。
+
+`IT_TOOLS_CSP_MODE` 是构建期参数：保持 `report-only`，先在 staging 观察 Turnstile、反馈、Worker、PWA 和代表工具页的违规；确认没有意外外部来源并完成切流前检查后，才用 `enforce` 重新构建同一候选。大陆构建不得引入境外 Turnstile 来源。`IT_TOOLS_CLIENT_IP_HEADER` 和 `IT_TOOLS_CLIENT_IP_HOPS` 必须匹配本区边缘代理实际覆盖的单个请求头；`IT_TOOLS_INTERNAL_ALLOWED_CIDRS` 可选配置为内部探针来源。迁移执行与回滚演练见[数据库迁移台账](../docs/database-migrations.md)；两区 CSP、代理、internal ACL 和回滚证据用 `pnpm security:prepare-drill` 与 `pnpm security:verify-drill` 校验，字段和失败关闭规则见[Staging 安全演练证据](../docs/staging-security-evidence.md)。
+
+## 供应链证据（SBOM/扫描/签名）
+
+PR 的 `Regional container` 任务只为构建产物生成 SPDX SBOM 和 Trivy JSON，并上传 `regional-supply-chain-<region>-<sha>` artifact。这些结果标记为构建证据，不推送镜像、不签名，也不能作为 registry digest 或发布证据。
+
+真实推送、签名和不可变 digest 证据使用 `Regional supply chain` 工作流，只能在有 registry 权限的区域构建环境执行：
+
+- 触发方式为 `workflow_dispatch`，必须输入完整 40 位 revision；job 会再次校验 checkout 后的 `HEAD`。
+- `global` 使用 `self-hosted, linux, global` runner 和 `regional-global` environment；`cn` 使用 `self-hosted, linux, cn` runner 和 `regional-cn` environment。两区不能共用 registry、runner 或签名密钥。
+- 每个 environment 需要 `REGISTRY`、`REGISTRY_USERNAME`、`REGISTRY_PASSWORD` secrets 和 `IMAGE_REPOSITORY` variable。`cn` 还必须提供区域本地 Trivy 数据库镜像 `TRIVY_DB_REPOSITORY`，以及 `COSIGN_PRIVATE_KEY`、`COSIGN_PASSWORD`、`COSIGN_PUBLIC_KEY`；`global` 使用 GitHub OIDC keyless，不配置 cn 的签名密钥。
+- `global` 可选设置 `NEXT_PUBLIC_TURNSTILE_SITE_KEY`；`cn` 始终传空。`IT_TOOLS_CSP_MODE` 默认 `report-only`，切流前发布构建可显式覆盖。
+- 工作流先推送一个提交标签，再从 registry 解析 `sha256:` digest；后续签名、SBOM、扫描和证据都绑定该 digest。Trivy 对 `CRITICAL`/`HIGH` 失败关闭。
+- 两区 artifact 下载到本地后运行：
+
+  ```bash
+  pnpm supply-chain:verify -- \
+    --global-evidence .next/supply-chain/global.json \
+    --cn-evidence .next/supply-chain/cn.json
+  ```
+
+  报告写入 `.next/release/supply-chain-gate-report.json`，要求同一完整 revision、两区不同 registry、不可变 digest、SBOM 哈希、扫描零阻断项、keyless/key 签名已验证；结论最多为 `eligible-for-registry-manual-approval`，仍需两区人工批准后才可进入晋级计划。
+
+当前仓库只完成工作流和本地证据校验骨架；真实 registry、runner、签名密钥和两区 artifact 尚未执行，不能据此宣布镜像已发布。
 
 ## 生成晋级计划
 
@@ -44,7 +70,7 @@ pnpm deployment:plan -- \
 
 ## 绑定晋级证据
 
-候选在两区零流量入口启动后，分别以计划中的真实 HTTPS origin 和本区 readiness 密钥运行 `pnpm deployment:smoke`。报告会记录被验证的公开 origin，但不会记录 Bearer 密钥；localhost 或 CI 示例 origin 只能作为构建证据，不能进入真实晋级证据。
+候选在两区零流量入口启动后，分别以计划中的真实 HTTPS origin、同一部署计划和本区 readiness 密钥运行 `pnpm deployment:smoke`。HTTPS staging smoke 必须提供 `REGIONAL_SMOKE_PLAN`，报告会记录公开 origin 和 `evidenceMode: "staging"`，但不会记录 Bearer 密钥；localhost/CI 报告标记为 `ci-local`，只能作为构建证据，不能进入真实晋级证据。
 
 ```sh
 REGIONAL_SMOKE_BASE_URL=https://<global-domain> \
@@ -52,6 +78,7 @@ REGIONAL_SMOKE_REGION=global \
 REGIONAL_SMOKE_REVISION=<full-commit-sha> \
 REGIONAL_SMOKE_READINESS_SECRET=<global-readiness-secret> \
 REGIONAL_SMOKE_FORBIDDEN_ORIGIN=https://<cn-domain> \
+REGIONAL_SMOKE_PLAN=.next/deployment/regional-deployment-plan.json \
 REGIONAL_SMOKE_OUTPUT=.next/deployment/global-smoke.json \
 pnpm deployment:smoke
 ```
@@ -65,7 +92,7 @@ pnpm deployment:verify-promotion -- \
   --cn-smoke .next/deployment/cn-smoke.json
 ```
 
-校验器重新规范化整个计划，并要求两份报告的区域、完整 SHA、真实 origin、13 条路径、服务关闭态和禁止跨区结果完全匹配；输出只会给出 `eligible-for-regional-manual-approval`，仍需两区分别人工批准、网络观测和回滚演练，不能解释为 Go 或已上线。
+校验器重新规范化整个计划，并要求两份报告为 `staging`、区域、完整 SHA、真实 origin、13 条路径、服务关闭态和禁止跨区结果完全匹配；输出只会给出 `eligible-for-regional-manual-approval`，仍需两区分别人工批准、网络观测和回滚演练，不能解释为 Go 或已上线。
 
 ## 上线与探针
 
@@ -81,4 +108,4 @@ pnpm deployment:verify-promotion -- \
 
 ## 回滚
 
-出现健康失败、区域预检失败或本区 smoke test 失败时，停止晋级并把该区域流量切回计划中的 `previousImage` digest。只回滚受影响区域，不修改另一地区域，不把请求临时转发到另一地区域。回滚后重新验证健康、区域预检和代表流程，并保留失败候选 digest 供脱敏调查；若是首次部署且没有旧 digest，则关闭入口而不是跨区回退。
+出现健康失败、区域预检失败或本区 smoke test 失败时，停止晋级并把该区域流量切回计划中的 `previousImage` digest。只回滚受影响区域，不修改另一地区域，不把请求临时转发到另一地区域。回滚后重新验证健康、区域预检和代表流程，并保留失败候选 digest 供脱敏调查；若是首次部署且没有旧 digest，则关闭入口而不是跨区回退。迁移回滚与安全演练记录按[Staging 安全演练证据](../docs/staging-security-evidence.md)绑定同一完整 SHA，并分别覆盖 `global` 与 `cn`。

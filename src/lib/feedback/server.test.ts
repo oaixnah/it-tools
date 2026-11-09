@@ -111,11 +111,23 @@ describe("feedback server adapters", () => {
 
   it("derives a stable HMAC identifier without exposing the network address", () => {
     const headers = new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" });
-    expect(getNetworkAddress(headers)).toBe("203.0.113.7");
-    const identifier = hmacNetworkIdentifier(
-      getNetworkAddress(headers),
-      config.rateLimitSecret,
-    );
+    expect(
+      getNetworkAddress(headers, {
+        header: "x-forwarded-for",
+        trustedHops: 2,
+      }),
+    ).toBe("203.0.113.7");
+    expect(
+      getNetworkAddress(headers, {
+        header: "x-forwarded-for",
+        trustedHops: 1,
+      }),
+    ).toBe("10.0.0.1");
+    const address = getNetworkAddress(headers, {
+      header: "x-forwarded-for",
+      trustedHops: 2,
+    })!;
+    const identifier = hmacNetworkIdentifier(address, config.rateLimitSecret);
     expect(identifier).toHaveLength(64);
     expect(identifier).not.toContain("203.0.113.7");
     expect(hmacNetworkIdentifier("203.0.113.7", config.rateLimitSecret)).toBe(

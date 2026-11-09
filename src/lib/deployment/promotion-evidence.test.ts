@@ -36,6 +36,7 @@ function smoke(region: "global" | "cn") {
       region === "global"
         ? "https://tools.example.com"
         : "https://tools.example.cn",
+    evidenceMode: "staging" as const,
     serverCapabilities: "disabled" as const,
     checkedPaths: [...regionalSmokeCheckedPaths],
     crossRegionReferenceFound: false as const,
@@ -56,6 +57,7 @@ describe("regional promotion evidence", () => {
       ok: true,
       decision: "eligible-for-regional-manual-approval",
       revision,
+      evidenceMode: "staging",
       crossRegionFallback: false,
       crossRegionDataSync: false,
       manualApprovalRequired: true,
@@ -95,6 +97,20 @@ describe("regional promotion evidence", () => {
         contract,
       ),
     ).toThrow(/cn smoke report does not match/);
+  });
+
+  it("rejects ci-local smoke evidence", () => {
+    const local = { ...smoke("global"), evidenceMode: "ci-local" as const };
+    expect(() =>
+      createRegionalPromotionEvidence(
+        {
+          plan: plan(),
+          globalSmoke: local,
+          cnSmoke: smoke("cn"),
+        },
+        contract,
+      ),
+    ).toThrow(/global smoke report does not match/);
   });
 
   it("rejects incomplete smoke coverage", () => {

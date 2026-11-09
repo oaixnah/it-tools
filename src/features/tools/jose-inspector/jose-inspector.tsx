@@ -59,6 +59,7 @@ import type {
 } from "@/lib/tools/jws-signing/types";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
+import { downloadText } from "../download-shared";
 import { encodingWorkerExecutor } from "../encoding/worker-executor";
 import { formatBytes } from "../encoding/shared";
 import { copyText } from "../text/text-tool-shared";
@@ -68,6 +69,7 @@ import {
 } from "../text/strict-text-file-import";
 import { joseSigningWorkerExecutor } from "./signing-executor";
 import { joseVerificationWorkerExecutor } from "./verification-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const exampleToken =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMiLCJpYXQiOjE3MDAwMDAwMDB9.c2lnbmF0dXJl";
@@ -131,14 +133,6 @@ function downloadReport(result: Extract<EncodingResponse, { kind: "jose" }>) {
     "jose-inspection.json",
     "application/json;charset=utf-8",
   );
-}
-
-function downloadText(value: string, name: string, type: string) {
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(new Blob([value], { type }));
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
 }
 
 function payloadText(payload: JosePayload, zh: boolean) {
@@ -714,12 +708,7 @@ export function JoseInspector({
         </div>
       </div>
       {fileImport.fileError ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {fileImport.fileError}
-        </p>
+        <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
       ) : null}
       {mode === "generate" ? (
         <section
@@ -1022,12 +1011,7 @@ export function JoseInspector({
             </div>
 
             {signingError ? (
-              <p
-                role="alert"
-                className="text-xs text-red-600 dark:text-red-400"
-              >
-                {signingError}
-              </p>
+              <ToolErrorAlert variant="compact">{signingError}</ToolErrorAlert>
             ) : null}
           </div>
         </section>
@@ -1039,12 +1023,7 @@ export function JoseInspector({
               : "Inspection parses structure only. JWS verification runs only with a key you explicitly provide, and JWE is not decrypted. A valid signature does not establish token, certificate, or claim trust."}
           </p>
           {error ? (
-            <p
-              role="alert"
-              className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-            >
-              {error}
-            </p>
+            <ToolErrorAlert variant="inline">{error}</ToolErrorAlert>
           ) : null}
           {result?.family === "jws" ? (
             <section
@@ -1253,12 +1232,9 @@ export function JoseInspector({
                 </span>
               </div>
               {verificationError ? (
-                <p
-                  role="alert"
-                  className="text-xs text-red-600 dark:text-red-400"
-                >
+                <ToolErrorAlert variant="compact">
                   {verificationError}
-                </p>
+                </ToolErrorAlert>
               ) : null}
             </section>
           ) : null}

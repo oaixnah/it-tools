@@ -1,5 +1,9 @@
 import { createHmac } from "node:crypto";
 
+import {
+  resolveClientAddress,
+  type ClientIpPolicy,
+} from "@/lib/security/client-ip";
 import type { FeedbackProviderAdapter, FeedbackProviderId } from "./provider";
 import {
   createTurnstileUpstashResendProvider,
@@ -135,13 +139,8 @@ export function createFeedbackRuntime(
   }
 }
 
-export function getNetworkAddress(headers: Headers) {
-  return (
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-real-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
+export function getNetworkAddress(headers: Headers, policy: ClientIpPolicy) {
+  return resolveClientAddress(headers, policy);
 }
 
 export function hmacNetworkIdentifier(address: string, secret: string) {

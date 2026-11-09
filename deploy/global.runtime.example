@@ -4,6 +4,17 @@ IT_TOOLS_DEPLOYMENT_REGION=global
 IT_TOOLS_PUBLIC_ORIGIN=https://global.example.com
 IT_TOOLS_APP_REVISION=0000000000000000000000000000000000000000
 
+# Replace with the single client-IP header overwritten by this region's edge
+# proxy. X-Forwarded-For uses the Nth entry from the right (trusted proxy hops).
+IT_TOOLS_CLIENT_IP_HEADER=x-forwarded-for
+IT_TOOLS_CLIENT_IP_HOPS=1
+IT_TOOLS_INTERNAL_ALLOWED_CIDRS=
+IT_TOOLS_INTERNAL_RATE_LIMIT_PER_MINUTE=60
+
+# Build-time CSP mode is passed as a Docker build arg; keep report-only until
+# staging validates Turnstile, feedback, workers, and the PWA.
+IT_TOOLS_CSP_MODE=report-only
+
 # Server capabilities remain off until this region passes its independent gates.
 IT_TOOLS_PRO_SALES_ENABLED=false
 IT_TOOLS_WORKFLOW_SYNC_ENABLED=false

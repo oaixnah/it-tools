@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AutomationApiKeys } from "./automation-api-keys";
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.mock("sonner", () => ({ toast }));
+
 const keyId = "00000000-0000-4000-8000-000000000001";
 
 function writeResponse(keys: object[] = []) {
@@ -84,6 +88,9 @@ describe("AutomationApiKeys", () => {
     const token = await screen.findByLabelText("New API key");
     expect(token.textContent).toMatch(/^itt_v1_/u);
     expect(await screen.findByText("itt_v1_00000000…")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await navigator.clipboard.readText()).toBe(token.textContent);
+    expect(toast.success).toHaveBeenCalledWith("Copied to clipboard");
     const createBody = JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body));
     expect(createBody).toMatchObject({ keyId, name: "CI formatter" });
     expect(createBody.secret).toHaveLength(43);

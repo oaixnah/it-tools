@@ -43,6 +43,7 @@ import {
 } from "../text/strict-text-file-import";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { textDiffWorkerExecutor } from "./worker-executor";
+import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const leftExample = "function greet(name) {\n  return `Hello ${name}`;\n}\n";
 const rightExample =
@@ -354,12 +355,9 @@ export function TextDiffTool({
                 />
               </div>
               {(side === "left" ? leftFileError : rightFileError) ? (
-                <p
-                  role="alert"
-                  className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-                >
+                <ToolErrorAlert variant="inline">
                   {side === "left" ? leftFileError : rightFileError}
-                </p>
+                </ToolErrorAlert>
               ) : null}
               <CodeEditor
                 ariaLabelledBy={`text-diff-${side}-label`}
@@ -387,14 +385,7 @@ export function TextDiffTool({
           );
         })}
       </div>
-      {error ? (
-        <p
-          role="alert"
-          className="border-b px-3 py-2 text-xs text-red-600 dark:text-red-400"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       <section className="min-h-[300px] flex-1">
         <div className="bg-muted/35 flex min-h-10 flex-wrap items-center gap-3 border-b px-3 text-xs">
           <span className="font-semibold">
