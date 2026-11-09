@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值        |
-| -------- | ------------- |
-| 最近更新 | 2026-11-09    |
-| 发布阶段 | 尚未公开发布  |
-| 当前主线 | 维护模式优化  |
-| 最近完成 | P1-4 文档合并 |
-| 下一交付 | P2-4 安全收口 |
+| 项目     | 当前值                   |
+| -------- | ------------------------ |
+| 最近更新 | 2026-11-09               |
+| 发布阶段 | 尚未公开发布             |
+| 当前主线 | 维护模式优化             |
+| 最近完成 | P2-4a–d 安全收口本地切片 |
+| 下一交付 | P2-4e staging 与回滚演练 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -119,6 +119,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 - 2026-11-09 P1-2c：`src/features/tools/tool-feedback-shared.tsx` 统一结果/错误组件；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、构建与 8 项 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 2026-11-09 P1-3：`src/lib/i18n/bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；新增 `pnpm i18n:check`；csv/tsv 改为显式 `locale` 传递；`verify:quick`、构建与 2 项定向 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
 - 2026-11-09 P1-4：新增[发布与证据索引](release-index.md)和 `docs/adr/`；四个 Pro/区域决策迁移为 dated ADR，重复数值/流程收敛到唯一所有者；`docs:check` 增加本地链接与锚点校验；`docs:check`、`format:check`、`verify:quick` 通过。
+- 2026-11-09 P2-4a–d：全站安全头与 `report-only` CSP、受控代理 IP、internal ACL/限流、迁移台账与 dry-run/apply 入口完成；`migrations:check` 进入 `verify:delivery` 与 PR CI；`verify:delivery`（unit 248/2,427、component 159/711、276 页构建）与完整生产 PWA（99 通过、99 跳过）通过。CSP enforce、真实代理头、数据库 apply/baseline 与回滚演练仍需 staging。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
 ## 活跃风险
@@ -132,7 +133,8 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`  | 后续重型平台先锁定体积预算                     |
 | Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计   | 启用前完成零正文日志、并发压力和区域轮换演练   |
 | Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益 | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
-| 区域配置与迁移漂移            | 脱敏预检已实现；尚无真实区域运行证据         | 部署后逐区接入监控并把 200 报告纳入发布证据    |
+| 区域配置与迁移漂移            | 脱敏预检与迁移台账已实现；无真实库证据       | staging 执行 apply/回滚演练并纳入发布证据      |
+| 安全头与代理策略未 staging    | report-only CSP 与受控 IP 已实现             | 观察违规后切 enforce；验证边缘代理头覆盖       |
 | 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接          | 保持开关关闭；逐区完成归档与恢复重放审计       |
 | 注册表和大型工作台过大        | 持续存在，扩大任务读取面                     | 将热点拆分作为独立技术检查点，不与新功能混做   |
 | 跨浏览器仅覆盖关键流程        | 持续存在                                     | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
@@ -143,13 +145,13 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4 已完成：统一 `verify:*` 入口、progress 快照化、文档指标/链接校验、工具注册派生校验、下载/复制共享、结果/错误组件共享、双语完整性守卫和发布/ADR 文档收敛；P2-4 为下一项，P0-3 需要 GitHub 权限和一次 PR 运行，保持阻塞。
+- P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4 已完成；P2-4a–d 完成本地可验证部分：安全头/report-only CSP、受控代理 IP、internal ACL/限流、迁移台账与 apply 入口。P2-4e 需要 staging、真实代理头和数据库备份权限；P0-3 需要 GitHub 权限和一次 PR 运行，均保持阻塞。
 - 发布状态仍为候选：远端 CI、分支保护、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。
 
 ### 近期方向
 
 - 外部证据采集继续作为并行旁线；无权限时不伪造证据。
-- 下一阶段按优化计划推进 P2-4 安全收口，优先完成可本地验证的 CSP/代理 IP/internal ACL/迁移台账小步；真实 staging 验证仍由外部权限承担。
+- P2-4e 在 staging 收集 CSP 违规并验证 Turnstile/反馈代理头，执行迁移 apply/baseline 与隔离库回滚演练；真实区域、GitHub 和数据库权限仍由外部环境承担。
 - 新工具仍按 3–5 个相关工具一个模块交付，模块治理单独收口；详细完成证据写入历史归档。
 
 ### 明确后置

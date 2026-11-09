@@ -35,6 +35,7 @@
 | `pnpm format:check`                    | 未执行 |      |                                |
 | `pnpm test:coverage`，不得降低当前阈值 | 未执行 |      |                                |
 | `pnpm deployment:check`                | 未执行 |      | 保存 deployment contract 报告  |
+| `pnpm migrations:check`                | 未执行 |      | 保存 migration ledger 报告     |
 | `pnpm build`                           | 未执行 |      |                                |
 | `pnpm test:e2e`                        | 未执行 |      |                                |
 | `pnpm test:e2e:pwa`                    | 未执行 |      |                                |
@@ -45,6 +46,14 @@
 区域预检只证明显式配置和迁移存在，调用方式及问题码见[ADR-0003](adr/2026-08-02-regional-deployment-readiness.md)。国际区和中国大陆区必须使用各自的域名、独立 Bearer 密钥和独立报告；任一区域失败不能用另一区域的成功替代。两个区域分别作出 Go/No-Go 结论：中国大陆区可以在反馈、账号、支付等服务端能力保持关闭时先发布纯本地工具，但不能借用国际区的服务端供应商或数据面。
 
 销售启用前还必须人工核对双语 Pro 方案页与 Stripe Price、试用资格、税务/退款文本和实际权益额度一致；中国大陆构建必须显示区域暂不可用且不得出现国际 Stripe 结账入口。Team 未正式批准和配置前只能显示未售治理预览。
+
+### 安全基线与迁移演练（staging）
+
+- [ ] 以 `IT_TOOLS_CSP_MODE=report-only` 部署候选，收集 Turnstile、反馈、Worker、PWA 和代表工具页的 CSP 违规；确认没有意外外部来源后再切 `enforce`。
+- [ ] 反馈限流只使用边缘代理覆盖的单一客户端 IP 头；伪造 `X-Forwarded-For` 左侧项不能改变限流键或 Turnstile `remoteip`。
+- [ ] internal readiness/cleanup 的 ACL 与限流按区域配置，401/403/429 不泄露配置、IP 或数据库细节。
+- [ ] `pnpm migrations:apply -- --dry-run` 在 staging 只读台账；获得审批后才执行 apply 或 baseline。
+- [ ] 使用备份或快照恢复隔离库完成一次迁移回滚演练，并把脱敏记录追加到 [数据库迁移台账](database-migrations.md)。
 
 ### 远端质量证据
 

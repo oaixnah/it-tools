@@ -1,6 +1,6 @@
 # 开发与维护模式优化计划
 
-> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4 已完成；P0-3 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
+> 状态：进行中（P0-0/P0-1/P0-2/P0-4/P1-1/P1-2a/P1-2b/P1-2c/P1-3/P1-4/P2-4a/P2-4b/P2-4c/P2-4d 已完成；P0-3/P2-4e 阻塞） | 创建：2026-11-08 | 基线：`7ff064c` | 负责人：维护者
 >
 > 目标：在不改业务逻辑、不降低隐私/离线/质量边界的前提下，降低维护成本、消除文档漂移、统一验证入口，并把发布证据从「自报」升级为「可复核」。
 >
@@ -181,7 +181,11 @@
 | P2-1  | P2     | 外部证据校验          | 未开始 | 待指定 |                                                                                                                                 |
 | P2-2  | P2     | 镜像 digest/SBOM/扫描 | 未开始 | 待指定 |                                                                                                                                 |
 | P2-3  | P2     | smoke 语义统一        | 未开始 | 待指定 |                                                                                                                                 |
-| P2-4  | P2     | 安全收口              | 未开始 | 待指定 |                                                                                                                                 |
+| P2-4a | P2     | 安全头/CSP 基线       | 已完成 | 维护者 | `src/lib/security/headers.ts`；report-only 默认；单元/E2E/构建通过                                                              |
+| P2-4b | P2     | 受控代理 IP           | 已完成 | 维护者 | `src/lib/security/client-ip.ts`；反馈限流/Turnstile 接入；单元/路由测试                                                         |
+| P2-4c | P2     | internal ACL/限流     | 已完成 | 维护者 | `src/lib/security/internal-access.ts`；403/429/503 与路由测试                                                                   |
+| P2-4d | P2     | 迁移台账              | 已完成 | 维护者 | `migration-ledger.mjs`；`migrations:check`、dry-run/apply/baseline；报告进 CI                                                   |
+| P2-4e | P2     | staging 与回滚演练    | 阻塞   | 维护者 | 需 staging、真实代理头、数据库备份和区域权限                                                                                    |
 
 状态只使用：未开始 / 进行中 / 阻塞 / 已完成。完成项必须附命令、报告或提交 SHA。
 
@@ -208,3 +212,11 @@
 > 2026-11-09：P1-3 双语完整性已完成（`bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；`i18n:check` 定向入口；csv/tsv 改为显式 `locale` 传递；`verify:quick`、`build`、2 项定向 Chromium 通过），P1-4 待办。
 >
 > 2026-11-09：P1-4 文档合并已完成（新增 `release-index.md` 单一发布入口与 `docs/adr/` dated ADR；Pro/区域决策迁移并保守去重；`docs:check` 增加本地链接/锚点校验；`docs:check`、`format:check`、`verify:quick` 通过），Phase 2 收口；P0-3 继续阻塞。
+>
+> 2026-11-09：P2-4a 安全头基线已完成（全站 `Permissions-Policy`/nosniff/referrer/frame 与默认 report-only CSP，Turnstile 源按构建条件加入；enforce 由 `IT_TOOLS_CSP_MODE` 控制，staging 验证前不切换）。
+>
+> 2026-11-09：P2-4b 受控代理 IP 已完成（显式 header/hops 策略、XFF 右侧可信跳数、反馈 HMAC 与 Turnstile `remoteip` 接入、缺失/非法配置失败关闭；deployment readiness 对 feedback 报 `CONFIG_INVALID`）。
+>
+> 2026-11-09：P2-4c internal ACL/限流已完成（可选 CIDR allowlist、固定窗口限流、403/429/503 与 no-store 响应；两个 internal 路由接入）。
+>
+> 2026-11-09：P2-4d 迁移台账已完成（顺序/命名/事务/危险语句校验、SHA-256 报告、`schema_migration` 台账、dry-run/apply/baseline、advisory lock；`migrations:check` 进入 `verify:delivery` 与 PR CI）。`pnpm verify:delivery`、完整生产 PWA（99 通过/99 跳过）与定向安全头/反馈 Chromium 通过；完整 Chromium 的 15 条既有 CodeMirror 断言失败不属于本项。P2-4e 保持阻塞。

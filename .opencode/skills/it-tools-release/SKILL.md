@@ -17,14 +17,15 @@ description: Use when preparing or verifying a release candidate, deployment, re
 
 1. 确认工作树干净；只允许 `next-env.d.ts` 的机械替换，以 `release:report` 报告为准。
 2. `pnpm deployment:check`
-3. `pnpm build`，生成 `.next/pwa-budget-report.json`。
-4. `pnpm release:report`，读取部署/PWA 报告并写入 `.next/release-candidate-report.json`。
-5. `pnpm release:prepare-external`，生成同 SHA 的 pending 模板，故意保持 No-Go。
-6. 采集期间可反复运行 `pnpm release:status-external` 查看五组门槛的首个缺口。
-7. 按 `docs/external-release-evidence.md` 填写脱敏 JSON。
-8. `pnpm release:verify-external`，全部门槛一致时才输出 `eligible-for-final-manual-go-no-go`。
-9. 区域：`pnpm deployment:plan` → 两区各自 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`。
-10. 区域证据齐备后重跑 `pnpm release:verify-external`。
+3. `pnpm migrations:check`，生成 `.next/migration-ledger-report.json`。
+4. `pnpm build`，生成 `.next/pwa-budget-report.json`。
+5. `pnpm release:report`，读取部署/PWA 报告并写入 `.next/release-candidate-report.json`。
+6. `pnpm release:prepare-external`，生成同 SHA 的 pending 模板，故意保持 No-Go。
+7. 采集期间可反复运行 `pnpm release:status-external` 查看五组门槛的首个缺口。
+8. 按 `docs/external-release-evidence.md` 填写脱敏 JSON。
+9. `pnpm release:verify-external`，全部门槛一致时才输出 `eligible-for-final-manual-go-no-go`。
+10. 区域：`pnpm deployment:plan` → 两区各自 `pnpm deployment:smoke` → `pnpm deployment:verify-promotion`。
+11. 区域证据齐备后重跑 `pnpm release:verify-external`。
 
 ## 区域边界
 
@@ -39,6 +40,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 - `docs/external-release-evidence.md`：外部证据 JSON 字段与失败关闭规则。
 - `docs/adr/2026-08-02-regional-deployment-readiness.md`：双区域部署与预检。
 - `docs/adr/2026-08-02-regional-hmac-rotation.md`：密钥轮换窗口。
+- `docs/database-migrations.md`：迁移台账、apply/baseline 与回滚演练。
 - `docs/pwa-offline-architecture.md`：离线壳与缓存预算；数字以构建报告为准。
 
 ## 证据强度
