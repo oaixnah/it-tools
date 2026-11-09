@@ -55,6 +55,15 @@
 - [ ] `pnpm migrations:apply -- --dry-run` 在 staging 只读台账；获得审批后才执行 apply 或 baseline。
 - [ ] 使用备份或快照恢复隔离库完成一次迁移回滚演练，并把脱敏记录追加到 [数据库迁移台账](database-migrations.md)。
 
+### 区域镜像供应链（staging）
+
+- [ ] `Regional supply chain` 在 `global` 与 `cn` 区域本地 runner 上分别处理同一完整 SHA；两区使用独立 environment、registry 和签名材料。
+- [ ] 两区 registry digest 均为 `sha256:` 固定值，且来自不同的本区仓库；不存在 `latest`、分支名或未固定 tag 的部署引用。
+- [ ] 两区 SBOM 与 Trivy JSON artifact 可下载并与证据哈希对应；Trivy 没有 `CRITICAL`/`HIGH` 阻断项。
+- [ ] `global` keyless 签名由 GitHub workflow identity 和 Sigstore issuer 验证；`cn` 由区域本地 cosign 公钥验证，不依赖境外 Sigstore。
+- [ ] `pnpm supply-chain:verify` 对两区证据输出 `eligible-for-registry-manual-approval`，且报告绑定当前完整 SHA 和两区不可变镜像。
+- [ ] PR 的 `regional-supply-chain-*` artifact 只标记为构建证据，未用于 digest、签名或晋级结论。
+
 ### 远端质量证据
 
 | 检查                                    | 触发方式          | 运行链接 | 结论   |
@@ -68,7 +77,9 @@
 
 三次完整运行必须连续成功、对应候选提交或其未改变应用代码的后继提交，并至少包含一次定时运行。取消、跳过整个工作流或仅手动重跑失败 job 不计为一次成功运行。
 
-两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 报告标记为 `ci-local`，只证明构建契约，不能进入晋级。真实发布仍须用同一部署计划和本区域名、registry digest、readiness 密钥重跑，生成 `evidenceMode: "staging"` 报告，并附 CDN/入口层没有跨区回退的证据。
+两个 `Regional container` 任务必须各自上传脱敏 smoke 报告，证明本区 health/revision、受保护 readiness 全 disabled、双语 Pro 区域状态和离线资源成立；CI 报告标记为 `ci-local`，只证明构建契约，不能进入晋级。真实发布仍须用同一部署计划和本区域名、registry digest、readiness 密钥重跑，生成 `evidenceMode: "staging"` 报告，并附 CDN/入口层没有跨区回退的证据。PR 同时上传的 SBOM/Trivy artifact 也只证明本地构建镜像，不是 registry digest 或签名证据。
+
+两区真实镜像必须先通过 `Regional supply chain` 推送不可变 digest 并完成 SBOM、漏洞扫描和签名；两区 artifact 下载后用 `pnpm supply-chain:verify` 绑定同一完整 SHA。该命令只输出 `eligible-for-registry-manual-approval`，不替代区域人工批准、切流或最终 Go/No-Go。
 
 真实两区报告必须通过 `deployment:verify-promotion` 与同一份不可变计划绑定；证据中的 origin、revision、区域、13 路覆盖和服务关闭态必须匹配，且结论只能是 `eligible-for-regional-manual-approval`。将 localhost/CI `ci-local` 报告、不同候选 SHA、脱离计划的 staging 报告或被改写的计划用作晋级证据均为失败。
 
@@ -175,6 +186,7 @@
 | 本地质量基线全绿                       | 本文自动化记录   | 未验证 |
 | 候选 PR `CI / quality` 成功            | GitHub Actions   | 未验证 |
 | 国际与大陆 OCI 镜像构建/健康检查成功   | GitHub Actions   | 未验证 |
+| 两区 digest/SBOM/扫描/签名证据通过     | GitHub Actions   | 未验证 |
 | 三次连续完整运行成功，至少一次定时运行 | GitHub Actions   | 未验证 |
 | `main` 与 `codex/dev` 分支保护已启用   | GitHub 设置      | 未验证 |
 | 隐私关键检查 100% 通过                 | 本文人工隐私记录 | 未验证 |

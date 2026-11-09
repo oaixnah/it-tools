@@ -28,6 +28,29 @@ docker build \
 
 `IT_TOOLS_CSP_MODE` 是构建期参数：保持 `report-only`，先在 staging 观察 Turnstile、反馈、Worker、PWA 和代表工具页的违规；确认没有意外外部来源并完成切流前检查后，才用 `enforce` 重新构建同一候选。大陆构建不得引入境外 Turnstile 来源。`IT_TOOLS_CLIENT_IP_HEADER` 和 `IT_TOOLS_CLIENT_IP_HOPS` 必须匹配本区边缘代理实际覆盖的单个请求头；`IT_TOOLS_INTERNAL_ALLOWED_CIDRS` 可选配置为内部探针来源。迁移执行与回滚演练见[数据库迁移台账](../docs/database-migrations.md)。
 
+## 供应链证据（SBOM/扫描/签名）
+
+PR 的 `Regional container` 任务只为构建产物生成 SPDX SBOM 和 Trivy JSON，并上传 `regional-supply-chain-<region>-<sha>` artifact。这些结果标记为构建证据，不推送镜像、不签名，也不能作为 registry digest 或发布证据。
+
+真实推送、签名和不可变 digest 证据使用 `Regional supply chain` 工作流，只能在有 registry 权限的区域构建环境执行：
+
+- 触发方式为 `workflow_dispatch`，必须输入完整 40 位 revision；job 会再次校验 checkout 后的 `HEAD`。
+- `global` 使用 `self-hosted, linux, global` runner 和 `regional-global` environment；`cn` 使用 `self-hosted, linux, cn` runner 和 `regional-cn` environment。两区不能共用 registry、runner 或签名密钥。
+- 每个 environment 需要 `REGISTRY`、`REGISTRY_USERNAME`、`REGISTRY_PASSWORD` secrets 和 `IMAGE_REPOSITORY` variable。`cn` 还必须提供区域本地 Trivy 数据库镜像 `TRIVY_DB_REPOSITORY`，以及 `COSIGN_PRIVATE_KEY`、`COSIGN_PASSWORD`、`COSIGN_PUBLIC_KEY`；`global` 使用 GitHub OIDC keyless，不配置 cn 的签名密钥。
+- `global` 可选设置 `NEXT_PUBLIC_TURNSTILE_SITE_KEY`；`cn` 始终传空。`IT_TOOLS_CSP_MODE` 默认 `report-only`，切流前发布构建可显式覆盖。
+- 工作流先推送一个提交标签，再从 registry 解析 `sha256:` digest；后续签名、SBOM、扫描和证据都绑定该 digest。Trivy 对 `CRITICAL`/`HIGH` 失败关闭。
+- 两区 artifact 下载到本地后运行：
+
+  ```bash
+  pnpm supply-chain:verify -- \
+    --global-evidence .next/supply-chain/global.json \
+    --cn-evidence .next/supply-chain/cn.json
+  ```
+
+  报告写入 `.next/release/supply-chain-gate-report.json`，要求同一完整 revision、两区不同 registry、不可变 digest、SBOM 哈希、扫描零阻断项、keyless/key 签名已验证；结论最多为 `eligible-for-registry-manual-approval`，仍需两区人工批准后才可进入晋级计划。
+
+当前仓库只完成工作流和本地证据校验骨架；真实 registry、runner、签名密钥和两区 artifact 尚未执行，不能据此宣布镜像已发布。
+
 ## 生成晋级计划
 
 正常升级必须同时提供每一区域当前稳定镜像作为回滚目标。首次部署没有旧镜像时，改用对应 `--global-first-deploy` 或 `--cn-first-deploy`；这只是显式记录没有自动回滚目标，仍需人工区域批准。

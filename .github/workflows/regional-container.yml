@@ -15,7 +15,7 @@ jobs:
   image:
     name: image (${{ matrix.region }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -28,10 +28,13 @@ jobs:
             forbidden_origin: https://global.ci.invalid
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - name: Create CI deployment plan
         run: |
           node scripts/create-regional-deployment-plan.mjs \
-            --revision "${{ github.sha }}" \
+            --revision "${{ github.event.pull_request.head.sha || github.sha }}" \
             --global-origin https://global.ci.invalid \
             --global-image "registry.global.ci.invalid/it-tools@sha256:$(printf '1%.0s' {1..64})" \
             --global-first-deploy \
@@ -41,19 +44,38 @@ jobs:
       - run: >-
           docker build
           --build-arg IT_TOOLS_DEPLOYMENT_REGION=${{ matrix.region }}
-          --build-arg IT_TOOLS_APP_REVISION=${{ github.sha }}
-          --tag it-tools:${{ github.sha }}-${{ matrix.region }}
+          --build-arg IT_TOOLS_APP_REVISION=${{ github.event.pull_request.head.sha || github.sha }}
+          --tag it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
           .
       - run: >-
-          test "$(docker image inspect it-tools:${{ github.sha }}-${{ matrix.region }}
+          test "$(docker image inspect it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
           --format '{{ index .Config.Labels "org.opencontainers.image.revision" }} {{ index .Config.Labels "com.it-tools.deployment-region" }}')"
-          = "${{ github.sha }} ${{ matrix.region }}"
+          = "${{ github.event.pull_request.head.sha || github.sha }} ${{ matrix.region }}"
+      - name: Create supply-chain artifact directory
+        run: mkdir -p .next/supply-chain
+      - name: Generate image SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: docker:it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
+          format: spdx-json
+          output-file: .next/supply-chain/sbom-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}.spdx.json
+          upload-artifact: false
+          dependency-snapshot: false
+      - name: Scan image vulnerabilities
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
+          format: json
+          output: .next/supply-chain/trivy-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}.json
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: false
       - run: >-
           docker run --detach --name it-tools
           --publish 127.0.0.1:3100:3000
           --env IT_TOOLS_PUBLIC_ORIGIN=${{ matrix.origin }}
-          --env DEPLOYMENT_READINESS_SECRET=ci-readiness-${{ matrix.region }}-${{ github.sha }}
-          it-tools:${{ github.sha }}-${{ matrix.region }}
+          --env DEPLOYMENT_READINESS_SECRET=ci-readiness-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}
+          it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
       - run: |
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3100/api/health > .next-health.json; then
@@ -63,18 +85,26 @@ jobs:
           done
           REGIONAL_SMOKE_BASE_URL=http://127.0.0.1:3100 \
           REGIONAL_SMOKE_REGION=${{ matrix.region }} \
-          REGIONAL_SMOKE_REVISION=${{ github.sha }} \
-          REGIONAL_SMOKE_READINESS_SECRET=ci-readiness-${{ matrix.region }}-${{ github.sha }} \
+          REGIONAL_SMOKE_REVISION=${{ github.event.pull_request.head.sha || github.sha }} \
+          REGIONAL_SMOKE_READINESS_SECRET=ci-readiness-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }} \
           REGIONAL_SMOKE_FORBIDDEN_ORIGIN=${{ matrix.forbidden_origin }} \
           REGIONAL_SMOKE_PLAN=.next/deployment/regional-deployment-plan.json \
           node scripts/smoke-regional-deployment.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: regional-smoke-${{ matrix.region }}-${{ github.sha }}
+          name: regional-smoke-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             .next/regional-smoke-${{ matrix.region }}.json
             .next/deployment/regional-deployment-plan.json
+          if-no-files-found: ignore
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-supply-chain-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            .next/supply-chain/sbom-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}.spdx.json
+            .next/supply-chain/trivy-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}.json
           if-no-files-found: ignore
       - if: always()
         run: docker logs it-tools || true

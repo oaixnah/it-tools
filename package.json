@@ -38,6 +38,8 @@
     "deployment:plan": "node scripts/create-regional-deployment-plan.mjs",
     "deployment:smoke": "node scripts/smoke-regional-deployment.mjs",
     "deployment:verify-promotion": "node scripts/verify-regional-promotion.mjs",
+    "supply-chain:evidence": "node scripts/create-supply-chain-evidence.mjs",
+    "supply-chain:verify": "node scripts/verify-supply-chain-evidence.mjs",
     "icons:generate": "node scripts/generate-pwa-icons.mjs",
     "openai-models:generate": "node scripts/generate-openai-model-catalog.mjs",
     "unicode:generate": "node scripts/generate-unicode-data.mjs",
