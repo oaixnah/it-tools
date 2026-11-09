@@ -40,8 +40,6 @@ export interface DataFormatterDictionary {
   overwriteFileDescription: string;
   replaceInput: string;
   processing: string;
-  copySuccess: string;
-  copyError: string;
   downloadSuccess: string;
   validationSuccess: string;
   emptyError: string;
@@ -96,8 +94,6 @@ export interface DelimitedDataDictionary {
   next: string;
   copy: string;
   download: string;
-  copySuccess: string;
-  copyError: string;
   downloadSuccess: string;
   emptyError: string;
   invalidError: string;
@@ -150,8 +146,6 @@ export interface DataDiffDictionary {
   root: string;
   copy: string;
   download: string;
-  copySuccess: string;
-  copyError: string;
   downloadSuccess: string;
   emptyError: string;
   invalidError: string;
@@ -302,8 +296,6 @@ const zhFormatterCommon = {
     "导入文件将替换当前输入，并清空现有输出。此操作可以通过当前页面的撤销功能恢复。",
   replaceInput: "替换输入",
   processing: "处理中…",
-  copySuccess: "已复制到剪贴板",
-  copyError: "复制失败，请手动复制",
   downloadSuccess: "文件已下载",
   validationSuccess: "格式校验通过",
   emptyError: "请输入内容。",
@@ -356,8 +348,6 @@ const enFormatterCommon = {
     "Importing the file replaces the current input and clears the existing output. You can restore the edit through this page's undo control.",
   replaceInput: "Replace input",
   processing: "Processing…",
-  copySuccess: "Copied to clipboard",
-  copyError: "Could not copy. Please copy manually.",
   downloadSuccess: "File downloaded",
   validationSuccess: "The input is valid",
   emptyError: "Enter some content to continue.",
@@ -397,8 +387,6 @@ const zhDelimitedCommon = {
   next: "下一页",
   copy: "复制",
   download: "下载",
-  copySuccess: "已复制到剪贴板",
-  copyError: "复制失败，请手动复制",
   downloadSuccess: "文件已下载",
   emptyError: "请输入内容。",
   invalidError: "表格数据无效",
@@ -440,8 +428,6 @@ const enDelimitedCommon = {
   next: "Next",
   copy: "Copy",
   download: "Download",
-  copySuccess: "Copied to clipboard",
-  copyError: "Could not copy. Please copy manually.",
   downloadSuccess: "File downloaded",
   emptyError: "Enter some content to continue.",
   invalidError: "Invalid table data",
@@ -673,8 +659,6 @@ const dictionaries: Record<Locale, Dictionary> = {
       root: "根节点",
       copy: "复制",
       download: "下载",
-      copySuccess: "已复制到剪贴板",
-      copyError: "复制失败，请手动复制",
       downloadSuccess: "文件已下载",
       emptyError: "请输入内容。",
       invalidError: "输入格式无效",
@@ -926,8 +910,6 @@ const dictionaries: Record<Locale, Dictionary> = {
       root: "Root",
       copy: "Copy",
       download: "Download",
-      copySuccess: "Copied to clipboard",
-      copyError: "Could not copy. Please copy manually.",
       downloadSuccess: "File downloaded",
       emptyError: "Enter some content to continue.",
       invalidError: "Invalid input format",

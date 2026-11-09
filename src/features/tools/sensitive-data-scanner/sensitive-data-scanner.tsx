@@ -54,7 +54,6 @@ export interface SensitiveDataScannerCopy {
   truncated: string;
   copy: string;
   download: string;
-  copyFailed: string;
   downloaded: string;
   emptyError: string;
   inputError: string;
@@ -140,11 +139,7 @@ export function SensitiveDataScanner({
 
   async function copyReport() {
     if (!result) return;
-    try {
-      await copyText(result.reportJson, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.reportJson, locale);
   }
 
   const findings =

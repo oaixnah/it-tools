@@ -100,7 +100,6 @@ function copyFor(locale: Locale) {
     summary: zh ? "替换类型" : "Replacement types",
     copy: zh ? "复制脱敏文本" : "Copy redacted text",
     download: zh ? "下载脱敏文本" : "Download redacted text",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入文本后运行脱敏。" : "Enter text, then run redaction.",
     emptyError: zh ? "请输入待脱敏文本。" : "Enter text to redact.",
@@ -161,11 +160,7 @@ export function TextRedactor({ locale }: { locale: Locale }) {
 
   async function copyOutput() {
     if (!result) return;
-    try {
-      await copyText(result.redactedText, locale);
-    } catch {
-      toast.error(c.copyFailed);
-    }
+    await copyText(result.redactedText, locale);
   }
 
   return (

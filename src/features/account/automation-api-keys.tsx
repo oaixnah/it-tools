@@ -29,6 +29,7 @@ import {
   createAutomationApiToken,
   type AutomationApiKeyMetadata,
 } from "@/lib/automation-api/contracts";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 
 type Fetcher = typeof fetch;
@@ -334,9 +335,7 @@ export function AutomationApiKeys({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() =>
-                      void navigator.clipboard.writeText(generatedToken)
-                    }
+                    onClick={() => void copyText(generatedToken, locale)}
                   >
                     <Copy /> {text.copy}
                   </Button>

@@ -60,6 +60,7 @@ function createExecutor(): ToolExecutor<DataDiffInput, DataDiffOutput> {
 function renderTool(executor = createExecutor()) {
   return render(
     <DataDiffTool
+      locale="en"
       copy={dictionary.dataDiff}
       formatNames={dictionary.formats}
       executor={executor}

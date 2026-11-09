@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,7 @@ import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { getEditorHistoryControls } from "@/features/tools/editor-history";
+import { copyText } from "@/lib/clipboard";
 import { downloadBlob } from "../download-shared";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -403,8 +403,7 @@ export function AdvancedTableWorkbench({
   }
   async function copyOutput() {
     if (!artifact?.text) return;
-    await navigator.clipboard.writeText(artifact.text);
-    toast.success(locale === "zh" ? "已复制" : "Copied");
+    await copyText(artifact.text, locale);
   }
   function download() {
     if (!artifact) return;

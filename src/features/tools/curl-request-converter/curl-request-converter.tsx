@@ -54,7 +54,6 @@ function copyFor(locale: Locale) {
     copyCurl: zh ? "复制规范化 cURL" : "Copy normalized cURL",
     downloadCurl: zh ? "下载 .sh 文件" : "Download .sh file",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     emptyInput: zh ? "请输入 cURL 命令。" : "Enter a cURL command.",
     tooLarge: zh
       ? `cURL 输入不得超过 ${maximumHttpRequestBytes / 1024} KiB。`
@@ -181,11 +180,7 @@ export function CurlRequestConverter({ locale }: { locale: Locale }) {
 
   async function copyCurl() {
     if (!result) return;
-    try {
-      await copyText(result.curlText, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.curlText, locale);
   }
 
   return (

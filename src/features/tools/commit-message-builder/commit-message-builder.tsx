@@ -95,8 +95,6 @@ function copyFor(locale: Locale) {
       : "Enter a short description, then build the commit message.",
     copy: zh ? "复制消息" : "Copy message",
     download: zh ? "下载消息" : "Download message",
-    copied: zh ? "已复制提交消息" : "Commit message copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     verified: zh ? "共享解析器自校验通过" : "Verified by the shared parser",
     privacy: zh
@@ -455,12 +453,7 @@ export function CommitMessageBuilder({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.message, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.message, locale);
               }}
             >
               <Clipboard />

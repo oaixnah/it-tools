@@ -90,7 +90,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     ruleNotice: zh
       ? "日历跨度采用月末约束规则：月末会约束到目标月最后一天，闰日生日在非闰年按 2 月 28 日计算。结果不代表特定司法辖区的法定年龄。"
       : "Calendar spans constrain month ends to the last valid target date. Leap-day birthdays use February 28 in non-leap years. Results are not a legal-age determination for any jurisdiction.",
@@ -367,11 +366,7 @@ export function DateDifferenceWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function clear() {

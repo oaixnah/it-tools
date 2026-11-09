@@ -52,7 +52,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载完整报告" : "Download full report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     emptyInput: zh
       ? "请输入带前缀长度的 IPv4 或 IPv6 CIDR。"
       : "Enter an IPv4 or IPv6 CIDR with a prefix length.",
@@ -158,11 +157,7 @@ export function CidrSubnetCalculator({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   const rows: [string, string][] = calculation

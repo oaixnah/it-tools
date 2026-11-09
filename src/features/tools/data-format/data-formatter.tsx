@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowDownAZ,
   BookOpen,
-  Check,
   CheckCircle2,
   Clipboard,
   Download,
@@ -42,6 +41,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type {
   DataFormatterDictionary,
   JsonExplorerDictionary,
@@ -99,12 +100,14 @@ const conversionTargets = Object.fromEntries([
 
 export function DataFormatter({
   sourceFormat,
+  locale,
   copy,
   formatNames,
   jsonExplorerCopy,
   executor = dataWorkerExecutor,
 }: {
   sourceFormat: StructuredDataFormat;
+  locale: Locale;
   copy: DataFormatterDictionary;
   formatNames: Record<DataFormat, string>;
   jsonExplorerCopy?: JsonExplorerDictionary;
@@ -399,13 +402,7 @@ export function DataFormatter({
 
   async function copyOutput() {
     if (!output) return;
-
-    try {
-      await navigator.clipboard.writeText(output);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
+    await copyText(output, locale);
   }
 
   function downloadOutput() {

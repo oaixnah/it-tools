@@ -95,8 +95,6 @@ function copyFor(locale: Locale) {
     dataOutput: zh ? "Data URI 输出" : "Data URI output",
     copy: zh ? "复制 Data URI" : "Copy Data URI",
     download: zh ? "下载结果" : "Download result",
-    copied: zh ? "已复制 Data URI" : "Data URI copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入 SVG 后运行转换。" : "Enter SVG, then convert it.",
     invalidFile: zh
@@ -400,12 +398,7 @@ export function SvgConverter({
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  try {
-                    await copyText(result.value.artifact.content, locale);
-                    toast.success(copy.copied);
-                  } catch {
-                    toast.error(copy.copyFailed);
-                  }
+                  await copyText(result.value.artifact.content, locale);
                 }}
               >
                 <Clipboard />

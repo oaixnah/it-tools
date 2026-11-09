@@ -2,7 +2,6 @@
 
 import { Clipboard, Download, LoaderCircle, Play, X } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
@@ -10,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import type {
   ExpressionEngine,
@@ -193,8 +193,7 @@ export function QueryTransformLab({
   }
   async function copyOutput() {
     if (!result) return;
-    await navigator.clipboard.writeText(result.text);
-    toast.success(locale === "zh" ? "已复制" : "Copied");
+    await copyText(result.text, locale);
   }
   function download() {
     if (!result) return;

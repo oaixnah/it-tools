@@ -10,7 +10,6 @@ import {
   Square,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
@@ -316,11 +315,8 @@ export function MarkdownWorkbench({
   }
 
   async function copyExport(value: string, format: string) {
-    try {
-      await copyText(value, locale);
+    if (await copyText(value, locale)) {
       await recordExport(format, value.length);
-    } catch {
-      toast.error(locale === "zh" ? "复制失败" : "Copy failed");
     }
   }
 

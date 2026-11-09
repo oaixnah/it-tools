@@ -8,7 +8,6 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   WorkspaceCodeEditor as CodeEditor,
@@ -26,6 +25,7 @@ import {
   useStrictTextFileImport,
 } from "./strict-text-file-import";
 
+export { copyText } from "@/lib/clipboard";
 export { downloadText } from "../download-shared";
 
 const commonTextFilePolicy = {
@@ -43,7 +43,6 @@ export const commonLabels = {
     clear: "清空",
     copy: "复制",
     download: "下载",
-    copied: "已复制",
     downloaded: "已开始下载",
     processing: "实时处理中…",
     empty: "输入文本后将在这里实时显示结果。",
@@ -57,7 +56,6 @@ export const commonLabels = {
     clear: "Clear",
     copy: "Copy",
     download: "Download",
-    copied: "Copied",
     downloaded: "Download started",
     processing: "Updating…",
     empty: "Enter text to see the result update here.",
@@ -279,9 +277,4 @@ export function OutputPanel({
       />
     </section>
   );
-}
-
-export async function copyText(text: string, locale: Locale) {
-  await navigator.clipboard.writeText(text);
-  toast.success(commonLabels[locale].copied);
 }

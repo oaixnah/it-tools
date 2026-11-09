@@ -183,7 +183,6 @@ function copyFor(locale: Locale) {
     copy: zh ? "复制 JSON-LD" : "Copy JSON-LD",
     download: zh ? "下载 JSON-LD" : "Download JSON-LD",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     sourceRequired: zh ? "请输入 JSON-LD 源码。" : "Enter JSON-LD source.",
     strictJson: zh
       ? "源码必须使用严格 JSON 语法。"
@@ -525,11 +524,7 @@ export function JsonLdWorkbench({ locale }: { locale: Locale }) {
 
   async function copyOutput() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.formatted, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.formatted, locale);
   }
 
   function downloadOutput() {

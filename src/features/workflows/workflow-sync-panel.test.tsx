@@ -13,6 +13,10 @@ import {
 } from "@/lib/workflow-sync/test-fixtures";
 import { WorkflowSyncPanel } from "./workflow-sync-panel";
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.mock("sonner", () => ({ toast }));
+
 vi.mock("@/components/layout/offline-link", () => ({
   OfflineLink: ({
     href,
@@ -182,6 +186,11 @@ describe("WorkflowSyncPanel", () => {
     );
     const code = screen.getByTestId("workflow-sync-recovery-code").textContent!;
     expect(code.length).toBeGreaterThan(20);
+    await user.click(
+      screen.getByRole("button", { name: "Copy recovery code" }),
+    );
+    expect(await navigator.clipboard.readText()).toBe(code);
+    expect(toast.success).toHaveBeenCalledWith("Copied to clipboard");
     expect(await stateStore.readState(syncTestAccountId)).toBeNull();
     expect(
       fetcherMock.mock.calls.some(([, init]) => init?.method === "PUT"),

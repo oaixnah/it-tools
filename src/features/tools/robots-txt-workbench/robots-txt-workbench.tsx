@@ -102,7 +102,6 @@ function copyFor(locale: Locale) {
     copy: zh ? "复制 robots.txt" : "Copy robots.txt",
     download: zh ? "下载 robots.txt" : "Download robots.txt",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     empty: zh
       ? "使用结构化生成器或粘贴 robots.txt 源码后进行分析。"
       : "Use the structured generator or paste robots.txt source, then analyze it.",
@@ -370,11 +369,7 @@ export function RobotsTxtWorkbench({ locale }: { locale: Locale }) {
 
   async function copyOutput() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.formatted, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.formatted, locale);
   }
 
   function downloadOutput() {

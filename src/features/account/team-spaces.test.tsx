@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TeamSpaces } from "./team-spaces";
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.mock("sonner", () => ({ toast }));
+
 const teamId = "00000000-0000-4000-8000-000000000001";
 const accountId = "00000000-0000-4000-8000-000000000002";
 const inviteId = "00000000-0000-4000-8000-000000000003";
@@ -101,6 +105,11 @@ describe("TeamSpaces", () => {
     expect((oneTime as HTMLInputElement).value).toContain(
       "#team-invite=itv_v1_",
     );
+    await user.click(screen.getByRole("button", { name: "Copy invite link" }));
+    expect(await navigator.clipboard.readText()).toBe(
+      (oneTime as HTMLInputElement).value,
+    );
+    expect(toast.success).toHaveBeenCalledWith("Copied to clipboard");
     const requestBody = String(fetcher.mock.calls[1]?.[1]?.body);
     expect(requestBody).toContain('"secret"');
     expect(requestBody).not.toContain("#team-invite=");

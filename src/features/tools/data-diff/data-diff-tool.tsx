@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeftRight,
   BookOpen,
-  Check,
   Clipboard,
   Download,
   GitCompareArrows,
@@ -27,6 +26,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type { DataDiffDictionary } from "@/lib/i18n/dictionaries";
 import type {
   DataCompareOutput,
@@ -318,10 +319,12 @@ function EditorPanel({
 }
 
 export function DataDiffTool({
+  locale,
   copy,
   formatNames,
   executor = dataDiffWorkerExecutor,
 }: {
+  locale: Locale;
   copy: DataDiffDictionary;
   formatNames: Record<string, string>;
   executor?: ToolExecutor<DataDiffInput, DataDiffOutput>;
@@ -578,16 +581,6 @@ export function DataDiffTool({
     setMode(nextMode);
   }
 
-  async function copyText(text: string) {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
-  }
-
   function download(text: string, fileName: string, mimeType: string) {
     if (!text) return;
     downloadParts([text], `${mimeType};charset=utf-8`, fileName);
@@ -808,7 +801,7 @@ export function DataDiffTool({
                     size="sm"
                     disabled={!compareResult}
                     onClick={() =>
-                      void copyText(compareResult?.patchText ?? "")
+                      void copyText(compareResult?.patchText ?? "", locale)
                     }
                   >
                     <Clipboard />
@@ -916,7 +909,7 @@ export function DataDiffTool({
                   size="sm"
                   disabled={!patchResult}
                   aria-label={copy.copy}
-                  onClick={() => void copyText(patchResult?.text ?? "")}
+                  onClick={() => void copyText(patchResult?.text ?? "", locale)}
                 >
                   <Clipboard />
                   <span className="hidden sm:inline">{copy.copy}</span>

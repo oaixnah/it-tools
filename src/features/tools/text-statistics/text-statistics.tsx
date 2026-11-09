@@ -94,12 +94,7 @@ export function TextStatisticsTool({
     });
   }
   async function copy() {
-    try {
-      await copyText(report, locale);
-      recordExport();
-    } catch {
-      toast.error(locale === "zh" ? "复制失败" : "Copy failed");
-    }
+    if (await copyText(report, locale)) recordExport();
   }
   function download() {
     downloadText(report, "text-statistics.txt");

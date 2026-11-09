@@ -77,7 +77,6 @@ function copyFor(locale: Locale): SensitiveDataScannerCopy & {
       : "The report was truncated at the 10,000-finding limit.",
     copy: zh ? "复制 JSON 报告" : "Copy JSON report",
     download: zh ? "下载 JSON 报告" : "Download JSON report",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     emptyError: zh ? "请输入待扫描文本。" : "Enter text to scan.",
     inputError: zh

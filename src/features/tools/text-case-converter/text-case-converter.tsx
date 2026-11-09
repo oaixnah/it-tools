@@ -112,12 +112,7 @@ export function TextCaseConverter({
     });
   }
   async function copy() {
-    try {
-      await copyText(output, locale);
-      recordExport();
-    } catch {
-      toast.error(locale === "zh" ? "复制失败" : "Copy failed");
-    }
+    if (await copyText(output, locale)) recordExport();
   }
   function download() {
     downloadText(output, "converted-text.txt");

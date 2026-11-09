@@ -74,8 +74,6 @@ function copyFor(locale: Locale) {
     diagnostics: zh ? "净化诊断" : "Sanitization diagnostics",
     copy: zh ? "复制 SVG" : "Copy SVG",
     download: zh ? "下载 SVG" : "Download SVG",
-    copied: zh ? "已复制输出 SVG" : "Output SVG copied",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     empty: zh ? "输入 SVG 后运行处理。" : "Enter SVG, then process it.",
     invalidFile: zh
@@ -263,12 +261,7 @@ export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.artifact.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.artifact.content, locale);
               }}
             >
               <Clipboard />

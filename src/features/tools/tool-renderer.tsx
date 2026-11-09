@@ -135,26 +135,30 @@ import { WebAppManifestGenerator } from "./web-app-manifest-generator/web-app-ma
 type ToolRenderer = (locale: Locale, dictionary: Dictionary) => ReactNode;
 
 export const toolRenderers = {
-  "json-formatter": (_locale, dictionary) => (
-    <JsonFormatter dictionary={dictionary} />
+  "json-formatter": (locale, dictionary) => (
+    <JsonFormatter locale={locale} dictionary={dictionary} />
   ),
-  "data-diff": (_locale, dictionary) => (
-    <DataDiffTool copy={dictionary.dataDiff} formatNames={dictionary.formats} />
+  "data-diff": (locale, dictionary) => (
+    <DataDiffTool
+      locale={locale}
+      copy={dictionary.dataDiff}
+      formatNames={dictionary.formats}
+    />
   ),
-  "yaml-formatter": (_locale, dictionary) => (
-    <YamlFormatter dictionary={dictionary} />
+  "yaml-formatter": (locale, dictionary) => (
+    <YamlFormatter locale={locale} dictionary={dictionary} />
   ),
-  "xml-formatter": (_locale, dictionary) => (
-    <XmlFormatter dictionary={dictionary} />
+  "xml-formatter": (locale, dictionary) => (
+    <XmlFormatter locale={locale} dictionary={dictionary} />
   ),
-  "toml-formatter": (_locale, dictionary) => (
-    <TomlFormatter dictionary={dictionary} />
+  "toml-formatter": (locale, dictionary) => (
+    <TomlFormatter locale={locale} dictionary={dictionary} />
   ),
-  "ini-formatter": (_locale, dictionary) => (
-    <IniFormatter dictionary={dictionary} />
+  "ini-formatter": (locale, dictionary) => (
+    <IniFormatter locale={locale} dictionary={dictionary} />
   ),
-  "properties-formatter": (_locale, dictionary) => (
-    <PropertiesFormatter dictionary={dictionary} />
+  "properties-formatter": (locale, dictionary) => (
+    <PropertiesFormatter locale={locale} dictionary={dictionary} />
   ),
   "csv-viewer": (_locale, dictionary) => <CsvViewer dictionary={dictionary} />,
   "tsv-viewer": (_locale, dictionary) => <TsvViewer dictionary={dictionary} />,

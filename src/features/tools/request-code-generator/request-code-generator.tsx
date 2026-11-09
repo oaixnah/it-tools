@@ -115,7 +115,6 @@ function copyFor(locale: Locale) {
     copyCode: zh ? "复制代码" : "Copy code",
     downloadCode: zh ? "下载代码文件" : "Download code file",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     emptyMethod: zh ? "请输入 HTTP 方法。" : "Enter an HTTP method.",
     invalidMethod: zh
       ? "HTTP 方法只能包含 token 字符。"
@@ -379,11 +378,7 @@ export function RequestCodeGenerator({ locale }: { locale: Locale }) {
 
   async function copyCode() {
     if (!result) return;
-    try {
-      await copyText(result.code, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.code, locale);
   }
 
   const selectedMethod = commonMethods.includes(

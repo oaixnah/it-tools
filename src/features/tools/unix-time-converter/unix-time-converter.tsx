@@ -81,7 +81,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     precisionWarning: zh
       ? "HTTP-date 只能表示整秒；该输出已舍弃毫秒精度。"
       : "HTTP-date represents whole seconds only; milliseconds are omitted from that output.",
@@ -256,11 +255,7 @@ export function UnixTimeConverter({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {

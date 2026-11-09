@@ -21,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import {
   createTeamInviteToken,
@@ -383,9 +384,7 @@ export function TeamSpaces({
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() =>
-                      void navigator.clipboard.writeText(generatedLink)
-                    }
+                    onClick={() => void copyText(generatedLink, locale)}
                   >
                     <Copy /> {text.copy}
                   </Button>

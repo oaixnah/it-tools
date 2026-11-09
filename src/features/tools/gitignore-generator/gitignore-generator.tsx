@@ -66,12 +66,10 @@ function copyFor(locale: Locale) {
       : "Everything runs in this browser. No project directory is scanned and no remote template service is contacted. History is saved only if you enable it.",
     copy: zh ? "复制" : "Copy",
     download: zh ? "下载 .gitignore" : "Download .gitignore",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
     downloadNote: zh
       ? "部分浏览器会移除隐藏文件名前导点；如保存为 gitignore，请重命名为 .gitignore。"
       : "Some browsers remove a hidden filename's leading dot. If saved as gitignore, rename it to .gitignore.",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     patterns: zh ? "规则" : "patterns",
     duplicates: zh ? "去重" : "duplicates removed",
     labels: {
@@ -304,12 +302,7 @@ export function GitignoreGenerator({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.content, locale);
-                  toast.success(copy.copied);
-                } catch {
-                  toast.error(copy.copyFailed);
-                }
+                await copyText(result.content, locale);
               }}
             >
               <Clipboard />

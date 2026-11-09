@@ -43,9 +43,7 @@ function copyFor(locale: Locale) {
     clear: zh ? "清空" : "Clear",
     copy: zh ? "复制 JSON" : "Copy JSON",
     download: zh ? "下载 JSON 报告" : "Download JSON report",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     inputTitle: zh ? "源 PDF" : "Source PDF",
     inputDescription: zh
       ? "只读检查标准文档信息和目录 XMP 元数据是否存在。"
@@ -290,12 +288,7 @@ export function PdfMetadataInspector({
                 <Button
                   variant="outline"
                   onClick={async () => {
-                    try {
-                      await copyText(result.reportJson, locale);
-                      toast.success(copy.copied);
-                    } catch {
-                      toast.error(copy.copyFailed);
-                    }
+                    await copyText(result.reportJson, locale);
                   }}
                 >
                   <Clipboard />

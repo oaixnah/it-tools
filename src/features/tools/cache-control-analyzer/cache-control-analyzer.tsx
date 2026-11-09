@@ -77,7 +77,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制报告" : "Copy report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
   };
 }
 
@@ -224,11 +223,7 @@ export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
 
   async function copyReport() {
     if (!analysis) return;
-    try {
-      await copyText(analysis.report, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(analysis.report, locale);
   }
 
   function downloadReport() {

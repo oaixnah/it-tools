@@ -135,7 +135,6 @@ function copyFor(locale: Locale) {
     copyHtml: zh ? "复制 HTML" : "Copy HTML",
     downloadHtml: zh ? "下载 HTML" : "Download HTML",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     titleRequired: zh ? "请输入页面标题。" : "Enter a page title.",
     canonicalInvalid: zh
       ? "规范 URL 必须是绝对 HTTP 或 HTTPS URL。"
@@ -354,11 +353,7 @@ export function MetaTagGenerator({ locale }: { locale: Locale }) {
 
   async function copyHtml() {
     if (!result) return;
-    try {
-      await copyText(result.html, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.html, locale);
   }
 
   function downloadHtml() {

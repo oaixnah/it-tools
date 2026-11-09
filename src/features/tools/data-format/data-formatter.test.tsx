@@ -82,6 +82,7 @@ function renderFormatter(
   return render(
     <DataFormatter
       sourceFormat={sourceFormat}
+      locale="en"
       copy={formatterCopies[sourceFormat]}
       jsonExplorerCopy={
         sourceFormat === "json" ? dictionary.jsonFormatter : undefined

@@ -399,11 +399,7 @@ export function ArchiveInspector({
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    void copyText(result.reportJson, locale).then(() =>
-                      toast.success(copy.copy),
-                    )
-                  }
+                  onClick={() => void copyText(result.reportJson, locale)}
                 >
                   <Clipboard />
                   {copy.copy}

@@ -71,8 +71,6 @@ function copyFor(locale: Locale) {
     fail: zh ? "未通过" : "Fail",
     copyJson: zh ? "复制 JSON" : "Copy JSON",
     downloadJson: zh ? "下载 JSON" : "Download JSON",
-    copied: zh ? "已复制到剪贴板" : "Copied to clipboard",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     errors: {
       foreground: zh
@@ -244,12 +242,7 @@ export function ContrastChecker({ locale }: { locale: Locale }) {
 
   async function copyJson() {
     if (!result) return;
-    try {
-      await copyText(result.json, locale);
-      toast.success(copy.copied);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.json, locale);
   }
 
   function downloadJson() {

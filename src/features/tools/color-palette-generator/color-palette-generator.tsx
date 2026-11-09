@@ -71,8 +71,6 @@ function copyFor(locale: Locale) {
     copyJson: zh ? "复制 JSON" : "Copy JSON",
     downloadCss: zh ? "下载 CSS" : "Download CSS",
     downloadJson: zh ? "下载 JSON" : "Download JSON",
-    copied: zh ? "已复制到剪贴板" : "Copied to clipboard",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     schemes: {
       monochromatic: zh ? "单色" : "Monochromatic",
@@ -218,12 +216,7 @@ export function ColorPaletteGenerator({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-      toast.success(copy.copied);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function download(value: string, filename: string) {

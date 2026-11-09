@@ -132,7 +132,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     modes: {
       percentage: zh ? "百分比" : "Percentage",
       ratio: zh ? "比例" : "Ratio",
@@ -577,11 +576,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {

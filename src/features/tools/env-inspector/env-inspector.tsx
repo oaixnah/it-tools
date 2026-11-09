@@ -120,7 +120,6 @@ function copyFor(locale: Locale) {
     line: zh ? "行" : "line",
     copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
     downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     downloaded: zh ? "已开始下载" : "Download started",
     emptyInput: zh ? "请输入 dotenv 内容。" : "Enter dotenv content.",
     tooLarge: zh ? "输入不能超过 512 KiB。" : "Input is limited to 512 KiB.",
@@ -283,11 +282,7 @@ export function EnvInspector({ locale }: { locale: Locale }) {
 
   async function copyReport() {
     if (!inspection) return;
-    try {
-      await copyText(inspection.report, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(inspection.report, locale);
   }
 
   function downloadReport() {

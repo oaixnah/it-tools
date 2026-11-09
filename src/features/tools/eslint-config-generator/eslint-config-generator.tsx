@@ -88,9 +88,7 @@ function copyFor(locale: Locale) {
       : "Adjust options and generate a config.",
     copy: zh ? "复制配置" : "Copy config",
     download: zh ? "下载" : "Download",
-    copied: zh ? "已复制" : "Copied",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     labels: {
       dependencies: zh ? "依赖目录" : "Dependencies",
       build: zh ? "构建输出" : "Build outputs",
@@ -305,12 +303,7 @@ export function EslintConfigGenerator({ locale }: { locale: Locale }) {
               disabled={!result}
               onClick={async () => {
                 if (!result) return;
-                try {
-                  await copyText(result.content, locale);
-                  toast.success(c.copied);
-                } catch {
-                  toast.error(c.copyFailed);
-                }
+                await copyText(result.content, locale);
               }}
             >
               <Clipboard />
@@ -345,12 +338,7 @@ export function EslintConfigGenerator({ locale }: { locale: Locale }) {
                   variant="ghost"
                   className="mt-2"
                   onClick={async () => {
-                    try {
-                      await copyText(result.installCommand, locale);
-                      toast.success(c.copied);
-                    } catch {
-                      toast.error(c.copyFailed);
-                    }
+                    await copyText(result.installCommand, locale);
                   }}
                 >
                   <Clipboard />

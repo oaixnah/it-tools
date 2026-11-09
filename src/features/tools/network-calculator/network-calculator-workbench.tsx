@@ -153,7 +153,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     modes: {
       bandwidth: zh ? "所需带宽" : "Required bandwidth",
       "download-time": zh ? "下载时间" : "Download time",
@@ -637,11 +636,7 @@ export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {

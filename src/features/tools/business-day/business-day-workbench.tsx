@@ -114,7 +114,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     ruleNotice: zh
       ? "区间统计包含开始和结束日期；反向区间保留方向。日期推算不计起始日，正数向后、负数向前，零保持原日期。节假日与周末重合时只按周末统计。"
       : "Range counts include both endpoints and preserve reverse direction. Date shifts exclude the start date: positive moves forward, negative moves backward, and zero keeps the original date. Holidays that overlap weekends count only as weekends.",
@@ -475,11 +474,7 @@ export function BusinessDayWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function downloadReport() {

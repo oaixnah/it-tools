@@ -123,7 +123,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载完整报告" : "Download full report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     emptyInput: zh
       ? "请填写当前模式的全部输入。"
       : "Complete every required input.",
@@ -457,11 +456,7 @@ export function CidrMatcher({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   const operandComplete = (operand: OperandState) =>

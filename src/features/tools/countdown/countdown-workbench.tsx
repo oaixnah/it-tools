@@ -102,7 +102,6 @@ function copyFor(locale: Locale) {
     copyReport: zh ? "复制完整报告" : "Copy full report",
     downloadReport: zh ? "下载报告" : "Download report",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     ambiguousTitle: zh ? "目标当地时间重复" : "Repeated target local time",
     ambiguousDescription: zh
       ? "该当地时间对应两个绝对时刻。请选择较早或较晚候选。"
@@ -531,11 +530,7 @@ export function CountdownWorkbench({ locale }: { locale: Locale }) {
   }
 
   async function copyValue(value: string) {
-    try {
-      await copyText(value, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(value, locale);
   }
 
   function clear() {

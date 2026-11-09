@@ -112,7 +112,6 @@ function copyFor(locale: Locale) {
     copyRequest: zh ? "复制完整请求" : "Copy complete request",
     downloadRequest: zh ? "下载 .http 文件" : "Download .http file",
     downloaded: zh ? "已开始下载" : "Download started",
-    copyFailed: zh ? "复制失败" : "Copy failed",
     invalidMethod: zh
       ? "HTTP 方法只能包含 token 字符。"
       : "HTTP method must contain token characters only.",
@@ -355,11 +354,7 @@ export function HttpRequestBuilder({ locale }: { locale: Locale }) {
 
   async function copyRequest() {
     if (!result) return;
-    try {
-      await copyText(result.requestText, locale);
-    } catch {
-      toast.error(copy.copyFailed);
-    }
+    await copyText(result.requestText, locale);
   }
 
   const selectedMethod = commonMethods.includes(

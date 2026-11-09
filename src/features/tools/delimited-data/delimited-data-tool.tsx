@@ -6,7 +6,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   BookOpen,
-  Check,
   Clipboard,
   Download,
   LoaderCircle,
@@ -33,6 +32,8 @@ import {
 } from "@/components/ui/select";
 import { useToolExecutionHistory } from "@/components/layout/tool-history-provider";
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
+import { copyText } from "@/lib/clipboard";
+import type { Locale } from "@/lib/i18n/config";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -70,12 +71,14 @@ function nextSort(sort: DelimitedSort | undefined, columnIndex: number) {
 }
 
 function LegacyDelimitedDataTool({
+  locale,
   format,
   copy,
   formatNames,
   executor = delimitedWorkerExecutor,
   onAdvanced,
 }: {
+  locale: Locale;
   format: DelimitedFormat;
   copy: DelimitedDataDictionary;
   formatNames: Record<DataFormat, string>;
@@ -353,12 +356,7 @@ function LegacyDelimitedDataTool({
 
   async function copyOutput() {
     if (!output?.text) return;
-    try {
-      await navigator.clipboard.writeText(output.text);
-      toast.success(copy.copySuccess, { icon: <Check className="size-4" /> });
-    } catch {
-      toast.error(copy.copyError);
-    }
+    await copyText(output.text, locale);
   }
 
   function downloadOutput() {
@@ -784,17 +782,22 @@ export function DelimitedDataTool(props: {
   executor?: ToolExecutor<DelimitedWorkerInput, DelimitedWorkerOutput>;
 }) {
   const [advanced, setAdvanced] = React.useState(false);
+  const locale: Locale = props.copy.localBadge.includes("本地") ? "zh" : "en";
   if (advanced) {
     return (
       <AdvancedTableWorkbench
         initialFormat={props.format}
-        locale={props.copy.localBadge.includes("本地") ? "zh" : "en"}
+        locale={locale}
         onBack={() => setAdvanced(false)}
         formatNames={props.formatNames}
       />
     );
   }
   return (
-    <LegacyDelimitedDataTool {...props} onAdvanced={() => setAdvanced(true)} />
+    <LegacyDelimitedDataTool
+      {...props}
+      locale={locale}
+      onAdvanced={() => setAdvanced(true)}
+    />
   );
 }

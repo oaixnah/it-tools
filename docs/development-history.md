@@ -1387,10 +1387,18 @@ Compression 的压缩 UTF-8 文本与解压 Hex/Base64 文本分别迁入 plain-
 | 2026-08-06 | 完成国际反馈适配器、区域一致可用性与大陆零外呼失败关闭契约                         |
 | 2026-11-08 | 新增 verify:* 聚合入口与文档指标校验，并把 progress 逐工具记录迁移到历史归档       |
 | 2026-11-09 | 新增工具注册一致性派生校验并自动发现 Worker 入口，P1-1 完成                        |
+| 2026-11-09 | P1-2a 下载机制共享完成，20 个工具统一落盘 helper                                   |
+| 2026-11-09 | P1-2b 复制反馈共享完成，统一提示并移除 7 处直接 clipboard 写入与重复 toast         |
 
 ## 维护优化 P1-1：工具注册一致性（2026-11-09）
 
 新增 `src/lib/tools/registration-consistency.test.ts` 与 `pnpm registry:check`，派生校验 registry/renderer/icon/feature/worker/PWA 引用；`scripts/build-workers.mjs` 改为自动发现 `src/workers/*.worker.ts`，生成输出与改动前字节一致。负向演练中临时引用不存在的 Worker 会使 `registry:check` 失败。未改业务、UI、隐私或离线行为；未启用单一清单/codegen。
+
+## 维护优化 P1-2a/P1-2b：共享下载与复制（2026-11-09）
+
+P1-2a 补充归档：新增 `src/features/tools/download-shared.ts` 与两个测试，统一 `downloadBlob`、`downloadParts`、`downloadText`、`downloadBytes`、`downloadHref`，20 个工具组件转调；移除 3 份 `downloadBlob`、3 份 `downloadBytes`、5 份 data URL 下载、2 份本地 `downloadText` 与 9 处内联 anchor 实现。
+
+P1-2b 新增 `src/lib/clipboard.ts`，以 `copyText(text, locale)` 统一成功/失败 toast 并返回布尔值，失败不再向调用方抛错；成功文案为「已复制到剪贴板」/「Copied to clipboard」，失败文案为「复制失败，请手动复制」/「Could not copy. Please copy manually.」。7 处工具直接 `navigator.clipboard` 与 3 处静默复制（团队邀请链接、Automation API Key、工作流恢复码）全部转调 helper；约 55 个文件的复制 `try/catch`、重复成功 toast、`.catch` 和本地失败/成功文案被移除，`text-tool-shared` 保留 `copyText` 重导出。新增 helper 单元测试与一致性守卫，禁止 helper 之外新增 clipboard 写入；团队邀请、Automation API Key 和恢复码补组件复制断言。`pnpm verify:quick`、`pnpm build`、5 项定向 Chromium 复制/颜色流程通过；生产 PWA 51 条、11,813,508 字节。未改业务逻辑、隐私/离线边界或结果/错误组件。
 
 ## 进度文档快照迁移（2026-11-08）
 
