@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 
@@ -555,10 +555,10 @@ test("keeps number representation modes keyboard accessible", async ({
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Unsigned decimal" }),
-  ).toHaveValue("255");
+  ).toHaveFieldValue("255");
   await expect(
     page.getByRole("textbox", { name: "Signed decimal", exact: true }),
-  ).toHaveValue("255");
+  ).toHaveFieldValue("255");
   await expectNoSeriousViolations(page);
 });
 
@@ -583,7 +583,7 @@ test("keeps unit conversion keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Converted value" }),
-  ).toHaveValue("10.7639104167");
+  ).toHaveFieldValue("10.7639104167");
   await expectNoSeriousViolations(page);
 });
 
@@ -614,7 +614,7 @@ test("keeps math calculations keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Simplified ratio" }),
-  ).toHaveValue("2:3");
+  ).toHaveFieldValue("2:3");
   await expectNoSeriousViolations(page);
 });
 
@@ -647,7 +647,7 @@ test("keeps network calculations keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Download duration (s)" }),
-  ).toHaveValue("85.89934592");
+  ).toHaveFieldValue("85.89934592");
   await expectNoSeriousViolations(page);
 });
 
@@ -675,10 +675,10 @@ test("keeps Unix permission modes keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue("0744");
+  ).toHaveFieldValue("0744");
   await expect(
     page.getByRole("textbox", { name: "Symbolic permissions" }),
-  ).toHaveValue("rwxr--r--");
+  ).toHaveFieldValue("rwxr--r--");
   await expectNoSeriousViolations(page);
 });
 
@@ -706,10 +706,10 @@ test("keeps SemVer modes keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("Yes");
+  ).toHaveFieldValue("Yes");
   await expect(
     page.getByRole("textbox", { name: "Matched alternative" }),
-  ).toHaveValue("1");
+  ).toHaveFieldValue("1");
   await expectNoSeriousViolations(page);
 });
 
@@ -739,7 +739,7 @@ test("keeps Cron generation keyboard accessible", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("0 9 * * *");
+  ).toHaveFieldValue("0 9 * * *");
   await expectNoSeriousViolations(page);
 });
 
@@ -752,12 +752,12 @@ test("keeps Unix time conversion keyboard accessible", async ({ page }) => {
   await page.keyboard.type("1704067200.123");
   await page.keyboard.press("Enter");
 
-  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
-    "1704067200.123",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix seconds" }),
+  ).toHaveFieldValue("1704067200.123");
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
-  ).toHaveValue("2024-01-01T00:00:00.123Z");
+  ).toHaveFieldValue("2024-01-01T00:00:00.123Z");
   await expectNoSeriousViolations(page);
 });
 
@@ -830,12 +830,12 @@ test("keeps date difference and age calculations keyboard accessible", async ({
   await page.keyboard.type("2001-02-28");
   await page.keyboard.press("Enter");
 
-  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
-    "1 years, 0 months, 0 days",
-  );
-  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
-    "365",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Complete age" }),
+  ).toHaveFieldValue("1 years, 0 months, 0 days");
+  await expect(
+    page.getByRole("textbox", { name: "Total days" }),
+  ).toHaveFieldValue("365");
   await expectNoSeriousViolations(page);
 });
 
@@ -851,7 +851,7 @@ test("keeps countdown execution keyboard accessible", async ({ page }) => {
   await expect(page.getByText("Until target", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Target instant" }),
-  ).not.toHaveValue("");
+  ).not.toHaveFieldValue("");
   await expectNoSeriousViolations(page);
 });
 
@@ -888,15 +888,15 @@ test("keeps business day calculations keyboard accessible", async ({
   await calculate.focus();
   await page.keyboard.press("Enter");
 
-  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
-    "2024-07-09",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Result date" }),
+  ).toHaveFieldValue("2024-07-09");
   await expect(
     page.getByRole("textbox", { name: "Skipped weekend days" }),
-  ).toHaveValue("1");
+  ).toHaveFieldValue("1");
   await expect(
     page.getByRole("textbox", { name: "Skipped holiday days" }),
-  ).toHaveValue("1");
+  ).toHaveFieldValue("1");
   await expectNoSeriousViolations(page);
 });
 
@@ -997,6 +997,7 @@ test("keeps SQL DDL generation keyboard accessible", async ({ page }) => {
   await page.keyboard.type("order");
   await page.getByLabel("Column name 1").focus();
   await page.keyboard.type("select");
+  await chooseKeyboardOption(page, "Logical type 1", "Integer");
   await page.getByLabel("Primary key 1").focus();
   await page.keyboard.press("Space");
   const generate = page.getByRole("button", { name: "Generate DDL" });
@@ -2081,7 +2082,7 @@ test("keeps text redaction keyboard accessible", async ({ page }) => {
   const redact = page.getByRole("button", { name: "Redact text" });
   await redact.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Redacted text")).toHaveValue(
+  await expect(page.getByLabel("Redacted text")).toHaveFieldValue(
     /\[REDACTED_EMAIL\]/,
   );
   await page.getByRole("button", { name: "Copy redacted text" }).focus();

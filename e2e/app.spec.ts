@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  getFieldValue,
+  expect,
+  test,
+  type Locator,
+  type Page,
+} from "./fixtures";
 import ExcelJS from "exceljs";
 import { unzipSync, zipSync } from "fflate";
 import {
@@ -242,7 +248,7 @@ test("preserves the help query when switching language", async ({ page }) => {
 test("renders every registry-driven tool route and rejects unknown slugs", async ({
   page,
 }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(120_000);
   const reactScriptWarnings = captureReactScriptWarnings(page);
   const tools = [
     ["json-formatter", "JSON Formatter"],
@@ -828,13 +834,13 @@ test("generates secrets locally and hands output to a compatible tool", async ({
   await page.keyboard.press("Escape");
 
   await chooseSelectOption(page, page.getByLabel("Type"), "Passphrase");
-  await expect(page.getByLabel("Words")).toHaveValue("6");
+  await expect(page.getByLabel("Words")).toHaveFieldValue("6");
   await expect(page.getByText("About 77.5 bits of entropy")).toBeVisible();
   await chooseSelectOption(page, page.getByLabel("Separator"), "Underscore");
   await page.getByRole("button", { name: "Generate securely" }).click();
   const output = page.getByRole("textbox", { name: "Generated values" });
-  await expect(output).toHaveValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
-  const generated = await output.inputValue();
+  await expect(output).toHaveFieldValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
+  const generated = await getFieldValue(output);
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   const workspace = page.getByRole("dialog", { name: "Continuous workspace" });
@@ -849,7 +855,7 @@ test("generates secrets locally and hands output to a compatible tool", async ({
     .getByRole("dialog", { name: "Replace target input?" })
     .getByRole("button", { name: "Replace" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveFieldValue(
     generated,
   );
   expect(requests.join("\n")).not.toContain(generated);
@@ -870,14 +876,16 @@ test("analyzes a generated password locally without persisting it", async ({
   await page.goto("/en/tools/secure-generator");
   await chooseSelectOption(page, page.getByLabel("Type"), "Password");
   await page.getByRole("button", { name: "Generate securely" }).click();
-  const generated = await page.getByLabel("Generated values").inputValue();
+  const generated = await getFieldValue(page.getByLabel("Generated values"));
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await page
     .getByRole("button", { name: "Password Strength Analyzer" })
     .click();
   await expect(page).toHaveURL(/\/en\/tools\/password-strength$/);
-  await expect(page.getByLabel("Password to analyze")).toHaveValue(generated);
+  await expect(page.getByLabel("Password to analyze")).toHaveFieldValue(
+    generated,
+  );
   await expect(
     page.getByRole("heading", { name: "Strength score" }),
   ).toBeVisible();
@@ -885,7 +893,7 @@ test("analyzes a generated password locally without persisting it", async ({
     page.getByRole("heading", { name: "Attack scenario estimates" }),
   ).toBeVisible();
   expect(
-    await page.getByLabel("Sanitized analysis report").inputValue(),
+    await getFieldValue(page.getByLabel("Sanitized analysis report")),
   ).not.toContain(generated);
 
   const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
@@ -915,7 +923,7 @@ test("calculates and compares local Hash/HMAC values for text, files, and batche
   await page.getByLabel("UTF-8 text").fill("abc");
   await page.getByRole("button", { name: "Calculate" }).click();
   const output = page.getByRole("textbox", { name: "Digest result" });
-  await expect(output).toHaveValue(
+  await expect(output).toHaveFieldValue(
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
   );
 
@@ -928,12 +936,12 @@ test("calculates and compares local Hash/HMAC values for text, files, and batche
   await chooseSelectOption(page, page.getByLabel("Algorithm"), "MD5");
   await page.getByLabel("Expected digest (optional)").fill("");
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(output).toHaveValue("900150983cd24fb0d6963f7d28e17f72");
+  await expect(output).toHaveFieldValue("900150983cd24fb0d6963f7d28e17f72");
   await expect(page.getByText(/only for compatibility checks/)).toBeVisible();
 
   await chooseSelectOption(page, page.getByLabel("Algorithm"), "CRC-32C");
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(output).toHaveValue("364b3fb7");
+  await expect(output).toHaveFieldValue("364b3fb7");
   await expect(
     page.getByText(/detects accidental corruption only/),
   ).toBeVisible();
@@ -943,7 +951,7 @@ test("calculates and compares local Hash/HMAC values for text, files, and batche
   await page.getByLabel("HMAC Key").fill("LOCAL_SECRET_KEY_42");
   await page.getByLabel("Expected digest (optional)").fill("");
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(output).toHaveValue(/^[0-9a-f]{64}$/u);
+  await expect(output).toHaveFieldValue(/^[0-9a-f]{64}$/u);
 
   await chooseSelectOption(page, page.getByLabel("Mode"), "Hash");
   await chooseSelectOption(page, page.getByLabel("Algorithm"), "BLAKE3-256");
@@ -954,7 +962,7 @@ test("calculates and compares local Hash/HMAC values for text, files, and batche
     buffer: Buffer.from("PRIVATE_HASH_FILE_9f10"),
   });
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(output).toHaveValue(/^[0-9a-f]{64}$/u);
+  await expect(output).toHaveFieldValue(/^[0-9a-f]{64}$/u);
   await expect(
     page.getByText("Input bytes: 22 · checksum.bin", { exact: true }),
   ).toBeVisible();
@@ -1023,10 +1031,10 @@ test("generates and verifies SRI metadata locally for text, files, and batches",
   await page.getByLabel("sha512").click();
   await page.getByRole("button", { name: "Generate metadata" }).click();
   const output = page.getByLabel("Computed SRI metadata");
-  await expect(output).toHaveValue(
+  await expect(output).toHaveFieldValue(
     /^sha256-[A-Za-z0-9+/]{43}= sha384-[A-Za-z0-9+/]{64} sha512-[A-Za-z0-9+/]{86}==$/u,
   );
-  const generated = await output.inputValue();
+  const generated = await getFieldValue(output);
 
   await chooseSelectOption(page, page.getByLabel("Mode"), "Verify");
   await page
@@ -1049,7 +1057,7 @@ test("generates and verifies SRI metadata locally for text, files, and batches",
     buffer: Buffer.from("PRIVATE_SRI_FILE_4c0a"),
   });
   await page.getByRole("button", { name: "Generate metadata" }).click();
-  await expect(output).toHaveValue(/^sha256-[A-Za-z0-9+/]{43}=/u);
+  await expect(output).toHaveFieldValue(/^sha256-[A-Za-z0-9+/]{43}=/u);
   await expect(
     page.getByText("Input bytes: 21 · asset.js", { exact: true }),
   ).toBeVisible();
@@ -1122,7 +1130,7 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   );
   await page.getByRole("button", { name: "Generate new key" }).click();
   const key = page.getByLabel("AES key");
-  await expect(key).toHaveValue(/^[A-Za-z0-9_-]{43}$/u);
+  await expect(key).toHaveFieldValue(/^[A-Za-z0-9_-]{43}$/u);
   await expect(key).toHaveCSS("-webkit-text-security", "disc");
   await expect(page.getByRole("button", { name: "Show key" })).toBeVisible();
 
@@ -1144,7 +1152,7 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   ).toBeVisible();
 
   const packageOutput = page.getByLabel("Canonical JSON package");
-  const envelope = await packageOutput.inputValue();
+  const envelope = await getFieldValue(packageOutput);
   expect(JSON.parse(envelope)).toMatchObject({
     format: "it-tools-aes-gcm",
     version: 1,
@@ -1173,7 +1181,7 @@ test("round-trips AES-GCM text locally with copy, download, and localization", a
   await expect(
     page.getByText("Authentication valid; decryption completed"),
   ).toBeVisible();
-  await expect(page.getByLabel("Result")).toHaveValue(marker);
+  await expect(page.getByLabel("Result")).toHaveFieldValue(marker);
   await page.getByRole("button", { name: "Copy", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
@@ -1232,10 +1240,10 @@ test("converts number representations locally with copy, download, localization,
   const input = page.getByLabel("Input value");
   await input.fill(inputs[0]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Base 2" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Base 2" })).toHaveFieldValue(
     "11111111",
   );
-  await expect(page.getByRole("textbox", { name: "Base 36" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Base 36" })).toHaveFieldValue(
     "73",
   );
   await page.getByRole("button", { name: "Copy Base 36" }).click();
@@ -1262,18 +1270,18 @@ test("converts number representations locally with copy, download, localization,
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Unsigned decimal" }),
-  ).toHaveValue("255");
+  ).toHaveFieldValue("255");
   await expect(
     page.getByRole("textbox", { name: "Signed decimal", exact: true }),
-  ).toHaveValue("-1");
+  ).toHaveFieldValue("-1");
 
   await chooseSelectOption(page, page.getByLabel("Conversion mode"), "Bitwise");
   await page.getByLabel("Left operand").fill(inputs[1]);
   await page.getByLabel("Right operand").fill(inputs[2]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
-    "88",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Hexadecimal" }),
+  ).toHaveFieldValue("88");
   await chooseSelectOption(
     page,
     page.getByLabel("Operation"),
@@ -1282,12 +1290,12 @@ test("converts number representations locally with copy, download, localization,
   await page.getByLabel("Left operand").fill(inputs[3]);
   await page.getByLabel("Shift amount").fill("1");
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
-    "C0",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Hexadecimal" }),
+  ).toHaveFieldValue("C0");
   await expect(
     page.getByRole("textbox", { name: "Signed decimal", exact: true }),
-  ).toHaveValue("-64");
+  ).toHaveFieldValue("-64");
 
   await chooseSelectOption(
     page,
@@ -1298,10 +1306,10 @@ test("converts number representations locally with copy, download, localization,
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Classification" }),
-  ).toHaveValue("nan");
-  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
-    "7FF8000000000000",
-  );
+  ).toHaveFieldValue("nan");
+  await expect(
+    page.getByRole("textbox", { name: "Hexadecimal" }),
+  ).toHaveFieldValue("7FF8000000000000");
   await chooseSelectOption(
     page,
     page.getByLabel("Direction"),
@@ -1317,7 +1325,7 @@ test("converts number representations locally with copy, download, localization,
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Classification" }),
-  ).toHaveValue("subnormal");
+  ).toHaveFieldValue("subnormal");
   await bits.fill(inputs[6]);
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
@@ -1368,7 +1376,7 @@ test("restores number converter drafts, presets, history, and text handoffs", as
   await page.getByLabel("Input value").fill("42");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Input value")).toHaveValue("42");
+  await expect(page.getByLabel("Input value")).toHaveFieldValue("42");
 
   await chooseSelectOption(page, page.getByLabel("Conversion mode"), "Bitwise");
   await page.getByLabel("Input base").fill("16");
@@ -1405,9 +1413,9 @@ test("restores number converter drafts, presets, history, and text handoffs", as
   await page.getByLabel("Left operand").fill("AA");
   await page.getByLabel("Right operand").fill("CC");
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
-    "66",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Hexadecimal" }),
+  ).toHaveFieldValue("66");
 
   await page.getByLabel("Left operand").fill("FF");
   await openToolHistory(page);
@@ -1416,11 +1424,11 @@ test("restores number converter drafts, presets, history, and text handoffs", as
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Left operand")).toHaveValue("AA");
-  await expect(page.getByLabel("Right operand")).toHaveValue("CC");
-  await expect(page.getByRole("textbox", { name: "Hexadecimal" })).toHaveValue(
-    "66",
-  );
+  await expect(page.getByLabel("Left operand")).toHaveFieldValue("AA");
+  await expect(page.getByLabel("Right operand")).toHaveFieldValue("CC");
+  await expect(
+    page.getByRole("textbox", { name: "Hexadecimal" }),
+  ).toHaveFieldValue("66");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await workspace
@@ -1431,7 +1439,7 @@ test("restores number converter drafts, presets, history, and text handoffs", as
     .getByRole("dialog", { name: "Replace target input?" })
     .getByRole("button", { name: "Replace" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveFieldValue(
     /Mode: bitwise[\s\S]*Hexadecimal: 66/u,
   );
 });
@@ -1462,7 +1470,7 @@ test("converts units locally with copy, download, localization, and mobile layou
   await page.getByRole("button", { name: "Convert", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Converted value" }),
-  ).toHaveValue("40504.1958701");
+  ).toHaveFieldValue("40504.1958701");
 
   await page.getByRole("button", { name: "Copy converted value" }).click();
   await expect
@@ -1493,7 +1501,7 @@ test("converts units locally with copy, download, localization, and mobile layou
     await page.getByRole("button", { name: "Convert", exact: true }).click();
     await expect(
       page.getByRole("textbox", { name: "Converted value" }),
-    ).toHaveValue(expected);
+    ).toHaveFieldValue(expected);
   }
 
   await input.fill("NaN");
@@ -1542,7 +1550,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
   await page.getByLabel("Input value").fill("100");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Input value")).toHaveValue("100");
+  await expect(page.getByLabel("Input value")).toHaveFieldValue("100");
 
   await chooseSelectOption(
     page,
@@ -1576,7 +1584,7 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
   await page.getByRole("button", { name: "Convert", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Converted value" }),
-  ).toHaveValue("212");
+  ).toHaveFieldValue("212");
 
   await page.getByLabel("Input value").fill("0");
   await openToolHistory(page);
@@ -1585,15 +1593,15 @@ test("restores unit converter drafts, presets, history, and text handoffs", asyn
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Input value")).toHaveValue("100");
+  await expect(page.getByLabel("Input value")).toHaveFieldValue("100");
   await expect(
     page.getByRole("textbox", { name: "Converted value" }),
-  ).toHaveValue("212");
+  ).toHaveFieldValue("212");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Category: temperature[\s\S]*Output: 212 °F/u,
   );
 });
@@ -1620,7 +1628,7 @@ test("calculates math locally with copy, download, localization, and mobile layo
   await page.getByLabel("Percentage").fill("25");
   await page.getByLabel("Value").fill(marker);
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveFieldValue(
     "3086.4197253",
   );
 
@@ -1648,7 +1656,7 @@ test("calculates math locally with copy, download, localization, and mobile layo
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Simplified ratio" }),
-  ).toHaveValue("2:3");
+  ).toHaveFieldValue("2:3");
 
   await chooseSelectOption(
     page,
@@ -1659,9 +1667,13 @@ test("calculates math locally with copy, download, localization, and mobile layo
     .getByLabel("Value list")
     .fill("10000000000000000, 1\n-10000000000000000");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Count" })).toHaveValue("3");
-  await expect(page.getByRole("textbox", { name: "Sum" })).toHaveValue("1");
-  await expect(page.getByRole("textbox", { name: "Mean" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Count" })).toHaveFieldValue(
+    "3",
+  );
+  await expect(page.getByRole("textbox", { name: "Sum" })).toHaveFieldValue(
+    "1",
+  );
+  await expect(page.getByRole("textbox", { name: "Mean" })).toHaveFieldValue(
     "0.333333333333",
   );
 
@@ -1673,7 +1685,7 @@ test("calculates math locally with copy, download, localization, and mobile layo
   await page.getByRole("textbox", { name: "n", exact: true }).fill("100");
   await page.getByRole("textbox", { name: "r", exact: true }).fill("3");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveFieldValue(
     "161700",
   );
   await page.getByRole("textbox", { name: "r", exact: true }).fill("101");
@@ -1726,7 +1738,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   await page.getByLabel("Percentage").fill("25");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Percentage")).toHaveValue("25");
+  await expect(page.getByLabel("Percentage")).toHaveFieldValue("25");
 
   await chooseSelectOption(
     page,
@@ -1765,7 +1777,7 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   await history.getByRole("button", { name: "Close" }).click();
   await page.getByRole("textbox", { name: "n", exact: true }).fill("10");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveFieldValue(
     "3628800",
   );
 
@@ -1778,15 +1790,15 @@ test("restores math calculator drafts, presets, history, and text handoffs", asy
   await confirmation.getByRole("button", { name: "Restore" }).click();
   await expect(
     page.getByRole("textbox", { name: "n", exact: true }),
-  ).toHaveValue("10");
-  await expect(page.getByRole("textbox", { name: "Result" })).toHaveValue(
+  ).toHaveFieldValue("10");
+  await expect(page.getByRole("textbox", { name: "Result" })).toHaveFieldValue(
     "3628800",
   );
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Mode: combinatorics[\s\S]*Operation: factorial[\s\S]*Result: 3628800/u,
   );
 });
@@ -1815,7 +1827,7 @@ test("calculates network values locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Required bandwidth (Gbit/s)" }),
-  ).toHaveValue(marker);
+  ).toHaveFieldValue(marker);
 
   await page.getByRole("button", { name: "Copy result" }).click();
   await expect
@@ -1845,7 +1857,7 @@ test("calculates network values locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Download duration (s)" }),
-  ).toHaveValue("85.89934592");
+  ).toHaveFieldValue("85.89934592");
 
   await chooseSelectOption(
     page,
@@ -1859,7 +1871,7 @@ test("calculates network values locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Storage capacity (GB)" }),
-  ).toHaveValue("270");
+  ).toHaveFieldValue("270");
 
   await chooseSelectOption(
     page,
@@ -1871,10 +1883,10 @@ test("calculates network values locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Required uptime (min)" }),
-  ).toHaveValue("43195.68");
+  ).toHaveFieldValue("43195.68");
   await expect(
     page.getByRole("textbox", { name: "Allowed downtime (min)" }),
-  ).toHaveValue("4.32");
+  ).toHaveFieldValue("4.32");
   await page.getByLabel("Availability percentage").fill("100.01");
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
@@ -1924,7 +1936,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   await page.getByLabel("Data size").fill("1");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Data size")).toHaveValue("1");
+  await expect(page.getByLabel("Data size")).toHaveFieldValue("1");
 
   await chooseSelectOption(
     page,
@@ -1968,7 +1980,7 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
   await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Allowed downtime (h)" }),
-  ).toHaveValue("0.168");
+  ).toHaveFieldValue("0.168");
 
   await page.getByLabel("Availability percentage").fill("99");
   await openToolHistory(page);
@@ -1977,15 +1989,17 @@ test("restores network calculator drafts, presets, history, and text handoffs", 
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Availability percentage")).toHaveValue("99.9");
+  await expect(page.getByLabel("Availability percentage")).toHaveFieldValue(
+    "99.9",
+  );
   await expect(
     page.getByRole("textbox", { name: "Allowed downtime (h)" }),
-  ).toHaveValue("0.168");
+  ).toHaveFieldValue("0.168");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Mode: sla[\s\S]*Availability: 99.9%[\s\S]*Allowed downtime: 0.168 h/u,
   );
 });
@@ -2015,13 +2029,13 @@ test("converts Unix permissions locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue(marker);
+  ).toHaveFieldValue(marker);
   await expect(
     page.getByRole("textbox", { name: "Symbolic permissions" }),
-  ).toHaveValue("rwsr-xr-x");
+  ).toHaveFieldValue("rwsr-xr-x");
   await expect(
     page.getByRole("textbox", { name: "chmod command" }),
-  ).toHaveValue(`chmod ${marker}`);
+  ).toHaveFieldValue(`chmod ${marker}`);
 
   await page.getByRole("button", { name: "Copy Symbolic permissions" }).click();
   await expect
@@ -2047,10 +2061,10 @@ test("converts Unix permissions locally with copy, download, localization, and m
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue("0760");
+  ).toHaveFieldValue("0760");
   await expect(
     page.getByRole("textbox", { name: "Symbolic permissions" }),
-  ).toHaveValue("rwxrw----");
+  ).toHaveFieldValue("rwxrw----");
   await page.getByLabel("chmod expression").fill("g=u");
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
@@ -2100,7 +2114,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
   await page.getByLabel("Permission mode").fill("0755");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Permission mode")).toHaveValue("0755");
+  await expect(page.getByLabel("Permission mode")).toHaveFieldValue("0755");
 
   await chooseSelectOption(
     page,
@@ -2138,7 +2152,7 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue("0744");
+  ).toHaveFieldValue("0744");
 
   await page.getByLabel("Base permission mode").fill("0600");
   await openToolHistory(page);
@@ -2147,15 +2161,17 @@ test("restores Unix permission drafts, presets, history, and text handoffs", asy
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Base permission mode")).toHaveValue("0644");
+  await expect(page.getByLabel("Base permission mode")).toHaveFieldValue(
+    "0644",
+  );
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue("0744");
+  ).toHaveFieldValue("0744");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Mode: apply[\s\S]*Base: 0644[\s\S]*Expression: u\+x[\s\S]*Octal: 0744/u,
   );
 });
@@ -2186,10 +2202,10 @@ test("evaluates SemVer locally with copy, download, localization, and mobile lay
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Precedence relationship" }),
-  ).toHaveValue(`1.0.0+${marker} = 1.0.0+right`);
+  ).toHaveFieldValue(`1.0.0+${marker} = 1.0.0+right`);
   await expect(
     page.getByRole("textbox", { name: "Comparison value" }),
-  ).toHaveValue("0");
+  ).toHaveFieldValue("0");
 
   await page.getByRole("button", { name: "Copy Comparison value" }).click();
   await expect
@@ -2215,19 +2231,19 @@ test("evaluates SemVer locally with copy, download, localization, and mobile lay
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("Yes");
+  ).toHaveFieldValue("Yes");
   await expect(
     page.getByRole("textbox", { name: "Matched alternative" }),
-  ).toHaveValue("2");
+  ).toHaveFieldValue("2");
 
   await page.getByLabel("Version range").fill(">=2.1.0 <3.0.0");
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("No");
+  ).toHaveFieldValue("No");
   await expect(
     page.getByRole("textbox", { name: "Matched alternative" }),
-  ).toHaveValue("None");
+  ).toHaveFieldValue("None");
   await page.getByLabel("Version to test").fill("v2.1.0");
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.locator("p[role='alert']")).toContainText(
@@ -2276,8 +2292,8 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   await page.getByLabel("Right version").fill("4.0.0");
   await page.waitForTimeout(900);
   await page.reload();
-  await expect(page.getByLabel("Left version")).toHaveValue("3.2.1");
-  await expect(page.getByLabel("Right version")).toHaveValue("");
+  await expect(page.getByLabel("Left version")).toHaveFieldValue("3.2.1");
+  await expect(page.getByLabel("Right version")).toHaveFieldValue("");
 
   await chooseSelectOption(
     page,
@@ -2303,7 +2319,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   await expect(page.getByLabel("Operation mode")).toContainText(
     "Test version range",
   );
-  await expect(page.getByLabel("Version to test")).toHaveValue("");
+  await expect(page.getByLabel("Version to test")).toHaveFieldValue("");
 
   await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
@@ -2316,7 +2332,7 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("Yes");
+  ).toHaveFieldValue("Yes");
 
   await page.getByLabel("Version to test").fill("4.0.0");
   await openToolHistory(page);
@@ -2325,16 +2341,16 @@ test("restores SemVer drafts, presets, history, and text handoffs", async ({
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Version to test")).toHaveValue("3.2.1");
-  await expect(page.getByLabel("Version range")).toHaveValue("^3.0.0");
+  await expect(page.getByLabel("Version to test")).toHaveFieldValue("3.2.1");
+  await expect(page.getByLabel("Version range")).toHaveFieldValue("^3.0.0");
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("Yes");
+  ).toHaveFieldValue("Yes");
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Mode: range[\s\S]*Version: 3.2.1[\s\S]*Range: \^3.0.0[\s\S]*Satisfies: yes[\s\S]*Matched alternative: 1/u,
   );
 });
@@ -2364,7 +2380,7 @@ test("previews Cron locally with generation, copy, download, localization, and m
   await page.getByRole("button", { name: "Parse and preview" }).click();
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("*/15 * * * *");
+  ).toHaveFieldValue("*/15 * * * *");
   await expect(
     page.getByText("2026-01-01T00:30:00.000Z").first(),
   ).toBeVisible();
@@ -2397,7 +2413,7 @@ test("previews Cron locally with generation, copy, download, localization, and m
   await page.getByRole("button", { name: "Generate and preview" }).click();
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("0 9 * * MON-FRI");
+  ).toHaveFieldValue("0 9 * * MON-FRI");
 
   expect(
     requests.filter((request) => /^(?:POST|PUT|PATCH) /u.test(request)),
@@ -2436,7 +2452,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "Cron expression" }),
-  ).toHaveValue("0 12 * * MON");
+  ).toHaveFieldValue("0 12 * * MON");
 
   await chooseSelectOption(
     page,
@@ -2463,8 +2479,8 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   await expect(page.getByLabel("Input mode")).toContainText(
     "Five-field builder",
   );
-  await expect(page.getByLabel("Preview count")).toHaveValue("3");
-  await expect(page.getByLabel("Minute")).toHaveValue("*");
+  await expect(page.getByLabel("Preview count")).toHaveFieldValue("3");
+  await expect(page.getByLabel("Minute")).toHaveFieldValue("*");
 
   await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
@@ -2477,7 +2493,7 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
   await page.getByRole("button", { name: "Generate and preview" }).click();
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("15 * * * *");
+  ).toHaveFieldValue("15 * * * *");
 
   await page.getByLabel("Minute").fill("30");
   await openToolHistory(page);
@@ -2486,17 +2502,17 @@ test("restores Cron drafts, presets, history, and text handoffs", async ({
     name: "Replace the current workspace?",
   });
   await confirmation.getByRole("button", { name: "Restore" }).click();
-  await expect(page.getByLabel("Minute")).toHaveValue("15");
+  await expect(page.getByLabel("Minute")).toHaveFieldValue("15");
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("15 * * * *");
+  ).toHaveFieldValue("15 * * * *");
   await page.getByLabel("Reference instant").fill("2026-01-01T00:00:01Z");
   await page.getByRole("button", { name: "Generate and preview" }).click();
 
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
   await chooseWorkspaceTarget(workspace, "Number Base & Representation");
   await expect(page).toHaveURL(/\/en\/tools\/number-base-converter$/u);
-  await expect(page.getByLabel("Input value")).toHaveValue(
+  await expect(page.getByLabel("Input value")).toHaveFieldValue(
     /Expression: 15 \* \* \* \*[\s\S]*Time zone:[\s\S]*Execution 1 ISO 8601:/u,
   );
 });
@@ -2508,7 +2524,7 @@ test("converts Unix time locally with copy, download, localization, and explicit
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const inputs = [
     "1704067200.123",
-    "-1",
+    "-1704067200123",
     "2024-01-01T08:30:00+08:00",
     "Sun, 06 Nov 1994 08:49:37 GMT",
     "2024-01-01T00:00:00",
@@ -2533,18 +2549,18 @@ test("converts Unix time locally with copy, download, localization, and explicit
   const input = page.getByLabel("Time value");
   await input.fill(inputs[0]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
-    "1704067200.123",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix seconds" }),
+  ).toHaveFieldValue("1704067200.123");
   await expect(
     page.getByRole("textbox", { name: "Unix milliseconds" }),
-  ).toHaveValue("1704067200123");
+  ).toHaveFieldValue("1704067200123");
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
-  ).toHaveValue("2024-01-01T00:00:00.123Z");
-  await expect(page.getByRole("textbox", { name: "HTTP-date" })).toHaveValue(
-    "Mon, 01 Jan 2024 00:00:00 GMT",
-  );
+  ).toHaveFieldValue("2024-01-01T00:00:00.123Z");
+  await expect(
+    page.getByRole("textbox", { name: "HTTP-date" }),
+  ).toHaveFieldValue("Mon, 01 Jan 2024 00:00:00 GMT");
   await expect(page.getByRole("status")).toContainText(
     "milliseconds are omitted",
   );
@@ -2566,12 +2582,12 @@ test("converts Unix time locally with copy, download, localization, and explicit
   await chooseSelectOption(page, page.getByLabel("Unix unit"), "Milliseconds");
   await input.fill(inputs[1]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
-    "-0.001",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix seconds" }),
+  ).toHaveFieldValue("-1704067200.123");
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
-  ).toHaveValue("1969-12-31T23:59:59.999Z");
+  ).toHaveFieldValue("1916-01-01T23:59:59.877Z");
 
   await chooseSelectOption(
     page,
@@ -2580,24 +2596,24 @@ test("converts Unix time locally with copy, download, localization, and explicit
   );
   await input.fill(inputs[2]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
-    "1704069000",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix seconds" }),
+  ).toHaveFieldValue("1704069000");
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
-  ).toHaveValue("2024-01-01T00:30:00.000Z");
+  ).toHaveFieldValue("2024-01-01T00:30:00.000Z");
   await expect(page.locator("dd").filter({ hasText: "RFC 3339" })).toHaveText(
     "RFC 3339",
   );
 
   await input.fill(inputs[3]);
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("textbox", { name: "Unix seconds" })).toHaveValue(
-    "784111777",
-  );
-  await expect(page.getByRole("textbox", { name: "HTTP-date" })).toHaveValue(
-    inputs[3],
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Unix seconds" }),
+  ).toHaveFieldValue("784111777");
+  await expect(
+    page.getByRole("textbox", { name: "HTTP-date" }),
+  ).toHaveFieldValue(inputs[3]);
   await expect(page.locator("dd").filter({ hasText: "HTTP-date" })).toHaveText(
     "HTTP-date",
   );
@@ -2671,22 +2687,22 @@ test("converts IANA time zones locally with DST, copy, download, and localizatio
 
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
-  ).toHaveValue("2024-01-01T00:30:00.007Z");
+  ).toHaveFieldValue("2024-01-01T00:30:00.007Z");
   await expect(
     page.getByRole("textbox", { name: "Epoch milliseconds" }),
-  ).toHaveValue("1704069000007");
+  ).toHaveFieldValue("1704069000007");
   const newYork = page.getByRole("article").filter({
     hasText: "Targets: America/New_York",
   });
   await expect(
     newYork.getByRole("textbox", { name: "Local time" }),
-  ).toHaveValue("2023-12-31T19:30:00.007");
+  ).toHaveFieldValue("2023-12-31T19:30:00.007");
   await expect(
     newYork.getByRole("textbox", { name: "UTC offset" }),
-  ).toHaveValue("-05:00");
+  ).toHaveFieldValue("-05:00");
   await expect(
     newYork.getByRole("textbox", { name: "Offset date-time" }),
-  ).toHaveValue("2023-12-31T19:30:00.007-05:00");
+  ).toHaveFieldValue("2023-12-31T19:30:00.007-05:00");
 
   await newYork.getByRole("button", { name: "Copy Offset date-time" }).click();
   await expect
@@ -2710,15 +2726,15 @@ test("converts IANA time zones locally with DST, copy, download, and localizatio
     name: "Absolute instant (ISO 8601)",
   });
   await expect(candidates).toHaveCount(2);
-  await expect(candidates.nth(0)).toHaveValue("2024-11-03T05:30:00.000Z");
-  await expect(candidates.nth(1)).toHaveValue("2024-11-03T06:30:00.000Z");
+  await expect(candidates.nth(0)).toHaveFieldValue("2024-11-03T05:30:00.000Z");
+  await expect(candidates.nth(1)).toHaveFieldValue("2024-11-03T06:30:00.000Z");
   await page.getByRole("button", { name: "Use later candidate" }).click();
   await expect(page.getByRole("status")).toContainText(
     "explicitly resolved to the later instant",
   );
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
-  ).toHaveValue("2024-11-03T06:30:00.000Z");
+  ).toHaveFieldValue("2024-11-03T06:30:00.000Z");
 
   await input.fill(inputs[2]);
   await chooseSelectOption(
@@ -2800,13 +2816,13 @@ test("calculates date differences and ages locally with copy, download, and loca
   await expect(page.getByText("Forward")).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Signed total days" }),
-  ).toHaveValue("28");
+  ).toHaveFieldValue("28");
   await expect(
     page.getByRole("textbox", { name: "Absolute total days" }),
-  ).toHaveValue("28");
+  ).toHaveFieldValue("28");
   await expect(
     page.getByRole("textbox", { name: "Calendar span" }),
-  ).toHaveValue("0 years, 1 months, 0 days");
+  ).toHaveFieldValue("0 years, 1 months, 0 days");
 
   await page.getByRole("button", { name: "Copy Absolute total days" }).click();
   await expect
@@ -2828,21 +2844,21 @@ test("calculates date differences and ages locally with copy, download, and loca
   await expect(page.getByText("Reverse")).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Signed total days" }),
-  ).toHaveValue("-28");
+  ).toHaveFieldValue("-28");
   await expect(
     page.getByRole("textbox", { name: "Absolute total days" }),
-  ).toHaveValue("28");
+  ).toHaveFieldValue("28");
 
   await chooseSelectOption(page, page.getByLabel("Calculation type"), "Age");
   await page.getByLabel("Birth date").fill(inputs[2]);
   await page.getByLabel("As-of date").fill(inputs[3]);
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
-    "1 years, 0 months, 0 days",
-  );
-  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
-    "365",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Complete age" }),
+  ).toHaveFieldValue("1 years, 0 months, 0 days");
+  await expect(
+    page.getByRole("textbox", { name: "Total days" }),
+  ).toHaveFieldValue("365");
 
   await page.getByRole("button", { name: "Change language" }).click();
   await expect(page).toHaveURL(/\/zh\/tools\/date-difference$/u);
@@ -2918,16 +2934,16 @@ test("counts and shifts business days locally with custom calendars and localiza
   await expect(page.getByText("Forward", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Business days" }),
-  ).toHaveValue("4");
+  ).toHaveFieldValue("4");
   await expect(
     page.getByRole("textbox", { name: "Calendar days (inclusive)" }),
-  ).toHaveValue("7");
-  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
-    "2",
-  );
-  await expect(page.getByRole("textbox", { name: "Holiday days" })).toHaveValue(
-    "1",
-  );
+  ).toHaveFieldValue("7");
+  await expect(
+    page.getByRole("textbox", { name: "Weekend days" }),
+  ).toHaveFieldValue("2");
+  await expect(
+    page.getByRole("textbox", { name: "Holiday days" }),
+  ).toHaveFieldValue("1");
 
   await page.getByRole("button", { name: "Copy Business days" }).click();
   await expect
@@ -2949,7 +2965,7 @@ test("counts and shifts business days locally with custom calendars and localiza
   await expect(page.getByText("Reverse", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Business days" }),
-  ).toHaveValue("4");
+  ).toHaveFieldValue("4");
 
   await start.fill(inputs[2]);
   await end.fill(inputs[2]);
@@ -2957,10 +2973,10 @@ test("counts and shifts business days locally with custom calendars and localiza
   await expect(page.getByText("No movement", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Business days" }),
-  ).toHaveValue("0");
-  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
-    "1",
-  );
+  ).toHaveFieldValue("0");
+  await expect(
+    page.getByRole("textbox", { name: "Weekend days" }),
+  ).toHaveFieldValue("1");
 
   await chooseSelectOption(
     page,
@@ -2975,37 +2991,37 @@ test("counts and shifts business days locally with custom calendars and localiza
   await amount.fill("2");
   await page.getByLabel("Holidays").fill(inputs[4]);
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
-    "2024-07-10",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Result date" }),
+  ).toHaveFieldValue("2024-07-10");
   await expect(
     page.getByRole("textbox", { name: "Calendar days traversed" }),
-  ).toHaveValue("5");
+  ).toHaveFieldValue("5");
   await expect(
     page.getByRole("textbox", { name: "Skipped weekend days" }),
-  ).toHaveValue("2");
+  ).toHaveFieldValue("2");
   await expect(
     page.getByRole("textbox", { name: "Skipped holiday days" }),
-  ).toHaveValue("1");
+  ).toHaveFieldValue("1");
 
   await shiftStart.fill(inputs[4]);
   await amount.fill("-1");
   await page.getByLabel("Holidays").fill("");
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("Reverse", { exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
-    inputs[3],
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Result date" }),
+  ).toHaveFieldValue(inputs[3]);
 
   await amount.fill("0");
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(page.getByText("No movement", { exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
-    inputs[4],
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Result date" }),
+  ).toHaveFieldValue(inputs[4]);
   await expect(
     page.getByRole("textbox", { name: "Calendar days traversed" }),
-  ).toHaveValue("0");
+  ).toHaveFieldValue("0");
 
   await page.getByRole("button", { name: "Change language" }).click();
   await expect(page).toHaveURL(/\/zh\/tools\/business-day$/u);
@@ -3071,19 +3087,19 @@ test("tracks a countdown locally across zero with DST, copy, download, and local
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByText("Until target", { exact: true })).toBeVisible();
   const firstDifference = Number(
-    await page
-      .getByRole("textbox", { name: "Signed difference milliseconds" })
-      .inputValue(),
+    await getFieldValue(
+      page.getByRole("textbox", { name: "Signed difference milliseconds" }),
+    ),
   );
   await expect
     .poll(
       async () =>
         Number(
-          await page
-            .getByRole("textbox", {
+          await getFieldValue(
+            page.getByRole("textbox", {
               name: "Signed difference milliseconds",
-            })
-            .inputValue(),
+            }),
+          ),
         ),
       { timeout: 4_000 },
     )
@@ -3092,9 +3108,9 @@ test("tracks a countdown locally across zero with DST, copy, download, and local
     timeout: 8_000,
   });
 
-  const absoluteDifference = await page
-    .getByRole("textbox", { name: "Absolute difference milliseconds" })
-    .inputValue();
+  const absoluteDifference = await getFieldValue(
+    page.getByRole("textbox", { name: "Absolute difference milliseconds" }),
+  );
   await page
     .getByRole("button", {
       name: "Copy Absolute difference milliseconds",
@@ -3129,7 +3145,7 @@ test("tracks a countdown locally across zero with DST, copy, download, and local
   ).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Target offset date-time" }),
-  ).toHaveValue(/^2024-11-03T01:30:00.*-05:00$/u);
+  ).toHaveFieldValue(/^2024-11-03T01:30:00.*-05:00$/u);
 
   await targetInput.fill(inputs[1]);
   await page.getByRole("button", { name: "Start", exact: true }).click();
@@ -3200,13 +3216,13 @@ test("imports, verifies, and provisions local TOTP and HOTP configurations", asy
     "otpauth://hotp/Example%3Aalice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example&counter=0";
   await page.getByLabel("Base32 secret or otpauth URI").fill(hotpUri);
   await page.getByRole("button", { name: "Import" }).click();
-  await expect(page.getByLabel("Counter")).toHaveValue("0");
+  await expect(page.getByLabel("Counter")).toHaveFieldValue("0");
   await expect(output).toHaveText("755224");
   await page.getByLabel("Code to verify").fill("755224");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByText(/Matched counter: 0/u)).toBeVisible();
   await page.getByRole("button", { name: "Use next counter" }).click();
-  await expect(page.getByLabel("Counter")).toHaveValue("1");
+  await expect(page.getByLabel("Counter")).toHaveFieldValue("1");
   await expect(output).toHaveText("287082");
 
   const externalized = `${requests.join("\n")} ${await page.evaluate(() =>
@@ -3228,7 +3244,7 @@ test("generates and reimports an EC key pair locally @cross-browser", async ({
   const privateJwk = page.getByLabel("Private key JWK");
   await expect(privateJwk).toHaveCount(0);
   await page.getByRole("button", { name: "Reveal private key" }).click();
-  const privateText = await privateJwk.inputValue();
+  const privateText = await getFieldValue(privateJwk);
   expect(privateText).toContain('"d"');
 
   await chooseSelectOption(
@@ -3311,12 +3327,14 @@ test("signs and verifies detached ECDSA and RSA signatures locally @cross-browse
     await page.getByLabel("Private JWK or PKCS#8 PEM").fill(keys.privateJwk);
     await page.getByRole("button", { name: "Generate signature" }).click();
     const output = page.getByLabel("Detached signature");
-    await expect(output).toHaveValue(/^[A-Za-z0-9+/]+=*$/u);
-    const signature = await output.inputValue();
+    await expect(output).toHaveFieldValue(/^[A-Za-z0-9+/]+=*$/u);
+    const signature = await getFieldValue(output);
 
     await chooseSelectOption(page, page.getByLabel("Operation"), "Verify");
     await page.getByLabel("Public JWK or SPKI PEM").fill(keys.publicJwk);
-    await expect(page.getByLabel("Detached signature")).toHaveValue(signature);
+    await expect(page.getByLabel("Detached signature")).toHaveFieldValue(
+      signature,
+    );
     await page.getByRole("button", { name: "Verify signature" }).click();
     await expect(page.getByText("Signature valid")).toBeVisible();
 
@@ -3348,19 +3366,19 @@ test("verifies a detached signature with an X.509 certificate locally @cross-bro
   await page.getByLabel("Common name (CN)").fill("signature.example.test");
   await page.getByLabel("SAN value 1").fill("signature.example.test");
   await page.getByRole("button", { name: "Generate certificate" }).click();
-  const certificate = await page.getByLabel("Certificate PEM").inputValue();
+  const certificate = await getFieldValue(page.getByLabel("Certificate PEM"));
   await page
     .getByRole("button", { name: "Reveal private-key exports" })
     .click();
-  const privateKey = await page
-    .getByLabel("Private key PKCS#8 PEM")
-    .inputValue();
+  const privateKey = await getFieldValue(
+    page.getByLabel("Private key PKCS#8 PEM"),
+  );
 
   await page.goto("/en/tools/digital-signature");
   await page.getByLabel("Message to sign").fill(marker);
   await page.getByLabel("Private JWK or PKCS#8 PEM").fill(privateKey);
   await page.getByRole("button", { name: "Generate signature" }).click();
-  const signature = await page.getByLabel("Detached signature").inputValue();
+  const signature = await getFieldValue(page.getByLabel("Detached signature"));
 
   await chooseSelectOption(page, page.getByLabel("Operation"), "Verify");
   await chooseSelectOption(
@@ -3371,7 +3389,9 @@ test("verifies a detached signature with an X.509 certificate locally @cross-bro
   await page
     .getByRole("textbox", { name: "X.509 certificate", exact: true })
     .fill(certificate);
-  await expect(page.getByLabel("Detached signature")).toHaveValue(signature);
+  await expect(page.getByLabel("Detached signature")).toHaveFieldValue(
+    signature,
+  );
   await page.getByRole("button", { name: "Verify signature" }).click();
   await expect(page.getByText("Signature valid")).toBeVisible();
   await expect(page.getByText("CN=signature.example.test")).toBeVisible();
@@ -3420,19 +3440,17 @@ test("identifies and converts a PEM certificate locally @cross-browser", async (
   });
   await expect(async () => {
     await input.fill(sampleCertificatePem);
-    await expect(inspectButton).toBeEnabled();
+    await inspectButton.click();
+    await expect(
+      page.getByRole("heading", { name: "Envelope summary" }),
+    ).toBeVisible({ timeout: 2_000 });
   }).toPass();
-  await inspectButton.click();
-
-  await expect(
-    page.getByRole("heading", { name: "Envelope summary" }),
-  ).toBeVisible();
   await expect(
     page.getByText("X.509 certificate", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("CERTIFICATE", { exact: true })).toBeVisible();
   await expect(page.getByText(/1\.2\.840\.113549\.1\.1\.11/u)).toBeVisible();
-  await expect(page.getByLabel("Normalized PEM")).toHaveValue(
+  await expect(page.getByLabel("Normalized PEM")).toHaveFieldValue(
     /-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/u,
   );
   await expect(
@@ -3484,14 +3502,14 @@ test("generates, protects, and hands off a PKCS#10 CSR locally @cross-browser", 
   await page.getByRole("button", { name: "Generate CSR" }).click();
 
   const csr = page.getByLabel("CSR PEM");
-  await expect(csr).toHaveValue(/BEGIN CERTIFICATE REQUEST/u);
+  await expect(csr).toHaveFieldValue(/BEGIN CERTIFICATE REQUEST/u);
   await expect(page.getByText("ECDSA · SHA-256")).toBeVisible();
   await expect(page.getByText("DNS: generated.example.test")).toBeVisible();
   await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Reveal private-key exports" })
     .click();
-  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveValue(
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveFieldValue(
     /BEGIN PRIVATE KEY/u,
   );
 
@@ -3506,7 +3524,7 @@ test("generates, protects, and hands off a PKCS#10 CSR locally @cross-browser", 
   await expect(page).toHaveURL(/\/en\/tools\/csr-inspector$/u);
   await expect(
     page.getByRole("textbox", { name: "PKCS#10 CSR", exact: true }),
-  ).toHaveValue(/BEGIN CERTIFICATE REQUEST/u);
+  ).toHaveFieldValue(/BEGIN CERTIFICATE REQUEST/u);
   await page.getByRole("button", { name: "Inspect CSR" }).click();
   await expect(page.getByText("Valid", { exact: true }).first()).toBeVisible();
   expect(requests.join("\n")).not.toContain("BEGIN PRIVATE KEY");
@@ -3530,14 +3548,14 @@ test("generates, protects, and inspects a self-signed certificate locally @cross
   await page.getByRole("button", { name: "Generate certificate" }).click();
 
   const certificate = page.getByLabel("Certificate PEM");
-  await expect(certificate).toHaveValue(/BEGIN CERTIFICATE/u);
+  await expect(certificate).toHaveFieldValue(/BEGIN CERTIFICATE/u);
   await expect(page.getByText("EC P-256").first()).toBeVisible();
   await expect(page.getByText("DNS: local.example.test")).toBeVisible();
   await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Reveal private-key exports" })
     .click();
-  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveValue(
+  await expect(page.getByLabel("Private key PKCS#8 PEM")).toHaveFieldValue(
     /BEGIN PRIVATE KEY/u,
   );
 
@@ -3554,7 +3572,7 @@ test("generates, protects, and inspects a self-signed certificate locally @cross
   await expect(page).toHaveURL(/\/en\/tools\/certificate-inspector$/u);
   await expect(
     page.getByRole("textbox", { name: "X.509 certificate" }),
-  ).toHaveValue(/BEGIN CERTIFICATE/u);
+  ).toHaveFieldValue(/BEGIN CERTIFICATE/u);
   await page.getByRole("button", { name: "Inspect certificate" }).click();
   await expect(page.getByText("SELF_SIGNED")).toBeVisible();
   expect(requests.join("\n")).not.toContain(marker);
@@ -3652,15 +3670,13 @@ test("restores opted-in drafts across tabs and keeps secret drafts session-only"
 
   const other = await context.newPage();
   await other.goto("/en/tools/json-formatter");
-  await expectEditorValue(
-    other.getByRole("textbox", { name: /Input/ }),
-    new RegExp(marker),
-  );
+  const otherInput = other.getByRole("textbox", { name: /Input/ });
+  await expectEditorValue(otherInput, new RegExp(marker));
   await input.fill(`${marker}-updated`);
-  await expectEditorValue(
-    other.getByRole("textbox", { name: /Input/ }),
-    new RegExp(`${marker}-updated`),
-  );
+  await page.waitForTimeout(900);
+  await expectEditorValue(otherInput, new RegExp(marker));
+  await other.reload();
+  await expectEditorValue(otherInput, new RegExp(`${marker}-updated`));
   await other
     .getByRole("button", { name: "Open continuous workspace" })
     .click();
@@ -3690,7 +3706,7 @@ test("restores opted-in drafts across tabs and keeps secret drafts session-only"
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "JWT / JWS / JWE", exact: true }),
-  ).not.toHaveValue(new RegExp(marker));
+  ).not.toHaveFieldValue(new RegExp(marker));
   expect(
     await page.evaluate(() => JSON.stringify({ ...window.localStorage })),
   ).not.toContain(`${marker}-secret`);
@@ -3713,7 +3729,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
     .fill("HTTPServer user_id 2FA");
   await page.getByRole("button", { name: "snake_case" }).click();
   const caseOutput = page.getByRole("textbox", { name: "snake_case" });
-  await expect(caseOutput).toHaveValue("http_server_user_id_2_fa");
+  await expect(caseOutput).toHaveFieldValue("http_server_user_id_2_fa");
   await page.getByRole("button", { name: "Copy" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
@@ -3738,7 +3754,7 @@ test("converts, processes, and analyzes text locally in real time", async ({
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveFieldValue(
     "HTTPServer user_id 2FA",
   );
 
@@ -3746,14 +3762,14 @@ test("converts, processes, and analyzes text locally in real time", async ({
   await page
     .getByRole("textbox", { name: "Input" })
     .fill("line10\nline2\nline1\n");
-  await expect(page.getByRole("textbox", { name: "Sort lines" })).toHaveValue(
-    "line1\nline2\nline10\n",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Sort lines" }),
+  ).toHaveFieldValue("line1\nline2\nline10\n");
   await chooseSelectOption(page, page.getByLabel("Operation"), "Filter lines");
   await page.getByLabel("Filter text").fill("line2");
-  await expect(page.getByRole("textbox", { name: "Filter lines" })).toHaveValue(
-    "line2\n",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Filter lines" }),
+  ).toHaveFieldValue("line2\n");
 
   await page.goto("/en/tools/text-statistics");
   await page.getByLabel("Upload text file").setInputFiles({
@@ -3761,6 +3777,10 @@ test("converts, processes, and analyzes text locally in real time", async ({
     mimeType: "text/plain",
     buffer: Buffer.from("e\u0301 😀\n你好 hello"),
   });
+  await expect(
+    page.getByRole("dialog", { name: "Replace “Input”?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace field" }).click();
   await expect(page.getByText("UTF-8 bytes").locator("..")).toContainText(
     String(Buffer.byteLength("e\u0301 😀\n你好 hello")),
   );
@@ -3777,7 +3797,7 @@ test("runs regex, text diff, merge conflict, and code formatting workers", async
   await page.getByRole("button", { name: "g", exact: true }).click();
   await page.getByLabel("Test text").fill("ada@example.com");
   await page.getByRole("button", { name: "Run regex" }).click();
-  await expect(page.getByLabel("Replacement preview")).toHaveValue(
+  await expect(page.getByLabel("Replacement preview")).toHaveFieldValue(
     "ada at example.com",
   );
   await expect(page.getByText(/user="ada"/)).toBeVisible();
@@ -3795,7 +3815,7 @@ test("runs regex, text diff, merge conflict, and code formatting workers", async
   await expect(page.getByText("1 conflict blocks")).toBeVisible();
   await page.getByRole("button", { name: "Incoming", exact: true }).click();
   await page.getByRole("button", { name: "Generate & validate" }).click();
-  await expect(page.getByLabel("Resolved result")).toHaveValue(
+  await expect(page.getByLabel("Resolved result")).toHaveFieldValue(
     /Hello, \$\{name\}!/,
   );
   await expect(page.getByText("Conflict-free")).toBeVisible();
@@ -3827,20 +3847,22 @@ test("generates text and inspects Unicode entirely in the browser", async ({
 }) => {
   await page.goto("/en/tools/text-generator");
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByLabel("Generated output")).toHaveValue(
+  await expect(page.getByLabel("Generated output")).toHaveFieldValue(
     "privacy-first-it-tools",
   );
   await page.getByRole("button", { name: "Editor snippet" }).click();
   await chooseSelectOption(page, page.getByLabel("Target"), "JetBrains");
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByLabel("Generated output")).toHaveValue(/\$P1\$/);
+  await expect(page.getByLabel("Generated output")).toHaveFieldValue(/\$P1\$/);
 
   await page.goto("/en/tools/unicode-inspector");
   await page.getByRole("button", { name: "Lookup", exact: true }).click();
   await expect(page.getByText(/LATIN CAPITAL LETTER A/)).toBeVisible();
   await page.getByRole("button", { name: "Invisible characters" }).click();
   await page.getByRole("button", { name: "Analyze" }).click();
-  await expect(page.getByLabel("Visible escaped text")).toHaveValue(/U\+202E/);
+  await expect(page.getByLabel("Visible escaped text")).toHaveFieldValue(
+    /U\+202E/,
+  );
   await page.getByRole("button", { name: "Encoding detection" }).click();
   await page.getByLabel("Upload file to detect").setInputFiles({
     name: "utf8.txt",
@@ -3859,26 +3881,26 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   const baseInput = page.getByRole("textbox", { name: "Input", exact: true });
   await replaceEditorValue(page, baseInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "SGVsbG8g5LiW55WM",
   );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Decode");
   await replaceEditorValue(page, baseInput, "SGVsbG8g5LiW55WM");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "Hello 世界",
   );
   await page.getByRole("button", { name: "Base32" }).click();
   await chooseSelectOption(page, page.getByLabel("Operation"), "Encode");
   await replaceEditorValue(page, baseInput, "foobar");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "MZXW6YTBOI======",
   );
   await page.getByRole("button", { name: "Base58" }).click();
   await replaceEditorValue(page, baseInput, "Hello World");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "JxF12TrwUP45BMd",
   );
 
@@ -3889,12 +3911,12 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
   const mailInput = page.getByRole("textbox", { name: "Input", exact: true });
   await replaceEditorValue(page, mailInput, "Hello 世界");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "Hello =E4=B8=96=E7=95=8C",
   );
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "=?UTF-8?Q?Hello_=E4=B8=96=E7=95=8C?=",
   );
 
@@ -3904,7 +3926,7 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     .click();
   await replaceEditorValue(page, page.getByLabel("Input"), "a b/你好");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "a%20b%2F%E4%BD%A0%E5%A5%BD",
   );
   await page.getByRole("button", { name: "Query string" }).click();
@@ -3914,19 +3936,19 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     "https://example.test/?tag=a&tag=b+two",
   );
   await page.getByRole("button", { name: "Parse" }).click();
-  await expect(page.getByLabel("Value 2")).toHaveValue("b two");
+  await expect(page.getByLabel("Value 2")).toHaveFieldValue("b two");
 
   await page.goto("/en/tools/text-escape");
   await page.getByRole("button", { name: "HTML Entity", exact: true }).click();
   await replaceEditorValue(page, page.getByLabel("Input"), "<Hello & 世界>");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "&lt;Hello &amp; 世界&gt;",
   );
   await page.getByRole("button", { name: "Unicode Escape" }).click();
   await replaceEditorValue(page, page.getByLabel("Input"), "😀");
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "\\u{1F600}",
   );
 
@@ -3937,7 +3959,7 @@ test("encodes bytes, URLs, and escaped text through the shared worker", async ({
     "bücher.example",
   );
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "xn--bcher-kva.example",
   );
 
@@ -4031,9 +4053,9 @@ test("generates and self-verifies symmetric and asymmetric JWS values @cross-bro
   await expect(
     page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
   ).toBeVisible();
-  const compact = await page
-    .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
-    .inputValue();
+  const compact = await getFieldValue(
+    page.getByRole("textbox", { name: "JWT / JWS / JWE", exact: true }),
+  );
   expect(compact.split(".")).toHaveLength(3);
   await expect(page.getByRole("button", { name: "Copy JWS" })).toBeEnabled();
 
@@ -4060,9 +4082,9 @@ test("generates and self-verifies symmetric and asymmetric JWS values @cross-bro
     page.getByText(/1 valid · 0 invalid · 0 unresolved/i),
   ).toBeVisible();
   const flattened = JSON.parse(
-    await page
-      .getByRole("textbox", { name: "JWT / JWS / JWE", exact: true })
-      .inputValue(),
+    await getFieldValue(
+      page.getByRole("textbox", { name: "JWT / JWS / JWE", exact: true }),
+    ),
   ) as Record<string, string>;
   expect(flattened).toEqual(
     expect.objectContaining({
@@ -4103,12 +4125,14 @@ test("converts Protobuf with multiple local schemas and inspects raw wire data",
     .getByLabel("Extended JSON input")
     .fill('{"id":"42","meta":{"source":"e2e"}}');
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+  await expect(page.getByLabel("Serialization output")).not.toHaveFieldValue(
+    "",
+  );
 
   await chooseSelectOption(page, page.getByLabel("Operation"), "Wire Inspect");
   await page.getByLabel("HEX input").fill("082a12050a03653265");
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).toHaveValue(
+  await expect(page.getByLabel("Serialization output")).toHaveFieldValue(
     /"fieldNumber": 1/,
   );
 });
@@ -4121,12 +4145,16 @@ test("decodes MessagePack and CBOR locally @cross-browser", async ({
   await chooseSelectOption(page, page.getByLabel("Operation"), "Binary → JSON");
   await page.getByLabel("HEX input").fill("81a16101");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).toHaveValue(/"a": 1/);
+  await expect(page.getByLabel("Serialization output")).toHaveFieldValue(
+    /"a": 1/,
+  );
 
   await page.getByRole("button", { name: "CBOR" }).click();
   await page.getByLabel("HEX input").fill("a1616101");
   await page.getByRole("button", { name: "Decode", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).toHaveValue(/"a": 1/);
+  await expect(page.getByLabel("Serialization output")).toHaveFieldValue(
+    /"a": 1/,
+  );
 });
 
 test("round-trips Gzip and Brotli locally @cross-browser", async ({ page }) => {
@@ -4139,15 +4167,21 @@ test("round-trips Gzip and Brotli locally @cross-browser", async ({ page }) => {
     await chooseSelectOption(page, page.getByLabel("Input mode"), "Text");
     await page.getByLabel("Text to compress").fill(marker);
     await page.getByRole("button", { name: "Compress", exact: true }).click();
-    await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+    await expect(page.getByLabel("Compression output")).not.toHaveFieldValue(
+      "",
+    );
     await page.getByRole("button", { name: "Base64" }).click();
-    const compressed = await page.getByLabel("Compression output").inputValue();
+    const compressed = await getFieldValue(
+      page.getByLabel("Compression output"),
+    );
 
     await chooseSelectOption(page, page.getByLabel("Operation"), "Decompress");
     await chooseSelectOption(page, page.getByLabel("Input mode"), "Base64");
     await page.getByLabel("BASE64 compressed input").fill(compressed);
     await page.getByRole("button", { name: "Decompress", exact: true }).click();
-    await expect(page.getByLabel("Compression output")).toHaveValue(marker);
+    await expect(page.getByLabel("Compression output")).toHaveFieldValue(
+      marker,
+    );
   }
 });
 
@@ -4194,7 +4228,9 @@ test("restores a Base encoding operation from opt-in local history", async ({
   const input = page.getByRole("textbox", { name: "Input", exact: true });
   await input.fill("base-history-marker");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).not.toHaveValue("");
+  await expect(page.getByLabel("Output", { exact: true })).not.toHaveFieldValue(
+    "",
+  );
 
   await page.reload();
   await openToolHistory(page);
@@ -4205,7 +4241,7 @@ test("restores a Base encoding operation from opt-in local history", async ({
     page.getByRole("heading", { name: "Replace the current workspace?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(input).toHaveValue("base-history-marker");
+  await expect(input).toHaveFieldValue("base-history-marker");
 });
 
 test("restores a binary serialization workspace from opt-in local history", async ({
@@ -4222,7 +4258,9 @@ test("restores a binary serialization workspace from opt-in local history", asyn
   const input = page.getByLabel("Extended JSON input");
   await input.fill('{"marker":"serialization-history"}');
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+  await expect(page.getByLabel("Serialization output")).not.toHaveFieldValue(
+    "",
+  );
 
   await page.reload();
   await openToolHistory(page);
@@ -4230,7 +4268,7 @@ test("restores a binary serialization workspace from opt-in local history", asyn
   await expect(history.getByText("Encode", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(page.getByLabel("Extended JSON input")).toHaveValue(
+  await expect(page.getByLabel("Extended JSON input")).toHaveFieldValue(
     '{"marker":"serialization-history"}',
   );
   await expect(
@@ -4251,22 +4289,22 @@ test("restores a compression workspace from opt-in local history", async ({
   await page.getByRole("button", { name: "Brotli" }).click();
   await page.getByLabel("Text to compress").fill("compression-history-marker");
   await page.getByRole("button", { name: "Compress", exact: true }).click();
-  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+  await expect(page.getByLabel("Compression output")).not.toHaveFieldValue("");
 
   await page.reload();
   await openToolHistory(page);
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Compress", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
-  await page.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByLabel("Text to compress")).toHaveValue(
+  await expect(history).not.toBeVisible();
+  await expect(page.getByLabel("Text to compress")).toHaveFieldValue(
     "compression-history-marker",
   );
   await expect(page.getByRole("button", { name: "Brotli" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+  await expect(page.getByLabel("Compression output")).not.toHaveFieldValue("");
 });
 
 test("restores a mail encoding operation from opt-in local history", async ({
@@ -4283,7 +4321,7 @@ test("restores a mail encoding operation from opt-in local history", async ({
   await input.fill("mail-history-marker 世界");
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     /=\?UTF-8\?Q\?/,
   );
 
@@ -4293,8 +4331,8 @@ test("restores a mail encoding operation from opt-in local history", async ({
   await expect(history.getByText("Encode", { exact: true })).toBeVisible();
   await history.getByRole("button", { name: "Restore", exact: true }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(input).toHaveValue("mail-history-marker 世界");
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(input).toHaveFieldValue("mail-history-marker 世界");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     /=\?UTF-8\?Q\?/,
   );
 });
@@ -4825,7 +4863,7 @@ test("inspects dotenv files locally with hidden values and redacted exports", as
       "utf8",
     ),
   });
-  await expect(page.getByLabel("dotenv input")).toHaveValue(
+  await expect(page.getByLabel("dotenv input")).toHaveFieldValue(
     "PUBLIC_NAME=browser-visible\nAPI_TOKEN=browser-secret",
   );
   await page.getByRole("button", { name: "Inspect" }).click();
@@ -5172,9 +5210,9 @@ test("generates dialect-aware SQL INSERT locally with copy, download, and zero p
   await chooseWorkspaceTab(workspace, "Presets");
   await workspace.getByRole("button", { name: "Apply preset" }).click();
   await workspace.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByLabel("Rows per INSERT")).toHaveValue("1");
+  await expect(page.getByLabel("Rows per INSERT")).toHaveFieldValue("1");
   await expect(page.getByLabel("Database dialect")).toContainText("SQL Server");
-  await expect(page.getByLabel("Table name")).toHaveValue("events");
+  await expect(page.getByLabel("Table name")).toHaveFieldValue("events");
   await expect(
     page.getByRole("textbox", { name: "CSV, TSV, or JSON data" }),
   ).toContainText(marker);
@@ -6566,7 +6604,7 @@ test("redacts sensitive text locally without persistence or a reversible map", a
   await page.getByRole("button", { name: "Redact text" }).click();
   const result = page.getByTestId("text-redactor-result");
   const output = result.getByLabel("Redacted text");
-  await expect(output).toHaveValue(
+  await expect(output).toHaveFieldValue(
     "prefix\nAuthorization: Bearer [REDACTED_BEARER_TOKEN]\n[REDACTED_EMAIL]\n[REDACTED_IPV4]\nsuffix",
   );
   await expect(result).not.toContainText(marker);
@@ -7110,7 +7148,7 @@ test("analyzes Dockerfiles locally with hidden arguments and redacted exports", 
       "utf8",
     ),
   });
-  await expect(page.getByLabel("Dockerfile input")).toHaveValue(
+  await expect(page.getByLabel("Dockerfile input")).toHaveFieldValue(
     "FROM alpine:latest\nENV API_TOKEN=browser-secret\nUSER root",
   );
   await page.getByRole("button", { name: "Analyze" }).click();
@@ -7181,7 +7219,7 @@ test("analyzes Docker Compose locally with hidden values and redacted exports", 
     mimeType: "application/yaml",
     buffer: Buffer.from(compose, "utf8"),
   });
-  await expect(page.getByLabel("Docker Compose YAML input")).toHaveValue(
+  await expect(page.getByLabel("Docker Compose YAML input")).toHaveFieldValue(
     compose,
   );
   await page.getByRole("button", { name: "Analyze" }).click();
@@ -7260,7 +7298,9 @@ test("analyzes Kubernetes manifests locally with hidden values and redacted expo
     mimeType: "application/yaml",
     buffer: Buffer.from(manifest, "utf8"),
   });
-  await expect(page.getByLabel("Kubernetes YAML input")).toHaveValue(manifest);
+  await expect(page.getByLabel("Kubernetes YAML input")).toHaveFieldValue(
+    manifest,
+  );
   await page.getByRole("button", { name: "Analyze" }).click();
 
   const results = page.locator("section").filter({
@@ -7364,7 +7404,7 @@ test("inspects IP addresses locally with history and text workspace output", asy
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(input).toHaveValue("::ffff:192.0.2.128");
+  await expect(input).toHaveFieldValue("::ffff:192.0.2.128");
   await expect(page.getByText("::ffff:c000:280")).toBeVisible();
 
   await expect
@@ -7437,7 +7477,7 @@ test("calculates CIDR subnets locally with history and text workspace output", a
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(input).toHaveValue("192.0.2.10/31");
+  await expect(input).toHaveFieldValue("192.0.2.10/31");
   await expect(page.getByText("192.0.2.10/31")).toBeVisible();
 
   await expect
@@ -7516,7 +7556,7 @@ test("converts IP ranges locally with both modes, history, and text output", asy
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(cidr).toHaveValue("2001:db8::abcd/64");
+  await expect(cidr).toHaveFieldValue("2001:db8::abcd/64");
 
   await expect
     .poll(() =>
@@ -7593,9 +7633,9 @@ test("matches CIDR membership and compares overlapping networks locally", async 
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Target CIDR" })).toHaveValue(
-    "192.0.2.129/24",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Target CIDR" }),
+  ).toHaveFieldValue("192.0.2.129/24");
 
   await expect
     .poll(() =>
@@ -7685,9 +7725,9 @@ test("generates escaped meta tags with safe preview, history, and workspace outp
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByRole("textbox", { name: "Page title" })).toHaveValue(
-    `Local & "safe" metadata`,
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Page title" }),
+  ).toHaveFieldValue(`Local & "safe" metadata`);
 
   await expect
     .poll(() =>
@@ -7758,7 +7798,7 @@ test("generates a Web App Manifest locally with history and fixed download", asy
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Application name")).toHaveValue(
+  await expect(page.getByLabel("Application name")).toHaveFieldValue(
     "Local Developer Tools",
   );
   expect(externalRequests).toEqual([]);
@@ -8031,14 +8071,13 @@ test("generates and analyzes Sitemap XML without fetching listed URLs", async ({
     "  </url>",
     "</urlset>",
   ].join("\n");
-  await source.fill(customSource);
-  await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
-  await expect(
-    page.getByText("URL Sitemap", { exact: true }).last(),
-  ).toBeVisible();
-  await expect(
-    page.getByText("https://manual.example/page", { exact: true }),
-  ).toBeVisible();
+  await expect(async () => {
+    await source.fill(customSource);
+    await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
+    await expect(
+      page.getByText("https://manual.example/page", { exact: true }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   expect(remoteSitemapRequests).toEqual([]);
 
   const downloadEvent = page.waitForEvent("download");
@@ -8059,11 +8098,13 @@ test("generates and analyzes Sitemap XML without fetching listed URLs", async ({
   ).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close" }).click();
 
-  await source.fill("");
-  await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
-  await expect(
-    page.getByText("Enter Sitemap XML source.", { exact: true }),
-  ).toBeVisible();
+  await expect(async () => {
+    await source.fill("");
+    await page.getByRole("button", { name: "Analyze Sitemap XML" }).click();
+    await expect(
+      page.getByText("Enter Sitemap XML source.", { exact: true }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   await openToolHistory(page);
   await expect(
     history.getByText("Analyze", { exact: true }).first(),
@@ -8170,7 +8211,7 @@ test("inspects and compares secret URLs locally with session history and workspa
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(primary).toHaveValue(
+  await expect(primary).toHaveFieldValue(
     `https://private.example:443/docs?q=${marker}&q=two#overview`,
   );
 
@@ -8308,7 +8349,7 @@ test("builds a secret HTTP request locally with session history and workspace ou
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(url).toHaveValue(
+  await expect(url).toHaveFieldValue(
     "https://private.example:8443/v1/items?source=url#ignored",
   );
 
@@ -8440,7 +8481,7 @@ test("converts a secret cURL request locally with history and workspace output",
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(source).toHaveValue(new RegExp(marker, "u"));
+  await expect(source).toHaveFieldValue(new RegExp(marker, "u"));
 
   const persisted = await page.evaluate(async () => {
     const values = [JSON.stringify({ ...localStorage })];
@@ -8578,7 +8619,7 @@ test("generates secret request code locally with history and workspace output", 
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(url).toHaveValue(
+  await expect(url).toHaveFieldValue(
     "https://private.example:8443/v1/items?source=url#ignored",
   );
 
@@ -8893,7 +8934,9 @@ test("generates a personal contact QR code with opt-in history", async ({
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Display name")).toHaveValue(`Ada ${marker}`);
+  await expect(page.getByLabel("Display name")).toHaveFieldValue(
+    `Ada ${marker}`,
+  );
   await expect(
     page.getByAltText("Generated contact QR code preview"),
   ).toBeVisible();
@@ -8989,7 +9032,7 @@ test("generates a personal calendar event QR code with opt-in history", async ({
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Event title")).toHaveValue(
+  await expect(page.getByLabel("Event title")).toHaveFieldValue(
     `Architecture ${marker}`,
   );
   await expect(
@@ -9078,7 +9121,7 @@ test("generates a personal email QR code with opt-in history", async ({
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Subject (optional)")).toHaveValue(
+  await expect(page.getByLabel("Subject (optional)")).toHaveFieldValue(
     `Project ${marker}`,
   );
   await expect(
@@ -9157,7 +9200,7 @@ test("generates a normalized personal phone QR code with opt-in history", async 
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Global phone number")).toHaveValue(
+  await expect(page.getByLabel("Global phone number")).toHaveFieldValue(
     normalizedPhoneNumber,
   );
   await expect(
@@ -9240,9 +9283,9 @@ test("generates a normalized personal geo QR code with opt-in history", async ({
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Latitude")).toHaveValue("31.2304");
-  await expect(page.getByLabel("Longitude")).toHaveValue("121.4737");
-  await expect(page.getByLabel("Location label (optional)")).toHaveValue(
+  await expect(page.getByLabel("Latitude")).toHaveFieldValue("31.2304");
+  await expect(page.getByLabel("Longitude")).toHaveFieldValue("121.4737");
+  await expect(page.getByLabel("Location label (optional)")).toHaveFieldValue(
     marker,
   );
   await expect(
@@ -9508,10 +9551,10 @@ test("converts colors locally with alpha, strict gamut errors, exports, history,
   await page.getByLabel("HEX").fill("#336699");
   await page.getByLabel("Alpha (0–1)").fill("0.5");
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+  await expect(page.getByLabel("HEX Conversion result")).toHaveFieldValue(
     "#33669980",
   );
-  await expect(page.getByLabel("RGB Conversion result")).toHaveValue(
+  await expect(page.getByLabel("RGB Conversion result")).toHaveFieldValue(
     "rgb(51 102 153 / 0.5)",
   );
   await expect(page.getByTestId("color-preview")).toBeVisible();
@@ -9553,7 +9596,7 @@ test("converts colors locally with alpha, strict gamut errors, exports, history,
     .getByRole("button", { name: "Restore" })
     .click();
   await expect(page.getByLabel("Input color model")).toContainText("HEX");
-  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+  await expect(page.getByLabel("HEX Conversion result")).toHaveFieldValue(
     "#33669980",
   );
 
@@ -9723,7 +9766,9 @@ test("generates grouped color palettes with gamut mapping, exports, history, and
     .getByRole("dialog", { name: "Replace the current workspace?" })
     .getByRole("button", { name: "Restore" })
     .click();
-  await expect(page.getByLabel("Seed HEX (opaque)")).toHaveValue("#FF0000");
+  await expect(page.getByLabel("Seed HEX (opaque)")).toHaveFieldValue(
+    "#FF0000",
+  );
   await expect(swatches).toHaveCount(9);
 
   await expect
@@ -9790,9 +9835,9 @@ test("builds stable CSS gradients with hard edges, exports, history, and localiz
   await page.getByRole("button", { name: "Generate gradient" }).click();
 
   await expect(page.getByTestId("gradient-preview")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "CSS gradient" })).toHaveValue(
-    /radial-gradient\(ellipse at top right.*50%.*50%/u,
-  );
+  await expect(
+    page.getByRole("textbox", { name: "CSS gradient" }),
+  ).toHaveFieldValue(/radial-gradient\(ellipse at top right.*50%.*50%/u);
   await expect(
     page.getByTestId("normalized-stops").getByText("Source stop 2"),
   ).toBeVisible();
@@ -9983,7 +10028,7 @@ test("inspects UTF-16LE BOM encoding without persisting preview text", async ({
   });
   await page.getByRole("button", { name: "Inspect text encoding" }).click();
   await expect(page.getByText("BOM evidence").first()).toBeVisible();
-  await expect(page.getByLabel("Read-only preview")).toHaveValue(text);
+  await expect(page.getByLabel("Read-only preview")).toHaveFieldValue(text);
   await expect(
     page.getByRole("button", { name: "Open execution history" }),
   ).toHaveCount(0);

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { getFieldValue, expect, test } from "./fixtures";
 
 const accountId = "00000000-0000-4000-8000-000000000001";
 const sessionId = "00000000-0000-4000-8000-000000000002";
@@ -156,7 +156,7 @@ test("creates and explicitly redeems a regional one-time Team invite", async ({
   await page.getByRole("button", { name: "Create space" }).click();
   await expect(page.getByText("Platform", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Create one-time invite" }).click();
-  const link = await page.getByLabel("Shown once on this page").inputValue();
+  const link = await getFieldValue(page.getByLabel("Shown once on this page"));
   expect(link).toContain("#team-invite=itv_v1_");
   expect(decodeURIComponent(link)).toContain(invitationToken);
   const writes = await page.evaluate(
@@ -167,7 +167,7 @@ test("creates and explicitly redeems a regional one-time Team invite", async ({
   expect(JSON.stringify(writes)).not.toContain(invitationToken);
 
   await page.goto(link);
-  await expect(page.getByLabel("One-time invite token")).toHaveValue(
+  await expect(page.getByLabel("One-time invite token")).toHaveFieldValue(
     invitationToken,
   );
   await expect(page).not.toHaveURL(/team-invite/u);

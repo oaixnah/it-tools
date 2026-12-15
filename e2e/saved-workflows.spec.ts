@@ -63,6 +63,12 @@ test("manages a strict local workflow across reload and mobile layout", async ({
       exact: true,
     }),
   ).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await page.mouse.move(0, 0);
+    await expect(
+      page.locator('section[aria-label^="Notifications"] [data-sonner-toast]'),
+    ).toHaveCount(0, { timeout: 15_000 });
+  }
   await renamedCard.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete workflow" }).click();
   await expect(renamed).toHaveCount(0);

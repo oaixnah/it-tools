@@ -854,8 +854,7 @@ export function ToolWorkspaceProvider({
       )
     : [];
 
-  React.useEffect(() => {
-    if (!open) return;
+  const openWorkspace = React.useCallback(() => {
     setTargetQuery("");
     setAllTargetsOpen(false);
     setActiveTab(
@@ -865,7 +864,8 @@ export function ToolWorkspaceProvider({
           ? "draft"
           : "continue",
     );
-  }, [hasTransferOutput, open, persistenceEnabled]);
+    setOpen(true);
+  }, [hasTransferOutput, persistenceEnabled]);
 
   const context = React.useMemo(
     () => ({
@@ -874,11 +874,12 @@ export function ToolWorkspaceProvider({
       registerFileField,
       updateFileField,
       registerPresetAdapter,
-      openWorkspace: () => setOpen(true),
+      openWorkspace,
       openLabel: copy.open,
     }),
     [
       copy.open,
+      openWorkspace,
       registerFileField,
       registerPresetAdapter,
       registerTextField,

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { getFieldValue, expect, test, type Page } from "./fixtures";
 
 async function openExecutionHistory(page: Page) {
   const button = page.getByRole("button", { name: "Open execution history" });
@@ -103,7 +103,7 @@ test("keeps recognized content off the network and out of storage", async ({
   await page.getByRole("button", { name: "Clear content" }).click();
   await expect(
     page.getByRole("textbox", { name: "Text to recognize" }),
-  ).toHaveValue("");
+  ).toHaveFieldValue("");
 });
 
 test("searches continuous-workspace targets before handing off", async ({
@@ -354,8 +354,8 @@ test("imports strict UTF-8 files into explicit text fields", async ({
   await page.goto("/en/tools/text-diff");
   const left = page.getByLabel("Original");
   const right = page.getByLabel("Changed");
-  const leftBefore = await left.inputValue();
-  const rightBefore = await right.inputValue();
+  const leftBefore = await getFieldValue(left);
+  const rightBefore = await getFieldValue(right);
   const rightFile = {
     name: "changed.txt",
     mimeType: "text/plain",
@@ -366,11 +366,11 @@ test("imports strict UTF-8 files into explicit text fields", async ({
     page.getByRole("dialog", { name: "Replace “Changed text”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(right).toHaveValue(rightBefore);
+  await expect(right).toHaveFieldValue(rightBefore);
   await page.getByLabel("right upload").setInputFiles(rightFile);
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(left).toHaveValue(leftBefore);
-  await expect(right).toHaveValue("TEXT_DIFF_FILE_42");
+  await expect(left).toHaveFieldValue(leftBefore);
+  await expect(right).toHaveFieldValue("TEXT_DIFF_FILE_42");
 
   await page.goto("/en/tools/merge-conflict-resolver");
   await page.getByLabel("Upload conflicted file").setInputFiles({
@@ -382,7 +382,9 @@ test("imports strict UTF-8 files into explicit text fields", async ({
     page.getByRole("dialog", { name: "Replace “Conflicted text”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(page.getByLabel("Conflicted text")).toHaveValue("MERGE_FILE_42");
+  await expect(page.getByLabel("Conflicted text")).toHaveFieldValue(
+    "MERGE_FILE_42",
+  );
 
   if (testInfo.project.name === "mobile") {
     expect(
@@ -420,19 +422,19 @@ test("imports shared text files without implicit persistence", async ({
     buffer: Buffer.from(marker),
   };
   const input = page.getByRole("textbox", { name: "Input" });
-  const initial = await input.inputValue();
+  const initial = await getFieldValue(input);
   await picker.setInputFiles(textFile);
   await expect(
     page.getByRole("dialog", { name: "Replace “Input”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(input).toHaveValue(initial);
+  await expect(input).toHaveFieldValue(initial);
   await picker.setInputFiles(textFile);
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(input).toHaveValue(marker);
-  await expect(page.getByRole("textbox", { name: "Title Case" })).toHaveValue(
-    "Shared_Text_File_Private_42",
-  );
+  await expect(input).toHaveFieldValue(marker);
+  await expect(
+    page.getByRole("textbox", { name: "Title Case" }),
+  ).toHaveFieldValue("Shared_Text_File_Private_42");
   if (testInfo.project.name === "chromium") {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download" }).click();
@@ -447,9 +449,9 @@ test("imports shared text files without implicit persistence", async ({
     buffer: Buffer.from("line2\nline1\n"),
   });
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(page.getByRole("textbox", { name: "Sort lines" })).toHaveValue(
-    "line1\nline2\n",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Sort lines" }),
+  ).toHaveFieldValue("line1\nline2\n");
 
   await page.goto("/en/tools/text-statistics");
   await page.getByLabel("Upload text file").setInputFiles({
@@ -458,7 +460,7 @@ test("imports shared text files without implicit persistence", async ({
     buffer: Buffer.from("name,value\nAda,42"),
   });
   await page.getByRole("button", { name: "Replace field" }).click();
-  await expect(page.getByRole("textbox", { name: "Input" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "Input" })).toHaveFieldValue(
     "name,value\nAda,42",
   );
 
@@ -591,7 +593,7 @@ test("imports custom text files without implicit persistence", async ({
   });
   await page.getByRole("button", { name: "Query string" }).click();
   await page.getByRole("button", { name: "Parse" }).click();
-  await expect(page.getByLabel("Value 1")).toHaveValue(marker);
+  await expect(page.getByLabel("Value 1")).toHaveFieldValue(marker);
   await page.getByRole("button", { name: "Build" }).click();
   await expect(page.getByLabel("Output")).toContainText(marker);
 
@@ -729,7 +731,7 @@ test("imports sensitive text packages without implicit persistence", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Encode" }).click();
-  await expect(page.getByLabel("Output")).toHaveValue(punycodeMarker);
+  await expect(page.getByLabel("Output")).toHaveFieldValue(punycodeMarker);
 
   await page.goto("/en/tools/aes-gcm");
   await enablePersistence(false);
@@ -747,7 +749,7 @@ test("imports sensitive text packages without implicit persistence", async ({
     page.getByRole("dialog", { name: "Replace “AES-GCM JSON package”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(envelope).toHaveValue("existing");
+  await expect(envelope).toHaveFieldValue("existing");
   await page.getByLabel("Import JSON package").setInputFiles(aesFile);
   await page.getByRole("button", { name: "Replace field" }).click();
   await expect(envelope).toContainText(aesMarker);
@@ -834,7 +836,7 @@ test("imports sensitive scanner text with confirmation and zero implicit persist
     page.getByRole("dialog", { name: "Replace “Text to scan”?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(secretSource).toHaveValue("API_TOKEN=existing-secret");
+  await expect(secretSource).toHaveFieldValue("API_TOKEN=existing-secret");
   await page.getByLabel("Upload text file").setInputFiles(secretFile);
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Scan for secrets" }).click();
@@ -1745,9 +1747,9 @@ test("governs line-oriented restores, short fields, results, and QR exclusion", 
   await expect(
     page.getByRole("textbox", { name: "IP addresses (one per line)" }),
   ).not.toContainText("2001:db8::1");
-  await expect(page.getByRole("textbox", { name: "Target CIDR" })).toHaveValue(
-    "192.0.2.129/24",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Target CIDR" }),
+  ).toHaveFieldValue("192.0.2.129/24");
   await cidrToolbar.getByRole("button", { name: "Redo" }).click();
   await page.getByRole("button", { name: "Run" }).click();
   await expect(cidrToolbar).toHaveCount(1);
@@ -1837,11 +1839,11 @@ test("imports SVG files with confirmation and zero persistence", async ({
     ).toBeVisible();
     if (entry.slug === "svg-sanitizer") {
       await page.getByRole("button", { name: "Cancel" }).click();
-      await expect(source).toHaveValue("<svg>existing</svg>");
+      await expect(source).toHaveFieldValue("<svg>existing</svg>");
       await page.getByLabel("Upload SVG file").setInputFiles(file);
     }
     await page.getByRole("button", { name: "Replace field" }).click();
-    await expect(source).toHaveValue(new RegExp(entry.marker));
+    await expect(source).toHaveFieldValue(new RegExp(entry.marker));
     await page.getByRole("button", { name: entry.action }).click();
     await expect(page.getByTestId(entry.result)).not.toContainText(
       entry.marker,
@@ -2286,7 +2288,9 @@ test("undoes Base text while isolating binary file mode", async ({
   );
   await expect(page.getByLabel("Input", { exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue("AP8=");
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
+    "AP8=",
+  );
 
   await page.getByLabel("Operation").click();
   await page.getByRole("option", { name: "Decode", exact: true }).click();
@@ -2354,7 +2358,7 @@ test("undoes Mail text across formats while isolating binary file mode", async (
   );
   await expect(page.getByLabel("Input", { exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "=00=FF",
   );
 

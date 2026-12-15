@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 const message = "The mobile output panel should stay selected after each run.";
 
@@ -84,7 +84,7 @@ test("keeps unsent feedback on the current page while offline", async ({
   await expect(
     page.getByText(/Submission is unavailable offline/),
   ).toBeVisible();
-  await expect(input).toHaveValue(message);
+  await expect(input).toHaveFieldValue(message);
   await expect(
     page.getByRole("button", { name: "Send feedback" }),
   ).toBeDisabled();

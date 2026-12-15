@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  getFieldValue,
+  expect,
+  test,
+  type Locator,
+  type Page,
+} from "./fixtures";
 import { readFile } from "node:fs/promises";
 import { unzipSync, zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
@@ -395,18 +401,18 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Generate securely" }).click();
   await expect(
     page.getByRole("textbox", { name: "Generated values" }),
-  ).toHaveValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
+  ).toHaveFieldValue(/^[a-z-]+(?:_[a-z-]+){5}$/u);
 
   await page.goto("/en/tools/hash-hmac");
   await page.getByLabel("UTF-8 text").fill("offline hash");
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Digest result" }),
-  ).toHaveValue(/^[0-9a-f]{64}$/u);
+  ).toHaveFieldValue(/^[0-9a-f]{64}$/u);
   await page.goto("/en/tools/sri-integrity");
   await page.getByLabel("Resource text (UTF-8)").fill("offline sri");
   await page.getByRole("button", { name: "Generate metadata" }).click();
-  await expect(page.getByLabel("Computed SRI metadata")).toHaveValue(
+  await expect(page.getByLabel("Computed SRI metadata")).toHaveFieldValue(
     /^sha384-[A-Za-z0-9+/]{64}$/u,
   );
 
@@ -438,10 +444,10 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Four-digit octal" }),
-  ).toHaveValue("4755");
+  ).toHaveFieldValue("4755");
   await expect(
     page.getByRole("textbox", { name: "Symbolic permissions" }),
-  ).toHaveValue("rwsr-xr-x");
+  ).toHaveFieldValue("rwsr-xr-x");
 
   await page.goto("/en/tools/semver");
   await page.getByLabel("Left version").fill("1.0.0+offline");
@@ -449,7 +455,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Comparison value" }),
-  ).toHaveValue("0");
+  ).toHaveFieldValue("0");
   await chooseSelectOption(
     page,
     page.getByLabel("Operation mode"),
@@ -462,7 +468,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Run" }).click();
   await expect(
     page.getByRole("textbox", { name: "Satisfies range" }),
-  ).toHaveValue("Yes");
+  ).toHaveFieldValue("Yes");
 
   await page.goto("/en/tools/cron");
   await page
@@ -473,7 +479,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Parse and preview" }).click();
   await expect(
     page.getByRole("textbox", { name: "Normalized expression" }),
-  ).toHaveValue("*/15 * * * *");
+  ).toHaveFieldValue("*/15 * * * *");
   await expect(
     page.getByText("2026-01-01T00:30:00.000Z").first(),
   ).toBeVisible();
@@ -483,10 +489,10 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Unix milliseconds" }),
-  ).toHaveValue("1704067200123");
+  ).toHaveFieldValue("1704067200123");
   await expect(
     page.getByRole("textbox", { name: "ISO 8601 (UTC)" }),
-  ).toHaveValue("2024-01-01T00:00:00.123Z");
+  ).toHaveFieldValue("2024-01-01T00:00:00.123Z");
 
   await page.goto("/en/tools/time-zone-converter");
   await page.getByRole("combobox", { name: "Source time zone" }).click();
@@ -498,7 +504,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
-  ).toHaveValue("2024-01-01T00:30:00.007Z");
+  ).toHaveFieldValue("2024-01-01T00:30:00.007Z");
 
   await page.goto("/en/tools/date-difference");
   await page.getByLabel("Start date").fill("2023-01-31");
@@ -506,10 +512,10 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Signed total days" }),
-  ).toHaveValue("28");
+  ).toHaveFieldValue("28");
   await expect(
     page.getByRole("textbox", { name: "Calendar span" }),
-  ).toHaveValue("0 years, 1 months, 0 days");
+  ).toHaveFieldValue("0 years, 1 months, 0 days");
   await page.goto("/zh/tools/date-difference");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "日期差与年龄计算",
@@ -522,13 +528,13 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.getByRole("button", { name: "Calculate" }).click();
   await expect(
     page.getByRole("textbox", { name: "Business days" }),
-  ).toHaveValue("4");
-  await expect(page.getByRole("textbox", { name: "Weekend days" })).toHaveValue(
-    "2",
-  );
-  await expect(page.getByRole("textbox", { name: "Holiday days" })).toHaveValue(
-    "1",
-  );
+  ).toHaveFieldValue("4");
+  await expect(
+    page.getByRole("textbox", { name: "Weekend days" }),
+  ).toHaveFieldValue("2");
+  await expect(
+    page.getByRole("textbox", { name: "Holiday days" }),
+  ).toHaveFieldValue("1");
   await page.goto("/zh/tools/business-day");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "工作日计算",
@@ -545,7 +551,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(page.getByText("Until target", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Target instant" }),
-  ).toHaveValue("2099-01-01T00:00:00.000Z");
+  ).toHaveFieldValue("2099-01-01T00:00:00.000Z");
   await page.goto("/zh/tools/countdown");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("倒计时");
 
@@ -562,7 +568,9 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await page.goto("/en/tools/key-pair-workbench");
   await page.getByRole("button", { name: "Generate key pair" }).click();
   await expect(page.getByText(/^[A-Za-z0-9_-]{43}$/u)).toBeVisible();
-  await expect(page.getByLabel("Public key JWK")).toHaveValue(/"kty": "EC"/u);
+  await expect(page.getByLabel("Public key JWK")).toHaveFieldValue(
+    /"kty": "EC"/u,
+  );
 
   const privateJwk = await page.evaluate(async () => {
     const pair = (await crypto.subtle.generateKey(
@@ -581,7 +589,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   await expect(
     page.getByText("Signature generated and self-verified"),
   ).toBeVisible();
-  await expect(page.getByLabel("Detached signature")).toHaveValue(
+  await expect(page.getByLabel("Detached signature")).toHaveFieldValue(
     /^[A-Za-z0-9+/]+=*$/u,
   );
 
@@ -758,7 +766,7 @@ test("imports a custom text file with confirmation while offline", async ({
   await page.getByRole("button", { name: "Replace field" }).click();
   await page.getByRole("button", { name: "Query string" }).click();
   await page.getByRole("button", { name: "Parse" }).click();
-  await expect(page.getByLabel("Value 1")).toHaveValue(
+  await expect(page.getByLabel("Value 1")).toHaveFieldValue(
     "CUSTOM_TEXT_OFFLINE_42",
   );
 });
@@ -1859,7 +1867,7 @@ test("runs Text Redactor from a cold offline tool shell", async ({
   );
   await page.getByRole("button", { name: "Load sample" }).click();
   await page.getByRole("button", { name: "Redact text" }).click();
-  await expect(page.getByLabel("Redacted text")).toHaveValue(
+  await expect(page.getByLabel("Redacted text")).toHaveFieldValue(
     /\[REDACTED_BEARER_TOKEN\]/,
   );
 });
@@ -2848,7 +2856,7 @@ test("runs the Color Converter from a cold offline tool shell", async ({
   );
   await page.getByRole("textbox", { name: "HEX" }).fill("#33669980");
   await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByLabel("HEX Conversion result")).toHaveValue(
+  await expect(page.getByLabel("HEX Conversion result")).toHaveFieldValue(
     "#33669980",
   );
   await page.getByRole("button", { name: "Open continuous workspace" }).click();
@@ -3000,7 +3008,7 @@ test("runs the Text Encoding Inspector from a cold offline tool shell", async ({
   });
   await page.getByRole("button", { name: "Inspect text encoding" }).click();
   await expect(page.getByText("BOM evidence").first()).toBeVisible();
-  await expect(page.getByLabel("Read-only preview")).toHaveValue("Hello");
+  await expect(page.getByLabel("Read-only preview")).toHaveFieldValue("Hello");
 });
 
 test("runs the Hex Viewer from a cold offline tool shell", async ({
@@ -3317,17 +3325,21 @@ test("executes every worker family offline without uploading input", async ({
   await chooseSelectOption(page, page.getByLabel("Algorithm"), "BLAKE3-256");
   await page.getByLabel("UTF-8 text").fill(marker);
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByLabel("Digest result")).toHaveValue(/^[0-9a-f]{64}$/u);
+  await expect(page.getByLabel("Digest result")).toHaveFieldValue(
+    /^[0-9a-f]{64}$/u,
+  );
 
   await page.goto("/en/tools/aes-gcm");
   await page.getByRole("button", { name: "Generate new key" }).click();
   await page.getByLabel("Plaintext to encrypt").fill(marker);
   await page.getByRole("button", { name: "Encrypt", exact: true }).click();
-  const envelope = await page.getByLabel("Canonical JSON package").inputValue();
+  const envelope = await getFieldValue(
+    page.getByLabel("Canonical JSON package"),
+  );
   await chooseSelectOption(page, page.getByLabel("Operation"), "Decrypt");
   await page.getByLabel("AES-GCM JSON package").fill(envelope);
   await page.getByRole("button", { name: "Authenticate and decrypt" }).click();
-  await expect(page.getByLabel("Result")).toHaveValue(marker);
+  await expect(page.getByLabel("Result")).toHaveFieldValue(marker);
 
   await page.goto("/en/tools/password-strength");
   await page.getByLabel("Password to analyze").fill("password123");
@@ -3352,7 +3364,7 @@ test("executes every worker family offline without uploading input", async ({
   await expect(
     page.getByRole("heading", { name: "Envelope summary" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Normalized PEM")).toHaveValue(
+  await expect(page.getByLabel("Normalized PEM")).toHaveFieldValue(
     /-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/u,
   );
 
@@ -3369,7 +3381,7 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Common name (CN)").fill("offline.example.test");
   await page.getByLabel("SAN value 1").fill("offline.example.test");
   await page.getByRole("button", { name: "Generate CSR" }).click();
-  await expect(page.getByLabel("CSR PEM")).toHaveValue(
+  await expect(page.getByLabel("CSR PEM")).toHaveFieldValue(
     /BEGIN CERTIFICATE REQUEST/u,
   );
 
@@ -3377,18 +3389,18 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByLabel("Common name (CN)").fill("offline-cert.example.test");
   await page.getByLabel("SAN value 1").fill("offline-cert.example.test");
   await page.getByRole("button", { name: "Generate certificate" }).click();
-  await expect(page.getByLabel("Certificate PEM")).toHaveValue(
+  await expect(page.getByLabel("Certificate PEM")).toHaveFieldValue(
     /BEGIN CERTIFICATE/u,
   );
-  const offlineCertificate = await page
-    .getByLabel("Certificate PEM")
-    .inputValue();
+  const offlineCertificate = await getFieldValue(
+    page.getByLabel("Certificate PEM"),
+  );
   await page
     .getByRole("button", { name: "Reveal private-key exports" })
     .click();
-  const offlinePrivateKey = await page
-    .getByLabel("Private key PKCS#8 PEM")
-    .inputValue();
+  const offlinePrivateKey = await getFieldValue(
+    page.getByLabel("Private key PKCS#8 PEM"),
+  );
 
   await page.goto("/en/tools/digital-signature");
   await page
@@ -3459,14 +3471,14 @@ test("executes every worker family offline without uploading input", async ({
   await page.goto("/en/tools/text-case-converter");
   await page.getByRole("textbox", { name: "Input" }).fill(marker);
   await page.getByRole("button", { name: "lowercase" }).click();
-  await expect(page.getByRole("textbox", { name: "lowercase" })).toHaveValue(
-    marker.toLowerCase(),
-  );
+  await expect(
+    page.getByRole("textbox", { name: "lowercase" }),
+  ).toHaveFieldValue(marker.toLowerCase());
 
   await page.goto("/en/tools/regex-tester");
   await page.getByLabel("Test text").fill(`${marker}@example.com`);
   await page.getByRole("button", { name: "Run regex" }).click();
-  await expect(page.getByLabel("Replacement preview")).toHaveValue(
+  await expect(page.getByLabel("Replacement preview")).toHaveFieldValue(
     new RegExp(marker),
   );
 
@@ -3485,7 +3497,7 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByRole("button", { name: "Parse conflicts" }).click();
   await page.getByRole("button", { name: "Incoming", exact: true }).click();
   await page.getByRole("button", { name: "Generate & validate" }).click();
-  await expect(page.getByLabel("Resolved result")).toHaveValue(
+  await expect(page.getByLabel("Resolved result")).toHaveFieldValue(
     new RegExp(marker),
   );
 
@@ -3514,7 +3526,7 @@ test("executes every worker family offline without uploading input", async ({
   await page.goto("/en/tools/text-generator");
   await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByLabel("Generated output")).toHaveValue(
+  await expect(page.getByLabel("Generated output")).toHaveFieldValue(
     marker.toLowerCase().replaceAll("_", "-"),
   );
 
@@ -3522,14 +3534,16 @@ test("executes every worker family offline without uploading input", async ({
   await page.getByRole("button", { name: "Invisible characters" }).click();
   await page.getByLabel("Text to inspect").fill(`${marker}\u200b`);
   await page.getByRole("button", { name: "Analyze" }).click();
-  await expect(page.getByLabel("Visible escaped text")).toHaveValue(
+  await expect(page.getByLabel("Visible escaped text")).toHaveFieldValue(
     new RegExp(marker),
   );
 
   await page.goto("/en/tools/base-encoder");
   await page.getByRole("textbox", { name: "Input", exact: true }).fill(marker);
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).not.toHaveValue("");
+  await expect(page.getByLabel("Output", { exact: true })).not.toHaveFieldValue(
+    "",
+  );
 
   await page.goto("/en/tools/mail-encoding");
   await page
@@ -3540,28 +3554,28 @@ test("executes every worker family offline without uploading input", async ({
     .fill(`${marker} 世界`);
   await page.getByRole("button", { name: "MIME Header" }).click();
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     /=\?UTF-8\?Q\?/,
   );
 
   await page.goto("/en/tools/url-encoder");
   await page.getByLabel("Input").fill(`${marker} value`);
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     new RegExp(`${marker}%20value`),
   );
 
   await page.goto("/en/tools/text-escape");
   await page.getByLabel("Input").fill(`<${marker}>`);
   await page.getByRole("button", { name: "Escape", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     `&lt;${marker}&gt;`,
   );
 
   await page.goto("/en/tools/punycode-converter");
   await page.getByLabel("Domain or label").fill("你好.example");
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Output", { exact: true })).toHaveFieldValue(
     "xn--6qq79v.example",
   );
 
@@ -3628,13 +3642,15 @@ test("executes every worker family offline without uploading input", async ({
     .getByLabel("Extended JSON input")
     .fill(JSON.stringify({ private: marker }));
   await page.getByRole("button", { name: "Encode", exact: true }).click();
-  await expect(page.getByLabel("Serialization output")).not.toHaveValue("");
+  await expect(page.getByLabel("Serialization output")).not.toHaveFieldValue(
+    "",
+  );
 
   await page.goto("/en/tools/compression");
   await page.getByRole("button", { name: "Brotli" }).click();
   await page.getByLabel("Text to compress").fill(marker);
   await page.getByRole("button", { name: "Compress", exact: true }).click();
-  await expect(page.getByLabel("Compression output")).not.toHaveValue("");
+  await expect(page.getByLabel("Compression output")).not.toHaveFieldValue("");
 
   await page.goto("/en/tools/key-pair-workbench");
   await chooseSelectOption(
@@ -3682,19 +3698,19 @@ test("keeps the offline state and fallback visible on mobile", async ({
   await page.getByRole("button", { name: "Convert" }).click();
   await expect(
     page.getByRole("textbox", { name: "Absolute instant (ISO 8601)" }),
-  ).toHaveValue("2024-01-01T00:30:00.000Z");
+  ).toHaveFieldValue("2024-01-01T00:30:00.000Z");
 
   await page.goto("/en/tools/date-difference");
   await chooseSelectOption(page, page.getByLabel("Calculation type"), "Age");
   await page.getByLabel("Birth date").fill("2000-02-29");
   await page.getByLabel("As-of date").fill("2001-02-28");
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByRole("textbox", { name: "Complete age" })).toHaveValue(
-    "1 years, 0 months, 0 days",
-  );
-  await expect(page.getByRole("textbox", { name: "Total days" })).toHaveValue(
-    "365",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Complete age" }),
+  ).toHaveFieldValue("1 years, 0 months, 0 days");
+  await expect(
+    page.getByRole("textbox", { name: "Total days" }),
+  ).toHaveFieldValue("365");
 
   await page.goto("/en/tools/business-day");
   await chooseSelectOption(
@@ -3706,15 +3722,15 @@ test("keeps the offline state and fallback visible on mobile", async ({
   await page.getByLabel("Business days to shift").fill("2");
   await page.getByLabel("Holidays").fill("2024-07-08");
   await page.getByRole("button", { name: "Calculate" }).click();
-  await expect(page.getByRole("textbox", { name: "Result date" })).toHaveValue(
-    "2024-07-10",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Result date" }),
+  ).toHaveFieldValue("2024-07-10");
   await expect(
     page.getByRole("textbox", { name: "Skipped weekend days" }),
-  ).toHaveValue("2");
+  ).toHaveFieldValue("2");
   await expect(
     page.getByRole("textbox", { name: "Skipped holiday days" }),
-  ).toHaveValue("1");
+  ).toHaveFieldValue("1");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
