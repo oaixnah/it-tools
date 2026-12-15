@@ -69,7 +69,7 @@ export function parseHttpFieldSection(
 
   let startLine: string | null = null;
   let offset = 0;
-  if (lines[0] && !lines[0].includes(":") && startLinePattern.test(lines[0])) {
+  if (lines[0] && startLinePattern.test(lines[0])) {
     startLine = lines[0];
     offset = 1;
   }

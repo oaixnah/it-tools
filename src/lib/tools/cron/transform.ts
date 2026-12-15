@@ -213,16 +213,13 @@ function parseField(
     );
   }
 
-  const maximumUnique = definition.sundayAlias
-    ? definition.maximum
-    : definition.maximum - definition.minimum + 1;
   return {
     ok: true,
     value: {
       source,
       normalized: normalizedSegments.join(","),
       values: [...values].sort((left, right) => left - right),
-      wildcard: values.size === maximumUnique,
+      wildcard: source === "*",
     },
   };
 }
@@ -250,7 +247,12 @@ export function parseCronExpression(
       "expression",
     );
   }
-  if (/[@LW#?]/iu.test(expression)) {
+  if (
+    /[@#?]/u.test(expression) ||
+    /(?:^|[,\s/-])(?:L|W|LW)(?=$|[,\s/-])|(?:\d)(?:L|W)|(?:L|W)(?:\d)/iu.test(
+      expression,
+    )
+  ) {
     return failure(
       "UNSUPPORTED_VALUE",
       "Cron macros and L, W, #, or ? extensions are not supported.",

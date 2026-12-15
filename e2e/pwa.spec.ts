@@ -627,6 +627,12 @@ test("keeps localized help readable offline", async ({
   await expect(
     page.getByRole("heading", { name: "Local, offline, and private" }),
   ).toBeVisible();
+
+  await page.goto("/en/help?tool=json-formatter");
+  await expect(page).toHaveURL(/\/en\/help\?tool=json-formatter$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Help & feedback",
+  );
 });
 
 test("keeps recommendations honest when opening a cached tool offline", async ({

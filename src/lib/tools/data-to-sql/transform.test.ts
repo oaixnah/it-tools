@@ -56,6 +56,31 @@ describe("Data to SQL", () => {
     },
   );
 
+  it("doubles backslashes for MySQL and MariaDB string literals", async () => {
+    for (const dialect of ["mysql", "mariadb"] as const) {
+      const result = await generate({
+        dialect,
+        inputFormat: "json",
+        source: JSON.stringify([["C:\\new\\table", "\\d+"]]),
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok || result.value.kind !== "generated-sql") continue;
+      expect(result.value.result.sql).toContain("'C:\\\\new\\\\table'");
+      expect(result.value.result.sql).toContain("'\\\\d+'");
+    }
+
+    const postgres = await generate({
+      dialect: "postgresql",
+      inputFormat: "json",
+      source: JSON.stringify([["C:\\new\\table"]]),
+    });
+    expect(postgres.ok).toBe(true);
+    if (postgres.ok && postgres.value.kind === "generated-sql") {
+      expect(postgres.value.result.sql).toContain("'C:\\new\\table'");
+      expect(postgres.value.result.sql).not.toContain("'C:\\\\new\\\\table'");
+    }
+  });
+
   it("preserves delimited text by default and strictly recognizes primitives on request", async () => {
     const source = "value\nnull\ntrue\nTRUE\n-12.5e2\n001\n text \n\n";
     const preserved = await generate({ source });

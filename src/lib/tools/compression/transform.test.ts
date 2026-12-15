@@ -84,6 +84,53 @@ describe("compression transforms", () => {
     expect(result.value.fileName).toBe("sample");
   });
 
+  it("validates Gzip/zlib trailers and concatenates multi-member Gzip", async () => {
+    const gzip = gzipSync(source);
+    const badGzip = gzip.slice();
+    badGzip[badGzip.length - 8] ^= 1;
+    const gzipResult = await executeCompression({
+      operation: "decompress",
+      format: "gzip",
+      encoding: "file",
+      bytes: badGzip,
+    });
+    expect(gzipResult).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT" },
+    });
+
+    const zlib = deflateSync(source);
+    const badZlib = zlib.slice();
+    badZlib[badZlib.length - 1] ^= 1;
+    const zlibResult = await executeCompression({
+      operation: "decompress",
+      format: "zlib",
+      encoding: "file",
+      bytes: badZlib,
+    });
+    expect(zlibResult).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_INPUT" },
+    });
+
+    const encoder = new TextEncoder();
+    const first = gzipSync(encoder.encode("a"));
+    const second = gzipSync(encoder.encode("b"));
+    const multi = new Uint8Array(first.byteLength + second.byteLength);
+    multi.set(first);
+    multi.set(second, first.byteLength);
+    const multiResult = await executeCompression({
+      operation: "decompress",
+      format: "gzip",
+      encoding: "file",
+      bytes: multi,
+    });
+    expect(multiResult.ok).toBe(true);
+    if (multiResult.ok) {
+      expect(new TextDecoder().decode(multiResult.value.bytes)).toBe("ab");
+    }
+  });
+
   it("supports empty compression and zero-byte files", async () => {
     for (const format of ["gzip", "zlib", "deflate-raw", "brotli"] as const) {
       const result = await compress(format, new Uint8Array());

@@ -14,6 +14,7 @@ import {
 
 import { sampleCertificatePem } from "../src/test/certificate";
 import { sampleCsrPem } from "../src/test/csr";
+import { toolRegistry } from "../src/lib/tools/registry";
 import { createJpeg, createTransparentPng } from "./image-fixture";
 
 async function getEditorValue(editor: Locator) {
@@ -228,6 +229,16 @@ test("preserves the tool path when switching language", async ({ page }) => {
   expect(reactScriptWarnings).toEqual([]);
 });
 
+test("preserves the help query when switching language", async ({ page }) => {
+  await page.goto("/zh/help?tool=json-formatter#details");
+  await page.getByRole("button", { name: "切换语言" }).click();
+
+  await expect(page).toHaveURL(/\/en\/help\?tool=json-formatter#details$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Help & feedback",
+  );
+});
+
 test("renders every registry-driven tool route and rejects unknown slugs", async ({
   page,
 }) => {
@@ -335,6 +346,14 @@ test("renders every registry-driven tool route and rejects unknown slugs", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Page not found",
   );
+  await page.goto("/zh/tools/not-registered");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "页面未找到",
+  );
+  await expect(page.getByRole("link", { name: "返回首页" })).toHaveAttribute(
+    "href",
+    "/zh",
+  );
   expect(reactScriptWarnings).toEqual([]);
 });
 
@@ -429,7 +448,7 @@ test("opts into local execution history and restores a JSON operation", async ({
   const history = page.getByRole("dialog", { name: "Execution history" });
   await expect(history.getByText("Format", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Restore" }).click();
-  await page.getByRole("button", { name: "Close" }).click();
+  await expect(history).not.toBeVisible();
   await expectEditorValue(input, new RegExp(marker));
 
   await openToolHistory(page);
@@ -473,17 +492,22 @@ test("styles search motion, focus, scrollbars, cursors, and tool icons", async (
   expect(inputShadow).not.toContain("0px 0px 0px 2px");
 
   const options = dialog.getByRole("option");
-  await expect(options).toHaveCount(128);
+  const expectedIcons = toolRegistry.map((tool) => tool.icon);
+  await expect(options).toHaveCount(toolRegistry.length);
   await expect(options.first()).toHaveCSS("cursor", "pointer");
   const icons = await dialog
     .locator("[data-tool-icon]")
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-tool-icon")),
     );
-  expect(icons).toHaveLength(128);
-  expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(2);
-  expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(1);
-  expect(new Set(icons).size).toBe(55);
+  expect(icons).toHaveLength(expectedIcons.length);
+  expect(icons.filter((icon) => icon === "globe-2")).toHaveLength(
+    expectedIcons.filter((icon) => icon === "globe-2").length,
+  );
+  expect(icons.filter((icon) => icon === "calendar-range")).toHaveLength(
+    expectedIcons.filter((icon) => icon === "calendar-range").length,
+  );
+  expect(new Set(icons).size).toBe(new Set(expectedIcons).size);
 });
 
 test("removes search motion when reduced motion is requested", async ({
@@ -679,7 +703,12 @@ test("persists themes and syncs notification colors", async ({
   const toaster = page.locator("[data-sonner-toaster]");
 
   await page.getByRole("button", { name: "Theme" }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  const darkItem = page.getByRole("menuitemradio", { name: "Dark" });
+  const themeIcon = await darkItem.locator("svg").boundingBox();
+  expect(themeIcon).not.toBeNull();
+  expect(themeIcon!.width).toBe(16);
+  expect(themeIcon!.height).toBe(16);
+  await darkItem.click();
   await expect(root).toHaveClass(/dark/);
   await context.setOffline(true);
   await expect(toaster).toHaveAttribute("data-sonner-theme", "dark");

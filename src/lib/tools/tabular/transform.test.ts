@@ -22,6 +22,43 @@ describe("tabular workflow", () => {
       expect(parsed.dataset.rows).toHaveLength(2);
     },
   );
+  it("converts empty numeric cells to null", () => {
+    const dataset = {
+      columns: [{ id: "1", name: "age", type: "auto" as const }],
+      rows: [[""], ["   "], ["36"]],
+    };
+    expect(convertColumn(dataset, 0, "integer").rows).toEqual([
+      [null],
+      [null],
+      [36],
+    ]);
+    expect(convertColumn(dataset, 0, "number").rows).toEqual([
+      [null],
+      [null],
+      [36],
+    ]);
+  });
+
+  it("preserves non-escape backslashes in Markdown tables", async () => {
+    const parsed = await parseTabular(
+      "| path | note |\n| --- | --- |\n| C:\\Users\\Ada | a\\|b |",
+      "markdown",
+    );
+    expect(parsed.dataset.rows).toEqual([["C:\\Users\\Ada", "a|b"]]);
+  });
+
+  it("round-trips SQL values containing parentheses and quotes", async () => {
+    const dataset = {
+      columns: [{ id: "1", name: "note", type: "auto" as const }],
+      rows: [["a(b)"], ["a)b"], ["O'Reilly (x)"]],
+    };
+    const artifact = await exportTabular(dataset, "sql", {
+      tableName: "data",
+    });
+    const parsed = await parseTabular(artifact.text!, "sql");
+    expect(parsed.dataset.rows).toEqual([["a(b)"], ["a)b"], ["O'Reilly (x)"]]);
+  });
+
   it("converts columns with row errors", async () => {
     const { dataset } = await parseTabular("age\n36\nold\n", "csv");
     expect(() => convertColumn(dataset, 0, "integer")).toThrow(/Row 2/);

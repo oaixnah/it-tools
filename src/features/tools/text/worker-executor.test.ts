@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TextWorkerExecutor } from "./worker-executor";
+import { TextWorkerExecutor, textWorkerTimeoutMs } from "./worker-executor";
 
 class MockWorker {
   static instances: MockWorker[] = [];
@@ -15,6 +15,7 @@ class MockWorker {
 describe("TextWorkerExecutor", () => {
   afterEach(() => {
     MockWorker.instances = [];
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -63,5 +64,23 @@ describe("TextWorkerExecutor", () => {
       ),
     ).resolves.toMatchObject({ ok: false, error: { code: "CANCELLED" } });
     expect(MockWorker.instances).toHaveLength(1);
+  });
+
+  it("times out stalled workers and terminates them", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("Worker", MockWorker);
+    vi.stubGlobal("crypto", { randomUUID: () => "text-id" });
+    const promise = new TextWorkerExecutor().execute({
+      kind: "case",
+      text: "Ada",
+      mode: "lowercase",
+    });
+
+    vi.advanceTimersByTime(textWorkerTimeoutMs);
+    await expect(promise).resolves.toMatchObject({
+      ok: false,
+      error: { code: "INTERNAL_ERROR" },
+    });
+    expect(MockWorker.instances[0]?.terminate).toHaveBeenCalledOnce();
   });
 });

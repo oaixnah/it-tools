@@ -42,7 +42,7 @@ function DropdownMenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       className={cn(
-        "focus:bg-accent focus:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-[4px] py-1.5 pr-8 pl-2 text-[13px] outline-none select-none",
+        "focus:bg-accent focus:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-[4px] py-1.5 pr-8 pl-2 text-[13px] outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
       {...props}

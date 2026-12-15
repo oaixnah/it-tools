@@ -436,6 +436,16 @@ describe("text escapes", () => {
     }
   });
 
+  it("rejects an isolated high surrogate at the end of the input", () => {
+    const result = executeEncoding({
+      kind: "escape",
+      operation: "escape",
+      format: "unicode",
+      text: "a\uD800",
+    });
+    expect(!result.ok && result.error.code).toBe("INVALID_INPUT");
+  });
+
   it("rejects empty and oversized input", () => {
     const empty = executeEncoding({
       kind: "url",

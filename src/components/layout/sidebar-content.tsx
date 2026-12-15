@@ -115,7 +115,7 @@ export function SidebarContent({
 
       <nav
         className="flex-1 overflow-x-hidden overflow-y-auto px-1.5 py-2"
-        aria-label="Primary"
+        aria-label={dictionary.navigation.primary}
       >
         <OfflineLink
           href={homeHref}
@@ -202,7 +202,9 @@ export function SidebarContent({
                   type="button"
                   className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex h-9 w-full items-center gap-2 rounded-[4px] px-2 text-left text-[11px] font-semibold transition-colors"
                   aria-expanded={expanded}
-                  aria-controls={`sidebar-category-${category}`}
+                  aria-controls={
+                    expanded ? `sidebar-category-${category}` : undefined
+                  }
                   onClick={() => toggleCategory(category)}
                 >
                   <ChevronDown

@@ -67,6 +67,10 @@ function commaTokens(section: HttpFieldSection, name: string) {
     .filter(Boolean);
 }
 
+function isSimpleRangeHeader(value: string) {
+  return /^bytes=\d*-\d*$/u.test(value.trim());
+}
+
 function nonSafelistedHeaders(section: HttpFieldSection | null) {
   if (!section) return [];
   const names = new Set<string>();
@@ -75,6 +79,9 @@ function nonSafelistedHeaders(section: HttpFieldSection | null) {
     if (field.lowerName === "content-type") {
       const mediaType = field.value.split(";", 1)[0]!.trim().toLowerCase();
       if (safelistedContentTypes.has(mediaType)) continue;
+    }
+    if (field.lowerName === "range" && isSimpleRangeHeader(field.value)) {
+      continue;
     }
     names.add(field.lowerName);
   }
@@ -237,7 +244,11 @@ export function analyzeCors(
     ).map((value) => value.toUpperCase());
     const wildcardMethods =
       methods.includes("*") && request.credentials === "omit";
-    if (!methods.includes(method) && !wildcardMethods) {
+    if (
+      !safelistedMethods.has(method) &&
+      !methods.includes(method) &&
+      !wildcardMethods
+    ) {
       preflightAllowed = false;
       reasons.push("The preflight response does not allow the request method.");
     }
@@ -247,9 +258,10 @@ export function analyzeCors(
     );
     const wildcardHeaders =
       allowedHeaders.includes("*") && request.credentials === "omit";
-    const blocked = nonSafe.filter(
-      (name) => !allowedHeaders.includes(name) && !wildcardHeaders,
-    );
+    const blocked = nonSafe.filter((name) => {
+      const wildcardAllows = wildcardHeaders && name !== "authorization";
+      return !allowedHeaders.includes(name) && !wildcardAllows;
+    });
     if (blocked.length) {
       preflightAllowed = false;
       reasons.push(

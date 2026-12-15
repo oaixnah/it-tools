@@ -15,6 +15,7 @@ import {
   bytesToHex,
   hexToBytes,
 } from "../binary";
+import { adler32, crc32 } from "@/lib/tools/checksums";
 import type { ToolExecutionResult } from "../types";
 import {
   maxCompressionInputBytes,
@@ -125,6 +126,54 @@ function validateContainer(format: CompressionFormat, input: Uint8Array) {
       header % 31 !== 0
     ) {
       throw new Error("Input is not a valid zlib stream.");
+    }
+  }
+}
+
+function u32le(bytes: Uint8Array, offset: number) {
+  return (
+    (bytes[offset] |
+      (bytes[offset + 1] << 8) |
+      (bytes[offset + 2] << 16) |
+      (bytes[offset + 3] << 24)) >>>
+    0
+  );
+}
+
+function u32be(bytes: Uint8Array, offset: number) {
+  return (
+    ((bytes[offset] << 24) |
+      (bytes[offset + 1] << 16) |
+      (bytes[offset + 2] << 8) |
+      bytes[offset + 3]) >>>
+    0
+  );
+}
+
+function validateDecompressedIntegrity(
+  format: Exclude<CompressionFormat, "brotli">,
+  input: Uint8Array,
+  output: Uint8Array,
+) {
+  if (format === "gzip") {
+    if (input.byteLength < 18)
+      throw new Error("Input is not a valid Gzip stream.");
+    const declaredBytes = u32le(input, input.byteLength - 4);
+    const lastMember =
+      declaredBytes <= output.byteLength
+        ? output.subarray(output.byteLength - declaredBytes)
+        : null;
+    if (
+      !lastMember ||
+      crc32(lastMember) !== u32le(input, input.byteLength - 8)
+    ) {
+      throw new Error("Gzip checksum validation failed.");
+    }
+  } else if (format === "zlib") {
+    if (input.byteLength < 6)
+      throw new Error("Input is not a valid zlib stream.");
+    if (adler32(output) !== u32be(input, input.byteLength - 4)) {
+      throw new Error("Zlib checksum validation failed.");
     }
   }
 }
@@ -312,6 +361,9 @@ export async function executeCompression(
       request.format === "brotli"
         ? await runBrotli(request.operation, input, level)
         : runFflate(request.format, request.operation, input, level);
+    if (request.operation === "decompress" && request.format !== "brotli") {
+      validateDecompressedIntegrity(request.format, input, bytes);
+    }
     const text =
       request.operation === "decompress" ? strictUtf8(bytes) : undefined;
     const warnings =

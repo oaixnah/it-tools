@@ -18,6 +18,7 @@ import {
   parseDelimited,
 } from "@/lib/tools/delimited-data/transform";
 import { validateTextInput } from "@/lib/tools/text/transform";
+import { decodeXmlEntityValues } from "@/lib/tools/xml-entities";
 import type {
   ToolError,
   ToolExecutionResult,
@@ -311,7 +312,9 @@ function parseXml(text: string): JsonValue {
     });
   }
 
-  return normalizeJsonValue(new XMLParser(xmlParserOptions).parse(text));
+  return normalizeJsonValue(
+    decodeXmlEntityValues(new XMLParser(xmlParserOptions).parse(text)),
+  );
 }
 
 function parseTomlValue(text: string): JsonValue {

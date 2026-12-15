@@ -74,6 +74,20 @@ describe("generateJsonLdTemplate", () => {
     },
   );
 
+  it("escapes script-closing sequences in generated source", () => {
+    const headline = "</script><script>alert(1)</script>";
+    const result = generateJsonLdTemplate({
+      version: 1,
+      kind: "Article",
+      headline,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.source).not.toContain("</script>");
+    expect(result.value.source).toContain("\\u003c/script>");
+    expect(JSON.parse(result.value.source)).toMatchObject({ headline });
+  });
+
   it("omits empty optional fields and rejects incomplete repeatable inputs", () => {
     const minimal = generateJsonLdTemplate({
       version: 1,

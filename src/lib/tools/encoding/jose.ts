@@ -142,7 +142,7 @@ function mergeHeaders(
   entries: { path: string; value: JsonObject }[],
   issues: JoseIssue[],
 ) {
-  const merged: JsonObject = {};
+  const merged: JsonObject = Object.create(null) as JsonObject;
   const origins = new Map<string, string>();
   for (const entry of entries) {
     for (const [name, value] of Object.entries(entry.value)) {
@@ -169,7 +169,17 @@ function validateCriticalHeader(
   unprotectedHeader: JsonObject,
   issues: JoseIssue[],
   path: string,
+  unprotectedPath = path,
 ) {
+  if ("crit" in unprotectedHeader) {
+    issue(
+      issues,
+      "error",
+      "UNPROTECTED_CRIT",
+      "The crit parameter must be integrity protected.",
+      unprotectedPath,
+    );
+  }
   if ("b64" in unprotectedHeader) {
     issue(
       issues,
@@ -621,6 +631,7 @@ function inspectJsonJws(
       unprotectedHeader,
       issues,
       `${prefix}.protected`,
+      `${prefix}.header`,
     );
     const merged = mergeHeaders(
       [

@@ -189,8 +189,10 @@ export const browserPdfOrganizeRuntime: PdfOrganizeRuntime = {
     );
     const pages: PdfOrganizedPage[] = copied.map((page, index) => {
       const instruction = parsed.value[index]!;
-      const outputRotation = ((page.getRotation().angle +
+      const outputRotation = ((((page.getRotation().angle +
         instruction.rotation) %
+        360) +
+        360) %
         360) as 0 | 90 | 180 | 270;
       page.setRotation(degrees(outputRotation));
       output.addPage(page);

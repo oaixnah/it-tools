@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getProPlanAvailability } from "@/lib/pro/plan-availability";
+import { toolRegistry } from "@/lib/tools/registry";
 
 function planCopy(locale: Locale) {
   const zh = locale === "zh";
@@ -34,8 +35,8 @@ function planCopy(locale: Locale) {
       ? "本地工作永久免费，只为连接能力付费"
       : "Local work stays free. Pay only for connected capabilities.",
     description: zh
-      ? "128 个本地工具、文件批处理和已保存工作流不设付费墙。Pro 面向需要跨设备加密同步或用 API 自动处理 JSON 的用户。"
-      : "All 128 local tools, file batching, and saved workflows stay outside the paywall. Pro is for people who need encrypted cross-device sync or API-driven JSON automation.",
+      ? `${toolRegistry.length} 个本地工具、文件批处理和已保存工作流不设付费墙。Pro 面向需要跨设备加密同步或用 API 自动处理 JSON 的用户。`
+      : `All ${toolRegistry.length} local tools, file batching, and saved workflows stay outside the paywall. Pro is for people who need encrypted cross-device sync or API-driven JSON automation.`,
     price: zh ? "USD 5 / 月" : "USD 5 / month",
     annual: zh
       ? "或 USD 48 / 年，每年省 USD 12"
@@ -74,8 +75,8 @@ function planCopy(locale: Locale) {
     rows: [
       {
         feature: zh
-          ? "128 个本地工具与离线处理"
-          : "128 local tools and offline processing",
+          ? `${toolRegistry.length} 个本地工具与离线处理`
+          : `${toolRegistry.length} local tools and offline processing`,
         free: zh ? "完整" : "Full",
         pro: zh ? "完整" : "Full",
         team: zh ? "完整" : "Full",

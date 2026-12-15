@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                             |
-| -------- | ---------------------------------- |
-| 最近更新 | 2026-11-09                         |
-| 发布阶段 | 尚未公开发布                       |
-| 当前主线 | 工具开发与维护                     |
-| 最近完成 | 优化计划本地项收口，计划文档已删除 |
-| 下一交付 | 无；按新需求启动下一工具或模块     |
+| 项目     | 当前值                                  |
+| -------- | --------------------------------------- |
+| 最近更新 | 2026-11-10                              |
+| 发布阶段 | 尚未公开发布                            |
+| 当前主线 | 工具开发与维护                          |
+| 最近完成 | UI 框架与公共模块修复批次               |
+| 下一交付 | 复核并提交当前批次；或按产品价值评估 P2 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -113,6 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
+- 2026-11-10 UI 框架与公共模块修复批次：`pnpm verify:quick` 与 `pnpm verify:delivery` 通过（lint、format、unit/component、docs:check、deployment contract、migration ledger、276 页生产构建）；定向 Chromium 6 项与离线帮助 PWA 1 项通过；PWA 指标读取 `.next/pwa-budget-report.json`，entries/bytes 均保持 target。修复覆盖离线帮助 query 预缓存、语言切换 query/hash、工作区 store/handoff/草稿边界、历史动作标签与恢复、编辑器语言缓存、Turnstile/Worker 韧性、主题图标、下载 revoke、404/Dialog/Sidebar 本地化、搜索大小写与首页任务分组一致性。
 - 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
 - 工具注册一致性由 `registration-consistency.test.ts` 派生校验；`pnpm registry:check` 覆盖 registry/renderer/icon/feature/worker/PWA 引用，Worker 入口从 `src/workers/*.worker.ts` 自动发现。
 - 2026-11-09 P1-2c：`src/features/tools/tool-feedback-shared.tsx` 统一结果/错误组件；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、构建与 8 项 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。

@@ -48,6 +48,18 @@ describe("workspace handoffs", () => {
     expect(isFreshToolFileHandoff(value, now)).toBe(true);
     expect(isFreshToolHandoff(value, now)).toBe(true);
     expect(
+      isFreshToolFileHandoff(
+        {
+          ...value,
+          file: new File([], "empty.bin", {
+            type: "application/octet-stream",
+          }),
+          mediaType: "application/octet-stream",
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
       isFreshToolFileHandoff({ ...value, mediaType: "image/jpeg" }, now),
     ).toBe(false);
     const oversized = new File(["x"], "large.bin", {

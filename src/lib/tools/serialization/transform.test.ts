@@ -157,6 +157,30 @@ describe("binary serialization", () => {
     expect(JSON.parse(decoded.json)).toMatchObject(JSON.parse(json));
   });
 
+  it("round-trips empty binary values", async () => {
+    const json = JSON.stringify({
+      bytes: { $binary: { type: "bytes", base64: "" } },
+      ext: {
+        $binary: { type: "messagepack-extension", code: 7, base64: "" },
+      },
+    });
+    const encoded = conversion(
+      await valueOf({ format: "messagepack", operation: "encode", json }),
+    );
+    const decoded = conversion(
+      await valueOf({
+        format: "messagepack",
+        operation: "decode",
+        encoding: "base64",
+        binaryText: encoded.base64,
+      }),
+    );
+    expect(JSON.parse(decoded.json)).toEqual(JSON.parse(json));
+    expect(
+      parseExtendedJson('{"$binary":{"type":"bytes","base64":""}}'),
+    ).toEqual(new Uint8Array());
+  });
+
   it("round-trips CBOR bytes, bigint, maps, tags, simple values, and special numbers", async () => {
     const json = JSON.stringify({
       bytes: { $binary: { type: "bytes", base64: "AQID" } },

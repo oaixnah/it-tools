@@ -179,7 +179,7 @@ export function transformLines(
         const escaped = options.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const pattern = new RegExp(escaped, "giu");
         output = lines.map((line) =>
-          line.replace(pattern, options.replacement),
+          line.replace(pattern, () => options.replacement),
         );
       }
       break;

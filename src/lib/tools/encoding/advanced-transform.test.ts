@@ -234,6 +234,37 @@ describe("JOSE JSON serialization inspection", () => {
     }
   });
 
+  it("rejects crit in an unprotected header", () => {
+    const result = valueOf({
+      kind: "jose-inspect",
+      text: JSON.stringify({
+        payload: base64url("hello"),
+        protected: base64url({ alg: "HS256" }),
+        header: { crit: ["custom"] },
+        signature: base64url("sig"),
+      }),
+      referenceTimeSeconds: 0,
+    });
+    expect(result.kind === "jose" && result.validStructure).toBe(false);
+    if (result.kind === "jose") {
+      expect(result.issues.map((item) => item.code)).toContain(
+        "UNPROTECTED_CRIT",
+      );
+    }
+  });
+
+  it("does not let a __proto__ header supply alg", () => {
+    const result = valueOf({
+      kind: "jose-inspect",
+      text: `{"payload":"${base64url("hello")}","header":{"__proto__":{"alg":"HS256"}},"signature":"${base64url("sig")}"}`,
+      referenceTimeSeconds: 0,
+    });
+    expect(result.kind === "jose" && result.validStructure).toBe(false);
+    if (result.kind === "jose") {
+      expect(result.issues.map((item) => item.code)).toContain("MISSING_ALG");
+    }
+  });
+
   it.each([false, true])("supports %s general JWE serialization", (general) => {
     const protectedHeader = base64url({ enc: "A256GCM" });
     const recipient = { header: { alg: "dir" }, encrypted_key: "" };

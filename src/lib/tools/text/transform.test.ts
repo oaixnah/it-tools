@@ -83,6 +83,14 @@ describe("line transformations", () => {
       }),
     ).toEqual({ ok: true, value: "Grace Grace" });
     expect(
+      transformLines("Ada", {
+        operation: "replace",
+        search: "ada",
+        replacement: "$& Lovelace",
+        caseSensitive: false,
+      }),
+    ).toEqual({ ok: true, value: "$& Lovelace" });
+    expect(
       transformLines("a", {
         operation: "filter",
         query: "",

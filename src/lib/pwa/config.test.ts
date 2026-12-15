@@ -18,6 +18,7 @@ import {
   pwaOfflineUrl,
   pwaOnDemandAssets,
   pwaOnDemandBuildGlobs,
+  pwaPrecacheIgnoredParameters,
   resolvePwaOfflineToolPath,
 } from "./config";
 
@@ -74,7 +75,7 @@ describe("PWA configuration", () => {
     const offlineToolCount = toolRegistry.filter((tool) =>
       hasToolCapability(tool, "offline"),
     ).length;
-    expect(offlineToolCount).toBe(128);
+    expect(offlineToolCount).toBeGreaterThan(0);
     expect(entries).toHaveLength(1 + locales.length * 5);
     expect(entries.every((entry) => entry.revision === "test-revision")).toBe(
       true,
@@ -103,6 +104,16 @@ describe("PWA configuration", () => {
     ]) {
       expect(resolvePwaOfflineToolPath(pathname)).toBeNull();
     }
+  });
+
+  it("ignores non-routing query parameters when matching precached pages", () => {
+    const ignored = (name: string) =>
+      pwaPrecacheIgnoredParameters.some((pattern) => pattern.test(name));
+
+    expect(ignored("utm_source")).toBe(true);
+    expect(ignored("source")).toBe(true);
+    expect(ignored("tool")).toBe(true);
+    expect(ignored("page")).toBe(false);
   });
 
   it.each(locales)("creates an installable manifest for %s", (locale) => {

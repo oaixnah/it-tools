@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { toolRegistry } from "./registry";
 import { searchTools } from "./search";
@@ -433,5 +433,21 @@ describe("searchTools", () => {
 
   it("returns no tools for an unrelated query", () => {
     expect(searchTools("quantum teapot", "en")).toEqual([]);
+  });
+
+  it("normalizes case without depending on the device locale", () => {
+    const original = String.prototype.toLocaleLowerCase;
+    const spy = vi
+      .spyOn(String.prototype, "toLocaleLowerCase")
+      .mockImplementation(function (this: string) {
+        return original.call(this, "tr");
+      });
+
+    try {
+      expect(searchTools("ini", "en")[0]?.slug).toBe("ini-formatter");
+      expect(searchTools("INI", "en")[0]?.slug).toBe("ini-formatter");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

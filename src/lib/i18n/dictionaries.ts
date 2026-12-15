@@ -178,6 +178,7 @@ export interface Dictionary {
     account: string;
     help: string;
     dataTools: string;
+    primary: string;
     openMenu: string;
     closeMenu: string;
     collapseSidebar: string;
@@ -456,6 +457,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       account: "账号与设备",
       help: "帮助与反馈",
       dataTools: "数据与转换",
+      primary: "主导航",
       openMenu: "打开导航",
       closeMenu: "关闭导航",
       collapseSidebar: "折叠侧栏",
@@ -508,7 +510,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       continueStepDescription: "将文本结果直接发送给兼容工具。",
       taskGroups: "按任务开始",
       browseAll: "浏览全部工具",
-      browseAllDescription: "展开 128 个本地工具的完整分类目录",
+      browseAllDescription: "展开完整工具分类目录",
       contentRecommendation: {
         title: "从手头内容开始",
         description: "主动粘贴一段文本，立即获得适合的本地工具建议。",
@@ -693,6 +695,7 @@ const dictionaries: Record<Locale, Dictionary> = {
       account: "Account & devices",
       help: "Help & feedback",
       dataTools: "Data & conversion",
+      primary: "Primary navigation",
       openMenu: "Open navigation",
       closeMenu: "Close navigation",
       collapseSidebar: "Collapse sidebar",
@@ -750,7 +753,7 @@ const dictionaries: Record<Locale, Dictionary> = {
         "Send text results directly into a compatible next tool.",
       taskGroups: "Start by task",
       browseAll: "Browse all tools",
-      browseAllDescription: "Expand the full catalog of 128 local tools",
+      browseAllDescription: "Expand the full tool catalog",
       contentRecommendation: {
         title: "Start from content you have",
         description:

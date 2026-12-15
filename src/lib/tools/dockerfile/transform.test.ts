@@ -80,6 +80,26 @@ describe("inspectDockerfile", () => {
     ]);
   });
 
+  it("does not treat here-strings or quoted << as heredocs", () => {
+    const result = inspect(
+      [
+        "FROM alpine:3.21",
+        `RUN bash -c 'cat <<< "hi"'`,
+        `RUN sh -c 'echo "literal <<EOF"'`,
+        "RUN echo done",
+      ].join("\n"),
+    );
+    expect(result.instructions.map((item) => item.keyword)).toEqual([
+      "FROM",
+      "RUN",
+      "RUN",
+      "RUN",
+    ]);
+    expect(result.diagnostics.map((item) => item.code)).not.toContain(
+      "DOCKERFILE_UNTERMINATED_HEREDOC",
+    );
+  });
+
   it("reports structural failures without echoing source arguments", () => {
     const secret = "do-not-report-this";
     const result = inspect(

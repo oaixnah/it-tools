@@ -48,6 +48,7 @@ export const commonLabels = {
     processing: "实时处理中…",
     empty: "输入文本后将在这里实时显示结果。",
     fileError: "无法读取该文本文件。",
+    failed: "处理文本时发生错误。",
   },
   en: {
     input: "Input",
@@ -61,6 +62,7 @@ export const commonLabels = {
     processing: "Updating…",
     empty: "Enter text to see the result update here.",
     fileError: "This text file could not be read.",
+    failed: "Something went wrong while processing the text.",
   },
 } as const;
 
@@ -92,8 +94,8 @@ export function useTextToolExecution(
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setProcessing(true);
-      void executor
-        .execute(request, { signal: controller.signal })
+      void Promise.resolve()
+        .then(() => executor.execute(request, { signal: controller.signal }))
         .then((next) => {
           if (controller.signal.aborted) return;
           setProcessing(false);
@@ -104,6 +106,12 @@ export function useTextToolExecution(
             setResult(null);
             setError(localizedError(next.error, locale));
           }
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setProcessing(false);
+          setResult(null);
+          setError(commonLabels[locale].failed);
         });
     }, 120);
     return () => {

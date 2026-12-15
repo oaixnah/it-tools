@@ -111,6 +111,27 @@ describe("executePdfTextWatermark", () => {
 });
 
 describe("browserPdfTextWatermarkRuntime", () => {
+  it("centers text inside a page whose MediaBox origin is not zero", async () => {
+    const source = await PDFDocument.create({ updateMetadata: false });
+    source.addPage([100, 100]).setMediaBox(100, 200, 100, 100);
+    const watermarked = await browserPdfTextWatermarkRuntime.watermark(
+      await source.save(),
+      { ...options, text: "X", fontSize: 24, rotation: 0 },
+    );
+    const output = await PDFDocument.load(watermarked.bytes, {
+      updateMetadata: false,
+    });
+    const content = decodedPageContents(output, 0);
+    const match = /1 0 0 1 ([\d.-]+) ([\d.-]+) Tm/u.exec(content);
+    expect(match).not.toBeNull();
+    const x = Number(match![1]);
+    const y = Number(match![2]);
+    expect(x).toBeGreaterThanOrEqual(100);
+    expect(x).toBeLessThanOrEqual(200);
+    expect(y).toBeGreaterThanOrEqual(200);
+    expect(y).toBeLessThanOrEqual(300);
+  });
+
   it("writes centered Helvetica text to every real PDF page", async () => {
     const source = await PDFDocument.create({ updateMetadata: false });
     source.addPage([300, 400]);

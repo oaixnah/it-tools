@@ -905,7 +905,10 @@ export function DataFormatter({
           if (!open) setPendingFileText(null);
         }}
       >
-        <DialogContent className="p-5">
+        <DialogContent
+          closeLabel={locale === "zh" ? "关闭" : "Close"}
+          className="p-5"
+        >
           <DialogTitle>{copy.overwriteFileTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {copy.overwriteFileDescription}

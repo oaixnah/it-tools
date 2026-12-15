@@ -165,6 +165,40 @@ describe("executeArchiveExtraction", () => {
     );
   });
 
+  it("concatenates multi-member Gzip payloads and validates the last member", async () => {
+    const first = gzipSync(encoder.encode("first "), { mtime: 0 });
+    const second = gzipSync(encoder.encode("second"), { mtime: 0 });
+    const multi = new Uint8Array(first.byteLength + second.byteLength);
+    multi.set(first);
+    multi.set(second, first.byteLength);
+
+    const listed = await list(multi);
+    expect(listed).toEqual({
+      ok: true,
+      value: {
+        schemaVersion: 1,
+        kind: "listing",
+        format: "gzip",
+        archiveBytes: multi.byteLength,
+        entryCount: 1,
+        entries: [{ index: 0, path: null, bytes: 12 }],
+      },
+    });
+    const extracted = await extract(multi);
+    expect(extracted.ok).toBe(true);
+    if (!extracted.ok || extracted.value.kind !== "extracted") return;
+    expect(decoder.decode(await blobBytes(extracted.value.blob))).toBe(
+      "first second",
+    );
+
+    const corrupt = multi.slice();
+    corrupt[corrupt.length - 8] ^= 1;
+    expect(await list(corrupt)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: "INVALID_INPUT" }),
+    });
+  });
+
   it.each(["../escape.txt", "/absolute.txt", "safe\\name.txt"])(
     "rejects unsafe ZIP path %j",
     async (path) => {

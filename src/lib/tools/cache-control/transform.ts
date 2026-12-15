@@ -200,13 +200,24 @@ function responseDecision(
 ): CacheDecision {
   const has = (name: string) =>
     directives.some((directive) => directive.name === name);
+  const find = (name: string) =>
+    directives.find((directive) => directive.name === name);
+  const noCache = find("no-cache");
+  const privateDirective = find("private");
   const reasons: string[] = [];
-  const store = !has("no-store") && !(shared && has("private"));
+  const privateBlocksSharedStorage =
+    shared && Boolean(privateDirective) && privateDirective?.value === null;
+  const noCacheBlocksReuse = Boolean(noCache) && noCache?.value === null;
+  const store = !has("no-store") && !privateBlocksSharedStorage;
   if (!store) {
     reasons.push(
       has("no-store")
         ? "no-store prevents storage"
         : "private prevents shared-cache storage",
+    );
+  } else if (privateDirective?.value) {
+    reasons.push(
+      `private only excludes the listed fields (${privateDirective.value}) from shared storage`,
     );
   }
   const sharedAge = shared ? deltaValue(directives, "s-maxage") : null;
@@ -224,11 +235,16 @@ function responseDecision(
   else reasons.push("no explicit freshness lifetime");
   const reuseWithoutValidation =
     store &&
-    !has("no-cache") &&
+    !noCacheBlocksReuse &&
     freshnessSeconds !== null &&
     BigInt(freshnessSeconds) > 0n;
-  if (has("no-cache"))
+  if (noCacheBlocksReuse) {
     reasons.push("no-cache requires validation before reuse");
+  } else if (noCache?.value) {
+    reasons.push(
+      `no-cache only requires validation for the listed fields (${noCache.value})`,
+    );
+  }
   return {
     store,
     reuseWithoutValidation,

@@ -24,7 +24,9 @@ export function LanguageSwitch({
     document.cookie = `${localeCookieName}=${targetLocale}; path=/; max-age=31536000; samesite=lax`;
     const segments = pathname.split("/");
     segments[1] = targetLocale;
-    navigate(segments.join("/") as Route);
+    navigate(
+      `${segments.join("/")}${window.location.search}${window.location.hash}` as Route,
+    );
   }
 
   return (

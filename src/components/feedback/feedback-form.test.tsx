@@ -18,15 +18,25 @@ const unavailableConfiguration = {
   reason: "configuration-unavailable",
 } as const;
 
+const scriptState = vi.hoisted(() => ({ fail: false }));
+
 vi.mock("next/script", () => ({
-  default: ({ onReady }: { onReady?: () => void }) => {
-    onReady?.();
+  default: ({
+    onReady,
+    onError,
+  }: {
+    onReady?: () => void;
+    onError?: () => void;
+  }) => {
+    if (scriptState.fail) onError?.();
+    else onReady?.();
     return null;
   },
 }));
 
 describe("FeedbackForm", () => {
   beforeEach(() => {
+    scriptState.fail = false;
     Object.defineProperty(navigator, "onLine", {
       configurable: true,
       value: true,
@@ -129,5 +139,47 @@ describe("FeedbackForm", () => {
     expect(
       screen.getByRole("button", { name: "Send feedback" }),
     ).toBeDisabled();
+  });
+
+  it("explains a failed verification load and retries it", async () => {
+    scriptState.fail = true;
+    delete window.turnstile;
+    const user = userEvent.setup();
+    render(
+      <FeedbackForm
+        locale="en"
+        configuration={enabledConfiguration}
+        appRevision="test"
+      />,
+    );
+
+    expect(
+      screen.getByText(/Verification could not load/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Send feedback" }),
+    ).toBeDisabled();
+
+    scriptState.fail = false;
+    window.turnstile = {
+      render: (_element, options) => {
+        options.callback("verified-token");
+        return "widget-id";
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    await user.click(
+      screen.getByRole("button", { name: "Retry verification" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Send feedback" }),
+      ).toBeEnabled(),
+    );
+    expect(
+      screen.queryByText(/Verification could not load/i),
+    ).not.toBeInTheDocument();
   });
 });

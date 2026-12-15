@@ -184,6 +184,38 @@ function parseCodePoint(query: string) {
   return undefined;
 }
 
+function hangulNameCodePoint(normalized: string) {
+  const suffix = /^HANGUL SYLLABLE (.+)$/u.exec(normalized)?.[1];
+  if (!suffix) return undefined;
+  for (const [leadingIndex, leading] of hangulLeading.entries()) {
+    if (!suffix.startsWith(leading)) continue;
+    const afterLeading = leading.length;
+    for (const [vowelIndex, vowel] of hangulVowel.entries()) {
+      if (!suffix.startsWith(vowel, afterLeading)) continue;
+      const trailing = suffix.slice(afterLeading + vowel.length);
+      const trailingIndex = hangulTrailing.indexOf(trailing);
+      if (trailingIndex < 0) continue;
+      return 0xac00 + (leadingIndex * 21 + vowelIndex) * 28 + trailingIndex;
+    }
+  }
+  return undefined;
+}
+
+function generatedNameCodePoint(normalized: string) {
+  const hangul = hangulNameCodePoint(normalized);
+  if (hangul !== undefined) return hangul;
+  const generated =
+    /^(?:CJK UNIFIED IDEOGRAPH|CJK COMPATIBILITY IDEOGRAPH|TANGUT IDEOGRAPH)-([0-9A-F]+)$/u.exec(
+      normalized,
+    );
+  if (!generated) return undefined;
+  const codePoint = Number.parseInt(generated[1]!, 16);
+  if (codePoint < 0 || codePoint > 0x10ffff) return undefined;
+  return canonicalName(codePoint).toLocaleUpperCase() === normalized
+    ? codePoint
+    : undefined;
+}
+
 function lookup(query: string, requestedLimit = 100) {
   const limit = Math.max(1, Math.min(100, Math.floor(requestedLimit)));
   const codePoint = parseCodePoint(query);
@@ -193,6 +225,8 @@ function lookup(query: string, requestedLimit = 100) {
   }
   const normalized = query.trim().toLocaleUpperCase();
   if (!normalized) return [];
+  const generated = generatedNameCodePoint(normalized);
+  if (generated !== undefined) return [details(generated)];
   const results: UnicodeCharacterDetails[] = [];
   const seen = new Set<number>();
   for (const range of unicodeData.names) {

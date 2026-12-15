@@ -11,6 +11,7 @@ import type {
   SitemapIndexEntry,
   SitemapUrlEntry,
 } from "./types";
+import { decodeXmlEntityValues } from "@/lib/tools/xml-entities";
 import {
   addDiagnostic,
   optionalText,
@@ -494,7 +495,9 @@ export function analyzeSitemap(
   }
   let parsed: XmlObject;
   try {
-    parsed = new XMLParser(parserOptions).parse(source) as XmlObject;
+    parsed = decodeXmlEntityValues(
+      new XMLParser(parserOptions).parse(source),
+    ) as XmlObject;
   } catch (error) {
     return {
       ok: false,

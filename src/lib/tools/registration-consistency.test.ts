@@ -96,6 +96,60 @@ function objectLiteralKeys(path: string, variableName: string) {
   return keys.sort();
 }
 
+function unwrapExpression(expression: ts.Expression): ts.Expression {
+  let current = expression;
+  while (
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isParenthesizedExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function homeTaskGroupTools() {
+  const file = parseSource(
+    join(repositoryRoot, "src/components/layout/tool-launcher.tsx"),
+    ts.ScriptKind.TSX,
+  );
+  const tools: string[] = [];
+
+  function visit(node: ts.Node) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "homeTaskGroups" &&
+      node.initializer
+    ) {
+      const initializer = unwrapExpression(node.initializer);
+      if (!ts.isArrayLiteralExpression(initializer)) {
+        node.forEachChild(visit);
+        return;
+      }
+      for (const group of initializer.elements) {
+        if (!ts.isObjectLiteralExpression(group)) continue;
+        for (const property of group.properties) {
+          if (
+            ts.isPropertyAssignment(property) &&
+            ts.isIdentifier(property.name) &&
+            property.name.text === "tools" &&
+            ts.isArrayLiteralExpression(property.initializer)
+          ) {
+            for (const tool of property.initializer.elements) {
+              if (ts.isStringLiteral(tool)) tools.push(tool.text);
+            }
+          }
+        }
+      }
+    }
+    node.forEachChild(visit);
+  }
+
+  visit(file);
+  return tools;
+}
+
 function registeredWorkerSources() {
   return readdirSync(workerRoot, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".worker.ts"))
@@ -175,5 +229,13 @@ describe("tool registration consistency", () => {
     expect(references.length).toBeGreaterThan(0);
     expect(references).toEqual(sources);
     expect(difference(pwaWorkers, sources)).toEqual([]);
+  });
+
+  it("keeps home task groups aligned with registered tools", () => {
+    const groupTools = homeTaskGroupTools();
+
+    expect(groupTools.length).toBeGreaterThan(0);
+    expect([...new Set(groupTools)]).toEqual(groupTools);
+    expect(difference(groupTools, slugs)).toEqual([]);
   });
 });

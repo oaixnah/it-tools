@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import { toolRegistry, type RegisteredTool } from "@/lib/tools/registry";
 import { createSavedWorkflow } from "@/lib/workspace/saved-workflows";
+import type { ToolHandoff } from "@/lib/workspace/handoff";
 import { getSessionWorkspaceDataStore } from "@/lib/workspace/workspace-data-storage";
 import {
   SavedWorkflowRunProvider,
@@ -26,6 +27,7 @@ import {
   isFreshToolTextHandoff,
   useToolFileInput,
   useToolFileOutput,
+  useToolHandoffSender,
   useToolPresetAdapter,
   useToolTextOutput,
 } from "./tool-workspace-provider";
@@ -93,16 +95,25 @@ function Harness({
   );
 }
 
-function WorkspaceHarness() {
+function WorkspaceHarness({
+  initialInput = "initial input",
+}: {
+  initialInput?: string;
+}) {
   return (
     <WorkspaceProvider>
       <ToolHandoffProvider>
         <ToolWorkspaceProvider tool={toolRegistry[0]} locale="en">
-          <Harness />
+          <Harness initialInput={initialInput} />
         </ToolWorkspaceProvider>
       </ToolHandoffProvider>
     </WorkspaceProvider>
   );
+}
+
+function HandoffSeeder({ handoff }: { handoff: ToolHandoff }) {
+  const setHandoff = useToolHandoffSender();
+  return <button onClick={() => setHandoff(handoff)}>seed handoff</button>;
 }
 
 function ImportedDraftHarness() {
@@ -259,10 +270,12 @@ describe("ToolWorkspaceProvider", () => {
     push.mockReset();
     vi.mocked(toast.error).mockReset();
     const store = getSessionWorkspaceDataStore();
-    await store.deleteDraft("json-formatter");
-    await store.setSetting({ toolSlug: "json-formatter", enabled: false });
-    for (const preset of await store.listPresets("json-formatter")) {
-      await store.removePreset(preset.id);
+    for (const slug of ["json-formatter", "yaml-formatter"] as const) {
+      await store.deleteDraft(slug);
+      await store.setSetting({ toolSlug: slug, enabled: false });
+      for (const preset of await store.listPresets(slug)) {
+        await store.removePreset(preset.id);
+      }
     }
   });
 
@@ -293,9 +306,9 @@ describe("ToolWorkspaceProvider", () => {
     ).toBe(false);
   });
 
-  it("opts into automatic drafts and restores the primary text input", async () => {
+  it("opts into automatic drafts and restores an empty primary text input", async () => {
     const user = userEvent.setup();
-    const view = render(<WorkspaceHarness />);
+    const view = render(<WorkspaceHarness initialInput="" />);
     await user.click(
       screen.getByRole("button", { name: "Open continuous workspace" }),
     );
@@ -314,10 +327,126 @@ describe("ToolWorkspaceProvider", () => {
     );
 
     view.unmount();
-    render(<WorkspaceHarness />);
+    render(<WorkspaceHarness initialInput="" />);
     expect(
       await screen.findByDisplayValue("saved draft", {}, { timeout: 2_000 }),
     ).toBeVisible();
+  });
+
+  it("keeps a non-empty current input instead of restoring an older draft", async () => {
+    const store = getSessionWorkspaceDataStore();
+    await store.setSetting({ toolSlug: "json-formatter", enabled: true });
+    await store.writeDraft({
+      toolSlug: "json-formatter",
+      adapterVersion: 1,
+      text: "older draft",
+      updatedAt: Date.now(),
+    });
+
+    render(<WorkspaceHarness initialInput="current input" />);
+
+    const input = await screen.findByDisplayValue("current input");
+    await new Promise((resolve) => window.setTimeout(resolve, 800));
+    expect(input).toHaveValue("current input");
+    expect(
+      (await getSessionWorkspaceDataStore().getDraft("json-formatter"))?.text,
+    ).toBe("current input");
+  });
+
+  it("does not apply a same-source handoff to the source tool or a later target", async () => {
+    const user = userEvent.setup();
+    const handoff: ToolHandoff = {
+      version: 1,
+      sourceTool: "json-formatter",
+      outputPortId: "primary-text-output",
+      text: "stale handoff",
+      createdAt: Date.now() - 30_000,
+    };
+    const view = render(
+      <ToolHandoffProvider>
+        <HandoffSeeder handoff={handoff} />
+        <ToolHarness slug="json-formatter" initialInput="current input" />
+      </ToolHandoffProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "seed handoff" }));
+    expect(screen.getByDisplayValue("current input")).toBeVisible();
+
+    view.rerender(
+      <ToolHandoffProvider>
+        <HandoffSeeder handoff={handoff} />
+        <ToolHarness slug="yaml-formatter" initialInput="" />
+      </ToolHandoffProvider>,
+    );
+
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+    expect(screen.getByRole("textbox", { name: "primary input" })).toHaveValue(
+      "",
+    );
+  });
+
+  it("keeps local edits when another tab updates the same draft", async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceHarness />);
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    const input = screen.getByRole("textbox", { name: "primary input" });
+    await user.clear(input);
+    await user.type(input, "local edit");
+
+    await getSessionWorkspaceDataStore().writeDraft({
+      toolSlug: "json-formatter",
+      adapterVersion: 1,
+      text: "remote draft",
+      updatedAt: Date.now() + 1_000,
+    });
+    const signal = JSON.stringify({
+      toolSlug: "json-formatter",
+      nonce: "remote",
+    });
+    window.localStorage.setItem("it-tools-workspace-data-signal-v1", signal);
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "it-tools-workspace-data-signal-v1",
+        newValue: signal,
+      }),
+    );
+
+    await new Promise((resolve) => window.setTimeout(resolve, 300));
+    expect(input).toHaveValue("local edit");
+  });
+
+  it("does not recreate a deleted draft while the input is unchanged", async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceHarness />);
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Enable drafts" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    const input = screen.getByRole("textbox", { name: "primary input" });
+    await user.clear(input);
+    await user.type(input, "personal draft");
+    await waitFor(
+      async () =>
+        expect(
+          (await getSessionWorkspaceDataStore().getDraft("json-formatter"))
+            ?.text,
+        ).toBe("personal draft"),
+      { timeout: 2_000 },
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Delete draft" }));
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    expect(
+      await getSessionWorkspaceDataStore().getDraft("json-formatter"),
+    ).toBeUndefined();
   });
 
   it("pauses draft capture for an unedited import and resumes after editing", async () => {
@@ -513,6 +642,68 @@ describe("ToolWorkspaceProvider", () => {
     expect(await screen.findByDisplayValue("handoff result")).toBeVisible();
   });
 
+  it("prefers a pending handoff over an existing draft", async () => {
+    const user = userEvent.setup();
+    const store = getSessionWorkspaceDataStore();
+    await store.setSetting({ toolSlug: "yaml-formatter", enabled: true });
+    await store.writeDraft({
+      toolSlug: "yaml-formatter",
+      adapterVersion: 1,
+      text: "old draft",
+      updatedAt: Date.now(),
+    });
+
+    const view = render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" output="handoff result" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "YAML Formatter" }));
+    view.rerender(
+      <ToolHandoffProvider>
+        <ToolHarness slug="yaml-formatter" initialInput="" />
+      </ToolHandoffProvider>,
+    );
+
+    expect(await screen.findByDisplayValue("handoff result")).toBeVisible();
+    expect(screen.queryByDisplayValue("old draft")).not.toBeInTheDocument();
+  });
+
+  it("dismisses the overwrite prompt when closed and does not reopen it", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <ToolHarness slug="json-formatter" output="replacement" />
+      </ToolHandoffProvider>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Open continuous workspace" }),
+    );
+    await user.click(screen.getByRole("button", { name: "YAML Formatter" }));
+    view.rerender(
+      <ToolHandoffProvider>
+        <ToolHarness slug="yaml-formatter" initialInput="occupied" />
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Replace target input?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(
+      screen.queryByRole("heading", { name: "Replace target input?" }),
+    ).not.toBeInTheDocument();
+
+    await user.type(screen.getByDisplayValue("occupied"), "x");
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+    expect(
+      screen.queryByRole("heading", { name: "Replace target input?" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("occupiedx")).toBeVisible();
+  });
+
   it("guides an in-memory workflow through explicit handoff and completion", async () => {
     const user = userEvent.setup();
     const view = render(
@@ -556,6 +747,47 @@ describe("ToolWorkspaceProvider", () => {
         name: "Workflow progress: JSON release path",
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not advance the guided workflow when the target discards the handoff", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToolHandoffProvider>
+        <SavedWorkflowRunProvider>
+          <GuidedRunStarter />
+          <GuidedToolHarness slug="json-formatter" output="guided result" />
+        </SavedWorkflowRunProvider>
+      </ToolHandoffProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Start guided run" }));
+    await user.click(
+      within(
+        screen.getByRole("region", {
+          name: "Workflow progress: JSON release path",
+        }),
+      ).getByRole("button", { name: "Send to YAML Formatter" }),
+    );
+
+    pathname.value = "/en/tools/yaml-formatter";
+    view.rerender(
+      <ToolHandoffProvider>
+        <SavedWorkflowRunProvider>
+          <GuidedRunStarter />
+          <GuidedToolHarness slug="yaml-formatter" initialInput="occupied" />
+        </SavedWorkflowRunProvider>
+      </ToolHandoffProvider>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Replace target input?" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Discard handoff" }));
+
+    const progress = screen.getByRole("region", {
+      name: "Workflow progress: JSON release path",
+    });
+    expect(progress).toHaveTextContent("Step 1 of 2");
+    expect(progress).toHaveTextContent("Workflow paused on another tool");
+    expect(progress).not.toHaveTextContent("Step 2 of 2");
   });
 
   it("asks before replacing non-empty target input and supports discard", async () => {

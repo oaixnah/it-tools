@@ -25,6 +25,22 @@ describe("executeUnicodeTool", () => {
     ).toBe("SIDETIC LETTER N01");
   });
 
+  it("finds names generated for Hangul, CJK, and Tangut ranges", () => {
+    const cases = [
+      ["HANGUL SYLLABLE GAG", "U+AC01"],
+      ["CJK UNIFIED IDEOGRAPH-4E01", "U+4E01"],
+      ["TANGUT IDEOGRAPH-17001", "U+17001"],
+    ] as const;
+    for (const [query, code] of cases) {
+      const result = executeUnicodeTool({ kind: "lookup", query });
+      expect(
+        result.ok &&
+          result.value.kind === "lookup" &&
+          result.value.results[0]?.code,
+      ).toBe(code);
+    }
+  });
+
   it("reports properties, escapes, reserved and private-use code points", () => {
     const letter = executeUnicodeTool({ kind: "lookup", query: "é" });
     expect(letter.ok).toBe(true);

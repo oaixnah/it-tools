@@ -83,8 +83,8 @@ export function parseHexColor(
     return colorFailure("EMPTY_INPUT", options.emptyMessage, path);
   }
   const pattern = options.allowAlpha
-    ? /^#[\da-f]{3,4}(?:[\da-f]{3,4})?$/i
-    : /^#[\da-f]{3}(?:[\da-f]{3})?$/i;
+    ? /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i
+    : /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
   if (!pattern.test(normalized)) {
     return colorFailure("INVALID_INPUT", options.invalidMessage, path);
   }

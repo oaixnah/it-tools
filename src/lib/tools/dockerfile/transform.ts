@@ -90,13 +90,55 @@ function stripContinuation(line: string) {
 
 function heredocDelimiters(source: string) {
   const delimiters: { value: string; stripTabs: boolean }[] = [];
-  const pattern =
-    /<<(-)?\s*(?:(['"])([A-Za-z_][A-Za-z0-9_]*)\2|([A-Za-z_][A-Za-z0-9_]*))/gu;
-  for (const match of source.matchAll(pattern)) {
-    delimiters.push({
-      value: match[3] ?? match[4]!,
-      stripTabs: Boolean(match[1]),
-    });
+  let quote: "'" | '"' | null = null;
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index]!;
+    if (quote) {
+      if (quote === '"' && character === "\\") {
+        index += 1;
+        continue;
+      }
+      if (character === quote) quote = null;
+      continue;
+    }
+    if (character === "'" || character === '"') {
+      quote = character;
+      continue;
+    }
+    if (character !== "<" || source[index + 1] !== "<") continue;
+    if (source[index + 2] === "<") {
+      index += 2;
+      continue;
+    }
+
+    let cursor = index + 2;
+    let stripTabs = false;
+    if (source[cursor] === "-") {
+      stripTabs = true;
+      cursor += 1;
+    }
+    while (cursor < source.length && /\s/u.test(source[cursor]!)) cursor += 1;
+
+    let value = "";
+    const delimiterQuote = source[cursor];
+    if (delimiterQuote === "'" || delimiterQuote === '"') {
+      cursor += 1;
+      while (cursor < source.length && source[cursor] !== delimiterQuote) {
+        value += source[cursor];
+        cursor += 1;
+      }
+      if (source[cursor] !== delimiterQuote) value = "";
+      else cursor += 1;
+    } else {
+      while (cursor < source.length && /\w/u.test(source[cursor]!)) {
+        value += source[cursor];
+        cursor += 1;
+      }
+    }
+    if (value) {
+      delimiters.push({ value, stripTabs });
+      index = cursor - 1;
+    }
   }
   return delimiters;
 }

@@ -43,6 +43,7 @@ import {
   isFreshToolHandoff,
   isFreshToolTextHandoff,
   mediaTypeMatches,
+  workspaceHandoffLifetimeMs,
   type ToolFileHandoff,
   type ToolHandoff,
   type ToolTextHandoff,
@@ -66,6 +67,7 @@ import { useOptionalSavedWorkflowRun } from "./saved-workflow-run-provider";
 
 const channelName = "it-tools-workspace-data-v1";
 const storageSignalKey = "it-tools-workspace-data-signal-v1";
+const handoffSourceGraceMs = 30_000;
 export {
   isFreshToolFileHandoff,
   isFreshToolTextHandoff,
@@ -89,6 +91,17 @@ export function ToolHandoffProvider({
   const setHandoff = React.useCallback((next: ToolHandoff | null) => {
     setHandoffState(isFreshToolHandoff(next) ? next : null);
   }, []);
+  React.useEffect(() => {
+    if (!handoff) return;
+    const remaining =
+      workspaceHandoffLifetimeMs - (Date.now() - handoff.createdAt);
+    const timer = window.setTimeout(
+      () =>
+        setHandoffState((current) => (current === handoff ? null : current)),
+      Math.max(0, remaining),
+    );
+    return () => window.clearTimeout(timer);
+  }, [handoff]);
   return (
     <HandoffContext.Provider value={{ handoff, setHandoff }}>
       {children}
@@ -253,6 +266,7 @@ function workspaceCopy(locale: Locale) {
     incompatible: zh
       ? "该工作区数据与当前工具不兼容。"
       : "This workspace data is incompatible with the current tool.",
+    close: zh ? "关闭" : "Close",
   };
 }
 
@@ -280,7 +294,8 @@ export function ToolWorkspaceProvider({
   const presetAdapterRef = React.useRef<ToolPresetAdapter | null>(null);
   const storeRef = React.useRef<WorkspaceDataStore | null>(null);
   const channelRef = React.useRef<BroadcastChannel | null>(null);
-  const restoredDraftRef = React.useRef<number | null>(null);
+  const hydratedDraftRef = React.useRef(false);
+  const suppressedDraftTextRef = React.useRef<string | null>(null);
   const [revision, setRevision] = React.useState(0);
   const [ready, setReady] = React.useState(false);
   const [persistent, setPersistent] = React.useState(false);
@@ -330,7 +345,10 @@ export function ToolWorkspaceProvider({
         tool.sensitivity === "secret"
           ? getSessionWorkspaceDataStore()
           : await createWorkspaceDataStore();
-      if (!active) return;
+      if (!active) {
+        store.close();
+        return;
+      }
       storeRef.current = store;
       setPersistent(store.persistent && tool.sensitivity !== "secret");
       await refresh();
@@ -538,20 +556,25 @@ export function ToolWorkspaceProvider({
     ],
   );
 
+  const pendingHandoff = handoffContext.handoff;
+  const pendingTextHandoff = Boolean(
+    pendingHandoff &&
+    pendingHandoff.sourceTool !== tool.slug &&
+    isFreshToolHandoff(pendingHandoff) &&
+    getToolHandoffKind(pendingHandoff) === "text" &&
+    primaryInput,
+  );
+
   React.useEffect(() => {
-    if (
-      !ready ||
-      !draftEnabled ||
-      primaryInput?.persistable === false ||
-      !draft ||
-      draft.adapterVersion !== adapter.version ||
-      restoredDraftRef.current === draft.updatedAt
-    ) {
-      return;
-    }
-    if (adapter.restoreDraft(draft.text))
-      restoredDraftRef.current = draft.updatedAt;
-  }, [adapter, draft, draftEnabled, ready]);
+    if (!ready || !draftEnabled || !primaryInput) return;
+    if (hydratedDraftRef.current) return;
+    if (pendingTextHandoff) return;
+    hydratedDraftRef.current = true;
+    if (primaryInput.persistable === false) return;
+    if (primaryInput.value.length > 0) return;
+    if (!draft || draft.adapterVersion !== adapter.version) return;
+    adapter.restoreDraft(draft.text);
+  }, [adapter, draft, draftEnabled, pendingTextHandoff, primaryInput, ready]);
 
   React.useEffect(() => {
     if (
@@ -562,8 +585,11 @@ export function ToolWorkspaceProvider({
     )
       return;
     const text = primaryInput.value;
+    if (suppressedDraftTextRef.current === text) return;
+    suppressedDraftTextRef.current = null;
     if (draft?.text === text) return;
     const timer = window.setTimeout(() => {
+      if (suppressedDraftTextRef.current === text) return;
       void storeRef.current
         ?.writeDraft({
           toolSlug: tool.slug,
@@ -593,9 +619,55 @@ export function ToolWorkspaceProvider({
     tool.slug,
   ]);
 
-  const pendingHandoff = handoffContext.handoff;
+  function markWorkflowHandoffAccepted(value: ToolHandoff) {
+    const run = workflowRunContext?.run;
+    if (!workflowRunContext || !run) return;
+    const current = getSavedWorkflowRunCurrentStep(run);
+    const next = getSavedWorkflowRunNextStep(run);
+    const connection = getSavedWorkflowRunCurrentConnection(run);
+    if (
+      current?.toolSlug !== value.sourceTool ||
+      next?.toolSlug !== tool.slug ||
+      value.outputPortId !== connection?.outputPortId
+    ) {
+      return;
+    }
+    workflowRunContext.advanceRun();
+  }
+
+  function acceptHandoff(value: ToolHandoff) {
+    const kind = getToolHandoffKind(value);
+    if (!adapter.applyHandoff(value)) {
+      toast.error(copy.incompatible);
+      handoffContext!.setHandoff(null);
+      setConfirmOverwrite(false);
+      return false;
+    }
+    if (kind === "text") hydratedDraftRef.current = true;
+    handoffContext!.setHandoff(null);
+    setConfirmOverwrite(false);
+    markWorkflowHandoffAccepted(value);
+    return true;
+  }
+
   React.useEffect(() => {
-    if (!pendingHandoff || pendingHandoff.sourceTool === tool.slug) return;
+    if (!pendingHandoff) {
+      setConfirmOverwrite(false);
+      return;
+    }
+    if (!ready) return;
+    if (pendingHandoff.sourceTool === tool.slug) {
+      const elapsed = Date.now() - pendingHandoff.createdAt;
+      if (elapsed >= handoffSourceGraceMs) {
+        handoffContext.setHandoff(null);
+        return;
+      }
+      const timer = window.setTimeout(
+        () => handoffContext.setHandoff(null),
+        handoffSourceGraceMs - elapsed,
+      );
+      return () => window.clearTimeout(timer);
+    }
     if (!isFreshToolHandoff(pendingHandoff)) {
       handoffContext.setHandoff(null);
       return;
@@ -608,10 +680,7 @@ export function ToolWorkspaceProvider({
         ? Boolean(primaryFileInput?.value)
         : Boolean(primaryInput?.value.length);
     if (!occupied) {
-      if (!adapter.applyHandoff(pendingHandoff)) {
-        toast.error(copy.incompatible);
-      }
-      handoffContext.setHandoff(null);
+      acceptHandoff(pendingHandoff);
     } else {
       setConfirmOverwrite(true);
     }
@@ -622,6 +691,7 @@ export function ToolWorkspaceProvider({
     pendingHandoff,
     primaryFileInput,
     primaryInput,
+    ready,
     tool.slug,
   ]);
 
@@ -632,6 +702,7 @@ export function ToolWorkspaceProvider({
   }
 
   async function deleteDraft() {
+    suppressedDraftTextRef.current = primaryInput?.value ?? null;
     await storeRef.current?.deleteDraft(tool.slug);
     setDraft(undefined);
     broadcast();
@@ -642,8 +713,7 @@ export function ToolWorkspaceProvider({
     if (!captured || !storeRef.current) return;
     const normalized = presetName.trim();
     const existing = presets.find(
-      (item) =>
-        item.name.toLocaleLowerCase() === normalized.toLocaleLowerCase(),
+      (item) => item.name.toLowerCase() === normalized.toLowerCase(),
     );
     const result = await storeRef.current.writePreset({
       id: existing?.id ?? randomId(),
@@ -741,7 +811,6 @@ export function ToolWorkspaceProvider({
       return;
     }
     handoffContext!.setHandoff(value);
-    workflowRunContext.advanceRun();
     navigateToTool(workflowNextStep.toolSlug);
   }
   const compatibleTargets = toolRegistry.filter(
@@ -830,7 +899,10 @@ export function ToolWorkspaceProvider({
         {children}
       </ToolWorkflowActionContext.Provider>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl">
+        <DialogContent
+          closeLabel={copy.close}
+          className="max-h-[min(42rem,90svh)] overflow-y-auto p-5 sm:max-w-xl"
+        >
           <DialogTitle className="flex items-center gap-2">
             <BriefcaseBusiness className="size-4" />
             {copy.title}
@@ -1154,7 +1226,7 @@ export function ToolWorkspaceProvider({
         open={persistenceEnabled && confirmEnable}
         onOpenChange={setConfirmEnable}
       >
-        <DialogContent className="p-5">
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.confirmTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {copy.confirmDescription}
@@ -1175,8 +1247,14 @@ export function ToolWorkspaceProvider({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={confirmOverwrite} onOpenChange={setConfirmOverwrite}>
-        <DialogContent className="p-5">
+      <Dialog
+        open={confirmOverwrite}
+        onOpenChange={(next) => {
+          setConfirmOverwrite(next);
+          if (!next) handoffContext!.setHandoff(null);
+        }}
+      >
+        <DialogContent closeLabel={copy.close} className="p-5">
           <DialogTitle>{copy.overwriteTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {handoffContext.handoff &&
@@ -1196,10 +1274,9 @@ export function ToolWorkspaceProvider({
             </Button>
             <Button
               onClick={() => {
-                if (handoffContext.handoff)
-                  adapter.applyHandoff(handoffContext.handoff);
-                handoffContext.setHandoff(null);
-                setConfirmOverwrite(false);
+                if (handoffContext!.handoff)
+                  acceptHandoff(handoffContext!.handoff);
+                else setConfirmOverwrite(false);
               }}
             >
               {copy.replace}
