@@ -80,6 +80,15 @@ describe("CronWorkbench", () => {
   it("parses an expression, previews executions, and publishes a report", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<CronWorkbench locale="en" />);
+    act(() => {
+      expect(
+        hooks.presetAdapter?.apply({
+          mode: "expression",
+          timeZone: "Asia/Shanghai",
+          count: 5,
+        }),
+      ).toBe(true);
+    });
 
     expect(await readSelectOptions(user, "Input mode")).toEqual([
       "Full expression",

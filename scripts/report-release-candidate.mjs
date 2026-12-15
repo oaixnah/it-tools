@@ -52,7 +52,7 @@ const workflowContracts = [
   {
     file: ".github/workflows/full-browser.yml",
     required: [
-      "branches: [main, codex/dev]",
+      "branches: [main]",
       "schedule:",
       "concurrency:",
       "pnpm build",
@@ -82,7 +82,7 @@ const workflowContracts = [
       "smoke-regional-deployment.mjs",
       "regional-smoke-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}",
       "anchore/sbom-action@v0",
-      "aquasecurity/trivy-action@0.28.0",
+      "aquasecurity/trivy-action@v0.28.0",
       "regional-supply-chain-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}",
     ],
   },

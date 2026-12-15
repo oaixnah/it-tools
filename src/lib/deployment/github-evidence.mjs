@@ -7,7 +7,7 @@ const requiredChecks = [
   "Regional container / image (global)",
   "Regional container / image (cn)",
 ];
-const requiredBranches = ["main", "codex/dev"];
+const requiredBranches = ["main"];
 const workflowPaths = {
   quality: ".github/workflows/ci.yml",
   regionalContainers: ".github/workflows/regional-container.yml",

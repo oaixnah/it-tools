@@ -62,7 +62,7 @@ jobs:
           upload-artifact: false
           dependency-snapshot: false
       - name: Scan image vulnerabilities
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: it-tools:${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.region }}
           format: json

@@ -2,7 +2,7 @@ name: Full browser and PWA
 
 on:
   push:
-    branches: [main, codex/dev]
+    branches: [main]
   schedule:
     - cron: "17 18 * * *"
   workflow_dispatch:

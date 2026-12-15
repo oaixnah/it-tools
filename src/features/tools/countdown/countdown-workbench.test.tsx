@@ -202,13 +202,12 @@ describe("CountdownWorkbench", () => {
   it("localizes errors and supports safe presets and history restore", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-07-27T00:00:00.000Z"));
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
-      timeZone: "Asia/Shanghai",
-    } as Intl.ResolvedDateTimeFormatOptions);
+    const browserTimeZone =
+      new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     render(<CountdownWorkbench locale="zh" />);
 
     expect(hooks.presetAdapter?.capture()).toEqual({
-      targetTimeZone: "Asia/Shanghai",
+      targetTimeZone: browserTimeZone,
       disambiguation: "reject",
     });
     expect(

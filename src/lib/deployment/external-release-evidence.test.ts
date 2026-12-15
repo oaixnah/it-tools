@@ -24,7 +24,7 @@ function validEvidence() {
     schemaVersion: 1,
     candidate: {
       commit: revision,
-      branch: "codex/dev",
+      branch: "main",
       prUrl: url("pull/42"),
     },
     remote: {
@@ -64,12 +64,6 @@ function validEvidence() {
           enabled: true,
           requiredChecks: checks,
           evidenceUrl: url("branch-main"),
-        },
-        {
-          branch: "codex/dev",
-          enabled: true,
-          requiredChecks: checks,
-          evidenceUrl: url("branch-dev"),
         },
       ],
     },
@@ -216,7 +210,7 @@ describe("external release evidence", () => {
     ).toThrow(/unchangedApplicationEvidenceUrl/);
   });
 
-  it("requires both branches and all protected checks", () => {
+  it("requires main branch protection and all protected checks", () => {
     const evidence = validEvidence();
     evidence.remote.branchProtection[0]!.requiredChecks = ["CI / quality"];
     expect(() =>
@@ -276,7 +270,7 @@ describe("external release evidence template", () => {
       schemaVersion: 1,
       candidate: {
         commit,
-        branch: "codex/dev",
+        branch: "main",
         trackedWorktreeClean: clean,
       },
     };
@@ -288,14 +282,11 @@ describe("external release evidence template", () => {
       revision,
     );
     expect(template).toMatchObject({
-      candidate: { commit: revision, branch: "codex/dev" },
+      candidate: { commit: revision, branch: "main" },
       remote: {
         quality: { status: "pending" },
         fullBrowserConsecutive: false,
-        branchProtection: [
-          { branch: "main", enabled: false },
-          { branch: "codex/dev", enabled: false },
-        ],
+        branchProtection: [{ branch: "main", enabled: false }],
       },
       usability: {
         participants: { total: 0, zh: 0, en: 0 },
@@ -330,7 +321,7 @@ describe("external release evidence status", () => {
         schemaVersion: 1,
         candidate: {
           commit: revision,
-          branch: "codex/dev",
+          branch: "main",
           trackedWorktreeClean: true,
         },
       },

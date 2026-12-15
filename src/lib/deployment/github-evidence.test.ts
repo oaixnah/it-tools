@@ -27,7 +27,7 @@ function validEvidence() {
     schemaVersion: 1,
     candidate: {
       commit: revision,
-      branch: "codex/dev",
+      branch: "main",
       prUrl: githubUrl("/pull/42"),
     },
     remote: {
@@ -67,12 +67,6 @@ function validEvidence() {
           enabled: true,
           requiredChecks: checks,
           evidenceUrl: githubUrl("/settings/branches/main"),
-        },
-        {
-          branch: "codex/dev",
-          enabled: true,
-          requiredChecks: checks,
-          evidenceUrl: githubUrl("/settings/branches/codex-dev"),
         },
       ],
     },
@@ -230,7 +224,6 @@ function defaultResponses() {
       html_url: githubUrl("/actions/workflows/full-browser.yml"),
     },
     "/repos/owner/repo/branches/main/protection": branchProtectionBody(),
-    "/repos/owner/repo/branches/codex%2Fdev/protection": branchProtectionBody(),
     [`/repos/owner/repo/compare/${revision}...${successor}`]: {
       status: "ahead",
       base_commit: { sha: revision },
@@ -296,7 +289,6 @@ describe("GitHub release evidence verification", () => {
       },
       branchProtection: {
         main: { contexts: [...checks].sort() },
-        "codex/dev": { contexts: [...checks].sort() },
       },
       successorApplicationUnchanged: [],
     });

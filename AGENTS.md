@@ -105,7 +105,7 @@ Use layered verification:
 - At a completed tool delivery, run lint, format checking, affected unit and component tests, and targeted Chromium coverage for user-facing workflows. Add one production build for route, build, public-contract, or offline-manifest changes, plus targeted mobile or production-offline coverage when the tool changes those contracts. Do not run full PWA or cross-browser governance solely because one tool completed unless its behavior changed those contracts or a hard budget failed.
 - At module governance and closeout, run the production build, full PWA offline suite, module browser workflows, critical mobile coverage, and relevant bundle/registry comparisons.
 - Pull-request CI remains responsible for full coverage, production build, and Chromium E2E.
-- Pushes to `main` or `codex/dev`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
+- Pushes to `main`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
 - Release candidates must still satisfy the full automated, privacy, accessibility, offline, and user-trial checklist.
 
 PWA budgets use `config/pwa-budget.json` as the single source of truth. `pnpm build`

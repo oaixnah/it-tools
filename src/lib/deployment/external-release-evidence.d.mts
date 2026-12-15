@@ -14,7 +14,7 @@ export interface ExternalReleaseGateReport {
       unchangedApplicationEvidenceUrl: string | null;
     }>;
     fullBrowserSequence: string;
-    branchProtection: { main: string; "codex/dev": string };
+    branchProtection: { main: string };
   };
   regionalPromotion: "eligible-for-regional-manual-approval";
   manualEvidence: { keyboard: string; voiceOver: string; privacy: string };

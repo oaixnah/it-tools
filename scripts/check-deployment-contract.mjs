@@ -173,7 +173,7 @@ async function main() {
       "smoke-regional-deployment.mjs",
       "github.event.pull_request.head.sha",
       "anchore/sbom-action@v0",
-      "aquasecurity/trivy-action@0.28.0",
+      "aquasecurity/trivy-action@v0.28.0",
       "severity: CRITICAL,HIGH",
       'exit-code: "1"',
       "regional-supply-chain-${{ matrix.region }}-",

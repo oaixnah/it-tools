@@ -45,7 +45,7 @@ export interface GitHubReleaseVerification {
     fullBrowser: GitHubRunVerification[];
   };
   workflow: { id: number; path: string; htmlUrl: string };
-  branchProtection: Record<"main" | "codex/dev", { contexts: string[] }>;
+  branchProtection: Record<"main", { contexts: string[] }>;
   successorApplicationUnchanged: GitHubSuccessorVerification[];
   verifiedAt: string;
 }
