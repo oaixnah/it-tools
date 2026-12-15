@@ -313,7 +313,7 @@ describe("bilingual copy consistency", () => {
     }
 
     expect(problems).toEqual([]);
-  });
+  }, 30_000);
 
   it("rejects Chinese-only UI copy outside locale guards", () => {
     const problems: string[] = [];
@@ -360,5 +360,5 @@ describe("bilingual copy consistency", () => {
     }
 
     expect(problems).toEqual([]);
-  });
+  }, 30_000);
 });

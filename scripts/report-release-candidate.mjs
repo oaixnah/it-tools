@@ -82,7 +82,7 @@ const workflowContracts = [
       "smoke-regional-deployment.mjs",
       "regional-smoke-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}",
       "anchore/sbom-action@v0",
-      "aquasecurity/trivy-action@v0.28.0",
+      "aquasecurity/trivy-action@v0.36.0",
       "regional-supply-chain-${{ matrix.region }}-${{ github.event.pull_request.head.sha || github.sha }}",
     ],
   },
