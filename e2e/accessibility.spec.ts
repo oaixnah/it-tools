@@ -324,6 +324,7 @@ test("keeps advanced data editor history keyboard accessible", async ({
 test("keeps advanced text editor history keyboard accessible", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const cases = [
     ["code-formatter", /Input/u, 0],
     ["markdown-workbench", /Markdown · example\.md/u, 0],

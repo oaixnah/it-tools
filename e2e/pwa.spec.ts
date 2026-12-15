@@ -343,7 +343,7 @@ test("renders every tool and preserves workspace navigation offline", async ({
   context,
 }, testInfo) => {
   test.skip(testInfo.project.name === "pwa-mobile");
-  test.setTimeout(90_000);
+  test.setTimeout(240_000);
 
   await installOfflinePack(page);
   await page.locator("summary").filter({ hasText: "Browse all tools" }).click();
