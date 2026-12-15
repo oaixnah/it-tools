@@ -103,6 +103,8 @@ async function main() {
       "USER nextjs",
       "HEALTHCHECK",
       "deploy/start-container.mjs",
+      "COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./",
+      "COPY patches ./patches",
     ],
     "Dockerfile",
   );
@@ -140,6 +142,8 @@ async function main() {
       "!src/**",
       "!scripts/build-workers.mjs",
       "!deploy/start-container.mjs",
+      "!pnpm-workspace.yaml",
+      "!patches/**",
     ],
     ".dockerignore",
   );
