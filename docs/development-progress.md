@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                                       |
-| -------- | ------------------------------------------------------------ |
-| 最近更新 | 2026-12-15                                                   |
-| 发布阶段 | 尚未公开发布                                                 |
-| 当前主线 | 工具开发与维护                                               |
-| 最近完成 | 接管基线梳理、分支收敛与 CI 基线准备                         |
-| 下一交付 | 推送后重跑 CI/区域容器基线；或评估剩余 P2 与启动下一工具模块 |
+| 项目     | 当前值                                     |
+| -------- | ------------------------------------------ |
+| 最近更新 | 2026-12-16                                 |
+| 发布阶段 | 尚未公开发布                               |
+| 当前主线 | 工具开发与维护                             |
+| 最近完成 | 接管基线远端验证、依赖升级与容器供应链加固 |
+| 下一交付 | 按产品价值评估剩余 P2；或启动下一工具模块  |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -103,7 +103,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 ### 发布证据
 
 - 发布与证据的唯一入口是[发布与证据索引](release-index.md)；候选门槛、外部证据、试用和区域证据只在各自所有者文档维护。
-- 发布状态仍为候选：本地候选报告可生成；GitHub Actions 已启用且 `main` 已配置三项必需检查，但修复后的 CI/区域容器基线尚待推送重跑，full-browser 连续三次成功、真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
+- 发布状态仍为候选：本地候选报告可生成；GitHub Actions 已启用，`main` 已配置三项必需检查，且 `CI`、`Regional container` 与 `Full browser and PWA` 三条基线工作流已在 `074bb6d` 上真实成功。真实双区域、`full-browser` 连续三次成功、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ## 工程质量基线
 
@@ -113,7 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-12-15 接管基线对齐：确认 `f434ff1` 已包含 UI 框架与公共模块修复批次；本地与远端仅保留 `main`，工作流、发布证据契约、测试和生效文档同步移除 `codex/dev`；`.gitignore` 忽略 `.claude/settings.local*.json`。公开仓库启用 GitHub Actions，并为 `main` 配置 `CI / quality` 与两项 `Regional container / image` 必需检查（strict、禁止强推/删除）。`pnpm verify:delivery` 通过（unit 254/2,513、component 162/729、276 页生产构建、PWA 52 条、11,798,539 字节 target）；`pnpm deployment:check` 与 `pnpm migrations:check` 通过。远端基线 dispatch 真实结果：CI 在 coverage 因两个组件测试依赖运行环境时区失败（已修复，`TZ=UTC pnpm test:coverage` 416 文件/3,242 项通过）；Regional container 因 `trivy-action@0.28.0` 标签不可解析失败（已修复为 `v0.28.0`）；修复待推送后重跑，不记为远端通过，发布仍为候选 No-Go。
+- 2026-12-16 接管基线远端验证与依赖安全修复：`074bb6d` 上三条工作流真实成功——CI run `49626240966`（417 文件 coverage、生产构建、Chromium 320 项）、Regional container run `49626249189`（global/cn 镜像、SBOM、Trivy 与 smoke）、Full browser and PWA run `49626234326`（547 项浏览器用例与 99 项 PWA 用例）。修复包括升级 `next@16.5.1`、`sharp@0.35.6`、`browserslist@4.29.6`，区域运行镜像移除 npm/corepack 清除 Trivy 阻断项，恢复 Next TypeScript API 检查模式，延长 accessibility 与全工具离线 PWA 用例超时，修正 release 报告对 Next 16.5 `root-params.d.ts` 生成行的归一化。本地 `pnpm lint`、`pnpm format:check`、unit 255/2,519、component 162/729 通过；生产构建 276 页，PWA 59 条、11,656,439 字节（entries/bytes target），`deployment:check`、`migrations:check`、`release:report` 通过；发布仍为候选 No-Go。
 - 2026-11-10 UI 框架与公共模块修复批次：`pnpm verify:quick` 与 `pnpm verify:delivery` 通过（lint、format、unit/component、docs:check、deployment contract、migration ledger、276 页生产构建）；定向 Chromium 6 项与离线帮助 PWA 1 项通过；PWA 指标读取 `.next/pwa-budget-report.json`，entries/bytes 均保持 target。修复覆盖离线帮助 query 预缓存、语言切换 query/hash、工作区 store/handoff/草稿边界、历史动作标签与恢复、编辑器语言缓存、Turnstile/Worker 韧性、主题图标、下载 revoke、404/Dialog/Sidebar 本地化、搜索大小写与首页任务分组一致性。
 - 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
 - 工具注册一致性由 `registration-consistency.test.ts` 派生校验；`pnpm registry:check` 覆盖 registry/renderer/icon/feature/worker/PWA 引用，Worker 入口从 `src/workers/*.worker.ts` 自动发现。
@@ -131,27 +131,27 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ## 活跃风险
 
-| 风险                          | 当前状态                                      | 控制与下一步                                                           |
-| ----------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
-| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                | 日常定向验证；完整矩阵交给 CI 与发布节点                               |
-| 远端 CI 基线尚未重跑          | Actions 已启用、`main` 保护已配置；修复待推送 | 推送后 dispatch CI 与 Regional container，再采集 full-browser 连续证据 |
-| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本              | 已锁 Worker/上限；治理复核预算与排除项                                 |
-| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑          | 完成 Chromium 键盘和 Safari + VoiceOver 验证                           |
-| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`   | 后续重型平台先锁定体积预算                                             |
-| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计    | 启用前完成零正文日志、并发压力和区域轮换演练                           |
-| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益  | 启用前完成锁压力、区域轮换、删除恢复和定价审批                         |
-| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接           | 保持开关关闭；逐区完成归档与恢复重放审计                               |
-| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                      | 将热点拆分作为独立技术检查点，不与新功能混做                           |
-| 跨浏览器仅覆盖关键流程        | 持续存在                                      | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展                          |
-| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                  | 完成 5–8 名目标开发者试用                                              |
-| 本地数据模型缺少长期升级样本  | 可控                                          | 保持版本化、严格校验，并为升级补兼容测试                               |
+| 风险                          | 当前状态                                             | 控制与下一步                                   |
+| ----------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                       | 日常定向验证；完整矩阵交给 CI 与发布节点       |
+| 依赖与容器供应链漂移          | 三条基线已在 `074bb6d` 通过，区域镜像 Trivy 无阻断项 | 定期重跑 Regional container 与发布前扫描       |
+| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本                     | 已锁 Worker/上限；治理复核预算与排除项         |
+| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑                 | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
+| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`          | 后续重型平台先锁定体积预算                     |
+| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计           | 启用前完成零正文日志、并发压力和区域轮换演练   |
+| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益         | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
+| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                  | 保持开关关闭；逐区完成归档与恢复重放审计       |
+| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                             | 将热点拆分作为独立技术检查点，不与新功能混做   |
+| 跨浏览器仅覆盖关键流程        | 持续存在                                             | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
+| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                         | 完成 5–8 名目标开发者试用                      |
+| 本地数据模型缺少长期升级样本  | 可控                                                 | 保持版本化、严格校验，并为升级补兼容测试       |
 
 ## 当前路线
 
 ### 当前焦点
 
-- 优化计划本地项已收口，计划文档已删除；接管基线梳理与 main-only 治理已完成，无进行中任务。
-- 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置，但修复后的 CI/区域容器基线待推送重跑，真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
+- 优化计划本地项已收口，计划文档已删除；接管基线梳理、main-only 治理与三条远端基线验证已完成，无进行中任务。
+- 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向
 
