@@ -144,6 +144,10 @@ export function resolvePnpmRuntime(packageManager, userAgent) {
   };
 }
 
+export function normalizeDevelopmentNextEnv(source) {
+  return source.trim().replaceAll('"./.next/dev/', '"./.next/');
+}
+
 export function assertReportCommit(reportName, reportCommit, candidateCommit) {
   assert(
     reportCommit === candidateCommit,
@@ -177,15 +181,15 @@ async function getTrackedChanges() {
       Promise.resolve(run("git", ["show", `HEAD:${nextEnvPath}`])),
       readFile(join(root, nextEnvPath), "utf8"),
     ]);
+    const normalizedCommittedNextEnv =
+      normalizeDevelopmentNextEnv(committedNextEnv);
+    const trimmedCurrentNextEnv = currentNextEnv.trim();
     const isProductionBuildRewrite =
       committedNextEnv.includes(developmentNextEnvImport) &&
       !committedNextEnv.includes(productionNextEnvImport) &&
-      currentNextEnv.includes(productionNextEnvImport) &&
-      !currentNextEnv.includes(developmentNextEnvImport) &&
-      committedNextEnv.replace(
-        developmentNextEnvImport,
-        productionNextEnvImport,
-      ) === currentNextEnv.trim();
+      trimmedCurrentNextEnv.includes(productionNextEnvImport) &&
+      !trimmedCurrentNextEnv.includes(developmentNextEnvImport) &&
+      normalizedCommittedNextEnv === trimmedCurrentNextEnv;
 
     if (isProductionBuildRewrite) ignoredGeneratedPaths.push(nextEnvPath);
   }

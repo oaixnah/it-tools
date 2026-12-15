@@ -1,5 +1,6 @@
 import {
   assertReportCommit,
+  normalizeDevelopmentNextEnv,
   resolvePnpmRuntime,
 } from "../../../scripts/report-release-candidate.mjs";
 
@@ -48,6 +49,31 @@ describe("resolvePnpmRuntime", () => {
     expect(() => resolvePnpmRuntime("pnpm@latest", undefined)).toThrow(
       "package.json must declare an exact pnpm packageManager version.",
     );
+  });
+});
+
+describe("normalizeDevelopmentNextEnv", () => {
+  it("maps development type imports to production build imports", () => {
+    const development = [
+      '/// <reference types="next" />',
+      'import "./.next/dev/types/routes.d.ts";',
+      'import "./.next/dev/types/root-params.d.ts";',
+      "",
+    ].join("\n");
+
+    expect(normalizeDevelopmentNextEnv(development)).toBe(
+      [
+        '/// <reference types="next" />',
+        'import "./.next/types/routes.d.ts";',
+        'import "./.next/types/root-params.d.ts";',
+      ].join("\n"),
+    );
+  });
+
+  it("leaves files without development imports unchanged", () => {
+    expect(
+      normalizeDevelopmentNextEnv('import "./.next/types/routes.d.ts";\n'),
+    ).toBe('import "./.next/types/routes.d.ts";');
   });
 });
 
