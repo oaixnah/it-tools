@@ -10,12 +10,39 @@ const configPath = join(root, "config/pwa-budget.json");
 const workerPath = join(root, ".next/server/app/serwist/sw.js.body");
 const reportPath = join(root, ".next/pwa-budget-report.json");
 
-function getCommit() {
+const fullCommitPattern = /^[0-9a-f]{40}$/;
+
+function readGitCommit() {
   return execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
+}
+
+function readEnvironmentCommit(env) {
+  for (const name of ["IT_TOOLS_APP_REVISION", "GITHUB_SHA"]) {
+    const value = env[name]?.trim();
+    if (value && fullCommitPattern.test(value)) return value;
+  }
+  return null;
+}
+
+export function resolvePwaReportCommit({
+  env = process.env,
+  runGit = readGitCommit,
+} = {}) {
+  try {
+    const commit = runGit().trim();
+    if (fullCommitPattern.test(commit)) return commit;
+  } catch {
+    // Container builds exclude .git and do not install git; prefer build metadata.
+  }
+  const environmentCommit = readEnvironmentCommit(env);
+  if (environmentCommit) return environmentCommit;
+  throw new Error(
+    "Unable to resolve commit for PWA budget report; git is unavailable and neither IT_TOOLS_APP_REVISION nor GITHUB_SHA is a 40-character commit hash.",
+  );
 }
 
 function assess(value, thresholds) {
@@ -65,7 +92,7 @@ export async function createPwaBudgetReport() {
   const hardLimitExceeded = entryStatus === "hard" || byteStatus === "hard";
   const report = {
     schemaVersion: config.schemaVersion,
-    commit: getCommit(),
+    commit: resolvePwaReportCommit(),
     baseline: config.baseline,
     current: { entries, bytes },
     delta: {
