@@ -17,7 +17,7 @@ pnpm migrations:check
 pnpm migrations:apply -- --dry-run
 ```
 
-- `migrations:check` 不连接数据库，校验 7 个现有文件并写入 `.next/migration-ledger-report.json`。`verify:delivery` 与 PR CI 会运行该命令。
+- `migrations:check` 不连接数据库，校验 7 个现有文件并写入 `.next/migration-ledger-report.json`。`verify:delivery` 与 PR CI `quality`（`verify:ci`）会运行该命令。
 - `migrations:apply -- --dry-run` 在配置 `DATABASE_URL` 时读取 `schema_migration` 并列出待应用版本；未配置时只列出全部文件，不执行写操作。
 - `pnpm migrations:apply -- --apply` 创建/读取台账，使用 PostgreSQL advisory lock 串行执行待应用迁移；失败迁移整体回滚，不写台账。
 - `NODE_ENV=production` 下执行 apply 必须额外加 `--allow-production`。

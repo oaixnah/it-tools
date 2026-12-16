@@ -54,7 +54,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 ## 证据强度
 
 - `release:report` 只证明仓库自动化契约和构建指标；不证明真实镜像 digest、区域探针、人工检查或用户试用。
-- PR CI 显式检出 `pull_request.head.sha`，候选报告和 artifact 名称绑定该提交；人工仍应核对报告 `candidate.commit` 与 PR 头 SHA 一致。
+- PR CI 的 `quality` 通过 `pnpm verify:ci` 执行单源质量序列，显式检出 `pull_request.head.sha`，候选报告和 artifact 名称绑定该提交；人工仍应核对报告 `candidate.commit` 与 PR 头 SHA 一致。
 - `verify-external` 在结构校验后调用 GitHub API 复核 PR 头 SHA、Actions run ID/状态/工作流/提交、后继提交 diff 和分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 或 API 证据不一致时失败关闭。Token 只从环境变量读取；API 复核仍不能替代人工 Go/No-Go。
 - `supply-chain:verify` 只校验两区脱敏证据的结构和同一 SHA，不重新访问 registry 或 Sigstore；真实签名验证由区域 runner 中的 cosign 退出码保证，人工仍需批准 digest 和扫描结果。
 - `security:verify-drill` 只校验两区脱敏证据、同一 SHA 和当前迁移台账，不访问 staging、代理、Turnstile、数据库或备份；真实观察、apply 与恢复仍由有权限环境执行并人工批准。
