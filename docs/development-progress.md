@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                              |
-| -------- | --------------------------------------------------- |
-| 最近更新 | 2026-12-16                                          |
-| 发布阶段 | 尚未公开发布                                        |
-| 当前主线 | 工具开发与维护                                      |
-| 最近完成 | 剩余 P2 产品价值评估、PR 流程固化与 `main` 分支保护 |
-| 下一交付 | 优先修复 CSV/TSV 负数值导出；或启动下一工具模块     |
+| 项目     | 当前值                                            |
+| -------- | ------------------------------------------------- |
+| 最近更新 | 2026-12-16                                        |
+| 发布阶段 | 尚未公开发布                                      |
+| 当前主线 | 工具开发与维护；框架层重构                        |
+| 最近完成 | 框架重构 WP-01 架构基线与边界守卫                 |
+| 下一交付 | WP-02 验证与 CI 单源对齐；随后按 M0–M4 推进工作包 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -113,21 +113,8 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-12-16 剩余 P2 评估、PR 流程固化与 `main` 分支保护：新增[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)，按五维权重复核 11 项边界项并给出准入建议；最高可行动候选为 CSV/TSV 公式负数，E2EE 同步快照需先完成产品/schema 契约。`AGENTS.md`、三个项目技能与发布文档同步 PR 流程及 `main` 保护实况。用户确认合并并授权保护后，`main` 已启用严格必需检查 `quality`、`image (global)`、`image (cn)`、PR-only（0 必需审批）、`enforce_admins=true` 与禁止强推/删除；PR #4 以 squash 合并为 `658f420` 并删除短期分支。发布证据脚本、测试和文档的检查名同步校正为实际 check-run 名。本地 `pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；未改业务代码，未运行构建/PWA 套件，发布与产品状态不提升。
-- 2026-12-16 接管基线远端验证与依赖安全修复：`074bb6d` 上三条工作流真实成功——CI run `49626240966`（417 文件 coverage、生产构建、Chromium 320 项）、Regional container run `49626249189`（global/cn 镜像、SBOM、Trivy 与 smoke）、Full browser and PWA run `49626234326`（547 项浏览器用例与 99 项 PWA 用例）。修复包括升级 `next@16.5.1`、`sharp@0.35.6`、`browserslist@4.29.6`，区域运行镜像移除 npm/corepack 清除 Trivy 阻断项，恢复 Next TypeScript API 检查模式，延长 accessibility 与全工具离线 PWA 用例超时，修正 release 报告对 Next 16.5 `root-params.d.ts` 生成行的归一化。本地 `pnpm lint`、`pnpm format:check`、unit 255/2,519、component 162/729 通过；生产构建 276 页，PWA 59 条、11,656,439 字节（entries/bytes target），`deployment:check`、`migrations:check`、`release:report` 通过；发布仍为候选 No-Go。
-- 2026-11-10 UI 框架与公共模块修复批次：`pnpm verify:quick` 与 `pnpm verify:delivery` 通过（lint、format、unit/component、docs:check、deployment contract、migration ledger、276 页生产构建）；定向 Chromium 6 项与离线帮助 PWA 1 项通过；PWA 指标读取 `.next/pwa-budget-report.json`，entries/bytes 均保持 target。修复覆盖离线帮助 query 预缓存、语言切换 query/hash、工作区 store/handoff/草稿边界、历史动作标签与恢复、编辑器语言缓存、Turnstile/Worker 韧性、主题图标、下载 revoke、404/Dialog/Sidebar 本地化、搜索大小写与首页任务分组一致性。
-- 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
-- 工具注册一致性由 `registration-consistency.test.ts` 派生校验；`pnpm registry:check` 覆盖 registry/renderer/icon/feature/worker/PWA 引用，Worker 入口从 `src/workers/*.worker.ts` 自动发现。
-- 2026-11-09 P1-2c：`src/features/tools/tool-feedback-shared.tsx` 统一结果/错误组件；119 个文件 144 处 `role="alert"`、20 个结果卡与 22 个空结果块收敛；组件测试与一致性守卫、`verify:quick`、构建与 8 项 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
-- 2026-11-09 P1-3：`src/lib/i18n/bilingual-consistency.test.ts` 校验 registry/字典双语非空、en 无中文和源码中文 UI 守卫；新增 `pnpm i18n:check`；csv/tsv 改为显式 `locale` 传递；`verify:quick`、构建与 2 项定向 Chromium 通过；生产 PWA 指标保持 target，当前值只读 `.next/pwa-budget-report.json`。
-- 2026-11-09 P1-4：新增[发布与证据索引](release-index.md)和 `docs/adr/`；四个 Pro/区域决策迁移为 dated ADR，重复数值/流程收敛到唯一所有者；`docs:check` 增加本地链接与锚点校验；`docs:check`、`format:check`、`verify:quick` 通过。
-- 2026-11-09 P2-4a–d：全站安全头与 `report-only` CSP、受控代理 IP、internal ACL/限流、迁移台账与 dry-run/apply 入口完成；`migrations:check` 进入 `verify:delivery` 与 PR CI；`verify:delivery`（unit 248/2,427、component 159/711、276 页构建）与完整生产 PWA（99 通过、99 跳过）通过。CSP enforce、真实代理头、数据库 apply/baseline 与回滚演练未在本地执行。
-- 2026-11-09 P2-1：新增 `src/lib/deployment/github-evidence.mjs`，`release:verify-external` 通过 GitHub API 复核 PR 头 SHA、Actions run ID/状态/结论/工作流/事件/提交、后继提交 docs-only compare 和 `main`/`codex/dev` 分支保护；缺少 `GITHUB_TOKEN`/`GH_TOKEN` 失败关闭，报告只追加脱敏 `githubVerification`。定向 29 项单元测试与 `pnpm verify:quick`（unit 249/2,443、component 159/711）通过；真实远端证据未采集。
-- 2026-11-09 P0-3：CI 显式检出 PR 头 SHA、加入 PR concurrency、在 build 后生成部署/迁移/候选报告，并把 artifact 名称绑定 SHA；Chromium E2E 改为在生产构建后运行，full-browser 同步对齐。三个 workflow YAML、276 页生产构建、定向 Chromium 6 项和 dirty `release:report` 演练通过；真实 PR 运行未采集。
-- 2026-11-09 P2-3：区域 smoke 增加 `evidenceMode`；HTTPS staging 必须使用同一部署计划并匹配 origin，loopback/CI 固定为 `ci-local`；`deployment:verify-promotion` 与 `release:verify-external` 拒绝非 staging。CI 容器矩阵生成计划并通过 `REGIONAL_SMOKE_PLAN` 运行 smoke；区域 smoke/promotion/external 定向 78 项与本地计划 smoke 通过。
-- 2026-11-09 P2-2a：新增区域镜像供应链证据契约与 `supply-chain:verify` 门禁；PR 容器矩阵改为检出 PR 头 SHA 并上传 SPDX SBOM/Trivy artifact，新增区域本地 runner 的 `Regional supply chain` dispatch 骨架，global 使用 OIDC keyless、cn 使用区域本地 cosign 密钥。14 项定向单元测试、`deployment:check` 与 `verify:delivery`（unit 250/2,463、component 159/711、276 页构建）通过；dirty `release:report` 演练通过。真实 registry digest、签名和两区 artifact 未采集。
-- 2026-11-09 P2-4e：新增 staging 安全演练证据契约、`security:prepare-drill`/`security:verify-drill` 和负向测试；两区 evidence 绑定同一完整 SHA、当前迁移台账、CSP report-only 覆盖、受控代理 IP、internal ACL/限流与 apply/restore 结果。定向 10 项、`verify:quick`（unit 251/2,473、component 159/711）与 `verify:delivery`（276 页构建、PWA 51 条/11,805,503 字节 target）通过；pending 模板演练以 `CSP_NOT_OBSERVED` 失败关闭且未生成 gate report。真实 staging、代理头、数据库备份与区域权限未采集。
-- 2026-11-09 优化计划收口：计划文档已删除，当前任务、活跃风险和近期路线不再跟踪外部阻塞项；`docs:check`、`format:check` 与 `verify:quick`（unit 251/2,473、component 159/711）通过。未跑 build/PWA：仅文档与技能变更。
+- 2026-12-16 框架重构 WP-01 架构基线与边界守卫：新增[ADR-0005](adr/2026-12-16-layered-architecture-boundaries.md)、`config/architecture-rules.json` 与 `scripts/check-architecture.mjs`；`pnpm architecture:check` 通过并接入 `verify:quick` 与 PR CI `quality`，必需检查名不变。规则用 TypeScript 编译器 API 扫描静态导入（含动态 `import()` 与 `require` 字面量），以 5 条规则约束 L0–L4 跨层依赖；存量例外逐条记录责任工作包与理由，过期例外会使检查失败，确保白名单只减不增。`pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过；未改生产代码、工具行为、文案、PWA 缓存/预算、隐私或部署策略，未运行生产构建与 PWA 套件。发布与产品状态不提升。
+- 更早证据已归档到[开发历史归档](development-history.md#进度文档快照迁移2026-12-16)。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
 ## 活跃风险
@@ -142,7 +129,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计           | 启用前完成零正文日志、并发压力和区域轮换演练   |
 | Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益         | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
 | 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                  | 保持开关关闭；逐区完成归档与恢复重放审计       |
-| 注册表和大型工作台过大        | 持续存在，扩大任务读取面                             | 将热点拆分作为独立技术检查点，不与新功能混做   |
+| 注册表和大型工作台过大        | 持续存在；WP-01 边界守卫已建立                       | 按框架重构计划独立交付各工作包，不与新功能混做 |
 | 跨浏览器仅覆盖关键流程        | 持续存在                                             | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
 | 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                         | 完成 5–8 名目标开发者试用                      |
 | 本地数据模型缺少长期升级样本  | 可控                                                 | 保持版本化、严格校验，并为升级补兼容测试       |
@@ -151,13 +138,13 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- 剩余 P2 清单已完成价值评估并固化 PR 流程，`main` 分支保护已启用，无进行中任务。
+- 框架层重构已启动：WP-01 架构基线与边界守卫完成，下一交付 WP-02 验证与 CI 单源对齐，随后按 M0–M4 顺序推进 WP-07、WP-12、WP-03 等工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
 - 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查 `quality`、`image (global)`、`image (cn)`、PR-only、`enforce_admins=true` 与禁止强推/删除，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向
 
-- 按[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)优先修复 CSV/TSV 负数值导出，或按新需求启动下一工具/模块；仍按 3–5 个相关工具一个模块交付，模块治理单独收口，详细完成证据写入历史归档。
-- 维护巡检节奏见 `.opencode/skills/it-tools-maintenance/SKILL.md`；PWA 指标只读构建报告。
+- 框架重构期间不混入单工具 P2 修复；按已批准方案 M0–M4 依次交付工作包并逐步清空架构白名单，完成后按[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)优先修复 CSV/TSV 负数值导出。
+- 工具模块仍按 3–5 个相关工具一个模块交付，模块治理单独收口，详细完成证据写入历史归档；维护巡检节奏见 `.opencode/skills/it-tools-maintenance/SKILL.md`，PWA 指标只读构建报告。
 
 ### 明确后置
 

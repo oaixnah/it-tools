@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "sourceRoots": ["src", "scripts"],
+  "rules": [
+    {
+      "id": "lib-no-ui-entry",
+      "from": ["src/lib"],
+      "disallow": ["src/features", "src/components", "src/app", "src/workers"],
+      "reason": "Library runtime code (L0-L2) must not depend on feature UI, layout UI, app routes, or worker entrypoints; test edges require explicit exceptions."
+    },
+    {
+      "id": "server-no-tools-or-ui",
+      "from": [
+        "src/lib/server",
+        "src/lib/security",
+        "src/lib/feedback",
+        "src/lib/auth",
+        "src/lib/billing",
+        "src/lib/team-spaces",
+        "src/lib/automation-api",
+        "src/lib/account-lifecycle",
+        "src/lib/deployment-readiness",
+        "src/lib/workflow-sync"
+      ],
+      "disallow": [
+        "src/lib/tools",
+        "src/features",
+        "src/components",
+        "src/app",
+        "src/workers"
+      ],
+      "reason": "Server platform kernel and business domains may depend only on shared primitives, the server kernel, and other server domains; never on tool implementations, UI, app routes, or workers."
+    },
+    {
+      "id": "workers-only-neutral-targets",
+      "from": ["src/workers"],
+      "only": [
+        "src/lib/workers",
+        "src/lib/shared",
+        "src/lib/tools",
+        "src/workers"
+      ],
+      "reason": "Worker entrypoints may import only worker runtime/protocol, shared primitives, and pure tool-domain logic/protocol; feature-layer imports are legacy exceptions."
+    },
+    {
+      "id": "ui-no-entrypoints",
+      "from": ["src/features", "src/components"],
+      "disallow": ["src/app", "src/workers", "scripts"],
+      "reason": "Feature and layout UI (L3) must not import app routes or worker entrypoints (L4)."
+    },
+    {
+      "id": "scripts-no-tool-or-ui",
+      "from": ["scripts"],
+      "disallow": [
+        "src/lib/tools",
+        "src/features",
+        "src/components",
+        "src/app",
+        "src/workers"
+      ],
+      "reason": "Build and evidence scripts consume declarations and contracts, not tool implementations, UI, app routes, or worker entrypoints."
+    }
+  ],
+  "exceptions": [
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/account-lifecycle/routes.test.ts",
+      "to": [
+        "src/app/api/account/delete/route",
+        "src/app/api/account/sync-key/route",
+        "src/app/api/internal/account-deletions/run/route"
+      ],
+      "owner": "WP-05 服务端平台内核",
+      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/automation-api/routes.test.ts",
+      "to": [
+        "src/app/api/account/api-keys/[keyId]/route",
+        "src/app/api/account/api-keys/route",
+        "src/app/api/v1/tools/json-formatter/route"
+      ],
+      "owner": "WP-05 服务端平台内核",
+      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/deployment-readiness/routes.test.ts",
+      "to": ["src/app/api/internal/deployment-readiness/route"],
+      "owner": "WP-05 服务端平台内核",
+      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/team-spaces/routes.test.ts",
+      "to": [
+        "src/app/api/account/team-invites/redeem/route",
+        "src/app/api/account/teams/[teamId]/invites/route",
+        "src/app/api/account/teams/[teamId]/members/[accountId]/route",
+        "src/app/api/account/teams/[teamId]/route",
+        "src/app/api/account/teams/route"
+      ],
+      "owner": "WP-05 服务端平台内核",
+      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/tools/registration-consistency.test.ts",
+      "to": ["src/features/tools/tool-renderer"],
+      "owner": "WP-03 / WP-14 清单化治理",
+      "reason": "Registry consistency test inspects the feature renderer map; explicit test exception until manifest-based governance lands."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/tools/registry.test.ts",
+      "to": ["src/features/tools/tool-renderer"],
+      "owner": "WP-03 / WP-14 清单化治理",
+      "reason": "Registry consistency test inspects the feature renderer map; explicit test exception until manifest-based governance lands."
+    },
+    {
+      "rule": "lib-no-ui-entry",
+      "from": "src/lib/workflow-sync/routes.test.ts",
+      "to": [
+        "src/app/api/sync/workflows/[resourceId]/route",
+        "src/app/api/sync/workflows/route"
+      ],
+      "owner": "WP-05 服务端平台内核",
+      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
+    },
+    {
+      "rule": "server-no-tools-or-ui",
+      "from": "src/lib/automation-api/service.ts",
+      "to": ["src/lib/tools/data-format/transform"],
+      "owner": "WP-04 共享内核与跨层去耦",
+      "reason": "Automation API service still imports the JSON Formatter transform; extract the shared JSON primitive to src/lib/shared in WP-04."
+    },
+    {
+      "rule": "server-no-tools-or-ui",
+      "from": "src/lib/feedback/types.ts",
+      "to": ["src/lib/tools/registry"],
+      "owner": "WP-04 共享内核与跨层去耦",
+      "reason": "Server feedback validation still imports the tool registry slug guard/type; switch to generated read-only slug data in WP-04."
+    },
+    {
+      "rule": "server-no-tools-or-ui",
+      "from": "src/lib/feedback/validation.ts",
+      "to": ["src/lib/tools/registry"],
+      "owner": "WP-04 共享内核与跨层去耦",
+      "reason": "Server feedback validation still imports the tool registry slug guard/type; switch to generated read-only slug data in WP-04."
+    },
+    {
+      "rule": "server-no-tools-or-ui",
+      "from": "src/lib/security/client-ip.ts",
+      "to": ["src/lib/tools/ip-address/transform"],
+      "owner": "WP-04 共享内核与跨层去耦",
+      "reason": "Server IP normalization still imports the tool-domain IP transform; extract the shared primitive to src/lib/shared in WP-04."
+    },
+    {
+      "rule": "server-no-tools-or-ui",
+      "from": "src/lib/security/internal-access.ts",
+      "to": ["src/lib/tools/ip-address/transform"],
+      "owner": "WP-04 共享内核与跨层去耦",
+      "reason": "Server IP normalization still imports the tool-domain IP transform; extract the shared primitive to src/lib/shared in WP-04."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/ai-development.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/barcode.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/certificate.worker.ts",
+      "to": [
+        "src/features/tools/pki-worker-protocol",
+        "src/features/tools/worker-tool-executor"
+      ],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/checksum.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/code-format.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/codegen.worker.ts",
+      "to": ["src/features/tools/data-structure-generator/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/compression.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/data-diff.worker.ts",
+      "to": ["src/features/tools/data-diff/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/data-transform.worker.ts",
+      "to": ["src/features/tools/data-format/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/delimited-data.worker.ts",
+      "to": ["src/features/tools/delimited-data/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/encoding.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/expression.worker.ts",
+      "to": ["src/features/tools/query-transform-lab/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/file-inspection.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/hash-hmac.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/image-transformation.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/markdown.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/merge-conflict.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/password-strength.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/pdf-pages.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/regex.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/schema.worker.ts",
+      "to": ["src/features/tools/json-schema-mock/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/serialization.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/tabular.worker.ts",
+      "to": ["src/features/tools/delimited-data/advanced-worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/text-diff.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/text-generator.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/text.worker.ts",
+      "to": ["src/features/tools/text/worker-messages"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    },
+    {
+      "rule": "workers-only-neutral-targets",
+      "from": "src/workers/unicode.worker.ts",
+      "to": ["src/features/tools/worker-tool-executor"],
+      "owner": "WP-06 Worker 执行框架统一",
+      "reason": "Legacy worker entry imports feature-layer worker protocol or executor; move to src/lib/workers in WP-06."
+    }
+  ]
+}
