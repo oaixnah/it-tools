@@ -19,6 +19,14 @@
 `noindex, nofollow`。后续新增工具不再固定增加两份预缓存 HTML，只按实际新增
 Chunk 和字节进入三级预算。
 
+## 预缓存计划与预算单一来源
+
+- `src/lib/pwa/offline-config.ts` 保留语言列表、离线路径、固定预缓存路由、按需资产和兜底路由的唯一配置来源；`getPwaHomeUrl` 按 locale 生成首页路径，`getPwaOfflineFallbackRoutes` 按 locale 顺序生成工具壳兜底路由及通用兜底。
+- `src/lib/pwa/precache-plan.ts` 的纯函数 `createPwaPrecachePlan` 从 locale 配置、工具目录的离线能力、Worker 清单的关键/按需分类和离线资产派生固定路由、构建 glob 与忽略项、兜底路由；`createPwaPrecachePlan` 与 `applyPwaPrecachePlan` 不依赖 React 或 Node IO。
+- `src/app/serwist/[path]/route.ts` 使用该计划配置 Serwist；`manifestTransforms` 把构建 glob 路径规范化为 URL、追加固定路由，并把最终结构化清单写入 `.next/pwa-precache-manifest.json`（`schemaVersion: 1`，每项包含 `url` 与 `revision`）。写入结果与构建后 Service Worker 清单的 URL 集合和顺序一致。
+- `scripts/report-pwa-budget.mjs` 只读取并校验结构化清单，按 URL 解析文件体积并生成原路径与 schema 的 `.next/pwa-budget-report.json`；不再读取或正则解析打包后的 `sw.js`，也不再读取 `sw.js.body`。清单格式错误、重复 URL 或非法路径会失败关闭。
+- `src/app/sw.ts` 的兜底条目改用 `getPwaOfflineFallbackRoutes` 遍历 locale 生成，匹配条件复用 `matchesPwaOfflineFallbackRequest`；离线页的语言链接通过 `getPwaHomeUrl` 与 locale 列表派生。页面 DOM、文案、缓存匹配、过期与更新确认策略保持不变。
+
 ## 候选与取舍
 
 - 提高 140 条硬上限：没有降低安装成本或线性增长，拒绝。

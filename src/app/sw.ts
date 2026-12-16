@@ -1,7 +1,11 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 
-import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
+import type {
+  PrecacheEntry,
+  PrecacheFallbackEntry,
+  SerwistGlobalConfig,
+} from "serwist";
 import {
   CacheFirst,
   ExpirationPlugin,
@@ -16,10 +20,9 @@ import {
   isStaticAppAsset,
 } from "@/lib/pwa/cache-policy";
 import {
-  getPwaOfflineToolsUrl,
-  pwaOfflineUrl,
+  getPwaOfflineFallbackRoutes,
+  matchesPwaOfflineFallbackRequest,
   pwaPrecacheIgnoredParameters,
-  resolvePwaOfflineToolPath,
 } from "@/lib/pwa/offline-config";
 
 declare global {
@@ -115,36 +118,14 @@ const serwist = new Serwist({
   disableDevLogs: true,
   runtimeCaching,
   fallbacks: {
-    entries: [
-      {
-        url: getPwaOfflineToolsUrl("zh"),
+    entries: getPwaOfflineFallbackRoutes().map(
+      ({ locale, url }): PrecacheFallbackEntry => ({
+        url,
         matcher({ request }) {
-          const resolved = resolvePwaOfflineToolPath(
-            new URL(request.url).pathname,
-          );
-          return (
-            request.destination === "document" && resolved?.locale === "zh"
-          );
+          return matchesPwaOfflineFallbackRequest(locale, request);
         },
-      },
-      {
-        url: getPwaOfflineToolsUrl("en"),
-        matcher({ request }) {
-          const resolved = resolvePwaOfflineToolPath(
-            new URL(request.url).pathname,
-          );
-          return (
-            request.destination === "document" && resolved?.locale === "en"
-          );
-        },
-      },
-      {
-        url: pwaOfflineUrl,
-        matcher({ request }) {
-          return request.destination === "document";
-        },
-      },
-    ],
+      }),
+    ),
   },
 });
 

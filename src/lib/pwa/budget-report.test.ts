@@ -1,4 +1,78 @@
-import { resolvePwaReportCommit } from "../../../scripts/report-pwa-budget.mjs";
+import {
+  parsePwaPrecacheManifest,
+  resolvePwaReportCommit,
+} from "../../../scripts/report-pwa-budget.mjs";
+
+describe("parsePwaPrecacheManifest", () => {
+  it("accepts a structured manifest with revision values", () => {
+    const source = JSON.stringify({
+      schemaVersion: 1,
+      entries: [
+        { url: "/offline", revision: "test-revision" },
+        { url: "/_next/static/chunks/app.js", revision: null },
+      ],
+    });
+
+    expect(parsePwaPrecacheManifest(source, "fixture.json")).toEqual([
+      { url: "/offline", revision: "test-revision" },
+      { url: "/_next/static/chunks/app.js", revision: null },
+    ]);
+  });
+
+  it("rejects malformed, unsupported, and empty manifests", () => {
+    expect(() => parsePwaPrecacheManifest("{not-json", "fixture.json")).toThrow(
+      "Unable to parse PWA precache manifest fixture.json",
+    );
+    expect(() =>
+      parsePwaPrecacheManifest(
+        JSON.stringify({
+          schemaVersion: 2,
+          entries: [{ url: "/offline", revision: null }],
+        }),
+        "fixture.json",
+      ),
+    ).toThrow("Unsupported PWA precache manifest schema in fixture.json");
+    expect(() =>
+      parsePwaPrecacheManifest(
+        JSON.stringify({ schemaVersion: 1, entries: [] }),
+        "fixture.json",
+      ),
+    ).toThrow("No precache entries found in fixture.json");
+  });
+
+  it("rejects invalid URLs, missing revisions, and duplicates", () => {
+    expect(() =>
+      parsePwaPrecacheManifest(
+        JSON.stringify({
+          schemaVersion: 1,
+          entries: [{ url: "../offline", revision: null }],
+        }),
+        "fixture.json",
+      ),
+    ).toThrow("Invalid PWA precache URL at index 0 in fixture.json");
+    expect(() =>
+      parsePwaPrecacheManifest(
+        JSON.stringify({
+          schemaVersion: 1,
+          entries: [{ url: "/offline" }],
+        }),
+        "fixture.json",
+      ),
+    ).toThrow("Invalid PWA precache revision at index 0 in fixture.json");
+    expect(() =>
+      parsePwaPrecacheManifest(
+        JSON.stringify({
+          schemaVersion: 1,
+          entries: [
+            { url: "/offline", revision: null },
+            { url: "/offline", revision: null },
+          ],
+        }),
+        "fixture.json",
+      ),
+    ).toThrow("Duplicate PWA precache URL in fixture.json: /offline");
+  });
+});
 
 describe("resolvePwaReportCommit", () => {
   it("prefers the git revision when git is available", () => {

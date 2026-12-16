@@ -10,11 +10,18 @@ export const pwaServiceWorkerUrl = "/serwist/sw.js";
 export const pwaOfflineUrl = "/offline";
 export const pwaOfflineToolsSegment = "offline-tools";
 
+// Critical tokenizer runtime needed by the precached AI worker.
+export const pwaPrecacheRuntimeAssets = ["/workers/tiktoken_bg.wasm"] as const;
+
 export const pwaPrecacheIgnoredParameters: RegExp[] = [
   /^utm_/,
   /^source$/,
   /^tool$/,
 ];
+
+export function getPwaHomeUrl(locale: Locale): Route {
+  return `/${locale}` as Route;
+}
 
 export function getPwaHelpUrl(locale: Locale): Route {
   return `/${locale}/help` as Route;
@@ -113,11 +120,36 @@ export function getPwaManifest(locale: Locale): MetadataRoute.Manifest {
   };
 }
 
+export interface PwaOfflineFallbackRoute {
+  locale: Locale | null;
+  url: string;
+}
+
+export function getPwaOfflineFallbackRoutes(): readonly PwaOfflineFallbackRoute[] {
+  return [
+    ...locales.map((locale) => ({
+      locale,
+      url: getPwaOfflineToolsUrl(locale),
+    })),
+    { locale: null, url: pwaOfflineUrl },
+  ];
+}
+
+export function matchesPwaOfflineFallbackRequest(
+  locale: Locale | null,
+  request: Pick<Request, "url" | "destination">,
+): boolean {
+  if (request.destination !== "document") return false;
+  if (locale === null) return true;
+  const resolved = resolvePwaOfflineToolPath(new URL(request.url).pathname);
+  return resolved?.locale === locale;
+}
+
 export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
   const urls = new Set<string>([pwaOfflineUrl]);
 
   for (const locale of locales) {
-    urls.add(`/${locale}`);
+    urls.add(getPwaHomeUrl(locale));
     urls.add(getPwaHelpUrl(locale));
     urls.add(getPwaWorkflowsUrl(locale));
     urls.add(getPwaProUrl(locale));

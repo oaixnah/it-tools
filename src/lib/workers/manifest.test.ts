@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getWorkerManifestEntry,
+  listCriticalWorkerUrls,
   listOnDemandWorkerUrls,
   listWorkerSources,
   workerManifest,
@@ -49,6 +50,30 @@ describe("worker manifest", () => {
       expect(worker.url).toBe(`/workers/${worker.name}.worker.js`);
       expect(worker.source).toBe(`src/workers/${worker.name}.worker.ts`);
     }
+  });
+
+  it("lists critical worker URLs in manifest order without duplicates", () => {
+    const urls = listCriticalWorkerUrls();
+    expect(urls.length).toBeGreaterThan(0);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls).toEqual([
+      "/workers/ai-development.worker.js",
+      "/workers/barcode.worker.js",
+      "/workers/data-transform.worker.js",
+      "/workers/encoding.worker.js",
+      "/workers/file-inspection.worker.js",
+      "/workers/hash-hmac.worker.js",
+      "/workers/image-transformation.worker.js",
+      "/workers/pdf-pages.worker.js",
+      "/workers/tabular.worker.js",
+      "/workers/text.worker.js",
+    ]);
+
+    const onDemand = listOnDemandWorkerUrls();
+    expect(urls.filter((url) => onDemand.includes(url))).toEqual([]);
+    expect(new Set([...urls, ...onDemand]).size).toBe(
+      listWorkerSources().length,
+    );
   });
 
   it("lists on-demand worker URLs in manifest order without duplicates", () => {
