@@ -2,14 +2,12 @@
 
 import * as React from "react";
 
-import { ToolHistoryProvider } from "@/components/layout/tool-history-provider";
-import { ToolShell } from "@/components/layout/tool-shell";
-import { ToolWorkspaceProvider } from "@/components/layout/tool-workspace-provider";
 import { renderTool } from "@/features/tools/tool-renderer";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { resolvePwaOfflineToolPath } from "@/lib/pwa/config";
 import { getTool } from "@/lib/tools/registry";
+import { ToolHost } from "./tool-host";
 
 function OfflineToolShellStatus({
   locale,
@@ -87,13 +85,9 @@ export function OfflineToolShell({ locale }: { locale: Locale }) {
       data-tool-slug={tool.slug}
       data-tool-locale={locale}
     >
-      <ToolWorkspaceProvider key={tool.slug} tool={tool} locale={locale}>
-        <ToolHistoryProvider tool={tool} locale={locale}>
-          <ToolShell tool={tool} locale={locale}>
-            {renderTool(resolved.slug, locale, dictionary)}
-          </ToolShell>
-        </ToolHistoryProvider>
-      </ToolWorkspaceProvider>
+      <ToolHost key={tool.slug} tool={tool} locale={locale}>
+        {renderTool(resolved.slug, locale, dictionary)}
+      </ToolHost>
     </div>
   );
 }

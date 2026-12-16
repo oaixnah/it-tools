@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { ToolShell } from "@/components/layout/tool-shell";
-import { ToolHistoryProvider } from "@/components/layout/tool-history-provider";
-import { ToolWorkspaceProvider } from "@/components/layout/tool-workspace-provider";
+import { ToolHost } from "@/components/layout/tool-host";
 import { renderTool } from "@/features/tools/tool-renderer";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -39,12 +37,8 @@ export default async function ToolPage({
 
   const dictionary = getDictionary(locale);
   return (
-    <ToolWorkspaceProvider tool={tool} locale={locale}>
-      <ToolHistoryProvider tool={tool} locale={locale}>
-        <ToolShell tool={tool} locale={locale}>
-          {renderTool(slug, locale, dictionary)}
-        </ToolShell>
-      </ToolHistoryProvider>
-    </ToolWorkspaceProvider>
+    <ToolHost tool={tool} locale={locale}>
+      {renderTool(slug, locale, dictionary)}
+    </ToolHost>
   );
 }

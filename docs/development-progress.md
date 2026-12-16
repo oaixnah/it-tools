@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                      |
-| -------- | ------------------------------------------- |
-| 最近更新 | 2026-12-16                                  |
-| 发布阶段 | 尚未公开发布                                |
-| 当前主线 | 工具开发与维护；框架层重构                  |
-| 最近完成 | 框架重构 WP-02 验证与 CI 单源对齐           |
-| 下一交付 | WP-07 工具组合统一；随后按 M0–M4 推进工作包 |
+| 项目     | 当前值                                                            |
+| -------- | ----------------------------------------------------------------- |
+| 最近更新 | 2026-12-16                                                        |
+| 发布阶段 | 尚未公开发布                                                      |
+| 当前主线 | 工具开发与维护；框架层重构                                        |
+| 最近完成 | 框架重构 WP-07 工具组合统一                                       |
+| 下一交付 | WP-12 配置单一来源与 deployment 脚本分层；随后按 M0–M4 推进工作包 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -113,7 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-12-16 框架重构 WP-02 验证与 CI 单源对齐：`scripts/verify-local.mjs` 新增 `ci` 模式并接入 `package.json` 的 `verify:ci`；`.github/workflows/ci.yml` 的 `quality` 改为调用该模式，CI 首次执行 `docs:check`，保留 artifact 上传、第二次生产构建与 `test:e2e:chromium`，作业名与必需检查名不变。`scripts/report-release-candidate.mjs` 改为校验 workflow 调用 `verify:ci` 及 `verify-local` 的 `ci` 序列顺序，防止单源漂移，并新增回归断言。`node scripts/verify-local.mjs ci --dry-run`、`pnpm test:coverage`、`pnpm build`、`pnpm deployment:check`、`pnpm migrations:check`、dirty `release:report` 演练与 `pnpm verify:quick` 通过；未改生产代码、工具行为、文案、PWA 缓存/预算、隐私、部署策略或覆盖率阈值，未运行完整 PWA/浏览器套件。发布与产品状态不提升。
+- 2026-12-16 框架重构 WP-07 工具组合统一：新增共享 `ToolHost` 固定 `ToolWorkspaceProvider`、`ToolHistoryProvider` 与 `ToolShell` 的组合顺序，在线工具页与离线工具壳共同调用；离线加载态、pathname 解析与字典获取留在离线壳，`key={tool.slug}` 的切换重置语义保留。新增工具组合顺序与 SSR 回归测试；`pnpm test:component`、`pnpm registry:check`、`pnpm build`、`pnpm verify:delivery` 通过（PWA 报告保持 target，数值只读 `.next/pwa-budget-report.json`）；未改 Provider 内部状态、路由、离线缓存、文案、隐私或部署策略，未运行完整 PWA/浏览器套件。发布与产品状态不提升。
 - 更早证据已归档到[开发历史归档](development-history.md#进度文档快照迁移2026-12-16)。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
@@ -129,7 +129,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计           | 启用前完成零正文日志、并发压力和区域轮换演练   |
 | Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益         | 启用前完成锁压力、区域轮换、删除恢复和定价审批 |
 | 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                  | 保持开关关闭；逐区完成归档与恢复重放审计       |
-| 注册表和大型工作台过大        | 持续存在；WP-01 边界守卫已建立                       | 按框架重构计划独立交付各工作包，不与新功能混做 |
+| 注册表和大型工作台过大        | 持续存在；WP-01 边界守卫与 WP-07 工具组合统一已落地  | 按框架重构计划独立交付各工作包，不与新功能混做 |
 | 跨浏览器仅覆盖关键流程        | 持续存在                                             | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展  |
 | 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                         | 完成 5–8 名目标开发者试用                      |
 | 本地数据模型缺少长期升级样本  | 可控                                                 | 保持版本化、严格校验，并为升级补兼容测试       |
@@ -138,7 +138,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- 框架层重构已启动：WP-02 验证与 CI 单源对齐完成，下一交付 WP-07 工具组合统一，随后按 M0–M4 顺序推进 WP-12、WP-03 等工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
+- 框架层重构已启动：WP-07 工具组合统一完成，下一交付 WP-12 配置单一来源与 deployment 脚本分层（合并后先运行一次 `pnpm verify:module`），随后按 M0–M4 顺序推进 WP-03 等工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
 - 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查 `quality`、`image (global)`、`image (cn)`、PR-only、`enforce_admins=true` 与禁止强推/删除，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向
