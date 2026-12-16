@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
-import type { ToolSlug } from "@/lib/tools/registry";
+import type { ToolSlug } from "@/lib/shared/tool-slugs";
 
 export const feedbackCategories = [
   "bug",

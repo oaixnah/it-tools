@@ -13,7 +13,8 @@ import {
   uniqueHmacCandidates,
   type RegionalHmacKeyring,
 } from "@/lib/security/regional-hmac";
-import { transformData } from "@/lib/tools/data-format/transform";
+import { utf8ByteLength } from "@/lib/shared/bytes";
+import { transformJsonData } from "@/lib/shared/json";
 import {
   automationApiDisplayPrefix,
   automationApiInputMaximumBytes,
@@ -255,10 +256,7 @@ export async function runJsonAutomation(input: {
   now?: number;
 }) {
   const now = input.now ?? Date.now();
-  if (
-    new TextEncoder().encode(input.request.input).byteLength >
-    automationApiInputMaximumBytes
-  ) {
+  if (utf8ByteLength(input.request.input) > automationApiInputMaximumBytes) {
     return error("INVALID_REQUEST", input.request.requestId);
   }
   const parsedToken = parseAutomationApiToken(input.token);
@@ -308,9 +306,8 @@ export async function runJsonAutomation(input: {
         retryAfterSeconds: reservation.retryAfterSeconds,
       });
     }
-    const transformed = transformData({
+    const transformed = transformJsonData({
       text: input.request.input,
-      sourceFormat: "json",
       operation: input.request.operation,
     });
     if (!transformed.ok) {
@@ -324,8 +321,7 @@ export async function runJsonAutomation(input: {
     const output = transformed.value.text;
     if (
       output !== undefined &&
-      new TextEncoder().encode(output).byteLength >
-        automationApiOutputMaximumBytes
+      utf8ByteLength(output) > automationApiOutputMaximumBytes
     ) {
       return error("EXECUTION_FAILED", input.request.requestId, {
         details: { code: "LIMIT_EXCEEDED" },

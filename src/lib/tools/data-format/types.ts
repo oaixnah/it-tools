@@ -1,4 +1,7 @@
+import type { JsonValue } from "@/lib/shared/json";
 import type { ToolWarning } from "@/lib/tools/types";
+
+export type { JsonValue };
 
 export type DataFormat =
   "json" | "yaml" | "xml" | "toml" | "ini" | "properties" | "csv" | "tsv";
@@ -48,6 +51,3 @@ export interface DataTransformOutput {
   jsonValue?: JsonValue;
   warnings?: ToolWarning[];
 }
-
-export type JsonValue =
-  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };

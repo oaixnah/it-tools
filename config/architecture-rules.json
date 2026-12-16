@@ -129,41 +129,6 @@
       "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
     },
     {
-      "rule": "server-no-tools-or-ui",
-      "from": "src/lib/automation-api/service.ts",
-      "to": ["src/lib/tools/data-format/transform"],
-      "owner": "WP-04 共享内核与跨层去耦",
-      "reason": "Automation API service still imports the JSON Formatter transform; extract the shared JSON primitive to src/lib/shared in WP-04."
-    },
-    {
-      "rule": "server-no-tools-or-ui",
-      "from": "src/lib/feedback/types.ts",
-      "to": ["src/lib/tools/registry"],
-      "owner": "WP-04 共享内核与跨层去耦",
-      "reason": "Server feedback validation still imports the tool registry slug guard/type; switch to generated read-only slug data in WP-04."
-    },
-    {
-      "rule": "server-no-tools-or-ui",
-      "from": "src/lib/feedback/validation.ts",
-      "to": ["src/lib/tools/registry"],
-      "owner": "WP-04 共享内核与跨层去耦",
-      "reason": "Server feedback validation still imports the tool registry slug guard/type; switch to generated read-only slug data in WP-04."
-    },
-    {
-      "rule": "server-no-tools-or-ui",
-      "from": "src/lib/security/client-ip.ts",
-      "to": ["src/lib/tools/ip-address/transform"],
-      "owner": "WP-04 共享内核与跨层去耦",
-      "reason": "Server IP normalization still imports the tool-domain IP transform; extract the shared primitive to src/lib/shared in WP-04."
-    },
-    {
-      "rule": "server-no-tools-or-ui",
-      "from": "src/lib/security/internal-access.ts",
-      "to": ["src/lib/tools/ip-address/transform"],
-      "owner": "WP-04 共享内核与跨层去耦",
-      "reason": "Server IP normalization still imports the tool-domain IP transform; extract the shared primitive to src/lib/shared in WP-04."
-    },
-    {
       "rule": "workers-only-neutral-targets",
       "from": "src/workers/ai-development.worker.ts",
       "to": ["src/features/tools/worker-tool-executor"],
