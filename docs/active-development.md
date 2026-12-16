@@ -4,41 +4,42 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                                                  |
-| -------- | ----------------------------------------------------------------------- |
-| 状态     | 框架层重构进行中：WP-02 验证与 CI 单源对齐完成；无阻塞                  |
-| 当前模块 | 全仓框架层（非工具模块）                                                |
-| 当前任务 | WP-02 已完成并等待 PR 审查；下一交付 WP-07 工具组合统一                 |
-| PWA 累计 | 基线未变；当前条目与字节只读 `.next/pwa-budget-report.json`（构建生成） |
-| 基线提交 | `main` `6001f54`（2026-12-16）；短期分支 `refactor/wp-02-verify-ci`     |
+| 项目     | 当前值                                                                        |
+| -------- | ----------------------------------------------------------------------------- |
+| 状态     | 框架层重构进行中：WP-07 工具组合统一完成；无阻塞                              |
+| 当前模块 | 全仓框架层（非工具模块）                                                      |
+| 当前任务 | WP-07 已完成并等待 PR 审查；下一交付 WP-12 配置单一来源与 deployment 脚本分层 |
+| PWA 累计 | 基线未变；当前条目与字节只读 `.next/pwa-budget-report.json`（构建生成）       |
+| 基线提交 | `main` `c6874d6`（2026-12-16）；短期分支 `refactor/wp-07-tool-host`           |
 
 ## 本次完成
 
-- `scripts/verify-local.mjs` 新增 `ci` 模式：lint、format:check、docs:check、architecture:check、test:coverage、build、deployment:check、migrations:check、release:report；`package.json` 新增 `verify:ci`。
-- `.github/workflows/ci.yml` 的 `quality` 作业改为调用 `pnpm verify:ci`，作业名、必需检查名、artifact 上传、第二次生产构建与 `test:e2e:chromium` 保持不变；CI 首次纳入 `docs:check`。
-- `scripts/report-release-candidate.mjs` 的 CI 契约改为校验 workflow 调用 `verify:ci` 且 `verify-local` 的 `ci` 序列与固定顺序一致，防止单源漂移；新增回归断言覆盖该序列。
-- README、`AGENTS.md`、三个项目技能与发布/迁移文档同步单源入口说明；未改生产代码、工具行为、文案、PWA 缓存/预算、隐私、部署策略、覆盖率阈值或分支保护。
+- 新增 `src/components/layout/tool-host.tsx` 的 `ToolHost`，固定 `ToolWorkspaceProvider`、`ToolHistoryProvider` 与 `ToolShell` 的组合顺序；在线工具页 `src/app/[locale]/tools/[slug]/page.tsx` 与离线工具壳 `src/components/layout/offline-tool-shell.tsx` 均改为调用它。
+- 在线页与离线壳仍各自负责字典获取与 `renderTool`；离线加载态、pathname 解析、`data-offline-tool-shell` 容器与 `key={tool.slug}` 的切换重置语义留在离线壳；未改 Provider 内部状态、路由、离线缓存、UI 文案、DOM、Context 顺序或 SSR 结果。
+- 新增 `src/components/layout/tool-host.test.tsx` 锁定三层组合顺序与 SSR 输出；`offline-tool-shell.test.tsx` 与 Provider 工作区/历史测试保留并通过。
 
 ## 涉及工作树
 
-- 修改：`scripts/verify-local.mjs`、`package.json`、`.github/workflows/ci.yml`、`scripts/report-release-candidate.mjs`、`src/lib/deployment/release-candidate-runtime.test.ts`。
-- 修改：`README.md`、`AGENTS.md`、`.opencode/skills/it-tools-delivery/SKILL.md`、`.opencode/skills/it-tools-maintenance/SKILL.md`、`.opencode/skills/it-tools-release/SKILL.md`、`docs/release-readiness-checklist.md`、`docs/database-migrations.md`、`docs/active-development.md`、`docs/development-progress.md`、`docs/development-history.md`。
+- 新增：`src/components/layout/tool-host.tsx`、`src/components/layout/tool-host.test.tsx`。
+- 修改：`src/app/[locale]/tools/[slug]/page.tsx`、`src/components/layout/offline-tool-shell.tsx`、`docs/active-development.md`、`docs/development-progress.md`、`docs/development-history.md`。
 - 无依赖锁文件改动；`next-env.d.ts` 构建生成的机械替换不提交。
 
 ## 验证
 
-- 已通过：`node scripts/verify-local.mjs ci --dry-run`（9 步命令与 CI 对齐）、`pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm architecture:check`、`pnpm test:coverage`、`pnpm build`、`pnpm deployment:check`、`pnpm migrations:check`、dirty `release:report` 演练、`pnpm verify:quick`（测试计数以命令输出为准，不手抄）。
-- 待远端确认：PR 必需检查 `quality`、`image (global)`、`image (cn)`；CI `quality` 实际运行 `pnpm verify:ci` 与 Chromium E2E。
-- 未运行完整 PWA/跨浏览器套件：本包仅调整验证入口、CI 调用与文档，未改运行时或离线契约。
+- 已通过：定向组件测试（`offline-tool-shell.test.tsx`、`tool-host.test.tsx`、Provider 测试）、`pnpm test:component`、`pnpm registry:check`、`pnpm verify:delivery`（含 lint、format:check、architecture:check、docs:check、test:unit、test:component、deployment:check、migrations:check 与生产构建）。
+- 生产构建 PWA 报告 entries/bytes 均为 target；当前数值只读 `.next/pwa-budget-report.json`。
+- 待远端确认：PR 必需检查 `quality`、`image (global)`、`image (cn)`。
+- 未运行完整 PWA/浏览器套件：本工作包仅抽取工具组合，未改离线缓存契约；合并后按方案运行一次 `pnpm verify:module`。
 
 ## 风险与锁定边界
 
 - 发布仍为候选 No-Go：真实双区域晋级、供应链、人工无障碍/隐私与 5–8 名目标开发者试用未完成。
 - 存量架构例外由后续工作包递减（WP-04 服务端、WP-05 路由测试、WP-06 Worker、WP-03/WP-14 注册表）；不得删检查、放宽规则或新增无 ADR 例外。
 - 验证单源以 `scripts/verify-local.mjs` 为准：后续 CI 修改应更新 `ci` 模式与 `report-release-candidate` 契约，不改必需检查名、覆盖率阈值、PWA/镜像作业或分支保护。
+- `ToolHost` 只拥有组合顺序；Provider 内部状态、离线加载/路径/字典逻辑保持原所有者，不得移入或改变 DOM/SSR 顺序。
 - P2 边界项保持未修复：E2EE 同步快照、CSV/TSV 负数值导出、TOML 日期、Compose 插值卷和 OTP 冒号等；框架重构期间不混入单工具修复。
 - `getToolPrivacyCopy` 仍假设 local 执行模式；首个 server/hybrid 工具交付时需同步隐私文案。
 
 ## 下一任务目标
 
-- 待 WP-02 PR 必需检查通过且仓库所有者确认合并后，从 `main` 新建短期分支实施 M0 下一工作包 WP-07 工具组合统一（在线工具页与离线壳共享 `ToolHost`，保持 Provider 顺序、DOM、SSR 与文案不变），随后按方案推进 WP-12、WP-03 等。
+- 待 WP-07 PR 必需检查通过且仓库所有者确认合并后，合并并按方案运行一次 `pnpm verify:module`；随后从 `main` 新建短期分支实施 M0 下一工作包 WP-12 配置单一来源与 deployment 脚本分层，之后按方案推进 WP-03 等其余工作包。
