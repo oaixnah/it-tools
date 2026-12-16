@@ -1,4 +1,11 @@
+import { utf8ByteLength } from "@/lib/shared/bytes";
 import type { ToolSlug } from "@/lib/tools/registry";
+import {
+  createIndexedDbStore,
+  openIndexedDbDatabase,
+  requestResult,
+  transactionDone,
+} from "./indexeddb";
 
 export const workspaceDataDatabaseName = "it-tools-workspace-data";
 export const workspaceDataDatabaseVersion = 1;
@@ -63,7 +70,7 @@ export interface WorkspaceDataStore {
 }
 
 function serializedBytes(value: unknown) {
-  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  return utf8ByteLength(JSON.stringify(value));
 }
 
 export function normalizePresetName(name: string) {
@@ -203,24 +210,6 @@ export class MemoryWorkspaceDataStore implements WorkspaceDataStore {
   close() {}
 }
 
-function requestResult<T>(request: IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(request.error ?? new Error("IndexedDB request failed."));
-  });
-}
-
-function transactionDone(transaction: IDBTransaction) {
-  return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction failed."));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-  });
-}
-
 class IndexedDbWorkspaceDataStore implements WorkspaceDataStore {
   readonly persistent = true;
 
@@ -338,27 +327,25 @@ class IndexedDbWorkspaceDataStore implements WorkspaceDataStore {
   }
 }
 
-async function openWorkspaceDataDatabase() {
-  const request = indexedDB.open(
-    workspaceDataDatabaseName,
-    workspaceDataDatabaseVersion,
-  );
-  request.onupgradeneeded = () => {
-    const database = request.result;
-    if (!database.objectStoreNames.contains(draftStoreName)) {
-      database.createObjectStore(draftStoreName, { keyPath: "toolSlug" });
-    }
-    if (!database.objectStoreNames.contains(presetStoreName)) {
-      const presets = database.createObjectStore(presetStoreName, {
-        keyPath: "id",
-      });
-      presets.createIndex("toolSlug", "toolSlug", { unique: false });
-    }
-    if (!database.objectStoreNames.contains(settingStoreName)) {
-      database.createObjectStore(settingStoreName, { keyPath: "toolSlug" });
-    }
-  };
-  return requestResult(request);
+function openWorkspaceDataDatabase() {
+  return openIndexedDbDatabase({
+    name: workspaceDataDatabaseName,
+    version: workspaceDataDatabaseVersion,
+    upgrade: (database) => {
+      if (!database.objectStoreNames.contains(draftStoreName)) {
+        database.createObjectStore(draftStoreName, { keyPath: "toolSlug" });
+      }
+      if (!database.objectStoreNames.contains(presetStoreName)) {
+        const presets = database.createObjectStore(presetStoreName, {
+          keyPath: "id",
+        });
+        presets.createIndex("toolSlug", "toolSlug", { unique: false });
+      }
+      if (!database.objectStoreNames.contains(settingStoreName)) {
+        database.createObjectStore(settingStoreName, { keyPath: "toolSlug" });
+      }
+    },
+  });
 }
 
 const sessionWorkspaceDataStore = new MemoryWorkspaceDataStore();
@@ -368,10 +355,9 @@ export function getSessionWorkspaceDataStore() {
 }
 
 export async function createWorkspaceDataStore(): Promise<WorkspaceDataStore> {
-  if (typeof indexedDB === "undefined") return sessionWorkspaceDataStore;
-  try {
-    return new IndexedDbWorkspaceDataStore(await openWorkspaceDataDatabase());
-  } catch {
-    return sessionWorkspaceDataStore;
-  }
+  return createIndexedDbStore<WorkspaceDataStore>({
+    open: openWorkspaceDataDatabase,
+    create: (database) => new IndexedDbWorkspaceDataStore(database),
+    fallback: () => sessionWorkspaceDataStore,
+  });
 }

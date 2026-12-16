@@ -5,6 +5,13 @@ import {
   type WorkflowSyncItem,
 } from "@/lib/pro/contracts";
 import { isWorkflowSyncCryptoKey } from "@/lib/pro/workflow-sync-crypto";
+import {
+  createIndexedDbStore,
+  openIndexedDbDatabase,
+  requestResult,
+  transactionDone,
+  type IndexedDbErrorLabels,
+} from "@/lib/workspace/indexeddb";
 
 export const workflowSyncStateSchemaVersion = 1 as const;
 export const workflowSyncDatabaseName = "it-tools-workflow-sync";
@@ -179,27 +186,11 @@ export class MemoryWorkflowSyncStateStore implements WorkflowSyncStateStore {
   close() {}
 }
 
-function requestResult<T>(request: IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(request.error ?? new Error("Workflow sync IndexedDB failed."));
-  });
-}
-
-function transactionDone(transaction: IDBTransaction) {
-  return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(
-        transaction.error ?? new Error("Workflow sync transaction failed."),
-      );
-    transaction.onabort = () =>
-      reject(
-        transaction.error ?? new Error("Workflow sync transaction aborted."),
-      );
-  });
-}
+const workflowSyncErrorLabels: IndexedDbErrorLabels = {
+  request: "Workflow sync IndexedDB failed.",
+  transaction: "Workflow sync transaction failed.",
+  aborted: "Workflow sync transaction aborted.",
+};
 
 class IndexedDbWorkflowSyncStateStore implements WorkflowSyncStateStore {
   constructor(private readonly database: IDBDatabase) {}
@@ -209,8 +200,9 @@ class IndexedDbWorkflowSyncStateStore implements WorkflowSyncStateStore {
     const transaction = this.database.transaction(stateStoreName, "readonly");
     const value = await requestResult(
       transaction.objectStore(stateStoreName).get(accountId),
+      workflowSyncErrorLabels,
     );
-    await transactionDone(transaction);
+    await transactionDone(transaction, workflowSyncErrorLabels);
     return isWorkflowSyncAccountState(value) && value.accountId === accountId
       ? value
       : null;
@@ -220,7 +212,7 @@ class IndexedDbWorkflowSyncStateStore implements WorkflowSyncStateStore {
     if (!isWorkflowSyncAccountState(state)) return false;
     const transaction = this.database.transaction(stateStoreName, "readwrite");
     transaction.objectStore(stateStoreName).put(state);
-    await transactionDone(transaction);
+    await transactionDone(transaction, workflowSyncErrorLabels);
     return true;
   }
 
@@ -228,7 +220,7 @@ class IndexedDbWorkflowSyncStateStore implements WorkflowSyncStateStore {
     if (!isUuid(accountId)) return;
     const transaction = this.database.transaction(stateStoreName, "readwrite");
     transaction.objectStore(stateStoreName).delete(accountId);
-    await transactionDone(transaction);
+    await transactionDone(transaction, workflowSyncErrorLabels);
   }
 
   close() {
@@ -236,30 +228,29 @@ class IndexedDbWorkflowSyncStateStore implements WorkflowSyncStateStore {
   }
 }
 
-async function openWorkflowSyncDatabase() {
-  const request = indexedDB.open(
-    workflowSyncDatabaseName,
-    workflowSyncDatabaseVersion,
+function openWorkflowSyncDatabase() {
+  return openIndexedDbDatabase(
+    {
+      name: workflowSyncDatabaseName,
+      version: workflowSyncDatabaseVersion,
+      upgrade: (database) => {
+        if (!database.objectStoreNames.contains(stateStoreName)) {
+          database.createObjectStore(stateStoreName, {
+            keyPath: "accountId",
+          });
+        }
+      },
+    },
+    workflowSyncErrorLabels,
   );
-  request.onupgradeneeded = () => {
-    if (!request.result.objectStoreNames.contains(stateStoreName)) {
-      request.result.createObjectStore(stateStoreName, {
-        keyPath: "accountId",
-      });
-    }
-  };
-  return requestResult(request);
 }
 
 export async function createWorkflowSyncStateStore(): Promise<WorkflowSyncStateStore | null> {
-  if (typeof indexedDB === "undefined") return null;
-  try {
-    return new IndexedDbWorkflowSyncStateStore(
-      await openWorkflowSyncDatabase(),
-    );
-  } catch {
-    return null;
-  }
+  return createIndexedDbStore<WorkflowSyncStateStore | null>({
+    open: openWorkflowSyncDatabase,
+    create: (database) => new IndexedDbWorkflowSyncStateStore(database),
+    fallback: () => null,
+  });
 }
 
 export async function removeLocalWorkflowSyncState(accountId: string) {

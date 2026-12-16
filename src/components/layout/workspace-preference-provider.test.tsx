@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { workspaceStorageKey } from "@/lib/workspace/storage";
-import { WorkspaceProvider, useWorkspace } from "./workspace-provider";
+import {
+  WorkspaceProvider,
+  useWorkspace,
+} from "./workspace-preference-provider";
 
 function Harness() {
   const { state, ready, isFavorite, toggleFavorite, recordVisit, clearRecent } =

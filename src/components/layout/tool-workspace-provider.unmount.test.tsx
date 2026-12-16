@@ -8,7 +8,7 @@ import {
   ToolHandoffProvider,
   ToolWorkspaceProvider,
 } from "./tool-workspace-provider";
-import { WorkspaceProvider } from "./workspace-provider";
+import { WorkspaceProvider } from "./workspace-preference-provider";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/tools/json-formatter",

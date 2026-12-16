@@ -11,7 +11,7 @@ import {
   ToolWorkspaceProvider,
   useToolWorkspaceTextField,
 } from "./tool-workspace-provider";
-import { WorkspaceProvider } from "./workspace-provider";
+import { WorkspaceProvider } from "./workspace-preference-provider";
 
 const { navigate, pwaState } = vi.hoisted(() => ({
   navigate: vi.fn(),

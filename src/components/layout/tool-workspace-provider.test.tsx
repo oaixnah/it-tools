@@ -31,7 +31,7 @@ import {
   useToolPresetAdapter,
   useToolTextOutput,
 } from "./tool-workspace-provider";
-import { WorkspaceProvider } from "./workspace-provider";
+import { WorkspaceProvider } from "./workspace-preference-provider";
 
 const { pathname, push } = vi.hoisted(() => ({
   pathname: { value: "/en/tools/json-formatter" },

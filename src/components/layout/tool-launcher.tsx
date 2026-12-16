@@ -23,7 +23,7 @@ import {
 import { homeTaskGroups } from "@/lib/tools/launcher-groups";
 import { cn } from "@/lib/utils";
 import { ToolIcon } from "./tool-icon";
-import { useWorkspace } from "./workspace-provider";
+import { useWorkspace } from "./workspace-preference-provider";
 import { OfflineLink } from "./offline-link";
 import { ContentRecommender } from "./content-recommender";
 
