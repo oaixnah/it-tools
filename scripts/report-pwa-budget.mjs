@@ -7,10 +7,71 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configPath = join(root, "config/pwa-budget.json");
-const workerPath = join(root, ".next/server/app/serwist/sw.js.body");
+const precacheManifestPath = join(root, ".next/pwa-precache-manifest.json");
 const reportPath = join(root, ".next/pwa-budget-report.json");
+const precacheManifestSchemaVersion = 1;
 
 const fullCommitPattern = /^[0-9a-f]{40}$/;
+
+export function parsePwaPrecacheManifest(
+  source,
+  sourceLabel = precacheManifestPath,
+) {
+  let manifest;
+  try {
+    manifest = JSON.parse(source);
+  } catch (error) {
+    throw new Error(
+      `Unable to parse PWA precache manifest ${sourceLabel}: ${error instanceof Error ? error.message : error}`,
+    );
+  }
+  if (
+    !manifest ||
+    typeof manifest !== "object" ||
+    Array.isArray(manifest) ||
+    manifest.schemaVersion !== precacheManifestSchemaVersion
+  ) {
+    throw new Error(
+      `Unsupported PWA precache manifest schema in ${sourceLabel}: expected schemaVersion ${precacheManifestSchemaVersion}.`,
+    );
+  }
+  if (!Array.isArray(manifest.entries) || manifest.entries.length === 0) {
+    throw new Error(`No precache entries found in ${sourceLabel}`);
+  }
+
+  const seen = new Set();
+  return manifest.entries.map((entry, index) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(
+        `Invalid PWA precache manifest entry at index ${index} in ${sourceLabel}.`,
+      );
+    }
+    const { url, revision } = entry;
+    if (
+      typeof url !== "string" ||
+      !url.startsWith("/") ||
+      url.startsWith("//") ||
+      url.split("/").includes("..")
+    ) {
+      throw new Error(
+        `Invalid PWA precache URL at index ${index} in ${sourceLabel}: ${String(url)}`,
+      );
+    }
+    if (
+      !Object.hasOwn(entry, "revision") ||
+      (revision !== null && typeof revision !== "string")
+    ) {
+      throw new Error(
+        `Invalid PWA precache revision at index ${index} in ${sourceLabel}.`,
+      );
+    }
+    if (seen.has(url)) {
+      throw new Error(`Duplicate PWA precache URL in ${sourceLabel}: ${url}`);
+    }
+    seen.add(url);
+    return { url, revision };
+  });
+}
 
 function readGitCommit() {
   return execFileSync("git", ["rev-parse", "HEAD"], {
@@ -66,16 +127,16 @@ function resolvePrecacheFile(url) {
 }
 
 export async function createPwaBudgetReport() {
-  const [configText, worker] = await Promise.all([
+  const [configText, manifestText] = await Promise.all([
     readFile(configPath, "utf8"),
-    readFile(workerPath, "utf8"),
+    readFile(precacheManifestPath, "utf8"),
   ]);
   const config = JSON.parse(configText);
-  const urls = [...worker.matchAll(/url:"([^"]+)"/gu)].map((match) => match[1]);
-
-  if (urls.length === 0) {
-    throw new Error(`No precache entries found in ${workerPath}`);
-  }
+  const precacheEntries = parsePwaPrecacheManifest(
+    manifestText,
+    precacheManifestPath,
+  );
+  const urls = precacheEntries.map((entry) => entry.url);
 
   const sizes = await Promise.all(
     urls.map(async (url) => ({

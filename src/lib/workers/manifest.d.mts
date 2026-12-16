@@ -72,4 +72,5 @@ export function getWorkerManifestEntry(
   name: WorkerProfileName,
 ): WorkerManifestEntry;
 export function listWorkerSources(): readonly WorkerSourceEntry[];
+export function listCriticalWorkerUrls(): readonly string[];
 export function listOnDemandWorkerUrls(): readonly string[];

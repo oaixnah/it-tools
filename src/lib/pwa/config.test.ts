@@ -8,12 +8,15 @@ import {
   toolRegistry,
 } from "@/lib/tools/registry";
 import {
+  getPwaHomeUrl,
   getPwaManifest,
   getPwaHelpUrl,
+  getPwaOfflineFallbackRoutes,
   getPwaProUrl,
   getPwaWorkflowsUrl,
   getPwaOfflineToolsUrl,
   getPwaPrecacheEntries,
+  matchesPwaOfflineFallbackRequest,
   pwaIcons,
   pwaOfflineUrl,
   pwaOnDemandAssets,
@@ -103,6 +106,95 @@ describe("PWA configuration", () => {
       "/api/tools/json-formatter",
     ]) {
       expect(resolvePwaOfflineToolPath(pathname)).toBeNull();
+    }
+  });
+
+  it("derives precache and fallback routes from locale order", () => {
+    expect(locales.map(getPwaHomeUrl)).toEqual(["/zh", "/en"]);
+    expect(
+      getPwaPrecacheEntries("test-revision").map((entry) => entry.url),
+    ).toEqual([
+      "/offline",
+      "/zh",
+      "/zh/help",
+      "/zh/workflows",
+      "/zh/pro",
+      "/zh/offline-tools",
+      "/en",
+      "/en/help",
+      "/en/workflows",
+      "/en/pro",
+      "/en/offline-tools",
+    ]);
+
+    const fallbackRoutes = getPwaOfflineFallbackRoutes();
+    expect(fallbackRoutes.map((route) => route.url)).toEqual([
+      "/zh/offline-tools",
+      "/en/offline-tools",
+      "/offline",
+    ]);
+    expect(new Set(fallbackRoutes.map((route) => route.url)).size).toBe(
+      fallbackRoutes.length,
+    );
+  });
+
+  it("matches offline fallback requests by document destination and locale", () => {
+    const request = (
+      pathname: string,
+      destination: RequestDestination = "document",
+    ) =>
+      ({
+        url: `https://it-tools.test${pathname}`,
+        destination,
+      }) satisfies Pick<Request, "url" | "destination">;
+
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        "zh",
+        request("/zh/tools/json-formatter"),
+      ),
+    ).toBe(true);
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        "en",
+        request("/zh/tools/json-formatter"),
+      ),
+    ).toBe(false);
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        "en",
+        request("/en/tools/json-formatter"),
+      ),
+    ).toBe(true);
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        "zh",
+        request("/en/tools/json-formatter"),
+      ),
+    ).toBe(false);
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        "zh",
+        request("/zh/tools/not-registered"),
+      ),
+    ).toBe(false);
+    expect(
+      matchesPwaOfflineFallbackRequest(
+        null,
+        request("/zh/tools/json-formatter"),
+      ),
+    ).toBe(true);
+    expect(
+      matchesPwaOfflineFallbackRequest(null, request("/fr/elsewhere")),
+    ).toBe(true);
+
+    for (const locale of [...locales, null]) {
+      expect(
+        matchesPwaOfflineFallbackRequest(
+          locale,
+          request("/zh/tools/json-formatter", "script"),
+        ),
+      ).toBe(false);
     }
   });
 

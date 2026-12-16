@@ -440,12 +440,20 @@ export function listWorkerSources() {
   return Object.freeze([...sources.values()]);
 }
 
-export function listOnDemandWorkerUrls() {
+function listWorkerUrlsByCaching(caching) {
   return Object.freeze([
     ...new Set(
       workerManifest
-        .filter((entry) => entry.pwa === "on-demand")
+        .filter((entry) => entry.pwa === caching)
         .map((entry) => entry.url),
     ),
   ]);
+}
+
+export function listCriticalWorkerUrls() {
+  return listWorkerUrlsByCaching("critical");
+}
+
+export function listOnDemandWorkerUrls() {
+  return listWorkerUrlsByCaching("on-demand");
 }

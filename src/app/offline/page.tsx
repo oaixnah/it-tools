@@ -1,6 +1,27 @@
 import { Braces, WifiOff } from "lucide-react";
 
+import { locales, type Locale } from "@/lib/i18n/config";
+import { getPwaHomeUrl } from "@/lib/pwa/offline-config";
+
+const homeLabels: Record<Locale, string> = {
+  zh: "中文首页",
+  en: "English home",
+};
+
 export default function OfflinePage() {
+  const homeLinks = locales.flatMap((locale, index) => [
+    ...(index > 0
+      ? [
+          <span aria-hidden="true" className="text-border">
+            ·
+          </span>,
+        ]
+      : []),
+    <a className="text-primary hover:underline" href={getPwaHomeUrl(locale)}>
+      {homeLabels[locale]}
+    </a>,
+  ]);
+
   return (
     <main className="bg-background text-foreground flex min-h-svh items-center justify-center px-6 text-center">
       <div className="max-w-md">
@@ -19,15 +40,7 @@ export default function OfflinePage() {
           the offline cache.
         </p>
         <nav className="mt-6 flex justify-center gap-3 text-sm font-medium">
-          <a className="text-primary hover:underline" href="/zh">
-            中文首页
-          </a>
-          <span aria-hidden="true" className="text-border">
-            ·
-          </span>
-          <a className="text-primary hover:underline" href="/en">
-            English home
-          </a>
+          {homeLinks}
         </nav>
       </div>
     </main>
