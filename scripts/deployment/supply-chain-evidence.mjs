@@ -1,3 +1,5 @@
+import { deploymentRuntimeRegions } from "../../src/lib/deployment/runtime-contract.mjs";
+
 const fullShaPattern = /^[0-9a-f]{40}$/u;
 const digestPattern = /^sha256:[0-9a-f]{64}$/u;
 const sha256Pattern = /^[0-9a-f]{64}$/u;
@@ -8,7 +10,6 @@ const timestampPattern =
 const githubWorkflowIdentityPattern =
   /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/\.github\/workflows\/[A-Za-z0-9_.-]+@refs\/(?:heads|tags)\/.+$/u;
 const severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"];
-const regions = ["global", "cn"];
 const signatureFields = [
   "type",
   "issuer",
@@ -125,7 +126,7 @@ function repository(value, label) {
 }
 
 function regionName(value) {
-  if (!regions.includes(value)) {
+  if (!deploymentRuntimeRegions.includes(value)) {
     fail("INVALID_EVIDENCE", "region must be global or cn");
   }
   return value;
@@ -170,7 +171,7 @@ export function validateSupplyChainPolicy(rawPolicy) {
   const signatures = record(
     policy.signatures,
     "supplyChain.signatures",
-    regions,
+    deploymentRuntimeRegions,
   );
   const global = record(signatures.global, "supplyChain.signatures.global", [
     "type",
@@ -492,7 +493,7 @@ export function createSupplyChainGateReport(
 ) {
   const policy = validateSupplyChainPolicy(rawPolicy);
   const commit = fullSha(expectedCommit, "expected commit");
-  const evidence = record(rawEvidence, "evidence", regions);
+  const evidence = record(rawEvidence, "evidence", deploymentRuntimeRegions);
   const globalEvidence = normalizedRegionEvidence(
     evidence.global,
     "global",

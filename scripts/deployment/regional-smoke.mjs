@@ -1,3 +1,5 @@
+import { deploymentRuntimeRegions } from "../../src/lib/deployment/runtime-contract.mjs";
+
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -48,7 +50,7 @@ export async function verifyRegionalDeployment(
   { baseUrl, region, revision, readinessSecret, forbiddenOrigin, plan },
   fetcher = fetch,
 ) {
-  assert(region === "global" || region === "cn", "smoke region is invalid");
+  assert(deploymentRuntimeRegions.includes(region), "smoke region is invalid");
   assert(/^[0-9a-f]{40}$/.test(revision), "smoke revision is invalid");
   assert(readinessSecret.length >= 32, "smoke readiness secret is invalid");
   const base = new URL(baseUrl);

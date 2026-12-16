@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clientIpHeaders } from "../security/client-ip";
+import { clientIpHeaders } from "../../src/lib/security/client-ip";
 import {
   createStagingSecurityEvidenceTemplate,
   createStagingSecurityGateReport,

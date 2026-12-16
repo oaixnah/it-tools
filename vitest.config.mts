@@ -26,6 +26,7 @@ export default defineConfig({
             "src/lib/**/*.test.ts",
             "src/workers/**/*.test.ts",
             "src/app/api/**/*.test.ts",
+            "scripts/deployment/**/*.test.ts",
           ],
           exclude: ["src/lib/tools/code-format/transform.test.ts"],
           environment: "node",

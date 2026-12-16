@@ -7,7 +7,7 @@
 - `Dockerfile` 生成 Next.js standalone 镜像，以非 root `nextjs` 用户运行，并在应用启动前执行区域运行时契约。
 - `config/deployment-regions.json` 是 Node 版本、端口、探针、制品策略、区域模式和功能开关的机器来源。
 - `global.runtime.example` 与 `cn.runtime.example` 只包含非密钥身份和关闭状态；真实密钥必须由各区独立的密钥管理器注入，不能写入镜像、计划或 CI artifact。
-- `pnpm deployment:check` 校验 Dockerfile、standalone 输出契约、环境模板和区域策略，并生成 `.next/deployment-contract-report.json`。
+- `pnpm deployment:check` 先校验区域配置、运行时契约、`.env.example`、区域运行时示例、readiness 开关引用与工作流环境键的一致性，再校验 Dockerfile、standalone 输出契约、环境模板和区域策略，并生成 `.next/deployment-contract-report.json`。
 - `pnpm deployment:plan` 把同一完整提交、两个独立域名、两个本区 digest 和各自回滚 digest 固定到一个不含密钥的计划。计划默认拒绝覆盖已有文件。
 - `pnpm deployment:smoke` 在已启动的区域镜像上验证 health、受保护 readiness、首页、帮助、Pro 区域状态、离线目录、Manifest 和 Service Worker，并生成不含密钥的区域报告；PR 容器矩阵会分别执行 global/cn，并把 loopback 报告标记为 `ci-local`。
 

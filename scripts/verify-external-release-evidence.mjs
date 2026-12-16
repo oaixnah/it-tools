@@ -3,8 +3,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createExternalReleaseGateReport } from "../src/lib/deployment/external-release-evidence.mjs";
-import { verifyGitHubReleaseEvidence } from "../src/lib/deployment/github-evidence.mjs";
+import { createExternalReleaseGateReport } from "./deployment/external-release-evidence.mjs";
+import { verifyGitHubReleaseEvidence } from "./deployment/github-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized release gates */
 

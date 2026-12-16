@@ -1,10 +1,11 @@
+import { deploymentRuntimeRegions } from "../../src/lib/deployment/runtime-contract.mjs";
+
 const fullShaPattern = /^[0-9a-f]{40}$/u;
 const sha256Pattern = /^[0-9a-f]{64}$/u;
 const reviewerIdPattern = /^[A-Za-z0-9._-]{2,64}$/u;
 const backupReferencePattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$/u;
 const timestampPattern =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/u;
-const regions = ["global", "cn"];
 const cspPageIds = ["home", "turnstile", "feedback", "worker", "pwa", "tool"];
 
 export const stagingSecurityClientIpHeaders = [
@@ -532,7 +533,11 @@ function validateEvidence(rawEvidence, rawLedger, expectedCommit) {
   if (evidence.environment !== "staging") {
     fail("INVALID_EVIDENCE", "environment must be staging");
   }
-  const regionValues = record(evidence.regions, "regions", regions);
+  const regionValues = record(
+    evidence.regions,
+    "regions",
+    deploymentRuntimeRegions,
+  );
   return {
     revision,
     ledger,

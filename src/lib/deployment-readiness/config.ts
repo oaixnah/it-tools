@@ -9,6 +9,13 @@ import {
 } from "@/lib/account-lifecycle/config";
 import { readAutomationApiServerConfig } from "@/lib/automation-api/config";
 import { readBillingServerConfig } from "@/lib/billing/config";
+import {
+  deploymentRuntimeAuthProviders,
+  deploymentRuntimeBillingProviders,
+  deploymentRuntimeDeletionWorkerProviders,
+  deploymentRuntimeFeedbackProviders,
+  deploymentRuntimeProtectedSecrets,
+} from "@/lib/deployment/runtime-contract.mjs";
 import { readFeedbackConfig } from "@/lib/feedback/server";
 import { readClientIpPolicy } from "@/lib/security/client-ip";
 import {
@@ -22,55 +29,6 @@ import type {
   DeploymentConfigurationReport,
   DeploymentReadinessIssueCode,
 } from "./contracts";
-
-const feedbackNames = [
-  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
-  "TURNSTILE_SECRET_KEY",
-  "TURNSTILE_ALLOWED_HOSTNAMES",
-  "RESEND_API_KEY",
-  "FEEDBACK_FROM_EMAIL",
-  "FEEDBACK_TO_EMAIL",
-  "UPSTASH_REDIS_REST_URL",
-  "UPSTASH_REDIS_REST_TOKEN",
-  "FEEDBACK_RATE_LIMIT_SECRET",
-] as const;
-
-const authNames = [
-  "DATABASE_URL",
-  "BETTER_AUTH_SECRET",
-  "AUTH_FROM_EMAIL",
-  "GITHUB_CLIENT_ID",
-  "GITHUB_CLIENT_SECRET",
-] as const;
-
-const billingNames = [
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "STRIPE_PRO_MONTHLY_PRICE_ID",
-  "STRIPE_PRO_YEARLY_PRICE_ID",
-  "STRIPE_PORTAL_CONFIGURATION_ID",
-] as const;
-
-const deletionWorkerNames = [
-  "ACCOUNT_DELETION_WORKER_SECRET",
-  "ACCOUNT_DELETION_LEDGER_URL",
-  "ACCOUNT_DELETION_LEDGER_TOKEN",
-] as const;
-
-const protectedSecretNames = [
-  "BETTER_AUTH_SECRET",
-  "TURNSTILE_SECRET_KEY",
-  "FEEDBACK_RATE_LIMIT_SECRET",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "AUTOMATION_API_KEY_SECRET",
-  "AUTOMATION_API_KEY_SECRET_PREVIOUS",
-  "TEAM_INVITE_SECRET",
-  "TEAM_INVITE_SECRET_PREVIOUS",
-  "ACCOUNT_DELETION_SECRET",
-  "ACCOUNT_DELETION_WORKER_SECRET",
-  "ACCOUNT_DELETION_LEDGER_TOKEN",
-] as const;
 
 function value(environment: NodeJS.ProcessEnv, name: string) {
   return environment[name]?.trim() ?? "";
@@ -121,7 +79,7 @@ export function readDeploymentReadinessKeyring(
     [keyring.current, keyring.previous].some(
       (secret) =>
         secret !== null &&
-        protectedSecretNames.some((name) => {
+        deploymentRuntimeProtectedSecrets.some((name) => {
           const protectedSecret = value(environment, name);
           return protectedSecret.length > 0 && protectedSecret === secret;
         }),
@@ -143,7 +101,10 @@ export function evaluateDeploymentConfiguration(
     : null;
   const regionIssues = deploymentRegion ? [] : (["REGION_INVALID"] as const);
 
-  const feedbackRequested = hasAny(environment, feedbackNames);
+  const feedbackRequested = hasAny(
+    environment,
+    deploymentRuntimeFeedbackProviders,
+  );
   const feedbackConfig = readFeedbackConfig(environment);
   const feedbackIssues: DeploymentReadinessIssueCode[] = [...regionIssues];
   if (feedbackRequested && deploymentRegion === "cn") {
@@ -161,7 +122,7 @@ export function evaluateDeploymentConfiguration(
   }
   const feedback = capability("feedback", feedbackRequested, feedbackIssues);
 
-  const authRequested = hasAny(environment, authNames);
+  const authRequested = hasAny(environment, deploymentRuntimeAuthProviders);
   const authConfig = readAuthServerConfig(environment);
   const authIssues: DeploymentReadinessIssueCode[] = [...regionIssues];
   if (authRequested && !authConfig) authIssues.push("CONFIG_INVALID");
@@ -177,7 +138,9 @@ export function evaluateDeploymentConfiguration(
   const salesFlag = flag(environment, "IT_TOOLS_PRO_SALES_ENABLED");
   const workflowFlag = flag(environment, "IT_TOOLS_WORKFLOW_SYNC_ENABLED");
   const billingRequested =
-    hasAny(environment, billingNames) || salesFlag.enabled || !salesFlag.valid;
+    hasAny(environment, deploymentRuntimeBillingProviders) ||
+    salesFlag.enabled ||
+    !salesFlag.valid;
   const billingConfig = readBillingServerConfig(environment);
   const billingIssues: DeploymentReadinessIssueCode[] = [...regionIssues];
   if (!salesFlag.valid) billingIssues.push("FEATURE_FLAG_INVALID");
@@ -217,7 +180,10 @@ export function evaluateDeploymentConfiguration(
   );
   const lifecycleReady = lifecycle.state === "ready";
 
-  const deletionWorkerRequested = hasAny(environment, deletionWorkerNames);
+  const deletionWorkerRequested = hasAny(
+    environment,
+    deploymentRuntimeDeletionWorkerProviders,
+  );
   const deletionWorkerIssues: DeploymentReadinessIssueCode[] = [
     ...regionIssues,
   ];

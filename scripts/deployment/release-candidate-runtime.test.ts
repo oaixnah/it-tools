@@ -2,8 +2,8 @@ import {
   assertReportCommit,
   normalizeDevelopmentNextEnv,
   resolvePnpmRuntime,
-} from "../../../scripts/report-release-candidate.mjs";
-import { resolveCommands } from "../../../scripts/verify-local.mjs";
+} from "../report-release-candidate.mjs";
+import { resolveCommands } from "../verify-local.mjs";
 
 describe("verify-local ci mode", () => {
   it("keeps the PR CI quality sequence aligned with the release contract", () => {

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { createRegionalDeploymentPlan } from "../src/lib/deployment/artifact-plan.mjs";
+import { createRegionalDeploymentPlan } from "./deployment/artifact-plan.mjs";
 
 /* oxlint-disable no-console -- this command reports its generated artifact */
 

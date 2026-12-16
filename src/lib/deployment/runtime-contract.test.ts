@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { evaluateDeploymentRuntime } from "./runtime-contract.mjs";
+import contract from "../../../config/deployment-regions.json";
+import {
+  deploymentRuntimeAuthProviders,
+  deploymentRuntimeBillingProviders,
+  deploymentRuntimeCnForbiddenProviders,
+  deploymentRuntimeDeletionWorkerProviders,
+  deploymentRuntimeFeatureFlags,
+  deploymentRuntimeFeedbackProviders,
+  deploymentRuntimeProtectedSecrets,
+  deploymentRuntimeRegions,
+  evaluateDeploymentRuntime,
+} from "./runtime-contract.mjs";
 
 const revision = "a".repeat(40);
 
@@ -86,5 +97,29 @@ describe("deployment runtime contract", () => {
       "AUTH_ORIGIN_MISMATCH",
       "LEDGER_REGION_MISMATCH",
     ]);
+  });
+
+  it("derives regions and feature flags from the region contract", () => {
+    expect([...deploymentRuntimeRegions]).toEqual(
+      Object.keys(contract.regions),
+    );
+    expect([...deploymentRuntimeFeatureFlags]).toEqual(contract.featureFlags);
+  });
+
+  it("composes provider groups into the cn forbidden provider set", () => {
+    expect([...deploymentRuntimeCnForbiddenProviders]).toEqual(
+      expect.arrayContaining([
+        ...deploymentRuntimeFeedbackProviders,
+        ...deploymentRuntimeAuthProviders,
+        ...deploymentRuntimeBillingProviders,
+        ...deploymentRuntimeDeletionWorkerProviders,
+      ]),
+    );
+    expect(new Set(deploymentRuntimeCnForbiddenProviders).size).toBe(
+      deploymentRuntimeCnForbiddenProviders.length,
+    );
+    for (const secret of deploymentRuntimeProtectedSecrets) {
+      expect(deploymentRuntimeCnForbiddenProviders).toContain(secret);
+    }
   });
 });
