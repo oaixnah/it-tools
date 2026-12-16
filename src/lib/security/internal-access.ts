@@ -1,7 +1,7 @@
 import { calculateIpRange, parseIpAddress, parseIpCidr } from "@/lib/shared/ip";
 
+import { createFixedWindowRateLimit } from "@/lib/server/rate-limit";
 import { readClientIpPolicy, resolveClientAddress } from "./client-ip";
-import { createFixedWindowRateLimit } from "./fixed-window-rate-limit";
 
 export interface InternalCidrRange {
   source: string;

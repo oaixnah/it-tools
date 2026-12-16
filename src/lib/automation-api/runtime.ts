@@ -3,6 +3,7 @@ import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
 import { createPostgresBillingRepository } from "@/lib/billing/repository";
 import { readAutomationApiServerConfig } from "./config";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import { createPostgresAutomationApiRepository } from "./repository";
 
 export function createAutomationApiRuntime(
@@ -31,10 +32,9 @@ declare global {
   var itToolsAutomationApiRuntime: AutomationApiRuntime | undefined;
 }
 
+const automationApiRuntimeSingleton =
+  createGlobalSingleton<AutomationApiRuntime>("itToolsAutomationApiRuntime");
+
 export function getAutomationApiRuntime(): AutomationApiRuntime | null {
-  if (!globalThis.itToolsAutomationApiRuntime) {
-    globalThis.itToolsAutomationApiRuntime =
-      createAutomationApiRuntime() ?? undefined;
-  }
-  return globalThis.itToolsAutomationApiRuntime ?? null;
+  return automationApiRuntimeSingleton.getOrCreate(createAutomationApiRuntime);
 }

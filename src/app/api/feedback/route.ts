@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import {
   createFeedbackRuntime,
   getNetworkAddress,
@@ -9,6 +7,12 @@ import {
 import type { FeedbackApiResponse } from "@/lib/feedback/types";
 import { validateFeedbackSubmission } from "@/lib/feedback/validation";
 import { readClientIpPolicy } from "@/lib/security/client-ip";
+import {
+  declaredContentLength,
+  hasJsonContentType,
+  readBoundedBytes,
+} from "@/lib/server/request";
+import { jsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 const maxBodyBytes = 8 * 1024;
@@ -18,35 +22,33 @@ function errorResponse(
   status: number,
   headers?: HeadersInit,
 ) {
-  return NextResponse.json<FeedbackApiResponse>(
+  return jsonResponse<FeedbackApiResponse>(
     { ok: false, code },
-    { status, headers },
+    status,
+    headers,
   );
 }
 
 export async function POST(request: Request) {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+  if (!hasJsonContentType(request.headers, "prefix")) {
     return errorResponse("INVALID_REQUEST", 400);
   }
-  const declaredLength = Number(request.headers.get("content-length") ?? 0);
-  if (declaredLength > maxBodyBytes) {
+  if (declaredContentLength(request.headers) > maxBodyBytes) {
     return errorResponse("INVALID_REQUEST", 413);
   }
 
-  let rawBody: Uint8Array;
-  try {
-    rawBody = new Uint8Array(await request.arrayBuffer());
-  } catch {
-    return errorResponse("INVALID_REQUEST", 400);
-  }
-  if (rawBody.byteLength > maxBodyBytes) {
-    return errorResponse("INVALID_REQUEST", 413);
+  const rawBody = await readBoundedBytes(request, maxBodyBytes);
+  if (!rawBody.ok) {
+    return errorResponse(
+      "INVALID_REQUEST",
+      rawBody.reason === "too-large" ? 413 : 400,
+    );
   }
 
   let submission;
   try {
     submission = validateFeedbackSubmission(
-      JSON.parse(new TextDecoder().decode(rawBody)),
+      JSON.parse(new TextDecoder().decode(rawBody.bytes)),
     );
   } catch {
     submission = null;
@@ -91,8 +93,8 @@ export async function POST(request: Request) {
     return errorResponse("DELIVERY_FAILED", 502);
   }
 
-  return NextResponse.json<FeedbackApiResponse>(
+  return jsonResponse<FeedbackApiResponse>(
     { ok: true, reference: submission.requestId },
-    { status: 202 },
+    202,
   );
 }

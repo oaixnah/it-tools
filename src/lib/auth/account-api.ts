@@ -6,7 +6,10 @@ import {
 import { isUuid, type ProEntitlementSnapshot } from "@/lib/pro/contracts";
 import type { BillingPublicAvailability } from "@/lib/billing/config";
 import type { AccountLifecyclePublicAvailability } from "@/lib/account-lifecycle/config";
+import { providerSessionToSnapshot } from "@/lib/server/session";
 import type { AuthDeploymentRegion, AuthPublicAvailability } from "./config";
+
+export { providerSessionToSnapshot };
 
 export interface AccountDeviceSnapshot {
   sessionId: string;
@@ -73,26 +76,6 @@ function toTimestamp(value: unknown) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-export function providerSessionToSnapshot(value: unknown) {
-  if (!isRecord(value) || !isRecord(value.session) || !isRecord(value.user)) {
-    return null;
-  }
-  const createdAt = toTimestamp(value.session.createdAt);
-  const expiresAt = toTimestamp(value.session.expiresAt);
-  const snapshot: AccountSessionSnapshot = {
-    schemaVersion: 1,
-    sessionId: String(value.session.id ?? ""),
-    accountId: String(value.user.id ?? ""),
-    authenticationMethod: String(
-      value.session.authenticationMethod ?? "",
-    ) as AccountSessionSnapshot["authenticationMethod"],
-    createdAt: createdAt ?? -1,
-    lastVerifiedAt: createdAt ?? -1,
-    expiresAt: expiresAt ?? -1,
-  };
-  return isActiveAccountSession(snapshot, snapshot.createdAt) ? snapshot : null;
 }
 
 function deviceLabel(userAgent: unknown) {

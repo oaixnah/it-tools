@@ -1,5 +1,6 @@
 import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import { readBillingServerConfig } from "./config";
 import { createStripeBillingProvider } from "./provider";
 import { createPostgresBillingRepository } from "./repository";
@@ -31,9 +32,10 @@ declare global {
   var itToolsBillingRuntime: BillingRuntime | undefined;
 }
 
+const billingRuntimeSingleton = createGlobalSingleton<BillingRuntime>(
+  "itToolsBillingRuntime",
+);
+
 export function getBillingRuntime(): BillingRuntime | null {
-  if (!globalThis.itToolsBillingRuntime) {
-    globalThis.itToolsBillingRuntime = createBillingRuntime() ?? undefined;
-  }
-  return globalThis.itToolsBillingRuntime ?? null;
+  return billingRuntimeSingleton.getOrCreate(createBillingRuntime);
 }

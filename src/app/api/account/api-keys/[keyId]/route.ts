@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import {
   automationApiSchemaVersion,
   parseRevokeAutomationApiKeyRequest,
@@ -12,16 +10,10 @@ import { getAutomationApiRuntime } from "@/lib/automation-api/runtime";
 import { revokeAutomationApiKey } from "@/lib/automation-api/service";
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
 import { isUuid } from "@/lib/pro/contracts";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 function statusFor(error: string) {
   return error === "UNAUTHENTICATED"
@@ -39,7 +31,7 @@ export async function DELETE(
 ) {
   const automation = getAutomationApiRuntime();
   if (!automation) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -58,7 +50,7 @@ export async function DELETE(
     !body ||
     !hasTrustedAutomationApiOrigin(request, automation.authConfig)
   ) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -79,5 +71,5 @@ export async function DELETE(
     entitlements: automation.entitlements,
     hmacKeyring: automation.config.hmacKeyring,
   });
-  return respond(result, result.ok ? 202 : statusFor(result.error));
+  return privateJsonResponse(result, result.ok ? 202 : statusFor(result.error));
 }

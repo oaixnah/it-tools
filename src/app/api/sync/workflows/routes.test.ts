@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AuthServerConfig } from "@/lib/auth/config";
-import { MemoryWorkflowSyncRepository } from "./repository";
+import { MemoryWorkflowSyncRepository } from "@/lib/workflow-sync/repository";
 import {
   syncTestAccountId,
   syncTestEntitlement,
   syncTestEnvelope,
   syncTestRequestId,
-} from "./test-fixtures";
+} from "@/lib/workflow-sync/test-fixtures";
 
 const mockedRuntime = vi.hoisted(() => ({ value: null as unknown }));
 

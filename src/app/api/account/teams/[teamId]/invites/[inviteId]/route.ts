@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
 import {
   parseTeamMutationRequest,
@@ -12,16 +10,10 @@ import {
 import { getTeamSpacesRuntime } from "@/lib/team-spaces/runtime";
 import { revokeTeamInvite } from "@/lib/team-spaces/service";
 import { isUuid } from "@/lib/pro/contracts";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 export async function DELETE(
   request: Request,
@@ -29,7 +21,7 @@ export async function DELETE(
 ) {
   const teams = getTeamSpacesRuntime();
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -49,7 +41,7 @@ export async function DELETE(
     !body ||
     !hasTrustedTeamSpacesOrigin(request, teams.authConfig)
   ) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -80,5 +72,5 @@ export async function DELETE(
           : result.error === "INVALID_REQUEST"
             ? 400
             : 503;
-  return respond(result, status);
+  return privateJsonResponse(result, status);
 }

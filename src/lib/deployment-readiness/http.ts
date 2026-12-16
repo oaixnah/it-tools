@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import { readBearerToken } from "@/lib/server/request";
 import {
   hmacKeyringValues,
   type RegionalHmacKeyring,
@@ -13,11 +14,8 @@ export function hasDeploymentReadinessAuthorization(
   headers: Headers,
   keyring: RegionalHmacKeyring,
 ) {
-  const authorization = headers.get("authorization") ?? "";
-  const token = authorization.startsWith("Bearer ")
-    ? authorization.slice("Bearer ".length)
-    : "";
-  if (token.length === 0) return false;
+  const token = readBearerToken(headers);
+  if (!token) return false;
   const tokenDigest = digest(token);
   let matched = 0;
   for (const secret of hmacKeyringValues(keyring)) {

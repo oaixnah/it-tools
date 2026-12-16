@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
-
 import { evaluateDeploymentRuntime } from "@/lib/deployment/runtime-contract.mjs";
+import { emptyResponse, jsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,17 +14,18 @@ function headers() {
 export async function GET() {
   const report = evaluateDeploymentRuntime();
   if (!report.ok || !report.region || !report.revision) {
-    return NextResponse.json(
+    return jsonResponse(
       {
         schemaVersion: 1,
         ok: false,
         service: "it-tools",
         error: "DEPLOYMENT_IDENTITY_INVALID",
       },
-      { status: 503, headers: headers() },
+      503,
+      headers(),
     );
   }
-  return NextResponse.json(
+  return jsonResponse(
     {
       schemaVersion: 1,
       ok: true,
@@ -33,14 +33,15 @@ export async function GET() {
       region: report.region,
       revision: report.revision,
     },
-    { status: 200, headers: headers() },
+    200,
+    headers(),
   );
 }
 
 export async function HEAD() {
   const report = evaluateDeploymentRuntime();
-  return new Response(null, {
-    status: report.ok && report.region && report.revision ? 200 : 503,
-    headers: headers(),
-  });
+  return emptyResponse(
+    report.ok && report.region && report.revision ? 200 : 503,
+    headers(),
+  );
 }

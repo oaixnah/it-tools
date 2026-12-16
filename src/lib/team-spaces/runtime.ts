@@ -3,6 +3,7 @@ import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
 import { createPostgresBillingRepository } from "@/lib/billing/repository";
 import { readTeamSpacesServerConfig } from "./config";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import { createPostgresTeamSpacesRepository } from "./repository";
 
 export function createTeamSpacesRuntime(
@@ -31,10 +32,10 @@ declare global {
   var itToolsTeamSpacesRuntime: TeamSpacesRuntime | undefined;
 }
 
+const teamSpacesRuntimeSingleton = createGlobalSingleton<TeamSpacesRuntime>(
+  "itToolsTeamSpacesRuntime",
+);
+
 export function getTeamSpacesRuntime(): TeamSpacesRuntime | null {
-  if (!globalThis.itToolsTeamSpacesRuntime) {
-    globalThis.itToolsTeamSpacesRuntime =
-      createTeamSpacesRuntime() ?? undefined;
-  }
-  return globalThis.itToolsTeamSpacesRuntime ?? null;
+  return teamSpacesRuntimeSingleton.getOrCreate(createTeamSpacesRuntime);
 }

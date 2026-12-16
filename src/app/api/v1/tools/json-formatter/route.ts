@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import {
   automationApiRequestMaximumBytes,
   automationApiSchemaVersion,
@@ -11,21 +9,10 @@ import {
 } from "@/lib/automation-api/http";
 import { getAutomationApiRuntime } from "@/lib/automation-api/runtime";
 import { runJsonAutomation } from "@/lib/automation-api/service";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number, retryAfterSeconds?: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "private, no-store, max-age=0",
-      ...(retryAfterSeconds
-        ? { "Retry-After": String(retryAfterSeconds) }
-        : {}),
-    },
-  });
-}
 
 function statusFor(error: string) {
   return error === "UNAUTHENTICATED"
@@ -44,7 +31,7 @@ function statusFor(error: string) {
 export async function POST(request: Request) {
   const automation = getAutomationApiRuntime();
   if (!automation) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -58,7 +45,7 @@ export async function POST(request: Request) {
     await readAutomationApiJsonBody(request, automationApiRequestMaximumBytes),
   );
   if (!body) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -75,9 +62,9 @@ export async function POST(request: Request) {
     entitlements: automation.entitlements,
     hmacKeyring: automation.config.hmacKeyring,
   });
-  return respond(
+  return privateJsonResponse(
     result,
     result.ok ? 200 : statusFor(result.error),
-    result.ok ? undefined : result.retryAfterSeconds,
+    { retryAfterSeconds: result.ok ? undefined : result.retryAfterSeconds },
   );
 }

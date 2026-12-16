@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import {
   automationApiSchemaVersion,
   parseCreateAutomationApiKeyRequest,
@@ -14,16 +12,10 @@ import {
   listAutomationApiKeys,
 } from "@/lib/automation-api/service";
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 function statusFor(error: string) {
   return error === "UNAUTHENTICATED"
@@ -40,7 +32,7 @@ function statusFor(error: string) {
 export async function GET(request: Request) {
   const automation = getAutomationApiRuntime();
   if (!automation) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -58,13 +50,13 @@ export async function GET(request: Request) {
     repository: automation.repository,
     entitlements: automation.entitlements,
   });
-  return respond(result, result.ok ? 200 : statusFor(result.error));
+  return privateJsonResponse(result, result.ok ? 200 : statusFor(result.error));
 }
 
 export async function POST(request: Request) {
   const automation = getAutomationApiRuntime();
   if (!automation) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -78,7 +70,7 @@ export async function POST(request: Request) {
     await readAutomationApiJsonBody(request, 2 * 1_024),
   );
   if (!body || !hasTrustedAutomationApiOrigin(request, automation.authConfig)) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: automationApiSchemaVersion,
         ok: false,
@@ -98,5 +90,5 @@ export async function POST(request: Request) {
     entitlements: automation.entitlements,
     hmacKeyring: automation.config.hmacKeyring,
   });
-  return respond(result, result.ok ? 201 : statusFor(result.error));
+  return privateJsonResponse(result, result.ok ? 201 : statusFor(result.error));
 }
