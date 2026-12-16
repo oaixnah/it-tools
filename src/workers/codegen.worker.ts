@@ -1,13 +1,12 @@
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { generateDataStructure } from "../lib/tools/codegen/transform";
-import type {
-  CodegenWorkerRequest,
-  CodegenWorkerResponse,
-} from "../features/tools/data-structure-generator/worker-messages";
-self.onmessage = async (event: MessageEvent<CodegenWorkerRequest>) => {
-  const response: CodegenWorkerResponse = {
-    id: event.data.id,
-    result: await generateDataStructure(event.data.input),
-  };
-  self.postMessage(response);
-};
+import type { CodegenWorkerRequest } from "../lib/tools/codegen/worker-protocol";
+
+registerWorkerHandler(
+  "codegen",
+  async ({ input }: CodegenWorkerRequest, { postResponse }) => {
+    postResponse(await generateDataStructure(input));
+  },
+);
+
 export {};

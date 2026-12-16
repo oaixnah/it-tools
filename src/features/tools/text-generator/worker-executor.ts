@@ -7,8 +7,4 @@ import { createWorkerToolExecutor } from "../worker-tool-executor";
 export const textGeneratorWorkerExecutor = createWorkerToolExecutor<
   TextGeneratorRequest,
   TextGeneratorResponse
->({
-  workerUrl: "/workers/text-generator.worker.js",
-  timeoutMs: 10_000,
-  label: "Text generation",
-});
+>({ worker: "text-generator" });

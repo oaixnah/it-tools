@@ -1,20 +1,16 @@
 import { init, Tiktoken } from "@dqbd/tiktoken/lite/init";
 import o200kBase from "@dqbd/tiktoken/encoders/o200k_base";
 
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executePromptDiff } from "../lib/tools/ai-development/prompt-diff";
-import type {
-  PromptDiffRequest,
-  PromptDiffResult,
-} from "../lib/tools/ai-development/prompt-diff-types";
+import type { PromptDiffRequest } from "../lib/tools/ai-development/prompt-diff-types";
 import { analyzePlainTextTokens } from "../lib/tools/ai-development/tokenizer";
 import type {
   TokenizerRequest,
   TokenizerResult,
 } from "../lib/tools/ai-development/tokenizer-types";
+import type { ToolExecutionResult } from "../lib/tools/types";
 
 let encoderPromise: Promise<Tiktoken> | undefined;
 
@@ -40,41 +36,34 @@ function getEncoder() {
   return encoderPromise;
 }
 
-self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<TokenizerRequest | PromptDiffRequest>>,
-) => {
-  const input = event.data.input;
-  if (isPromptDiffRequest(input)) {
-    const response: WorkerToolResponse<PromptDiffResult> = {
-      id: event.data.id,
-      result: executePromptDiff(input),
-    };
-    self.postMessage(response);
-    return;
-  }
+registerWorkerHandler(
+  "ai-development",
+  async (
+    { input }: WorkerToolRequest<TokenizerRequest | PromptDiffRequest>,
+    { postResponse },
+  ) => {
+    if (isPromptDiffRequest(input)) {
+      postResponse(executePromptDiff(input));
+      return;
+    }
 
-  let result: WorkerToolResponse<TokenizerResult>["result"];
-  try {
-    const encoder = await getEncoder();
-    result = analyzePlainTextTokens(
-      input,
-      (text) => encoder.encode_ordinary(text).length,
-    );
-  } catch {
-    result = {
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message: "The local tokenizer runtime could not start.",
-        path: "worker",
-      },
-    };
-  }
-  const response: WorkerToolResponse<TokenizerResult> = {
-    id: event.data.id,
-    result,
-  };
-  self.postMessage(response);
-};
-
-export {};
+    let result: ToolExecutionResult<TokenizerResult>;
+    try {
+      const encoder = await getEncoder();
+      result = analyzePlainTextTokens(
+        input,
+        (text) => encoder.encode_ordinary(text).length,
+      );
+    } catch {
+      result = {
+        ok: false,
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "The local tokenizer runtime could not start.",
+          path: "worker",
+        },
+      };
+    }
+    postResponse(result);
+  },
+);

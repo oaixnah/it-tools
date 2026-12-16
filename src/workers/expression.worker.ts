@@ -1,13 +1,12 @@
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { executeExpression } from "../lib/tools/expression/transform";
-import type {
-  ExpressionWorkerRequest,
-  ExpressionWorkerResponse,
-} from "../features/tools/query-transform-lab/worker-messages";
-self.onmessage = async (event: MessageEvent<ExpressionWorkerRequest>) => {
-  const response: ExpressionWorkerResponse = {
-    id: event.data.id,
-    result: await executeExpression(event.data.input),
-  };
-  self.postMessage(response);
-};
+import type { ExpressionWorkerRequest } from "../lib/tools/expression/worker-protocol";
+
+registerWorkerHandler(
+  "expression",
+  async ({ input }: ExpressionWorkerRequest, { postResponse }) => {
+    postResponse(await executeExpression(input));
+  },
+);
+
 export {};

@@ -1,21 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeMarkdown } from "../lib/tools/markdown/transform";
-import type {
-  MarkdownRequest,
-  MarkdownResponse,
-} from "../lib/tools/markdown/types";
+import type { MarkdownRequest } from "../lib/tools/markdown/types";
 
-self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<MarkdownRequest>>,
-) => {
-  const response: WorkerToolResponse<MarkdownResponse> = {
-    id: event.data.id,
-    result: await executeMarkdown(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "markdown",
+  async ({ input }: WorkerToolRequest<MarkdownRequest>, { postResponse }) => {
+    postResponse(await executeMarkdown(input));
+  },
+);
 
 export {};

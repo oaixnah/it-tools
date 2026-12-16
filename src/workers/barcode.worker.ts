@@ -1,7 +1,5 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import {
   bwipLinearBarcodeRenderer,
   bwipMatrixBarcodeRenderer,
@@ -12,7 +10,6 @@ import { generateRetailBarcode } from "../lib/tools/barcode/retail-transform";
 import { generateLinearBarcode } from "../lib/tools/barcode/transform";
 import type {
   BarcodeWorkerInput,
-  GeneratedBarcode,
   LinearBarcodeRequest,
   RetailBarcodeRequest,
 } from "../lib/tools/barcode/types";
@@ -37,18 +34,17 @@ function isRetailRequest(
   );
 }
 
-self.onmessage = (
-  event: MessageEvent<WorkerToolRequest<BarcodeWorkerInput>>,
-) => {
-  const response: WorkerToolResponse<GeneratedBarcode> = {
-    id: event.data.id,
-    result: isLinearRequest(event.data.input)
-      ? generateLinearBarcode(event.data.input, bwipLinearBarcodeRenderer)
-      : isRetailRequest(event.data.input)
-        ? generateRetailBarcode(event.data.input, bwipRetailBarcodeRenderer)
-        : generateMatrixBarcode(event.data.input, bwipMatrixBarcodeRenderer),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "barcode",
+  ({ input }: WorkerToolRequest<BarcodeWorkerInput>, { postResponse }) => {
+    postResponse(
+      isLinearRequest(input)
+        ? generateLinearBarcode(input, bwipLinearBarcodeRenderer)
+        : isRetailRequest(input)
+          ? generateRetailBarcode(input, bwipRetailBarcodeRenderer)
+          : generateMatrixBarcode(input, bwipMatrixBarcodeRenderer),
+    );
+  },
+);
 
 export {};

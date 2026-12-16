@@ -1,10 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { toolRenderers } from "@/features/tools/tool-renderer";
 import { pwaOnDemandAssets } from "@/lib/pwa/config";
+import {
+  listOnDemandWorkerUrls,
+  listWorkerSources,
+  workerManifest,
+} from "@/lib/workers/manifest.mjs";
 import { toolIconNames } from "./icons";
 import { homeTaskGroups } from "./launcher-groups";
 import { toolRegistry } from "./registry";
@@ -19,21 +24,6 @@ const sharedFeatureDirectories = new Set([
   "sensitive-data-scanner",
   "text",
 ]);
-
-function repositoryPath(path: string) {
-  return relative(repositoryRoot, path).replaceAll("\\", "/");
-}
-
-function sourceFiles(directory = join(repositoryRoot, "src")): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
-    if (entry.name.includes(".test.")) return [];
-    return entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")
-      ? [path]
-      : [];
-  });
-}
 
 function difference(left: Iterable<string>, right: Iterable<string>) {
   const rightSet = new Set(right);
@@ -80,25 +70,16 @@ function objectLiteralKeys(path: string, variableName: string) {
 function registeredWorkerSources() {
   return readdirSync(workerRoot, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".worker.ts"))
-    .map((entry) => entry.name.slice(0, -".ts".length))
+    .map((entry) => entry.name.slice(0, -".worker.ts".length))
     .sort();
 }
 
-function referencedWorkers() {
-  const references = new Set<string>();
-
-  for (const path of sourceFiles()) {
-    if (repositoryPath(path).startsWith("src/lib/pwa/")) continue;
-
-    const source = readFileSync(path, "utf8");
-    for (const match of source.matchAll(
-      /["']\/workers\/([a-z0-9.-]+\.worker\.js)["']/g,
-    )) {
-      references.add(match[1].slice(0, -".js".length));
-    }
-  }
-
-  return [...references].sort();
+function registeredHandlers(source: string) {
+  const path = join(repositoryRoot, source);
+  const text = readFileSync(path, "utf8");
+  return [...text.matchAll(/registerWorkerHandler\(\s*["']([^"']+)["']/g)]
+    .map((match) => match[1])
+    .sort();
 }
 
 describe("tool registration consistency", () => {
@@ -139,20 +120,54 @@ describe("tool registration consistency", () => {
     ).toEqual([]);
   });
 
-  it("keeps worker sources, runtime references, and PWA assets aligned", () => {
+  it("keeps worker sources, runtime manifest, handlers, and PWA assets aligned", () => {
     const sources = registeredWorkerSources();
-    const references = referencedWorkers();
-    const pwaWorkers = pwaOnDemandAssets
-      .filter(
-        (url) => url.startsWith("/workers/") && url.endsWith(".worker.js"),
-      )
-      .map((url) => url.slice("/workers/".length, -".js".length))
-      .sort();
+    const manifestSources = listWorkerSources();
+    const manifestNames = manifestSources.map((worker) => worker.name).sort();
+    const pwaWorkers = pwaOnDemandAssets.filter(
+      (url) => url.startsWith("/workers/") && url.endsWith(".worker.js"),
+    );
 
     expect(sources.length).toBeGreaterThan(0);
-    expect(references.length).toBeGreaterThan(0);
-    expect(references).toEqual(sources);
-    expect(difference(pwaWorkers, sources)).toEqual([]);
+    expect(manifestNames).toEqual(sources);
+
+    for (const entry of workerManifest) {
+      const fileName = entry.source.slice(entry.source.lastIndexOf("/") + 1);
+      const name = fileName.slice(0, -".worker.ts".length);
+
+      expect(entry.url).toBe(`/workers/${name}.worker.js`);
+      expect(["critical", "on-demand"]).toContain(entry.pwa);
+      expect(entry.timeoutMs === null || entry.timeoutMs > 0).toBe(true);
+      expect(entry.label.length).toBeGreaterThan(0);
+    }
+
+    for (const worker of manifestSources) {
+      const expectedHandlers = [
+        ...new Set(
+          workerManifest
+            .filter((entry) => entry.source === worker.source)
+            .map((entry) => entry.handler),
+        ),
+      ].sort();
+
+      expect(registeredHandlers(worker.source)).toEqual(expectedHandlers);
+    }
+
+    expect(pwaWorkers).toEqual([...listOnDemandWorkerUrls()]);
+    expect(
+      difference(
+        pwaWorkers,
+        manifestSources.map((worker) => worker.url),
+      ),
+    ).toEqual([]);
+    expect(
+      difference(
+        listOnDemandWorkerUrls(),
+        manifestSources
+          .filter((worker) => worker.pwa === "on-demand")
+          .map((worker) => worker.url),
+      ),
+    ).toEqual([]);
   });
 
   it("keeps home task groups aligned with registered tools", () => {

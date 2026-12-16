@@ -1,21 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeMergeConflict } from "../lib/tools/merge-conflict/transform";
-import type {
-  MergeConflictRequest,
-  MergeConflictResponse,
-} from "../lib/tools/merge-conflict/types";
+import type { MergeConflictRequest } from "../lib/tools/merge-conflict/types";
 
-self.onmessage = (
-  event: MessageEvent<WorkerToolRequest<MergeConflictRequest>>,
-) => {
-  const response: WorkerToolResponse<MergeConflictResponse> = {
-    id: event.data.id,
-    result: executeMergeConflict(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "merge-conflict",
+  ({ input }: WorkerToolRequest<MergeConflictRequest>, { postResponse }) => {
+    postResponse(executeMergeConflict(input));
+  },
+);
 
 export {};

@@ -1,16 +1,12 @@
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { transformData } from "../lib/tools/data-format/transform";
-import type {
-  DataWorkerRequest,
-  DataWorkerResponse,
-} from "../features/tools/data-format/worker-messages";
+import type { DataWorkerRequest } from "../lib/tools/data-format/worker-protocol";
 
-self.onmessage = (event: MessageEvent<DataWorkerRequest>) => {
-  const response: DataWorkerResponse = {
-    id: event.data.id,
-    result: transformData(event.data.input),
-  };
-
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "data-transform",
+  ({ input }: DataWorkerRequest, { postResponse }) => {
+    postResponse(transformData(input));
+  },
+);
 
 export {};

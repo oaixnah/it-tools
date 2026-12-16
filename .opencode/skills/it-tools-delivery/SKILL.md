@@ -23,7 +23,7 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 
 ## 事实源
 
-- 工具定义与数量：`src/lib/tools/registry.ts`、`src/lib/tools/types.ts`。
+- 工具定义与数量：`src/lib/tools/catalog/`（兼容入口 `src/lib/tools/registry.ts`）、`src/lib/tools/types.ts`。
 - 当前状态、风险、近期方向：`docs/development-progress.md`。
 - 未提交恢复点：`docs/active-development.md`（≤80 行）。
 - 长期范围：`docs/product-blueprint.md`。
@@ -33,7 +33,7 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 ## 交付顺序
 
 1. **契约与纯逻辑**：`src/lib/tools/<module>/types.ts`、`transform.ts`、`*.test.ts`。先定义公共类型、资源上限、错误码、隐私级别。
-2. **Worker**：`src/workers/<name>.worker.ts` 由 `scripts/build-workers.mjs` 自动发现；执行器放在 `src/features/tools/<slug>/worker-executor.ts`。保持可取消、超时、失败关闭。
+2. **Worker**：Worker 源清单在 `src/lib/workers/manifest.mjs`，`scripts/build-workers.mjs` 按清单构建；入口使用 `src/lib/workers/handler.ts` 的 `registerWorkerHandler` 自注册 handler，只导入 `src/lib/workers`、`src/lib/shared` 与 `src/lib/tools/<domain>` 的纯逻辑/协议；领域负载协议放 `src/lib/tools/<domain>/worker-protocol.ts`。工具执行器放在 `src/features/tools/<slug>/worker-executor.ts`，通过 `src/lib/workers/executor.ts` 的 `executeWorkerTask` 按清单 profile（或兼容 `createWorkerToolExecutor`）执行，保持可取消、超时、失败关闭。
 3. **UI**：`src/features/tools/<slug>/*.tsx`，默认 `"use client"`；只通过注入的 executor 调 Worker；复制/下载、错误 `role="alert"`、键盘/axe、中英文文案。
 4. **平台注册**：`src/lib/tools/registry.ts`、`src/features/tools/tool-renderer.tsx`、`src/components/layout/tool-icon.tsx`、注册表测试。缺一处就会出现 404、搜索不到或 PWA 离线失败。
 5. **验收**：先跑受影响测试，再按下方矩阵升级。
@@ -61,7 +61,7 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 ## 易漏点
 
 - `registry.ts` 与 `tool-renderer.tsx` 的 slug 必须一致；新图标要同时改 `types.ts` 的 union、`tool-icon.tsx` 的 map 和 `registry.test.ts` 期望表。`pnpm registry:check` 会锁定 registry/renderer/icon/feature/worker/PWA 引用。
-- 新 Worker 源文件会被 `scripts/build-workers.mjs` 自动构建；运行时引用、PWA 点播资产和 Worker 源必须一致，否则 `pnpm registry:check` 失败。
+- 新 Worker 源文件需同步登记 `src/lib/workers/manifest.mjs`（名称、源码、URL、超时、标签、PWA 关键/按需与 handler），并在入口用 `registerWorkerHandler` 自注册；`scripts/build-workers.mjs` 只构建清单中的源，PWA 按需 Worker 资产从清单派生；`pnpm registry:check` 校验清单、源文件、handler 与 PWA 引用一致。
 - 新增工具会进入 PWA 离线壳；CJK/长文本、文件端口、`secret`/`personal` 保留策略都要有测试。
 - 大量工具使用内联 `zh ? ... : ...` 文案；新增时至少保证中英文都完整，不要只写中文。
 - 不要在 API、Worker 或 UI 日志中输出用户输入、密钥、Token、文件内容。

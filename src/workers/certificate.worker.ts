@@ -1,32 +1,17 @@
 import "reflect-metadata";
 
-import type { PkiWorkerRequest } from "../features/tools/pki-worker-protocol";
-import type { WorkerToolResponse } from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { inspectCertificate } from "../lib/tools/certificate/transform";
-import type {
-  CertificateInspectionRequest,
-  CertificateInspectionResult,
-} from "../lib/tools/certificate/types";
+import type { CertificateInspectionRequest } from "../lib/tools/certificate/types";
 import { inspectCsr } from "../lib/tools/csr/transform";
-import type {
-  CsrInspectionRequest,
-  CsrInspectionResult,
-} from "../lib/tools/csr/types";
+import type { CsrInspectionRequest } from "../lib/tools/csr/types";
 import { generateCsr } from "../lib/tools/csr-generator/transform";
-import type {
-  CsrGenerationRequest,
-  CsrGenerationResult,
-} from "../lib/tools/csr-generator/types";
+import type { CsrGenerationRequest } from "../lib/tools/csr-generator/types";
 import { convertPkiFormat } from "../lib/tools/pki-format/transform";
-import type {
-  PkiFormatRequest,
-  PkiFormatResult,
-} from "../lib/tools/pki-format/types";
+import type { PkiFormatRequest } from "../lib/tools/pki-format/types";
+import type { PkiWorkerRequest } from "../lib/tools/pki/worker-protocol";
 import { generateSelfSignedCertificate } from "../lib/tools/self-signed-certificate/transform";
-import type {
-  SelfSignedCertificateGenerationRequest,
-  SelfSignedCertificateGenerationResult,
-} from "../lib/tools/self-signed-certificate/types";
+import type { SelfSignedCertificateGenerationRequest } from "../lib/tools/self-signed-certificate/types";
 
 type PkiInput =
   | CertificateInspectionRequest
@@ -34,33 +19,26 @@ type PkiInput =
   | CsrGenerationRequest
   | SelfSignedCertificateGenerationRequest
   | PkiFormatRequest;
-type PkiResult =
-  | CertificateInspectionResult
-  | CsrInspectionResult
-  | CsrGenerationResult
-  | SelfSignedCertificateGenerationResult
-  | PkiFormatResult;
 
-self.onmessage = async (event: MessageEvent<PkiWorkerRequest<PkiInput>>) => {
-  const result =
-    event.data.operation === "pem-der-convert"
-      ? await convertPkiFormat(event.data.input as PkiFormatRequest)
-      : event.data.operation === "certificate-generate"
-        ? await generateSelfSignedCertificate(
-            event.data.input as SelfSignedCertificateGenerationRequest,
-          )
-        : event.data.operation === "csr-generate"
-          ? await generateCsr(event.data.input as CsrGenerationRequest)
-          : event.data.operation === "csr"
-            ? await inspectCsr(event.data.input as CsrInspectionRequest)
-            : await inspectCertificate(
-                event.data.input as CertificateInspectionRequest,
-              );
-  const response: WorkerToolResponse<PkiResult> = {
-    id: event.data.id,
-    result,
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "certificate",
+  async (request: PkiWorkerRequest<PkiInput>, { postResponse }) => {
+    const result =
+      request.operation === "pem-der-convert"
+        ? await convertPkiFormat(request.input as PkiFormatRequest)
+        : request.operation === "certificate-generate"
+          ? await generateSelfSignedCertificate(
+              request.input as SelfSignedCertificateGenerationRequest,
+            )
+          : request.operation === "csr-generate"
+            ? await generateCsr(request.input as CsrGenerationRequest)
+            : request.operation === "csr"
+              ? await inspectCsr(request.input as CsrInspectionRequest)
+              : await inspectCertificate(
+                  request.input as CertificateInspectionRequest,
+                );
+    postResponse(result);
+  },
+);
 
 export {};

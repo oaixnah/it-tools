@@ -1,21 +1,13 @@
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { executeSchemaTool } from "../lib/tools/schema/transform";
-import type {
-  SchemaWorkerRequest,
-  SchemaWorkerResponse,
-} from "../features/tools/json-schema-mock/worker-messages";
+import type { SchemaWorkerRequest } from "../lib/tools/schema/worker-protocol";
 
-self.onmessage = async (event: MessageEvent<SchemaWorkerRequest>) => {
-  const { id, input } = event.data;
-  const progress: SchemaWorkerResponse = {
-    id,
-    progress: { phase: input.mode, completed: 0, total: 1 },
-  };
-  self.postMessage(progress);
-  const result: SchemaWorkerResponse = {
-    id,
-    result: await executeSchemaTool(input),
-  };
-  self.postMessage(result);
-};
+registerWorkerHandler(
+  "schema",
+  async ({ input }: SchemaWorkerRequest, { postProgress, postResponse }) => {
+    postProgress({ phase: input.mode, completed: 0, total: 1 });
+    postResponse(await executeSchemaTool(input));
+  },
+);
 
 export {};

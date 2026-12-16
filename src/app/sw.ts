@@ -20,7 +20,7 @@ import {
   pwaOfflineUrl,
   pwaPrecacheIgnoredParameters,
   resolvePwaOfflineToolPath,
-} from "@/lib/pwa/config";
+} from "@/lib/pwa/offline-config";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {

@@ -1,5 +1,5 @@
 import { isLocale, locales } from "@/lib/i18n/config";
-import { getPwaManifest } from "@/lib/pwa/config";
+import { getPwaManifest } from "@/lib/pwa/offline-config";
 
 export const dynamicParams = false;
 

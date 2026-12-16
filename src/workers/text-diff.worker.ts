@@ -1,19 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeTextDiff } from "../lib/tools/text-diff/transform";
-import type {
-  TextDiffRequest,
-  TextDiffResponse,
-} from "../lib/tools/text-diff/types";
+import type { TextDiffRequest } from "../lib/tools/text-diff/types";
 
-self.onmessage = (event: MessageEvent<WorkerToolRequest<TextDiffRequest>>) => {
-  const response: WorkerToolResponse<TextDiffResponse> = {
-    id: event.data.id,
-    result: executeTextDiff(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "text-diff",
+  ({ input }: WorkerToolRequest<TextDiffRequest>, { postResponse }) => {
+    postResponse(executeTextDiff(input));
+  },
+);
 
 export {};

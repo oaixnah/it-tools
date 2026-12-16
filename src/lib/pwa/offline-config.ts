@@ -1,0 +1,128 @@
+import type { MetadataRoute, Route } from "next";
+import type { PrecacheEntry } from "serwist";
+
+import { locales, type Locale } from "@/lib/i18n/config";
+import { offlineToolSlugs, type ToolSlug } from "@/lib/tools/catalog";
+import { isToolSlug } from "@/lib/tools/registry";
+
+export const pwaThemeColor = "#2563eb";
+export const pwaServiceWorkerUrl = "/serwist/sw.js";
+export const pwaOfflineUrl = "/offline";
+export const pwaOfflineToolsSegment = "offline-tools";
+
+export const pwaPrecacheIgnoredParameters: RegExp[] = [
+  /^utm_/,
+  /^source$/,
+  /^tool$/,
+];
+
+export function getPwaHelpUrl(locale: Locale): Route {
+  return `/${locale}/help` as Route;
+}
+
+export function getPwaWorkflowsUrl(locale: Locale): Route {
+  return `/${locale}/workflows` as Route;
+}
+
+export function getPwaProUrl(locale: Locale): Route {
+  return `/${locale}/pro` as Route;
+}
+
+export interface PwaOfflineToolPath {
+  locale: Locale;
+  slug: ToolSlug;
+}
+
+export function getPwaOfflineToolsUrl(locale: Locale): Route {
+  return `/${locale}/${pwaOfflineToolsSegment}` as Route;
+}
+
+export function resolvePwaOfflineToolPath(
+  pathname: string,
+): PwaOfflineToolPath | null {
+  const segments = pathname.split("/");
+  if (segments.length !== 4 || segments[0] !== "" || segments[2] !== "tools") {
+    return null;
+  }
+
+  const locale = segments[1];
+  const slug = segments[3];
+  if (
+    !locales.includes(locale as Locale) ||
+    !slug ||
+    !isToolSlug(slug) ||
+    !offlineToolSlugs.includes(slug)
+  ) {
+    return null;
+  }
+
+  return { locale: locale as Locale, slug };
+}
+
+// Next fingerprints bundled fonts and emits build-time routing manifests, so
+// exclude the optional files with build-relative globs while the runtime
+// static-asset policy caches the resolved URLs on demand.
+export const pwaOnDemandBuildGlobs = [
+  ".next/static/media/*.{woff,woff2}",
+  ".next/static/*/_buildManifest.js",
+  ".next/static/*/_clientMiddlewareManifest.js",
+  ".next/static/*/_ssgManifest.js",
+] as const;
+
+export const pwaIcons = [
+  {
+    src: "/icons/icon-192.png",
+    sizes: "192x192",
+    type: "image/png",
+    purpose: "any" as const,
+  },
+  {
+    src: "/icons/icon-512.png",
+    sizes: "512x512",
+    type: "image/png",
+    purpose: "any" as const,
+  },
+  {
+    src: "/icons/icon-maskable-512.png",
+    sizes: "512x512",
+    type: "image/png",
+    purpose: "maskable" as const,
+  },
+];
+
+export function getPwaManifest(locale: Locale): MetadataRoute.Manifest {
+  const zh = locale === "zh";
+
+  return {
+    id: "/",
+    name: zh
+      ? "IT Tools — 隐私优先的开发者工具"
+      : "IT Tools — Privacy-first developer utilities",
+    short_name: "IT Tools",
+    description: zh
+      ? "在浏览器本地完成常用数据转换和开发任务。"
+      : "Run common data conversion and developer tasks locally in your browser.",
+    lang: zh ? "zh-CN" : "en",
+    start_url: `/${locale}`,
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    background_color: "#ffffff",
+    theme_color: pwaThemeColor,
+    icons: pwaIcons,
+  };
+}
+
+export function getPwaPrecacheEntries(revision: string): PrecacheEntry[] {
+  const urls = new Set<string>([pwaOfflineUrl]);
+
+  for (const locale of locales) {
+    urls.add(`/${locale}`);
+    urls.add(getPwaHelpUrl(locale));
+    urls.add(getPwaWorkflowsUrl(locale));
+    urls.add(getPwaProUrl(locale));
+    urls.add(getPwaOfflineToolsUrl(locale));
+  }
+
+  return [...urls].map((url) => ({ url, revision }));
+}

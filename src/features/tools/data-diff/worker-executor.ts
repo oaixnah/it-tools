@@ -7,17 +7,7 @@ import type {
   ToolExecutionResult,
   ToolExecutor,
 } from "@/lib/tools/types";
-import type {
-  DataDiffWorkerRequest,
-  DataDiffWorkerResponse,
-} from "./worker-messages";
-
-function cancelledResult(): ToolExecutionResult<DataDiffOutput> {
-  return {
-    ok: false,
-    error: { code: "CANCELLED", message: "Processing cancelled." },
-  };
-}
+import { executeWorkerTask } from "@/lib/workers/executor";
 
 export class DataDiffWorkerExecutor implements ToolExecutor<
   DataDiffInput,
@@ -27,47 +17,11 @@ export class DataDiffWorkerExecutor implements ToolExecutor<
     input: DataDiffInput,
     options: ToolExecutionOptions = {},
   ): Promise<ToolExecutionResult<DataDiffOutput>> {
-    return new Promise((resolve) => {
-      if (options.signal?.aborted) {
-        resolve(cancelledResult());
-        return;
-      }
-
-      const worker = new Worker("/workers/data-diff.worker.js", {
-        type: "module",
-      });
-      const id = crypto.randomUUID();
-      let settled = false;
-
-      const finish = (result: ToolExecutionResult<DataDiffOutput>) => {
-        if (settled) return;
-        settled = true;
-        worker.terminate();
-        options.signal?.removeEventListener("abort", handleAbort);
-        resolve(result);
-      };
-
-      const handleAbort = () => finish(cancelledResult());
-
-      worker.onmessage = (event: MessageEvent<DataDiffWorkerResponse>) => {
-        if (event.data.id === id) finish(event.data.result);
-      };
-
-      worker.onerror = (event) => {
-        finish({
-          ok: false,
-          error: {
-            code: "INTERNAL_ERROR",
-            message:
-              event.message ||
-              "The data diff worker could not complete the request.",
-          },
-        });
-      };
-
-      options.signal?.addEventListener("abort", handleAbort, { once: true });
-      const request: DataDiffWorkerRequest = { id, input };
-      worker.postMessage(request);
+    return executeWorkerTask<DataDiffInput, DataDiffOutput>(input, options, {
+      worker: "data-diff",
+      workerError: {
+        fallback: "The data diff worker could not complete the request.",
+      },
     });
   }
 }
