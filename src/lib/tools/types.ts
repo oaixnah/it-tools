@@ -1,5 +1,9 @@
 import type { Locale } from "@/lib/i18n/config";
 
+import type { ToolIconName } from "./icons";
+
+export type { ToolIconName };
+
 export type ExecutionMode = "local" | "server" | "hybrid";
 export type ToolCategory =
   | "data-conversion"
@@ -39,62 +43,6 @@ export interface ToolWorkspaceDefinition {
 }
 export type ToolCapability =
   "offline" | "file-input" | "file-output" | "progress" | "cancel" | "history";
-export type ToolIconName =
-  | "braces"
-  | "git-compare-arrows"
-  | "file-code"
-  | "code-xml"
-  | "file-cog"
-  | "settings"
-  | "file-key"
-  | "file-lock"
-  | "table"
-  | "columns"
-  | "file-json"
-  | "flask"
-  | "code"
-  | "case-sensitive"
-  | "list-filter"
-  | "chart-column"
-  | "regex"
-  | "file-diff"
-  | "git-merge"
-  | "wand-sparkles"
-  | "notebook-pen"
-  | "text-cursor-input"
-  | "scan-text"
-  | "binary"
-  | "mail"
-  | "link"
-  | "text-quote"
-  | "globe-2"
-  | "scan-search"
-  | "package-search"
-  | "archive-restore"
-  | "dice-5"
-  | "fingerprint"
-  | "lock-keyhole"
-  | "key-round"
-  | "shield-check"
-  | "key-square"
-  | "badge-check"
-  | "file-signature"
-  | "signature"
-  | "file-plus-2"
-  | "shield-plus"
-  | "shield-ellipsis"
-  | "clock-3"
-  | "timer-reset"
-  | "calendar-range"
-  | "calendar-check-2"
-  | "calendar-clock"
-  | "ruler"
-  | "calculator"
-  | "network"
-  | "tags"
-  | "qr-code"
-  | "image"
-  | "palette";
 
 export type LocalizedText = Record<Locale, string>;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { toolRegistry } from "@/lib/tools/registry";
-import { homeTaskGroups } from "./tool-launcher";
+import { homeTaskGroups } from "@/lib/tools/launcher-groups";
 
 describe("home task groups", () => {
   it("exposes six bilingual, non-duplicated groups with registered tools", () => {

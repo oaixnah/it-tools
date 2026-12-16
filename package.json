@@ -23,7 +23,7 @@
     "migrations:check": "node scripts/check-migrations.mjs",
     "migrations:apply": "node scripts/apply-migrations.mjs",
     "i18n:check": "vitest run --project=unit src/lib/i18n/bilingual-consistency.test.ts",
-    "registry:check": "vitest run --project=unit src/lib/tools/registry.test.ts src/lib/tools/registration-consistency.test.ts",
+    "registry:check": "vitest run --project=unit src/lib/tools/registry.test.ts src/lib/tools/registration-consistency.test.ts src/lib/tools/catalog",
     "verify:quick": "node scripts/verify-local.mjs quick",
     "verify:ci": "node scripts/verify-local.mjs ci",
     "verify:delivery": "node scripts/verify-local.mjs delivery",

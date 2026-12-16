@@ -1,4 +1,8 @@
-import type { ToolSlug } from "./registry";
+import type { ToolSlug } from "./catalog";
+import {
+  contentRecommendationTools,
+  sensitiveJsonRecommendationTools,
+} from "./catalog/recommendation-tools";
 
 export const maximumRecommendedContentBytes = 64 * 1024;
 
@@ -175,36 +179,33 @@ export function recommendToolsForContent(
   const value = input.trim();
 
   if (/-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----/u.test(value)) {
-    return matched(
-      "private-key",
-      ["pem-der-converter", "secret-scanner", "text-redactor"],
-      { sensitive: true, format: "pki pem" },
-    );
+    return matched("private-key", contentRecommendationTools["private-key"], {
+      sensitive: true,
+      format: "pki pem",
+    });
   }
   if (/-----BEGIN CERTIFICATE-----/u.test(value)) {
-    return matched(
-      "certificate",
-      ["certificate-inspector", "pem-der-converter"],
-      { sensitive: true, format: "x.509 certificate pem" },
-    );
+    return matched("certificate", contentRecommendationTools.certificate, {
+      sensitive: true,
+      format: "x.509 certificate pem",
+    });
   }
   if (/-----BEGIN (?:NEW )?CERTIFICATE REQUEST-----/u.test(value)) {
-    return matched("csr", ["csr-inspector", "pem-der-converter"], {
+    return matched("csr", contentRecommendationTools.csr, {
       sensitive: true,
       format: "pkcs#10 csr pem",
     });
   }
   if (isJwt(value)) {
-    return matched(
-      "jwt",
-      ["jose-inspector", "secret-scanner", "text-redactor"],
-      { sensitive: true, format: "jose compact" },
-    );
+    return matched("jwt", contentRecommendationTools.jwt, {
+      sensitive: true,
+      format: "jose compact",
+    });
   }
   if (isDatabaseConnection(value)) {
     return matched(
       "database-connection",
-      ["database-connection-inspector", "secret-scanner", "text-redactor"],
+      contentRecommendationTools["database-connection"],
       { sensitive: true, format: "database connection string" },
     );
   }
@@ -219,70 +220,57 @@ export function recommendToolsForContent(
     return matched(
       "json",
       sensitive
-        ? ["secret-scanner", "json-formatter", "text-redactor"]
-        : ["json-formatter", "query-transform-lab", "data-diff"],
+        ? sensitiveJsonRecommendationTools
+        : contentRecommendationTools.json,
       { sensitive, format: "json" },
     );
   } catch {
     // Continue through format-specific recognizers.
   }
   if (/^<svg(?:\s|>)/iu.test(value)) {
-    return matched(
-      "svg",
-      ["svg-sanitizer", "svg-formatter-minifier", "svg-converter"],
-      { format: "svg" },
-    );
+    return matched("svg", contentRecommendationTools.svg, { format: "svg" });
   }
   if (/^(?:<\?xml[\s\S]*?\?>\s*)?<([A-Za-z_][\w:.-]*)(?:\s|>)/u.test(value)) {
-    return matched("xml", ["xml-formatter", "data-diff", "text-escape"], {
+    return matched("xml", contentRecommendationTools.xml, {
       confidence: "medium",
       format: "xml",
     });
   }
   if (/^curl(?:\s|\\\r?\n)/u.test(value)) {
-    return matched(
-      "curl",
-      ["curl-request-converter", "http-request-builder", "secret-scanner"],
-      { sensitive: true, format: "curl command" },
-    );
+    return matched("curl", contentRecommendationTools.curl, {
+      sensitive: true,
+      format: "curl command",
+    });
   }
   if (isHttpUrl(value)) {
-    return matched(
-      "url",
-      ["url-inspector", "http-request-builder", "qr-code-generator"],
-      { format: "url" },
-    );
+    return matched("url", contentRecommendationTools.url, { format: "url" });
   }
   if (isDotenv(value)) {
-    return matched(
-      "dotenv",
-      ["env-inspector", "secret-scanner", "text-redactor"],
-      { sensitive: true, format: "dotenv" },
-    );
+    return matched("dotenv", contentRecommendationTools.dotenv, {
+      sensitive: true,
+      format: "dotenv",
+    });
   }
   if (isDelimited(value, "\t")) {
-    return matched("tsv", ["tsv-viewer", "data-to-sql", "data-diff"], {
+    return matched("tsv", contentRecommendationTools.tsv, {
       format: "tsv",
     });
   }
   if (isDelimited(value, ",")) {
-    return matched("csv", ["csv-viewer", "data-to-sql", "data-diff"], {
+    return matched("csv", contentRecommendationTools.csv, {
       format: "csv",
     });
   }
   if (isIpOrCidr(value)) {
-    return matched(
-      "ip-cidr",
-      ["ip-address-inspector", "cidr-matcher", "cidr-subnet-calculator"],
-      { format: "ip address or cidr" },
-    );
+    return matched("ip-cidr", contentRecommendationTools["ip-cidr"], {
+      format: "ip address or cidr",
+    });
   }
   if (isYaml(value)) {
-    return matched(
-      "yaml",
-      ["yaml-formatter", "query-transform-lab", "data-diff"],
-      { confidence: "medium", format: "yaml" },
-    );
+    return matched("yaml", contentRecommendationTools.yaml, {
+      confidence: "medium",
+      format: "yaml",
+    });
   }
   return { status: "unknown" };
 }
