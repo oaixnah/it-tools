@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createExternalEvidenceStatusReport } from "../src/lib/deployment/external-release-evidence.mjs";
+import { createExternalEvidenceStatusReport } from "./deployment/external-release-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized release gaps */
 

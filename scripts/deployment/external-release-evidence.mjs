@@ -1,8 +1,13 @@
+import { deploymentRuntimeRegions } from "../../src/lib/deployment/runtime-contract.mjs";
+
 const fullShaPattern = /^[0-9a-f]{40}$/u;
 const reviewerIdPattern = /^[A-Za-z0-9._-]{2,64}$/u;
 const taskIds = ["json-yaml", "draft-lifecycle", "secure-generator"];
 const requiredBranches = ["main"];
-const requiredChecks = ["quality", "image (global)", "image (cn)"];
+const requiredChecks = [
+  "quality",
+  ...deploymentRuntimeRegions.map((region) => `image (${region})`),
+];
 const placeholderOrigin = "https://replace.invalid";
 
 function fail(code, message) {
@@ -118,7 +123,7 @@ function verifyRemote(remote, candidateCommit) {
       "status",
       "evidenceUrl",
     ]);
-    if (check.region !== "global" && check.region !== "cn") {
+    if (!deploymentRuntimeRegions.includes(check.region)) {
       fail("INVALID_EVIDENCE", "regional container region is invalid");
     }
     if (regionalUrls[check.region]) {
@@ -131,7 +136,7 @@ function verifyRemote(remote, candidateCommit) {
       candidateCommit,
     );
   }
-  if (!regionalUrls.global || !regionalUrls.cn) {
+  if (deploymentRuntimeRegions.some((region) => !regionalUrls[region])) {
     fail("REMOTE_CHECK_FAILED", "both regional container checks are required");
   }
 
@@ -294,8 +299,7 @@ function verifyRegionalPromotion(value, candidateCommit) {
     report.crossRegionFallback !== false ||
     report.crossRegionDataSync !== false ||
     report.manualApprovalRequired !== true ||
-    !report.regions?.global ||
-    !report.regions?.cn
+    !deploymentRuntimeRegions.every((region) => report.regions?.[region])
   ) {
     fail("REGIONAL_PROMOTION_FAILED", "regional promotion is not eligible");
   }
@@ -591,10 +595,10 @@ export function createExternalEvidenceTemplate(
     },
     remote: {
       quality: pendingCheck(commit, "quality"),
-      regionalContainers: [
-        { region: "global", ...pendingCheck(commit, "container-global") },
-        { region: "cn", ...pendingCheck(commit, "container-cn") },
-      ],
+      regionalContainers: deploymentRuntimeRegions.map((region) => ({
+        region,
+        ...pendingCheck(commit, `container-${region}`),
+      })),
       fullBrowser: [
         browserRun(1, "push", "2000-01-01T00:00:00Z"),
         browserRun(2, "schedule", "2000-01-02T00:00:00Z"),

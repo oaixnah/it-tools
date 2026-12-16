@@ -1,4 +1,6 @@
-export const authDeploymentRegions = ["global", "cn"] as const;
+import { deploymentRuntimeRegions } from "@/lib/deployment/runtime-contract.mjs";
+
+export const authDeploymentRegions = deploymentRuntimeRegions;
 
 export type AuthDeploymentRegion = (typeof authDeploymentRegions)[number];
 

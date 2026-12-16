@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createRegionalPromotionEvidence } from "../src/lib/deployment/promotion-evidence.mjs";
+import { createRegionalPromotionEvidence } from "./deployment/promotion-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized promotion evidence */
 

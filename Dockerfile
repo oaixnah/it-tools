@@ -24,7 +24,7 @@ ENV NEXT_PUBLIC_PWA_REVISION=$IT_TOOLS_APP_REVISION
 ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN node -e "if (!['global','cn'].includes(process.env.IT_TOOLS_DEPLOYMENT_REGION) || !/^[0-9a-f]{40}$/.test(process.env.IT_TOOLS_APP_REVISION ?? '')) process.exit(1)"
+RUN node --input-type=module -e "import contract from './config/deployment-regions.json' with { type: 'json' }; if (!Object.keys(contract.regions).includes(process.env.IT_TOOLS_DEPLOYMENT_REGION) || !new RegExp(contract.artifact.revisionPattern).test(process.env.IT_TOOLS_APP_REVISION ?? '')) process.exit(1)"
 RUN pnpm build
 
 FROM node:24-alpine AS runner
@@ -51,6 +51,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/deploy/start-container.mjs ./deploy/start-container.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/deployment/runtime-contract.mjs ./src/lib/deployment/runtime-contract.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/config/deployment-regions.json ./config/deployment-regions.json
 USER nextjs
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]

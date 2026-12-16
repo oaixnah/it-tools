@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import contract from "../../../config/deployment-regions.json";
+import contract from "../../config/deployment-regions.json";
 import { createRegionalDeploymentPlan } from "./artifact-plan.mjs";
 import { createRegionalPromotionEvidence } from "./promotion-evidence.mjs";
 import { regionalSmokeCheckedPaths } from "./regional-smoke.mjs";

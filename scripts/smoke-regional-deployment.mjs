@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { verifyRegionalDeployment } from "../src/lib/deployment/regional-smoke.mjs";
+import { verifyRegionalDeployment } from "./deployment/regional-smoke.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized smoke evidence */
 

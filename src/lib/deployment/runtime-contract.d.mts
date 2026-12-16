@@ -24,5 +24,11 @@ export function evaluateDeploymentRuntime(
   options?: { production?: boolean },
 ): DeploymentRuntimeReport;
 
+export const deploymentRuntimeRegions: readonly DeploymentRuntimeRegion[];
 export const deploymentRuntimeFeatureFlags: readonly string[];
+export const deploymentRuntimeFeedbackProviders: readonly string[];
+export const deploymentRuntimeAuthProviders: readonly string[];
+export const deploymentRuntimeBillingProviders: readonly string[];
+export const deploymentRuntimeDeletionWorkerProviders: readonly string[];
+export const deploymentRuntimeProtectedSecrets: readonly string[];
 export const deploymentRuntimeCnForbiddenProviders: readonly string[];

@@ -7,7 +7,7 @@ import {
   createMigrationLedgerReport,
   inspectMigrations,
 } from "../src/lib/database/migration-ledger.mjs";
-import { createStagingSecurityEvidenceTemplate } from "../src/lib/deployment/staging-security-evidence.mjs";
+import { createStagingSecurityEvidenceTemplate } from "./deployment/staging-security-evidence.mjs";
 
 /* oxlint-disable no-console -- this command creates a sanitized pending template */
 

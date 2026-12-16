@@ -3,9 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createRegionalDeploymentPlan } from "../src/lib/deployment/artifact-plan.mjs";
+import { createRegionalDeploymentPlan } from "./deployment/artifact-plan.mjs";
 import { evaluateDeploymentRuntime } from "../src/lib/deployment/runtime-contract.mjs";
-import { validateSupplyChainPolicy } from "../src/lib/deployment/supply-chain-evidence.mjs";
+import { validateSupplyChainPolicy } from "./deployment/supply-chain-evidence.mjs";
 
 /* oxlint-disable no-console -- this verifier intentionally writes CI output */
 
@@ -68,7 +68,7 @@ async function main() {
     readFile(join(root, ".dockerignore"), "utf8"),
     readFile(join(root, "scripts/smoke-regional-deployment.mjs"), "utf8"),
     readFile(join(root, "scripts/verify-regional-promotion.mjs"), "utf8"),
-    readFile(join(root, "src/lib/deployment/promotion-evidence.mjs"), "utf8"),
+    readFile(join(root, "scripts/deployment/promotion-evidence.mjs"), "utf8"),
     readFile(join(root, ".github/workflows/regional-container.yml"), "utf8"),
     readFile(join(root, ".github/workflows/regional-supply-chain.yml"), "utf8"),
   ]);
@@ -105,6 +105,7 @@ async function main() {
       "deploy/start-container.mjs",
       "COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./",
       "COPY patches ./patches",
+      "COPY --from=builder --chown=nextjs:nodejs /app/config/deployment-regions.json ./config/deployment-regions.json",
     ],
     "Dockerfile",
   );
@@ -139,6 +140,7 @@ async function main() {
     dockerignore,
     [
       "**",
+      "!config/**",
       "!src/**",
       "!scripts/build-workers.mjs",
       "!deploy/start-container.mjs",
@@ -164,7 +166,7 @@ async function main() {
       "manualApprovalRequired: true",
       "crossRegionFallback: false",
     ],
-    "src/lib/deployment/promotion-evidence.mjs",
+    "scripts/deployment/promotion-evidence.mjs",
   );
   assertIncludes(
     regionalContainerWorkflow,

@@ -7,7 +7,7 @@ import {
   createMigrationLedgerReport,
   inspectMigrations,
 } from "../src/lib/database/migration-ledger.mjs";
-import { createStagingSecurityGateReport } from "../src/lib/deployment/staging-security-evidence.mjs";
+import { createStagingSecurityGateReport } from "./deployment/staging-security-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized staging security gates */
 

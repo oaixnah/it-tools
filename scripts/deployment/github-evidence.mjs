@@ -1,8 +1,13 @@
+import { deploymentRuntimeRegions } from "../../src/lib/deployment/runtime-contract.mjs";
+
 const fullShaPattern = /^[0-9a-f]{40}$/u;
 const repositoryPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const comparePattern = /^([0-9a-f]{40})\.\.\.([0-9a-f]{40})$/u;
 
-const requiredChecks = ["quality", "image (global)", "image (cn)"];
+const requiredChecks = [
+  "quality",
+  ...deploymentRuntimeRegions.map((region) => `image (${region})`),
+];
 const requiredBranches = ["main"];
 const workflowPaths = {
   quality: ".github/workflows/ci.yml",
@@ -446,7 +451,7 @@ export async function verifyGitHubReleaseEvidence(report, options) {
     context,
   );
   const regionalContainers = {};
-  for (const region of ["global", "cn"]) {
+  for (const region of deploymentRuntimeRegions) {
     regionalContainers[region] = await verifyRun(
       report.remote.regionalContainers[region],
       `remote.regionalContainers.${region}`,

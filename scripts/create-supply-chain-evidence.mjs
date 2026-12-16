@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createSupplyChainEvidence } from "../src/lib/deployment/supply-chain-evidence.mjs";
+import { createSupplyChainEvidence } from "./deployment/supply-chain-evidence.mjs";
 
 /* oxlint-disable no-console -- this command reports sanitized supply-chain evidence */
 

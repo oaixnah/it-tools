@@ -1,14 +1,11 @@
-const deploymentRegions = ["global", "cn"];
+import deploymentContract from "../../../config/deployment-regions.json" with { type: "json" };
 
-const featureFlagNames = [
-  "IT_TOOLS_PRO_SALES_ENABLED",
-  "IT_TOOLS_WORKFLOW_SYNC_ENABLED",
-  "IT_TOOLS_AUTOMATION_API_ENABLED",
-  "IT_TOOLS_TEAM_SPACES_ENABLED",
-  "IT_TOOLS_ACCOUNT_LIFECYCLE_ENABLED",
-];
+const deploymentRegions = Object.freeze(
+  Object.keys(deploymentContract.regions),
+);
+const featureFlagNames = Object.freeze([...deploymentContract.featureFlags]);
 
-const cnForbiddenProviderNames = [
+const feedbackProviderNames = Object.freeze([
   "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
   "TURNSTILE_SECRET_KEY",
   "TURNSTILE_ALLOWED_HOSTNAMES",
@@ -18,25 +15,68 @@ const cnForbiddenProviderNames = [
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
   "FEEDBACK_RATE_LIMIT_SECRET",
+]);
+
+const authProviderNames = Object.freeze([
   "DATABASE_URL",
   "BETTER_AUTH_SECRET",
   "AUTH_FROM_EMAIL",
   "GITHUB_CLIENT_ID",
   "GITHUB_CLIENT_SECRET",
+]);
+
+const billingProviderNames = Object.freeze([
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "STRIPE_PRO_MONTHLY_PRICE_ID",
   "STRIPE_PRO_YEARLY_PRICE_ID",
   "STRIPE_PORTAL_CONFIGURATION_ID",
+]);
+
+const automationProviderNames = Object.freeze([
+  "AUTOMATION_API_KEY_SECRET",
+  "AUTOMATION_API_KEY_SECRET_PREVIOUS",
+]);
+
+const teamProviderNames = Object.freeze([
+  "TEAM_INVITE_SECRET",
+  "TEAM_INVITE_SECRET_PREVIOUS",
+]);
+
+const deletionWorkerProviderNames = Object.freeze([
+  "ACCOUNT_DELETION_WORKER_SECRET",
+  "ACCOUNT_DELETION_LEDGER_URL",
+  "ACCOUNT_DELETION_LEDGER_TOKEN",
+]);
+
+const lifecycleProviderNames = Object.freeze([
+  "ACCOUNT_DELETION_SECRET",
+  ...deletionWorkerProviderNames,
+]);
+
+const protectedSecretNames = Object.freeze([
+  "BETTER_AUTH_SECRET",
+  "TURNSTILE_SECRET_KEY",
+  "FEEDBACK_RATE_LIMIT_SECRET",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
   "AUTOMATION_API_KEY_SECRET",
   "AUTOMATION_API_KEY_SECRET_PREVIOUS",
   "TEAM_INVITE_SECRET",
   "TEAM_INVITE_SECRET_PREVIOUS",
   "ACCOUNT_DELETION_SECRET",
   "ACCOUNT_DELETION_WORKER_SECRET",
-  "ACCOUNT_DELETION_LEDGER_URL",
   "ACCOUNT_DELETION_LEDGER_TOKEN",
-];
+]);
+
+const cnForbiddenProviderNames = Object.freeze([
+  ...feedbackProviderNames,
+  ...authProviderNames,
+  ...billingProviderNames,
+  ...automationProviderNames,
+  ...teamProviderNames,
+  ...lifecycleProviderNames,
+]);
 
 function value(environment, name) {
   return environment[name]?.trim() ?? "";
@@ -122,5 +162,12 @@ export function evaluateDeploymentRuntime(
   };
 }
 
+export const deploymentRuntimeRegions = deploymentRegions;
 export const deploymentRuntimeFeatureFlags = featureFlagNames;
+export const deploymentRuntimeFeedbackProviders = feedbackProviderNames;
+export const deploymentRuntimeAuthProviders = authProviderNames;
+export const deploymentRuntimeBillingProviders = billingProviderNames;
+export const deploymentRuntimeDeletionWorkerProviders =
+  deletionWorkerProviderNames;
+export const deploymentRuntimeProtectedSecrets = protectedSecretNames;
 export const deploymentRuntimeCnForbiddenProviders = cnForbiddenProviderNames;
