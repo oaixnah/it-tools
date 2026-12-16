@@ -117,7 +117,11 @@ product decision.
 
 ## Commit & Pull Request Guidelines
 
-Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Each complete tool, platform capability, or module-governance task should produce one focused commit after verification; do not split a tool by internal development phase or mix unrelated working-tree changes into it. Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
+Use Conventional Commits such as `feat: add JSON formatter` or `fix: preserve zero timestamps`. Each complete tool, platform capability, or module-governance task should produce one focused commit after verification; do not split a tool by internal development phase or mix unrelated working-tree changes into it.
+
+Never modify `main` directly or bypass branch protection. Start each task from `main` on a short-lived branch, push that branch, and deliver changes through a pull request. Keep `main` as the only long-lived branch; delete the short-lived branch after the pull request is merged. A pull request merges only after its required checks pass and the repository owner confirms the merge.
+
+Pull requests should explain the change, list verification commands, link issues, and include screenshots for UI changes. Call out migrations, environment variables, or privacy implications.
 
 ## Security & Privacy
 

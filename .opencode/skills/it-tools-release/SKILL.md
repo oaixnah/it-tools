@@ -8,6 +8,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 ## 硬规则
 
 - 本地通过 ≠ 发布 Go。机器结论最多为 `eligible-for-final-manual-go-no-go`，Go/No-Go 由人工发布负责人签署。
+- PR 流程与分支保护规则以 `AGENTS.md` 为准：不从本地直接修改或推送 `main`，发布证据采集也在短期分支通过 PR 交付，合并后删除该分支。
 - 所有证据必须绑定同一个完整 40 位 SHA。
 - 缺少远端 CI、分支保护、真实区域、人工无障碍/隐私或 5–8 名试用证据时保持 No-Go。
 - PR 的 SBOM/漏洞扫描 artifact 只是构建证据，不是 registry digest、签名或发布证据。
@@ -67,6 +68,7 @@ description: Use when preparing or verifying a release candidate, deployment, re
 
 ## 收尾
 
+- 按 `AGENTS.md` 的 PR 流程在短期分支提交并创建 PR；等待必需检查并交由仓库所有者确认合并，合并后删除短期分支。
 - 更新 `docs/active-development.md` 和 `docs/development-progress.md` 中的发布状态；未通过就保持「候选/No-Go」。
 - 一个发布或治理任务一个提交；不混入业务改动。
-- 最终回复列出：候选 SHA、通过项、缺失项、结论（No-Go 或 eligible）、未执行项。
+- 最终回复列出：候选 SHA、通过项、缺失项、结论（No-Go 或 eligible）、未执行项与 PR 链接。
