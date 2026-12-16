@@ -1,21 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeUnicodeTool } from "../lib/tools/unicode/transform";
-import type {
-  UnicodeToolRequest,
-  UnicodeToolResponse,
-} from "../lib/tools/unicode/types";
+import type { UnicodeToolRequest } from "../lib/tools/unicode/types";
 
-self.onmessage = (
-  event: MessageEvent<WorkerToolRequest<UnicodeToolRequest>>,
-) => {
-  const response: WorkerToolResponse<UnicodeToolResponse> = {
-    id: event.data.id,
-    result: executeUnicodeTool(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "unicode",
+  ({ input }: WorkerToolRequest<UnicodeToolRequest>, { postResponse }) => {
+    postResponse(executeUnicodeTool(input));
+  },
+);
 
 export {};

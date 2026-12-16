@@ -1,15 +1,12 @@
-import type {
-  TextWorkerRequest,
-  TextWorkerResponse,
-} from "../features/tools/text/worker-messages";
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { executeTextTool } from "../lib/tools/text/transform";
+import type { TextWorkerRequest } from "../lib/tools/text/worker-protocol";
 
-self.onmessage = (event: MessageEvent<TextWorkerRequest>) => {
-  const response: TextWorkerResponse = {
-    id: event.data.id,
-    result: executeTextTool(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "text",
+  ({ input }: TextWorkerRequest, { postResponse }) => {
+    postResponse(executeTextTool(input));
+  },
+);
 
 export {};

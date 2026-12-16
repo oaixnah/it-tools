@@ -1,16 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeRegex } from "../lib/tools/regex/transform";
-import type { RegexRequest, RegexResponse } from "../lib/tools/regex/types";
+import type { RegexRequest } from "../lib/tools/regex/types";
 
-self.onmessage = (event: MessageEvent<WorkerToolRequest<RegexRequest>>) => {
-  const response: WorkerToolResponse<RegexResponse> = {
-    id: event.data.id,
-    result: executeRegex(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "regex",
+  ({ input }: WorkerToolRequest<RegexRequest>, { postResponse }) => {
+    postResponse(executeRegex(input));
+  },
+);
 
 export {};

@@ -1,21 +1,16 @@
-import type {
-  AdvancedTableWorkerRequest,
-  AdvancedTableWorkerResponse,
-} from "../features/tools/delimited-data/advanced-worker-messages";
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { executeTabularTask } from "../lib/tools/tabular/transform";
+import type { AdvancedTableWorkerRequest } from "../lib/tools/tabular/worker-protocol";
 
-self.onmessage = async (event: MessageEvent<AdvancedTableWorkerRequest>) => {
-  const { id, task } = event.data;
-  const progress: AdvancedTableWorkerResponse = {
-    id,
-    progress: { phase: task.kind, completed: 0, total: 1 },
-  };
-  self.postMessage(progress);
-  const result: AdvancedTableWorkerResponse = {
-    id,
-    result: await executeTabularTask(task),
-  };
-  self.postMessage(result);
-};
+registerWorkerHandler(
+  "tabular",
+  async (
+    { task }: AdvancedTableWorkerRequest,
+    { postProgress, postResponse },
+  ) => {
+    postProgress({ phase: task.kind, completed: 0, total: 1 });
+    postResponse(await executeTabularTask(task));
+  },
+);
 
 export {};

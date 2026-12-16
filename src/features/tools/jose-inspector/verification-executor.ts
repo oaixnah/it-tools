@@ -2,7 +2,6 @@ import type {
   CertificateInspectionRequest,
   CertificateInspectionResult,
 } from "@/lib/tools/certificate/types";
-import type { HashCryptoWorkerInput } from "@/lib/tools/hash-hmac/worker-protocol";
 import type {
   JoseVerificationRequest,
   JoseVerificationResult,
@@ -12,11 +11,8 @@ import type {
   ToolExecutionResult,
   ToolExecutor,
 } from "@/lib/tools/types";
+import { executeWorkerTask } from "@/lib/workers/executor";
 import { certificateWorkerExecutor } from "../certificate-inspector/worker-executor";
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../worker-tool-executor";
 
 export const joseVerificationTimeoutMs = 30_000;
 
@@ -208,59 +204,30 @@ export class JoseVerificationWorkerExecutor implements ToolExecutor<
     input: JoseVerificationRequest,
     options: ToolExecutionOptions,
   ): Promise<ToolExecutionResult<JoseVerificationResult>> {
-    return new Promise((resolve) => {
-      if (options.signal?.aborted) {
-        resolve(cancelledFailure());
-        return;
-      }
-      const worker = new Worker("/workers/hash-hmac.worker.js", {
-        type: "module",
-      });
-      const id = crypto.randomUUID();
-      let settled = false;
-      const finish = (result: ToolExecutionResult<JoseVerificationResult>) => {
-        if (settled) return;
-        settled = true;
-        worker.terminate();
-        options.signal?.removeEventListener("abort", abort);
-        resolve(result);
-      };
-      const abort = () => finish(cancelledFailure());
-      worker.onmessage = (
-        event: MessageEvent<WorkerToolResponse<JoseVerificationResult>>,
-      ) => {
-        if (event.data.id === id) finish(event.data.result);
-      };
-      worker.onerror = (event) =>
-        finish({
-          ok: false,
-          error: {
-            code: "INTERNAL_ERROR",
-            message:
-              event.message ||
-              "The JWS verification worker could not complete.",
-            path: "worker",
-          },
-        });
-      options.signal?.addEventListener("abort", abort, { once: true });
-      const workerInput: HashCryptoWorkerInput = {
-        task: "jws-verification",
-        request: input,
-      };
-      const request: WorkerToolRequest<HashCryptoWorkerInput> = {
-        id,
-        input: workerInput,
-      };
-      const transfers = [
-        ...(input.key.source.kind === "file"
-          ? [input.key.source.bytes.buffer]
-          : []),
-        ...(input.detachedPayload?.kind === "file"
-          ? [input.detachedPayload.bytes.buffer]
-          : []),
-      ];
-      worker.postMessage(request, transfers);
-    });
+    return executeWorkerTask<JoseVerificationRequest, JoseVerificationResult>(
+      input,
+      options,
+      {
+        worker: "jws-verification",
+        timeout: false,
+        request: (input, id) => ({
+          id,
+          input: { task: "jws-verification", request: input },
+        }),
+        transfers: (input) => [
+          ...(input.key.source.kind === "file"
+            ? [input.key.source.bytes.buffer]
+            : []),
+          ...(input.detachedPayload?.kind === "file"
+            ? [input.detachedPayload.bytes.buffer]
+            : []),
+        ],
+        workerError: {
+          fallback: "The JWS verification worker could not complete.",
+          path: "worker",
+        },
+      },
+    );
   }
 }
 

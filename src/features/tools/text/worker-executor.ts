@@ -4,14 +4,7 @@ import type {
   ToolExecutor,
 } from "@/lib/tools/types";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
-import type { TextWorkerRequest, TextWorkerResponse } from "./worker-messages";
-
-function cancelledResult(): ToolExecutionResult<TextToolResponse> {
-  return {
-    ok: false,
-    error: { code: "CANCELLED", message: "Processing cancelled." },
-  };
-}
+import { executeWorkerTask } from "@/lib/workers/executor";
 
 export const textWorkerTimeoutMs = 10_000;
 
@@ -23,52 +16,17 @@ export class TextWorkerExecutor implements ToolExecutor<
     input: TextToolRequest,
     options: ToolExecutionOptions = {},
   ): Promise<ToolExecutionResult<TextToolResponse>> {
-    return new Promise((resolve) => {
-      if (options.signal?.aborted) {
-        resolve(cancelledResult());
-        return;
-      }
-      const worker = new Worker("/workers/text.worker.js", { type: "module" });
-      const id = crypto.randomUUID();
-      let settled = false;
-      let timer: number | undefined;
-      const finish = (result: ToolExecutionResult<TextToolResponse>) => {
-        if (settled) return;
-        settled = true;
-        if (timer !== undefined) window.clearTimeout(timer);
-        worker.terminate();
-        options.signal?.removeEventListener("abort", handleAbort);
-        resolve(result);
-      };
-      const handleAbort = () => finish(cancelledResult());
-      worker.onmessage = (event: MessageEvent<TextWorkerResponse>) => {
-        if (event.data.id === id) finish(event.data.result);
-      };
-      worker.onerror = (event) =>
-        finish({
-          ok: false,
-          error: {
-            code: "INTERNAL_ERROR",
-            message:
-              event.message ||
-              "The text worker could not complete the request.",
-          },
-        });
-      timer = window.setTimeout(
-        () =>
-          finish({
-            ok: false,
-            error: {
-              code: "INTERNAL_ERROR",
-              message: "The text worker exceeded the safe execution time.",
-            },
-          }),
-        textWorkerTimeoutMs,
-      );
-      options.signal?.addEventListener("abort", handleAbort, { once: true });
-      const request: TextWorkerRequest = { id, input };
-      worker.postMessage(request);
-    });
+    return executeWorkerTask<TextToolRequest, TextToolResponse>(
+      input,
+      options,
+      {
+        worker: "text",
+        timeoutCode: "INTERNAL_ERROR",
+        workerError: {
+          fallback: "The text worker could not complete the request.",
+        },
+      },
+    );
   }
 }
 

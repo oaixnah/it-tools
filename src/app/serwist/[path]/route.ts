@@ -2,9 +2,9 @@ import { createSerwistRoute } from "@serwist/turbopack";
 
 import {
   getPwaPrecacheEntries,
-  pwaOnDemandAssets,
   pwaOnDemandBuildGlobs,
-} from "@/lib/pwa/config";
+} from "@/lib/pwa/offline-config";
+import { pwaOnDemandAssets } from "@/lib/pwa/on-demand-assets";
 
 const revision = process.env.NEXT_PUBLIC_PWA_REVISION ?? "development";
 

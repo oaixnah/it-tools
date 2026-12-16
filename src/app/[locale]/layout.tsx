@@ -12,7 +12,7 @@ import { PwaProvider } from "@/components/layout/pwa-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { pwaThemeColor } from "@/lib/pwa/config";
+import { pwaThemeColor } from "@/lib/pwa/offline-config";
 import "../globals.css";
 
 export function generateStaticParams() {

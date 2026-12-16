@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { pwaServiceWorkerUrl } from "@/lib/pwa/config";
+import { pwaServiceWorkerUrl } from "@/lib/pwa/offline-config";
 
 export type PwaStatus =
   | "unsupported"

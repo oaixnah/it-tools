@@ -5,7 +5,7 @@ import * as React from "react";
 import { renderTool } from "@/features/tools/tool-renderer";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { resolvePwaOfflineToolPath } from "@/lib/pwa/config";
+import { resolvePwaOfflineToolPath } from "@/lib/pwa/offline-config";
 import { getTool } from "@/lib/tools/registry";
 import { ToolHost } from "./tool-host";
 

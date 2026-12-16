@@ -1,21 +1,25 @@
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { listWorkerSources } from "../src/lib/workers/manifest.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outputDirectory = resolve(root, "public/workers");
-const workersDirectory = resolve(root, "src/workers");
 const require = createRequire(import.meta.url);
 
 function collectWorkerEntries() {
   return Object.fromEntries(
-    readdirSync(workersDirectory, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".worker.ts"))
-      .map((entry) => entry.name)
-      .sort()
-      .map((name) => [name.slice(0, -".ts".length), `src/workers/${name}`]),
+    listWorkerSources()
+      .map((worker) => {
+        const fileName = worker.source.slice(
+          worker.source.lastIndexOf("/") + 1,
+        );
+        return [fileName.slice(0, -".ts".length), worker.source];
+      })
+      .sort(([left], [right]) => left.localeCompare(right)),
   );
 }
 

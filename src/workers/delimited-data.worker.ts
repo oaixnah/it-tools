@@ -1,16 +1,12 @@
+import { registerWorkerHandler } from "../lib/workers/handler";
 import { executeDelimited } from "../lib/tools/delimited-data/transform";
-import type {
-  DelimitedWorkerRequest,
-  DelimitedWorkerResponse,
-} from "../features/tools/delimited-data/worker-messages";
+import type { DelimitedWorkerRequest } from "../lib/tools/delimited-data/worker-protocol";
 
-self.onmessage = (event: MessageEvent<DelimitedWorkerRequest>) => {
-  const response: DelimitedWorkerResponse = {
-    id: event.data.id,
-    result: executeDelimited(event.data.input),
-  };
-
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "delimited-data",
+  ({ input }: DelimitedWorkerRequest, { postResponse }) => {
+    postResponse(executeDelimited(input));
+  },
+);
 
 export {};

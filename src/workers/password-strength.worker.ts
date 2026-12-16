@@ -1,21 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { analyzePasswordStrength } from "../lib/tools/password-strength/transform";
-import type {
-  PasswordStrengthRequest,
-  PasswordStrengthResult,
-} from "../lib/tools/password-strength/types";
+import type { PasswordStrengthRequest } from "../lib/tools/password-strength/types";
 
-self.onmessage = (
-  event: MessageEvent<WorkerToolRequest<PasswordStrengthRequest>>,
-) => {
-  const response: WorkerToolResponse<PasswordStrengthResult> = {
-    id: event.data.id,
-    result: analyzePasswordStrength(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "password-strength",
+  ({ input }: WorkerToolRequest<PasswordStrengthRequest>, { postResponse }) => {
+    postResponse(analyzePasswordStrength(input));
+  },
+);
 
 export {};

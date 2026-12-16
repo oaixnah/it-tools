@@ -1,21 +1,16 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeCompression } from "../lib/tools/compression/transform";
-import type {
-  CompressionRequest,
-  CompressionResponse,
-} from "../lib/tools/compression/types";
+import type { CompressionRequest } from "../lib/tools/compression/types";
 
-self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<CompressionRequest>>,
-) => {
-  const response: WorkerToolResponse<CompressionResponse> = {
-    id: event.data.id,
-    result: await executeCompression(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "compression",
+  async (
+    { input }: WorkerToolRequest<CompressionRequest>,
+    { postResponse },
+  ) => {
+    postResponse(await executeCompression(input));
+  },
+);
 
 export {};

@@ -1,21 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeCodeFormat } from "../lib/tools/code-format/transform";
-import type {
-  CodeFormatRequest,
-  CodeFormatResponse,
-} from "../lib/tools/code-format/types";
+import type { CodeFormatRequest } from "../lib/tools/code-format/types";
 
-self.onmessage = async (
-  event: MessageEvent<WorkerToolRequest<CodeFormatRequest>>,
-) => {
-  const response: WorkerToolResponse<CodeFormatResponse> = {
-    id: event.data.id,
-    result: await executeCodeFormat(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "code-format",
+  async ({ input }: WorkerToolRequest<CodeFormatRequest>, { postResponse }) => {
+    postResponse(await executeCodeFormat(input));
+  },
+);
 
 export {};

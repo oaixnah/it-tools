@@ -1,19 +1,13 @@
-import type {
-  WorkerToolRequest,
-  WorkerToolResponse,
-} from "../features/tools/worker-tool-executor";
+import { registerWorkerHandler } from "../lib/workers/handler";
+import type { WorkerToolRequest } from "../lib/workers/protocol";
 import { executeEncoding } from "../lib/tools/encoding/transform";
-import type {
-  EncodingRequest,
-  EncodingResponse,
-} from "../lib/tools/encoding/types";
+import type { EncodingRequest } from "../lib/tools/encoding/types";
 
-self.onmessage = (event: MessageEvent<WorkerToolRequest<EncodingRequest>>) => {
-  const response: WorkerToolResponse<EncodingResponse> = {
-    id: event.data.id,
-    result: executeEncoding(event.data.input),
-  };
-  self.postMessage(response);
-};
+registerWorkerHandler(
+  "encoding",
+  ({ input }: WorkerToolRequest<EncodingRequest>, { postResponse }) => {
+    postResponse(executeEncoding(input));
+  },
+);
 
 export {};
