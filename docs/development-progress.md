@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                          |
-| -------- | ----------------------------------------------- |
-| 最近更新 | 2026-12-16                                      |
-| 发布阶段 | 尚未公开发布                                    |
-| 当前主线 | 工具开发与维护                                  |
-| 最近完成 | 剩余 P2 产品价值评估与 PR 流程固化              |
-| 下一交付 | 优先修复 CSV/TSV 负数值导出；或启动下一工具模块 |
+| 项目     | 当前值                                              |
+| -------- | --------------------------------------------------- |
+| 最近更新 | 2026-12-16                                          |
+| 发布阶段 | 尚未公开发布                                        |
+| 当前主线 | 工具开发与维护                                      |
+| 最近完成 | 剩余 P2 产品价值评估、PR 流程固化与 `main` 分支保护 |
+| 下一交付 | 优先修复 CSV/TSV 负数值导出；或启动下一工具模块     |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -103,7 +103,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 ### 发布证据
 
 - 发布与证据的唯一入口是[发布与证据索引](release-index.md)；候选门槛、外部证据、试用和区域证据只在各自所有者文档维护。
-- 发布状态仍为候选：本地候选报告可生成；GitHub Actions 已启用，`main` 已配置三项严格必需检查，且 `CI`、`Regional container` 与 `Full browser and PWA` 三条基线工作流已在 `074bb6d` 上真实成功。仓库规则要求 `main` 仅通过 PR 合并；2026-12-16 API 复核显示禁止强推/删除已启用，但 PR-only 与管理员生效仍待授权配置。真实双区域、`full-browser` 连续三次成功、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
+- 发布状态仍为候选：本地候选报告可生成；GitHub Actions 已启用，`main` 已配置严格必需检查 `quality`、`image (global)`、`image (cn)`、PR-only（0 必需审批）、`enforce_admins=true` 和禁止强推/删除，且 `CI`、`Regional container` 与 `Full browser and PWA` 三条基线工作流已在 `074bb6d` 上真实成功。仓库规则要求 `main` 仅通过 PR 合并。真实双区域、`full-browser` 连续三次成功、人工无障碍/隐私和 5–8 名目标开发者试用未完成，自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ## 工程质量基线
 
@@ -113,7 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-12-16 剩余 P2 评估与 PR 流程固化：新增[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)，按五维权重复核 11 项边界项并给出准入建议；最高可行动候选为 CSV/TSV 公式负数，E2EE 同步快照需先完成产品/schema 契约。`AGENTS.md`、三个项目技能与发布文档同步 PR 流程及 `main` 保护实况。本地 `pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；未改业务代码，未运行构建/PWA 套件，发布与产品状态不提升。`main` 现有保护为严格三项必需检查且禁止强推/删除；PR-only 与管理员生效配置待用户授权后执行。
+- 2026-12-16 剩余 P2 评估、PR 流程固化与 `main` 分支保护：新增[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)，按五维权重复核 11 项边界项并给出准入建议；最高可行动候选为 CSV/TSV 公式负数，E2EE 同步快照需先完成产品/schema 契约。`AGENTS.md`、三个项目技能与发布文档同步 PR 流程及 `main` 保护实况。用户确认合并并授权保护后，`main` 已启用严格必需检查 `quality`、`image (global)`、`image (cn)`、PR-only（0 必需审批）、`enforce_admins=true` 与禁止强推/删除；PR #4 以 squash 合并为 `658f420` 并删除短期分支。发布证据脚本、测试和文档的检查名同步校正为实际 check-run 名。本地 `pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；未改业务代码，未运行构建/PWA 套件，发布与产品状态不提升。
 - 2026-12-16 接管基线远端验证与依赖安全修复：`074bb6d` 上三条工作流真实成功——CI run `49626240966`（417 文件 coverage、生产构建、Chromium 320 项）、Regional container run `49626249189`（global/cn 镜像、SBOM、Trivy 与 smoke）、Full browser and PWA run `49626234326`（547 项浏览器用例与 99 项 PWA 用例）。修复包括升级 `next@16.5.1`、`sharp@0.35.6`、`browserslist@4.29.6`，区域运行镜像移除 npm/corepack 清除 Trivy 阻断项，恢复 Next TypeScript API 检查模式，延长 accessibility 与全工具离线 PWA 用例超时，修正 release 报告对 Next 16.5 `root-params.d.ts` 生成行的归一化。本地 `pnpm lint`、`pnpm format:check`、unit 255/2,519、component 162/729 通过；生产构建 276 页，PWA 59 条、11,656,439 字节（entries/bytes target），`deployment:check`、`migrations:check`、`release:report` 通过；发布仍为候选 No-Go。
 - 2026-11-10 UI 框架与公共模块修复批次：`pnpm verify:quick` 与 `pnpm verify:delivery` 通过（lint、format、unit/component、docs:check、deployment contract、migration ledger、276 页生产构建）；定向 Chromium 6 项与离线帮助 PWA 1 项通过；PWA 指标读取 `.next/pwa-budget-report.json`，entries/bytes 均保持 target。修复覆盖离线帮助 query 预缓存、语言切换 query/hash、工作区 store/handoff/草稿边界、历史动作标签与恢复、编辑器语言缓存、Turnstile/Worker 韧性、主题图标、下载 revoke、404/Dialog/Sidebar 本地化、搜索大小写与首页任务分组一致性。
 - 2026-11-08 优化基线：`pnpm lint`、`pnpm format:check`、unit/component/coverage、276 页生产构建、完整 PWA、`pnpm deployment:check` 与 `pnpm release:report` 均通过；精确计数与迁移前逐工具证据见[开发历史归档](development-history.md#进度文档快照迁移2026-11-08)。
@@ -136,7 +136,6 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 | ----------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
 | 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                       | 日常定向验证；完整矩阵交给 CI 与发布节点       |
 | 依赖与容器供应链漂移          | 三条基线已在 `074bb6d` 通过，区域镜像 Trivy 无阻断项 | 定期重跑 Regional container 与发布前扫描       |
-| `main` PR-only 保护未生效     | 三项必需检查已启用；PR-only 与管理员生效待配置       | 授权后通过 GitHub API 配置并复核               |
 | Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本                     | 已锁 Worker/上限；治理复核预算与排除项         |
 | 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑                 | 完成 Chromium 键盘和 Safari + VoiceOver 验证   |
 | PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`          | 后续重型平台先锁定体积预算                     |
@@ -152,8 +151,8 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- 剩余 P2 清单已完成价值评估并固化 PR 流程，无进行中任务；本轮经短期分支 `docs/p2-backlog-evaluation` 提交 PR，`main` 保持 `53839ac`。
-- 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；`main` 的 PR-only 与管理员生效配置待授权，真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
+- 剩余 P2 清单已完成价值评估并固化 PR 流程，`main` 分支保护已启用，无进行中任务。
+- 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查 `quality`、`image (global)`、`image (cn)`、PR-only、`enforce_admins=true` 与禁止强推/删除，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向
 

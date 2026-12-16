@@ -24,8 +24,8 @@
 
    输出覆盖 `.next/release/external-evidence-status.json`，分别显示 candidate、remote、regionalPromotion、manual、usability 的 `ready`、`not-ready` 或 `blocked` 及首个稳定问题码。命令在 `not-ready` 时仍正常结束，便于迭代采集；该报告不是发布证据，即使五组 ready 也只表示可以运行严格验收。
 
-3. 收集候选 PR 的 `CI / quality`、global/cn 容器任务，以及候选或未改变应用代码的后继提交连续三次成功的完整浏览器/PWA 运行；其中至少一次由 `schedule` 触发。后继提交必须附不含应用改动的差异证据。
-4. 由管理员确认 `main` 要求 `CI / quality` 和两个区域容器检查，并按 `AGENTS.md` 启用 PR-only 合并、禁止直接推送和绕过规则；`release:verify-external` 当前只复核 API 可见的三项必需检查，其余保护范围仍由管理员人工确认。
+3. 收集候选 PR 的 `quality`、`image (global)`、`image (cn)` 检查（分别来自 `CI` 与 `Regional container` 工作流），以及候选或未改变应用代码的后继提交连续三次成功的完整浏览器/PWA 运行；其中至少一次由 `schedule` 触发。后继提交必须附不含应用改动的差异证据。
+4. 由管理员确认 `main` 要求 `quality`、`image (global)`、`image (cn)` 三项必需检查，并按 `AGENTS.md` 启用 PR-only 合并、禁止直接推送和绕过规则；`release:verify-external` 当前只复核 API 可见的三项必需检查，其余保护范围仍由管理员人工确认。
 5. 用真实本区域名、不可变 registry digest 和独立 readiness 密钥生成部署计划、两份区域 smoke 报告，再运行 `deployment:verify-promotion`。
 6. 完成发布清单中的 Chromium 键盘、Safari + VoiceOver、隐私检查，以及 5–8 名开发者试用汇总。
 7. 在生成的模板中填写下面定义的脱敏字段，保存在受控路径且不要提交；然后运行：
@@ -54,7 +54,7 @@ pnpm release:verify-external -- \
 - quality、global/cn 容器和三次 full-browser 证据 URL 必须是同仓库 canonical Actions run URL；API 返回的 run ID、`head_sha`、`status=completed`、`conclusion=success`、工作流路径、事件和 `html_url` 必须匹配。
 - full-browser 运行必须是首次尝试（`run_attempt=1`）；失败后仅重跑 job 或重跑轮次不能作为一次成功运行。
 - 后继提交的 `unchangedApplicationEvidenceUrl` 必须是同仓库 GitHub compare URL；compare API 只能包含 `.opencode/`、`docs/`、`AGENTS.md` 或 `README.md` 变更。比较结果被截断时失败关闭。
-- `main` 的分支保护由 API 读取，必须包含三项必需检查；API 当前不校验 PR-only、管理员生效或绕过规则，这些仍由管理员按 `AGENTS.md` 人工确认；设置页链接仍需与同仓库一致。
+- `main` 的分支保护由 API 读取，必须包含 `quality`、`image (global)`、`image (cn)` 三项必需检查；API 当前不校验 PR-only、管理员生效或绕过规则，这些仍由管理员按 `AGENTS.md` 人工确认；设置页链接仍需与同仓库一致。
 - 缺少 Token、Token 权限不足、API 不可用、run/PR/compare 不存在或任何字段不匹配都会拒绝生成报告。报告只追加脱敏的 `githubVerification`，不包含 Token、请求头或响应正文。
 
 区域晋级报告必须带 `evidenceMode: "staging"`；由 localhost/CI 生成的 `ci-local` smoke 报告不能进入晋级，`deployment:verify-promotion` 和本命令都会拒绝。
@@ -138,11 +138,7 @@ Staging 安全演练（CSP、代理、internal ACL 和迁移回滚）由[Staging
       {
         "branch": "main",
         "enabled": true,
-        "requiredChecks": [
-          "CI / quality",
-          "Regional container / image (global)",
-          "Regional container / image (cn)"
-        ],
+        "requiredChecks": ["quality", "image (global)", "image (cn)"],
         "evidenceUrl": "https://github.example/settings/branches/main"
       }
     ]

@@ -1796,3 +1796,9 @@ Staging 安全演练证据 P2-4e 已完成本地可验证切片。新增 `src/li
 `AGENTS.md` 与 `.opencode/skills/` 三个技能固化 PR 工作流：禁止直接修改或绕过 `main`，从 `main` 创建短期分支、通过 PR 必需检查并经仓库所有者确认后合并，合并后删除短期分支；只保留 `main` 为长期分支。`docs/release-readiness-checklist.md` 与 `docs/external-release-evidence.md` 同步 API 实况并说明 `release:verify-external` 当前只校验三项必需检查。GitHub API 复核确认 `main` 现有保护为严格三项必需检查且禁止强推/删除；将 PR-only、管理员生效和禁止绕过的更新请求被当前执行权限拦截，尚未生效，待用户授权后配置并复核。
 
 本地 `pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；本轮仅文档与治理变更，未修改业务代码、测试、注册表、PWA 或隐私边界，未运行生产构建与完整 PWA 套件。发布仍为候选 No-Go，产品状态未提升；下一任务优先修复 CSV/TSV 负数值导出，并通过新的短期分支与 PR 交付。
+
+## main 分支保护启用与必需检查名校正（2026-12-16）
+
+用户确认合并 PR #4 并授权设置 `main` 分支保护后，通过 GitHub API 启用 PR-only（0 必需审批、`dismiss_stale_reviews=true`）、`enforce_admins=true`、严格必需检查和禁止强推/删除。初次按 workflow 前缀配置 `CI / quality` 等检查时 PR #4 被 `BLOCKED`；核对 check-runs API 实际名称为 `quality`、`image (global)`、`image (cn)` 后将保护上下文校正为实际名，PR #4 以 squash 合并为 `658f4202a6a64757eac173c703be6dce8546b51a`，短期分支 `docs/p2-backlog-evaluation` 已删除。
+
+同步修正 `src/lib/deployment/github-evidence.mjs`、`external-release-evidence.mjs`、对应单元测试和发布文档中的必需检查名，并更新交接与进度中的保护状态。未改工具行为、PWA、隐私边界或发布/产品状态。本地定向测试与 `pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；下一任务优先修复 CSV/TSV 负数值导出，经短期分支 PR 交付。

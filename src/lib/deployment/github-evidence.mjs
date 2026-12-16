@@ -2,11 +2,7 @@ const fullShaPattern = /^[0-9a-f]{40}$/u;
 const repositoryPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const comparePattern = /^([0-9a-f]{40})\.\.\.([0-9a-f]{40})$/u;
 
-const requiredChecks = [
-  "CI / quality",
-  "Regional container / image (global)",
-  "Regional container / image (cn)",
-];
+const requiredChecks = ["quality", "image (global)", "image (cn)"];
 const requiredBranches = ["main"];
 const workflowPaths = {
   quality: ".github/workflows/ci.yml",
