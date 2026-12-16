@@ -20,6 +20,21 @@ const MODE_DEFINITIONS = {
       ["docs:check"],
     ],
   },
+  ci: {
+    description:
+      "CI quality sequence: lint, formatting, docs, architecture boundaries, coverage, production build, deployment contract, migrations, and release report",
+    commands: [
+      ["lint"],
+      ["format:check"],
+      ["docs:check"],
+      ["architecture:check"],
+      ["test:coverage"],
+      ["build"],
+      ["deployment:check"],
+      ["migrations:check"],
+      ["release:report"],
+    ],
+  },
   delivery: {
     description:
       "quick plus deployment contract, migration ledger, and production build",
@@ -39,7 +54,7 @@ const MODE_DEFINITIONS = {
   },
 };
 
-function resolveCommands(mode) {
+export function resolveCommands(mode) {
   const definition = MODE_DEFINITIONS[mode];
   if (!definition) throw new Error(`Unknown verification mode: ${mode}`);
   const inherited = definition.extends
@@ -73,13 +88,14 @@ function printHelp() {
 
 Modes:
   quick     ${MODE_DEFINITIONS.quick.description}
+  ci        ${MODE_DEFINITIONS.ci.description}
   delivery  ${MODE_DEFINITIONS.delivery.description}
   module    ${MODE_DEFINITIONS.module.description}
   release   ${MODE_DEFINITIONS.release.description}
 
 Examples:
   pnpm verify:quick
-  pnpm verify:delivery -- --dry-run
+  pnpm verify:ci -- --dry-run
   pnpm verify:release`);
 }
 

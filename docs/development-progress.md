@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                            |
-| -------- | ------------------------------------------------- |
-| 最近更新 | 2026-12-16                                        |
-| 发布阶段 | 尚未公开发布                                      |
-| 当前主线 | 工具开发与维护；框架层重构                        |
-| 最近完成 | 框架重构 WP-01 架构基线与边界守卫                 |
-| 下一交付 | WP-02 验证与 CI 单源对齐；随后按 M0–M4 推进工作包 |
+| 项目     | 当前值                                      |
+| -------- | ------------------------------------------- |
+| 最近更新 | 2026-12-16                                  |
+| 发布阶段 | 尚未公开发布                                |
+| 当前主线 | 工具开发与维护；框架层重构                  |
+| 最近完成 | 框架重构 WP-02 验证与 CI 单源对齐           |
+| 下一交付 | WP-07 工具组合统一；随后按 M0–M4 推进工作包 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -113,7 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
-- 2026-12-16 框架重构 WP-01 架构基线与边界守卫：新增[ADR-0005](adr/2026-12-16-layered-architecture-boundaries.md)、`config/architecture-rules.json` 与 `scripts/check-architecture.mjs`；`pnpm architecture:check` 通过并接入 `verify:quick` 与 PR CI `quality`，必需检查名不变。规则用 TypeScript 编译器 API 扫描静态导入（含动态 `import()` 与 `require` 字面量），以 5 条规则约束 L0–L4 跨层依赖；存量例外逐条记录责任工作包与理由，过期例外会使检查失败，确保白名单只减不增。`pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过；未改生产代码、工具行为、文案、PWA 缓存/预算、隐私或部署策略，未运行生产构建与 PWA 套件。发布与产品状态不提升。
+- 2026-12-16 框架重构 WP-02 验证与 CI 单源对齐：`scripts/verify-local.mjs` 新增 `ci` 模式并接入 `package.json` 的 `verify:ci`；`.github/workflows/ci.yml` 的 `quality` 改为调用该模式，CI 首次执行 `docs:check`，保留 artifact 上传、第二次生产构建与 `test:e2e:chromium`，作业名与必需检查名不变。`scripts/report-release-candidate.mjs` 改为校验 workflow 调用 `verify:ci` 及 `verify-local` 的 `ci` 序列顺序，防止单源漂移，并新增回归断言。`node scripts/verify-local.mjs ci --dry-run`、`pnpm test:coverage`、`pnpm build`、`pnpm deployment:check`、`pnpm migrations:check`、dirty `release:report` 演练与 `pnpm verify:quick` 通过；未改生产代码、工具行为、文案、PWA 缓存/预算、隐私、部署策略或覆盖率阈值，未运行完整 PWA/浏览器套件。发布与产品状态不提升。
 - 更早证据已归档到[开发历史归档](development-history.md#进度文档快照迁移2026-12-16)。
 - 当前 PWA 条目、字节、安装时间和预算状态只读 `.next/pwa-budget-report.json`；工具数量和分类只读 `src/lib/tools/registry.ts`；预算阈值只读 `config/pwa-budget.json`。本页不手抄这些变化值。
 
@@ -138,7 +138,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 当前焦点
 
-- 框架层重构已启动：WP-01 架构基线与边界守卫完成，下一交付 WP-02 验证与 CI 单源对齐，随后按 M0–M4 顺序推进 WP-07、WP-12、WP-03 等工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
+- 框架层重构已启动：WP-02 验证与 CI 单源对齐完成，下一交付 WP-07 工具组合统一，随后按 M0–M4 顺序推进 WP-12、WP-03 等工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
 - 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查 `quality`、`image (global)`、`image (cn)`、PR-only、`enforce_admins=true` 与禁止强推/删除，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向

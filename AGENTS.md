@@ -79,10 +79,11 @@ Use pnpm for dependency management and expose these standard scripts:
 - `pnpm test` — run unit tests with Vitest.
 - `pnpm registry:check` — verify tool registry, renderer, icon, feature directory, and worker consistency.
 - `pnpm test:e2e` — run Playwright browser tests.
-- `pnpm verify:quick` — lint, format, unit/component tests, and documentation checks.
-- `pnpm verify:delivery` — quick plus deployment contract and production build.
+- `pnpm verify:quick` — lint, format, architecture boundaries, unit/component tests, and documentation checks.
+- `pnpm verify:delivery` — quick plus deployment contract, migration ledger, and production build.
 - `pnpm verify:module` — delivery plus the full production PWA suite.
-- `pnpm verify:release` — module plus a clean-worktree release candidate report.
+- `pnpm verify:release` — module plus clean-worktree deployment and release candidate reports.
+- `pnpm verify:ci` — PR CI quality sequence: lint, format, docs, architecture, coverage, production build, deployment contract, migration ledger, and release report.
 
 The aggregate `verify:*` entry points are the default closeout commands. The
 full targeted matrix is maintained in the `it-tools-delivery` skill; release
@@ -104,7 +105,7 @@ Use layered verification:
 - During development, run only affected unit, component, or browser tests.
 - At a completed tool delivery, run lint, format checking, affected unit and component tests, and targeted Chromium coverage for user-facing workflows. Add one production build for route, build, public-contract, or offline-manifest changes, plus targeted mobile or production-offline coverage when the tool changes those contracts. Do not run full PWA or cross-browser governance solely because one tool completed unless its behavior changed those contracts or a hard budget failed.
 - At module governance and closeout, run the production build, full PWA offline suite, module browser workflows, critical mobile coverage, and relevant bundle/registry comparisons.
-- Pull-request CI remains responsible for full coverage, production build, and Chromium E2E.
+- Pull-request CI remains responsible for full coverage, production build, and Chromium E2E; its quality sequence is `pnpm verify:ci`.
 - Pushes to `main`, scheduled runs, and manual full runs remain responsible for the cross-browser and production PWA matrix.
 - Release candidates must still satisfy the full automated, privacy, accessibility, offline, and user-trial checklist.
 

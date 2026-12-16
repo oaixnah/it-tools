@@ -3,6 +3,23 @@ import {
   normalizeDevelopmentNextEnv,
   resolvePnpmRuntime,
 } from "../../../scripts/report-release-candidate.mjs";
+import { resolveCommands } from "../../../scripts/verify-local.mjs";
+
+describe("verify-local ci mode", () => {
+  it("keeps the PR CI quality sequence aligned with the release contract", () => {
+    expect(resolveCommands("ci").map((step) => step.label)).toEqual([
+      "lint",
+      "format:check",
+      "docs:check",
+      "architecture:check",
+      "test:coverage",
+      "build",
+      "deployment:check",
+      "migrations:check",
+      "release:report",
+    ]);
+  });
+});
 
 describe("resolvePnpmRuntime", () => {
   it("uses the invoked pnpm version when it matches the repository contract", () => {

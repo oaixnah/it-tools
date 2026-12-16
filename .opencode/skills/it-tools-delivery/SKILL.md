@@ -42,7 +42,8 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 ## 验证矩阵
 
 常规收口优先使用 `pnpm verify:quick`、`verify:delivery`、`verify:module` 或
-`verify:release`；下表用于定位单个失败或开发中的定向运行。
+`verify:release`；PR CI `quality` 使用 `pnpm verify:ci`，命令序列由
+`scripts/verify-local.mjs` 单源维护。下表用于定位单个失败或开发中的定向运行。
 
 | 改动                      | 最小命令                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------- |
@@ -54,7 +55,7 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 | 模块治理                  | 交付门槛 + `pnpm build` + 完整 `pnpm test:e2e:pwa` + 关键移动端 + bundle/registry 对比 |
 | 发布候选                  | 交给 `it-tools-release`，不要用本技能代替                                              |
 
-- 本地 `pnpm test:e2e:chromium` 使用开发服务器；CI 在显式生产构建后运行它，`pnpm test:e2e:pwa` 也始终使用生产构建。不要把本地开发态结果表述为 CI 或生产验证。
+- 本地 `pnpm test:e2e:chromium` 使用开发服务器；CI 在 `pnpm verify:ci` 之后执行显式生产构建再运行它，`pnpm test:e2e:pwa` 也始终使用生产构建。不要把本地开发态结果表述为 CI 或生产验证。
 - 开发中只跑受影响用例；不要在单工具交付时顺手跑完整跨浏览器矩阵。
 
 ## 易漏点

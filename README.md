@@ -15,10 +15,11 @@ pnpm dev
 Use the aggregate verification entry points for routine work:
 
 ```bash
-pnpm verify:quick      # lint, format, unit/component tests, documentation checks
-pnpm verify:delivery   # quick plus deployment contract and production build
+pnpm verify:quick      # lint, format, architecture, unit/component tests, docs
+pnpm verify:delivery   # quick plus deployment contract, migrations, build
 pnpm verify:module     # delivery plus the full production PWA suite
-pnpm verify:release    # module plus clean-worktree release candidate report
+pnpm verify:release    # module plus clean-worktree deployment/release report
+pnpm verify:ci         # PR CI quality sequence through release report
 ```
 
 `pnpm verify:<mode> -- --dry-run` prints the command sequence without running

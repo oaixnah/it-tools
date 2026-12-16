@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolveCommands } from "./verify-local.mjs";
 
 /* oxlint-disable no-console -- this reporter intentionally writes CI output */
 
@@ -21,6 +22,7 @@ const requiredScripts = [
   "build",
   "test:e2e",
   "test:e2e:pwa",
+  "verify:ci",
   "release:prepare-external",
   "release:status-external",
   "release:verify-external",
@@ -28,6 +30,18 @@ const requiredScripts = [
   "supply-chain:verify",
   "security:prepare-drill",
   "security:verify-drill",
+];
+
+const requiredCiScripts = [
+  "lint",
+  "format:check",
+  "docs:check",
+  "architecture:check",
+  "test:coverage",
+  "build",
+  "deployment:check",
+  "migrations:check",
+  "release:report",
 ];
 
 const workflowContracts = [
@@ -38,14 +52,9 @@ const workflowContracts = [
       "concurrency:",
       "ref: ${{ github.event.pull_request.head.sha || github.sha }}",
       "fetch-depth: 0",
-      "pnpm lint",
-      "pnpm format:check",
-      "pnpm test:coverage",
-      "pnpm build",
-      "pnpm deployment:check",
-      "pnpm migrations:check",
-      "pnpm release:report",
+      "pnpm verify:ci",
       "release-candidate-reports-${{ github.event.pull_request.head.sha || github.sha }}",
+      "pnpm build",
       "pnpm test:e2e:chromium",
     ],
   },
@@ -160,6 +169,11 @@ async function readJson(path) {
 }
 
 async function verifyWorkflowContracts() {
+  const ciSteps = resolveCommands("ci").map((step) => step.label);
+  assert(
+    JSON.stringify(ciSteps) === JSON.stringify(requiredCiScripts),
+    `verify-local ci mode must run in order: ${requiredCiScripts.join(", ")}; found: ${ciSteps.join(", ")}`,
+  );
   return Promise.all(
     workflowContracts.map(async ({ file, required }) => {
       const source = await readFile(join(root, file), "utf8");
@@ -215,9 +229,9 @@ export async function createReleaseCandidateReport({
       verifyWorkflowContracts(),
     ]);
 
-  const missingScripts = requiredScripts.filter(
-    (script) => typeof packageJson.scripts?.[script] !== "string",
-  );
+  const missingScripts = [
+    ...new Set([...requiredScripts, ...requiredCiScripts]),
+  ].filter((script) => typeof packageJson.scripts?.[script] !== "string");
   assert(
     missingScripts.length === 0,
     `Missing scripts: ${missingScripts.join(", ")}`,

@@ -23,7 +23,7 @@
 
 结果统一填写 `通过`、`失败`、`阻塞` 或 `不适用`；`不适用` 必须说明原因。
 
-先运行 `pnpm deployment:check`，再完成生产构建并运行 `pnpm release:report`。后者会拒绝缺失/过期或不属于同一完整提交的部署/PWA 报告、已跟踪业务改动、调用它的 pnpm 与 `packageManager` 版本不一致或 PWA 硬预算失败，并把完整提交 SHA、分支、Node/pnpm 版本及其证据来源、CI/区域容器契约、部署契约和 PWA 指标写入 `.next/release-candidate-report.json`。报告不会为探测版本再次启动包管理器，避免离线环境在 Corepack 下载处无期限等待；通过 pnpm 脚本调用时记录实际 user agent，直接由 Node 调用时只记录仓库声明值和 `packageManager` 来源，后者不能单独证明本机 pnpm 安装版本。唯一允许的工作树例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI` 工作流 `quality` 与 `Full browser and PWA` 工作流 `browser` 任务上传部署、候选和 PWA 三份报告；CI 显式检出 PR 头 SHA，artifact 名称包含该 SHA，Chromium E2E 在生产构建后运行；`Regional container` 分别实际构建 global/cn 镜像并验证运行身份。报告只证明仓库自动化契约及构建指标，不替代真实镜像仓库 digest、区域探针、人工检查或用户试用。
+先运行 `pnpm deployment:check`，再完成生产构建并运行 `pnpm release:report`。后者会拒绝缺失/过期或不属于同一完整提交的部署/PWA 报告、已跟踪业务改动、调用它的 pnpm 与 `packageManager` 版本不一致或 PWA 硬预算失败，并把完整提交 SHA、分支、Node/pnpm 版本及其证据来源、CI/区域容器契约、部署契约和 PWA 指标写入 `.next/release-candidate-report.json`。报告不会为探测版本再次启动包管理器，避免离线环境在 Corepack 下载处无期限等待；通过 pnpm 脚本调用时记录实际 user agent，直接由 Node 调用时只记录仓库声明值和 `packageManager` 来源，后者不能单独证明本机 pnpm 安装版本。唯一允许的工作树例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI` 工作流 `quality` 通过 `pnpm verify:ci` 执行单源质量序列，`quality` 与 `Full browser and PWA` 工作流 `browser` 任务上传部署、候选和 PWA 三份报告；CI 显式检出 PR 头 SHA，artifact 名称包含该 SHA，Chromium E2E 在生产构建后运行；`Regional container` 分别实际构建 global/cn 镜像并验证运行身份。报告只证明仓库自动化契约及构建指标，不替代真实镜像仓库 digest、区域探针、人工检查或用户试用。
 
 ## 自动化与仓库保护
 
