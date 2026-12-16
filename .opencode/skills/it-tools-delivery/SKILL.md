@@ -14,11 +14,12 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 
 ## 启动预检
 
-1. `git status --short` 和 `git diff --stat`；工作树中的用户改动必须保留并在最终回复说明。
-2. 读 `AGENTS.md` 和 `docs/active-development.md`；只在需要时读 `docs/development-progress.md` 的相关章节。
-3. `git log --oneline -5` 确认当前提交与交接页基线一致。
-4. 定位工具的注册表、渲染器、图标、Worker 构建和现有测试。
-5. 明确本次是「单工具纵向交付」还是「模块治理」，不要把两者混成一个任务。
+1. 按 `AGENTS.md` 的 PR 规则确认工作分支从 `main` 拉出且为短期分支；不要直接修改 `main`。
+2. `git status --short` 和 `git diff --stat`；工作树中的用户改动必须保留并在最终回复说明。
+3. 读 `AGENTS.md` 和 `docs/active-development.md`；只在需要时读 `docs/development-progress.md` 的相关章节。
+4. `git log --oneline -5` 确认当前提交与交接页基线一致。
+5. 定位工具的注册表、渲染器、图标、Worker 构建和现有测试。
+6. 明确本次是「单工具纵向交付」还是「模块治理」，不要把两者混成一个任务。
 
 ## 事实源
 
@@ -68,7 +69,8 @@ description: Use when implementing, fixing, or closing a tool or module task in 
 
 ## 收尾
 
+- 按 `AGENTS.md` 的 PR 流程提交、push 短期分支并创建指向 `main` 的 PR；在所需检查通过且仓库所有者确认后再合并，合并后删除短期分支，不直接 push `main`。
 - `docs/active-development.md` 只保留当前交接，≤80 行；过程日志不要写进 `development-progress.md`。
 - 只记录已有实现和测试证据；不能把本地通过写成发布或用户验证。
 - 仓库约定是一个完整交付一个 Conventional Commit；如果宿主代理策略不允许自动提交，保留改动并在回复中说明未提交。
-- 最终回复列出：改动、验证命令与结果、未跑项及原因、未提交/未跟踪文件。
+- 最终回复列出：改动、验证命令与结果、未跑项及原因、未提交/未跟踪文件、PR 链接与必需检查结果。

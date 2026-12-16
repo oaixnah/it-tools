@@ -1788,3 +1788,11 @@ Staging 安全演练证据 P2-4e 已完成本地可验证切片。新增 `src/li
 `adf3d52` 重跑结果：Regional container run `49620476489` 真实成功；Full browser and PWA run `49620460482` 的完整浏览器与 PWA 套件均成功；CI run `49620466483` 到 build、deployment、migrations 均成功，但 CI 与 Full browser 在同一 `pnpm release:report` 步骤失败，因为 Next 16.5 在 `next-env.d.ts` 新增 `./.next/types/root-params.d.ts` 导入，而干净工作树归一化只替换 routes 行。提交 `074bb6d` 将开发版 `next-env.d.ts` 同步为含 `root-params.d.ts`，并把开发/生产导入映射抽为 `normalizeDevelopmentNextEnv`、补 2 项单元测试；本地在干净提交上复现构建并验证 `deployment:check`、`migrations:check`、`release:report` 通过。
 
 最终 `074bb6d` 远端真实结果：CI run `49626240966` 成功（coverage 417 文件、生产构建、Chromium 320 项）；Regional container run `49626249189` 成功（global/cn 镜像、SBOM、Trivy 与 smoke）；Full browser and PWA run `49626234326` 成功（547 项浏览器用例与 99 项 PWA 用例）。发布仍为候选 No-Go：真实双区域晋级、供应链人工审批、人工无障碍/隐私和 5–8 名目标开发者试用未完成。下一任务按产品价值评估剩余 P2 或启动下一工具模块。
+
+## 剩余 P2 清单产品价值评估与 PR 流程固化（2026-12-16）
+
+在 `main` 的 `53839ac`（工程基线 `074bb6d`）上只读复核 `docs/active-development.md` 列出的 11 项剩余 P2，新增[剩余 P2 清单产品价值评估](p2-backlog-evaluation.md)，按路线图决策框架的五维权重逐项评分并给出准入建议。所有证据等级保持“假设”，产品状态保持“未验证”；本轮未修复任何 P2，仅输出现状依据、下一项证据和最小验收。排序前五为 E2EE 同步快照 3.65、CSV 公式负数 3.30、Base64 填充位 3.15、TOML 日期 2.85、Protobuf 空消息 2.75；E2EE 与 TOML、Compose、OTP 等项需先做产品或契约决策，建议下一交付优先处理 CSV/TSV 负数值导出。`docs/roadmap-decision-framework.md` 增加评估入口并修正示例加权分为 4.10。
+
+`AGENTS.md` 与 `.opencode/skills/` 三个技能固化 PR 工作流：禁止直接修改或绕过 `main`，从 `main` 创建短期分支、通过 PR 必需检查并经仓库所有者确认后合并，合并后删除短期分支；只保留 `main` 为长期分支。`docs/release-readiness-checklist.md` 与 `docs/external-release-evidence.md` 同步 API 实况并说明 `release:verify-external` 当前只校验三项必需检查。GitHub API 复核确认 `main` 现有保护为严格三项必需检查且禁止强推/删除；将 PR-only、管理员生效和禁止绕过的更新请求被当前执行权限拦截，尚未生效，待用户授权后配置并复核。
+
+本地 `pnpm lint`、`pnpm format:check`、`pnpm docs:check`、`pnpm verify:quick` 通过（unit 255 文件 / 2,519 项、component 162 文件 / 729 项）；本轮仅文档与治理变更，未修改业务代码、测试、注册表、PWA 或隐私边界，未运行生产构建与完整 PWA 套件。发布仍为候选 No-Go，产品状态未提升；下一任务优先修复 CSV/TSV 负数值导出，并通过新的短期分支与 PR 交付。

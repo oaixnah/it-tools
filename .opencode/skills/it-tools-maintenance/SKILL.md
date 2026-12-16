@@ -43,6 +43,7 @@ description: Use when auditing the it-tools repository's development or maintena
 
 ## 边界
 
+- 按 `AGENTS.md` 的 PR 流程交付巡检修复：从 `main` 创建短期分支，通过 PR 合并后删除分支，不直接修改 `main`。
 - 不修改业务代码、不重写历史、不伪造证据。
 - 发现未跟踪用户文件（如 `.DS_Store`）时保留并报告，不读取、不暂存。
 - 需要产品决策的改动先提出选项，不直接实施。
