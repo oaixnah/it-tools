@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { toolRenderers } from "@/features/tools/tool-renderer";
 import { pwaOnDemandAssets } from "@/lib/pwa/config";
+import { toolIconNames } from "./icons";
+import { homeTaskGroups } from "./launcher-groups";
 import { toolRegistry } from "./registry";
 
 const repositoryRoot = process.cwd();
@@ -48,27 +50,6 @@ function parseSource(path: string, scriptKind = ts.ScriptKind.TS) {
   );
 }
 
-function unionStringLiterals(path: string, typeName: string) {
-  const file = parseSource(path);
-  let values: string[] = [];
-
-  file.forEachChild((node) => {
-    if (
-      ts.isTypeAliasDeclaration(node) &&
-      node.name.text === typeName &&
-      ts.isUnionTypeNode(node.type)
-    ) {
-      values = node.type.types.flatMap((type) =>
-        ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)
-          ? [type.literal.text]
-          : [],
-      );
-    }
-  });
-
-  return values.sort();
-}
-
 function objectLiteralKeys(path: string, variableName: string) {
   const file = parseSource(path, ts.ScriptKind.TSX);
   let keys: string[] = [];
@@ -94,60 +75,6 @@ function objectLiteralKeys(path: string, variableName: string) {
 
   visit(file);
   return keys.sort();
-}
-
-function unwrapExpression(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  while (
-    ts.isAsExpression(current) ||
-    ts.isSatisfiesExpression(current) ||
-    ts.isParenthesizedExpression(current)
-  ) {
-    current = current.expression;
-  }
-  return current;
-}
-
-function homeTaskGroupTools() {
-  const file = parseSource(
-    join(repositoryRoot, "src/components/layout/tool-launcher.tsx"),
-    ts.ScriptKind.TSX,
-  );
-  const tools: string[] = [];
-
-  function visit(node: ts.Node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === "homeTaskGroups" &&
-      node.initializer
-    ) {
-      const initializer = unwrapExpression(node.initializer);
-      if (!ts.isArrayLiteralExpression(initializer)) {
-        node.forEachChild(visit);
-        return;
-      }
-      for (const group of initializer.elements) {
-        if (!ts.isObjectLiteralExpression(group)) continue;
-        for (const property of group.properties) {
-          if (
-            ts.isPropertyAssignment(property) &&
-            ts.isIdentifier(property.name) &&
-            property.name.text === "tools" &&
-            ts.isArrayLiteralExpression(property.initializer)
-          ) {
-            for (const tool of property.initializer.elements) {
-              if (ts.isStringLiteral(tool)) tools.push(tool.text);
-            }
-          }
-        }
-      }
-    }
-    node.forEachChild(visit);
-  }
-
-  visit(file);
-  return tools;
 }
 
 function registeredWorkerSources() {
@@ -200,10 +127,7 @@ describe("tool registration consistency", () => {
       join(repositoryRoot, "src/components/layout/tool-icon.tsx"),
       "iconComponents",
     );
-    const iconNames = unionStringLiterals(
-      join(repositoryRoot, "src/lib/tools/types.ts"),
-      "ToolIconName",
-    );
+    const iconNames = [...toolIconNames].sort();
 
     expect(componentIcons.length).toBeGreaterThan(0);
     expect(componentIcons).toEqual(iconNames);
@@ -232,7 +156,7 @@ describe("tool registration consistency", () => {
   });
 
   it("keeps home task groups aligned with registered tools", () => {
-    const groupTools = homeTaskGroupTools();
+    const groupTools = homeTaskGroups.flatMap((group) => [...group.tools]);
 
     expect(groupTools.length).toBeGreaterThan(0);
     expect([...new Set(groupTools)]).toEqual(groupTools);

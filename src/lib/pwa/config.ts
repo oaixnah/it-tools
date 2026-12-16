@@ -2,12 +2,8 @@ import type { MetadataRoute, Route } from "next";
 import type { PrecacheEntry } from "serwist";
 
 import { locales, type Locale } from "@/lib/i18n/config";
-import {
-  getTool,
-  hasToolCapability,
-  isToolSlug,
-  type ToolSlug,
-} from "@/lib/tools/registry";
+import { offlineToolSlugs, type ToolSlug } from "@/lib/tools/catalog";
+import { isToolSlug } from "@/lib/tools/registry";
 
 export const pwaThemeColor = "#2563eb";
 export const pwaServiceWorkerUrl = "/serwist/sw.js";
@@ -51,12 +47,12 @@ export function resolvePwaOfflineToolPath(
 
   const locale = segments[1];
   const slug = segments[3];
-  if (!locales.includes(locale as Locale) || !slug || !isToolSlug(slug)) {
-    return null;
-  }
-
-  const tool = getTool(slug);
-  if (!tool || !hasToolCapability(tool, "offline")) {
+  if (
+    !locales.includes(locale as Locale) ||
+    !slug ||
+    !isToolSlug(slug) ||
+    !offlineToolSlugs.includes(slug)
+  ) {
     return null;
   }
 

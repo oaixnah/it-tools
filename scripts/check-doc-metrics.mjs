@@ -207,11 +207,16 @@ export async function checkDocMetrics() {
     sources.set(file, await readFile(join(root, file), "utf8"));
   }
 
-  const registrySource = await readFile(
-    join(root, "src/lib/tools/registry.ts"),
-    "utf8",
+  await readFile(join(root, "src/lib/tools/registry.ts"), "utf8");
+  const toolSlugs = await readOptionalJson(
+    "src/lib/shared/generated/tool-slugs.json",
   );
-  const registryCount = (registrySource.match(/defineTool\(/g) ?? []).length;
+  if (!Array.isArray(toolSlugs)) {
+    throw new Error(
+      "src/lib/shared/generated/tool-slugs.json must be an array of tool slugs.",
+    );
+  }
+  const registryCount = toolSlugs.length;
   const pwaReport = await readOptionalJson(".next/pwa-budget-report.json");
 
   for (const [file, limit] of lineLimits) {

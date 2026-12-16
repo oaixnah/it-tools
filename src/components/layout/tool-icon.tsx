@@ -57,7 +57,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { ToolIconName } from "@/lib/tools/types";
+import type { ToolIconName } from "@/lib/tools/icons";
 
 const iconComponents: Record<ToolIconName, LucideIcon> = {
   braces: Braces,
