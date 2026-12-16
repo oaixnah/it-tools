@@ -8,11 +8,7 @@ const successor = "b".repeat(40);
 const repository = "owner/repo";
 const serverUrl = "https://github.test";
 const apiBaseUrl = "https://api.github.test";
-const checks = [
-  "CI / quality",
-  "Regional container / image (global)",
-  "Regional container / image (cn)",
-];
+const checks = ["quality", "image (global)", "image (cn)"];
 
 function githubUrl(path: string) {
   return `${serverUrl}/${repository}${path}`;
@@ -410,7 +406,7 @@ describe("GitHub release evidence verification", () => {
         options(
           fakeGitHub({
             "/repos/owner/repo/branches/main/protection": branchProtectionBody([
-              "CI / quality",
+              "quality",
             ]),
           }),
         ),

@@ -2,11 +2,7 @@ const fullShaPattern = /^[0-9a-f]{40}$/u;
 const reviewerIdPattern = /^[A-Za-z0-9._-]{2,64}$/u;
 const taskIds = ["json-yaml", "draft-lifecycle", "secure-generator"];
 const requiredBranches = ["main"];
-const requiredChecks = [
-  "CI / quality",
-  "Regional container / image (global)",
-  "Regional container / image (cn)",
-];
+const requiredChecks = ["quality", "image (global)", "image (cn)"];
 const placeholderOrigin = "https://replace.invalid";
 
 function fail(code, message) {

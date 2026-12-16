@@ -23,7 +23,7 @@
 
 结果统一填写 `通过`、`失败`、`阻塞` 或 `不适用`；`不适用` 必须说明原因。
 
-先运行 `pnpm deployment:check`，再完成生产构建并运行 `pnpm release:report`。后者会拒绝缺失/过期或不属于同一完整提交的部署/PWA 报告、已跟踪业务改动、调用它的 pnpm 与 `packageManager` 版本不一致或 PWA 硬预算失败，并把完整提交 SHA、分支、Node/pnpm 版本及其证据来源、CI/区域容器契约、部署契约和 PWA 指标写入 `.next/release-candidate-report.json`。报告不会为探测版本再次启动包管理器，避免离线环境在 Corepack 下载处无期限等待；通过 pnpm 脚本调用时记录实际 user agent，直接由 Node 调用时只记录仓库声明值和 `packageManager` 来源，后者不能单独证明本机 pnpm 安装版本。唯一允许的工作树例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI / quality` 与 `Full browser and PWA / browser` 上传部署、候选和 PWA 三份报告；CI 显式检出 PR 头 SHA，artifact 名称包含该 SHA，Chromium E2E 在生产构建后运行；`Regional container` 分别实际构建 global/cn 镜像并验证运行身份。报告只证明仓库自动化契约及构建指标，不替代真实镜像仓库 digest、区域探针、人工检查或用户试用。
+先运行 `pnpm deployment:check`，再完成生产构建并运行 `pnpm release:report`。后者会拒绝缺失/过期或不属于同一完整提交的部署/PWA 报告、已跟踪业务改动、调用它的 pnpm 与 `packageManager` 版本不一致或 PWA 硬预算失败，并把完整提交 SHA、分支、Node/pnpm 版本及其证据来源、CI/区域容器契约、部署契约和 PWA 指标写入 `.next/release-candidate-report.json`。报告不会为探测版本再次启动包管理器，避免离线环境在 Corepack 下载处无期限等待；通过 pnpm 脚本调用时记录实际 user agent，直接由 Node 调用时只记录仓库声明值和 `packageManager` 来源，后者不能单独证明本机 pnpm 安装版本。唯一允许的工作树例外是生产构建对 `next-env.d.ts` 路由类型导入所做的精确机械替换，报告会验证并显式记录该路径；其他差异仍然失败。GitHub 的 `CI` 工作流 `quality` 与 `Full browser and PWA` 工作流 `browser` 任务上传部署、候选和 PWA 三份报告；CI 显式检出 PR 头 SHA，artifact 名称包含该 SHA，Chromium E2E 在生产构建后运行；`Regional container` 分别实际构建 global/cn 镜像并验证运行身份。报告只证明仓库自动化契约及构建指标，不替代真实镜像仓库 digest、区域探针、人工检查或用户试用。
 
 ## 自动化与仓库保护
 
@@ -68,14 +68,14 @@
 
 ### 远端质量证据
 
-| 检查                                    | 触发方式          | 运行链接 | 结论   |
-| --------------------------------------- | ----------------- | -------- | ------ |
-| 候选 PR 的 `CI / quality`               | `pull_request`    | 待填写   | 未验证 |
-| `Regional container / image (global)`   | `pull_request`    | 待填写   | 未验证 |
-| `Regional container / image (cn)`       | `pull_request`    | 待填写   | 未验证 |
-| `Full browser and PWA / browser` 运行 1 | 待填写            | 待填写   | 未验证 |
-| `Full browser and PWA / browser` 运行 2 | 待填写            | 待填写   | 未验证 |
-| `Full browser and PWA / browser` 运行 3 | 必须为 `schedule` | 待填写   | 未验证 |
+| 检查                                            | 触发方式          | 运行链接 | 结论   |
+| ----------------------------------------------- | ----------------- | -------- | ------ |
+| 候选 PR 的 `quality`（`CI` 工作流）             | `pull_request`    | 待填写   | 未验证 |
+| `image (global)`（`Regional container` 工作流） | `pull_request`    | 待填写   | 未验证 |
+| `image (cn)`（`Regional container` 工作流）     | `pull_request`    | 待填写   | 未验证 |
+| `Full browser and PWA / browser` 运行 1         | 待填写            | 待填写   | 未验证 |
+| `Full browser and PWA / browser` 运行 2         | 待填写            | 待填写   | 未验证 |
+| `Full browser and PWA / browser` 运行 3         | 必须为 `schedule` | 待填写   | 未验证 |
 
 三次完整运行必须连续成功、对应候选提交或其未改变应用代码的后继提交，并至少包含一次定时运行。取消、跳过整个工作流或仅手动重跑失败 job 不计为一次成功运行。
 
@@ -91,9 +91,9 @@
 
 由具有 GitHub 仓库管理权限的人员逐项确认，并附设置页脱敏截图或 API 响应摘要。`release:verify-external` 会用 GitHub API 复核必需检查；API 复核不能替代仓库管理员对保护范围和绕过规则的最终确认。
 
-| 分支   | 必需检查                                          | 已启用 | 证据                                                                                                                                                                                                |
-| ------ | ------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main` | `CI / quality`、两项 `Regional container / image` | 已启用 | 2026-12-16 GitHub API 复核：严格必需检查，禁止强推/删除；PR-only、管理员生效和绕过规则仍待管理员按 `AGENTS.md` 配置（当前无必需 PR review，`enforce_admins=false`）；候选发布仍须在外部证据包中复核 |
+| 分支   | 必需检查                                  | 已启用 | 证据                                                                                                                                                                                                                                                           |
+| ------ | ----------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main` | `quality`、`image (global)`、`image (cn)` | 已启用 | 2026-12-16 GitHub API 复核：严格必需检查，PR-only（`required_approving_review_count=0`、`dismiss_stale_reviews=true`），`enforce_admins=true`，禁止强推/删除；`release:verify-external` 只核对三项必需检查，其余保护范围和绕过规则仍由管理员在外部证据包中复核 |
 
 `main` 未启用、无法读取设置、没有证据或未满足 `AGENTS.md` 的 PR 流程规则时，本轮发布结论不得为 Go。
 
@@ -186,7 +186,7 @@
 | -------------------------------------- | ---------------------------- | ------ |
 | 本地质量基线全绿                       | 本文自动化记录               | 未验证 |
 | staging 安全基线与回滚演练通过         | `security:verify-drill` 报告 | 未验证 |
-| 候选 PR `CI / quality` 成功            | GitHub Actions               | 未验证 |
+| 候选 PR `quality` 检查成功             | GitHub Actions               | 未验证 |
 | 国际与大陆 OCI 镜像构建/健康检查成功   | GitHub Actions               | 未验证 |
 | 两区 digest/SBOM/扫描/签名证据通过     | GitHub Actions               | 未验证 |
 | 三次连续完整运行成功，至少一次定时运行 | GitHub Actions               | 未验证 |

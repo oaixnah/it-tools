@@ -5,11 +5,7 @@ import {
 } from "./external-release-evidence.mjs";
 
 const revision = "a".repeat(40);
-const checks = [
-  "CI / quality",
-  "Regional container / image (global)",
-  "Regional container / image (cn)",
-];
+const checks = ["quality", "image (global)", "image (cn)"];
 
 function url(name: string) {
   return `https://evidence.example/${name}`;
@@ -212,7 +208,7 @@ describe("external release evidence", () => {
 
   it("requires main branch protection and all protected checks", () => {
     const evidence = validEvidence();
-    evidence.remote.branchProtection[0]!.requiredChecks = ["CI / quality"];
+    evidence.remote.branchProtection[0]!.requiredChecks = ["quality"];
     expect(() =>
       createExternalReleaseGateReport(evidence, validPromotion(), revision),
     ).toThrow(/BRANCH_PROTECTION_FAILED/);
