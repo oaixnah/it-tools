@@ -1,7 +1,6 @@
 import { parseToEntries as parsePropertyEntries } from "@js.properties/properties";
 import { XMLBuilder, XMLParser, XMLValidator } from "fast-xml-parser";
 import { JSONPath } from "jsonpath-plus";
-import { JSONRepairError, jsonrepair } from "jsonrepair";
 import {
   parse as parseToml,
   stringify as stringifyToml,
@@ -18,6 +17,12 @@ import {
   parseDelimited,
 } from "@/lib/tools/delimited-data/transform";
 import { validateTextInput } from "@/lib/tools/text/transform";
+import {
+  parseJsonText,
+  repairJsonText,
+  sortJsonKeys,
+  transformJsonData,
+} from "@/lib/shared/json";
 import { decodeXmlEntityValues } from "@/lib/tools/xml-entities";
 import type {
   ToolError,
@@ -96,57 +101,23 @@ function positionToLocation(text: string, position: number) {
 }
 
 function parseJson(text: string): JsonValue {
-  try {
-    return JSON.parse(text) as JsonValue;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Invalid JSON.";
-    const positionMatch = /position\s+(\d+)/i.exec(message);
-    const lineColumnMatch = /line\s+(\d+)\s+column\s+(\d+)/i.exec(message);
-    const tokenMatch = /unexpected token ['"]([^'"]+)['"]/i.exec(message);
-    const tokenPosition = tokenMatch ? text.indexOf(tokenMatch[1]) : -1;
-    const location = lineColumnMatch
-      ? { line: Number(lineColumnMatch[1]), column: Number(lineColumnMatch[2]) }
-      : positionMatch
-        ? positionToLocation(text, Number(positionMatch[1]))
-        : tokenPosition >= 0
-          ? positionToLocation(text, tokenPosition)
-          : /unexpected end/i.test(message)
-            ? positionToLocation(text, text.length)
-            : undefined;
-    failure("INVALID_INPUT", message, location);
+  const parsed = parseJsonText(text);
+  if (!parsed.ok) {
+    failure(parsed.error.code, parsed.error.message, parsed.error.location);
   }
-}
-
-function sortJsonKeys(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) {
-    return value.map(sortJsonKeys);
-  }
-
-  if (value !== null && typeof value === "object") {
-    const sorted = createJsonObject();
-    for (const key of Object.keys(value).sort()) {
-      sorted[key] = sortJsonKeys(value[key]);
-    }
-    return sorted;
-  }
-
-  return value;
+  return parsed.value;
 }
 
 function repairJson(text: string): JsonValue {
-  try {
-    return parseJson(jsonrepair(text));
-  } catch (error) {
-    if (error instanceof TransformFailure) throw error;
-    if (error instanceof JSONRepairError) {
-      failure(
-        "INVALID_INPUT",
-        error.message,
-        positionToLocation(text, error.position),
-      );
-    }
-    throw error;
+  const repaired = repairJsonText(text);
+  if (!repaired.ok) {
+    failure(
+      repaired.error.code,
+      repaired.error.message,
+      repaired.error.location,
+    );
   }
+  return repaired.value;
 }
 
 function validateJsonPathExpression(expression?: string) {
@@ -1097,6 +1068,22 @@ export function transformData(
   }
 
   try {
+    if (
+      input.sourceFormat === "json" &&
+      (input.operation === "format" ||
+        input.operation === "minify" ||
+        input.operation === "validate" ||
+        input.operation === "sort" ||
+        input.operation === "repair")
+    ) {
+      const transformed = transformJsonData({
+        text: input.text,
+        operation: input.operation,
+      });
+      if (!transformed.ok) return { ok: false, error: transformed.error };
+      return { ok: true, value: transformed.value };
+    }
+
     if (input.operation === "escape") {
       if (input.sourceFormat !== "json") {
         failure("UNSUPPORTED_VALUE", "Only JSON text can be escaped.");

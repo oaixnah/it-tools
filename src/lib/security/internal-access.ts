@@ -1,8 +1,4 @@
-import {
-  calculateIpRange,
-  parseIpAddress,
-  parseIpCidr,
-} from "@/lib/tools/ip-address/transform";
+import { calculateIpRange, parseIpAddress, parseIpCidr } from "@/lib/shared/ip";
 
 import { readClientIpPolicy, resolveClientAddress } from "./client-ip";
 import { createFixedWindowRateLimit } from "./fixed-window-rate-limit";

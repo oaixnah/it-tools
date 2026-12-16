@@ -1,4 +1,11 @@
-export type IpVersion = 4 | 6;
+import type {
+  IpAddressRange,
+  IpVersion,
+  ParsedIpAddress,
+  ParsedIpCidr,
+} from "@/lib/shared/ip";
+
+export type { IpAddressRange, IpVersion, ParsedIpAddress, ParsedIpCidr };
 
 export type IpAddressCategoryCode =
   | "unspecified"
@@ -17,26 +24,6 @@ export type IpAddressCategoryCode =
   | "discard-only"
   | "unique-local"
   | "unclassified-unicast";
-
-export interface ParsedIpAddress {
-  version: IpVersion;
-  bits: 32 | 128;
-  value: bigint;
-}
-
-export interface ParsedIpCidr {
-  address: ParsedIpAddress;
-  prefixLength: number;
-}
-
-export interface IpAddressRange {
-  version: IpVersion;
-  bits: 32 | 128;
-  prefixLength: number;
-  first: bigint;
-  last: bigint;
-  addressCount: bigint;
-}
 
 export interface IpAddressCategory {
   code: IpAddressCategoryCode;

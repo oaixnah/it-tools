@@ -1,3 +1,5 @@
+import { isUuid } from "@/lib/shared/id";
+
 export const proContractSchemaVersion = 1 as const;
 export const proEntitlementSchemaVersion = 3 as const;
 export const workflowSyncContentVersion = 1 as const;
@@ -123,14 +125,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export function isUuid(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
-      value,
-    )
-  );
-}
+export { isUuid };
 
 function isSafeTimestamp(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0;

@@ -1,4 +1,5 @@
-import { isUuid } from "@/lib/pro/contracts";
+import { utf8ByteLength } from "@/lib/shared/bytes";
+import { isUuid } from "@/lib/shared/id";
 
 export const automationApiSchemaVersion = 1 as const;
 export const automationApiKeyLifetimeMs = 90 * 24 * 60 * 60 * 1_000;
@@ -171,8 +172,7 @@ export function parseRunJsonAutomationRequest(
       value.operation as AutomationApiOperation,
     ) ||
     typeof value.input !== "string" ||
-    new TextEncoder().encode(value.input).byteLength >
-      automationApiInputMaximumBytes
+    utf8ByteLength(value.input) > automationApiInputMaximumBytes
   ) {
     return null;
   }

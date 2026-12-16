@@ -1,7 +1,4 @@
-import {
-  formatIpAddress,
-  parseIpAddress,
-} from "@/lib/tools/ip-address/transform";
+import { formatIpAddress, parseIpAddress } from "@/lib/shared/ip";
 
 export const clientIpHeaders = [
   "cf-connecting-ip",

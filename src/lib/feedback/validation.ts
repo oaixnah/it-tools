@@ -1,9 +1,8 @@
 import { feedbackCategories, type FeedbackSubmission } from "./types";
 import { isLocale } from "@/lib/i18n/config";
-import { isToolSlug } from "@/lib/tools/registry";
+import { isUuid } from "@/lib/shared/id";
+import { isToolSlug } from "@/lib/shared/tool-slugs";
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -39,8 +38,7 @@ export function validateFeedbackSubmission(
   } = value;
 
   if (schemaVersion !== 1) return null;
-  if (typeof requestId !== "string" || !uuidPattern.test(requestId))
-    return null;
+  if (!isUuid(requestId)) return null;
   if (!isFeedbackCategory(category)) return null;
   if (
     typeof message !== "string" ||
