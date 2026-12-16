@@ -3,6 +3,7 @@ import { getAuthRuntime } from "@/lib/auth/server";
 import { createPostgresBillingRepository } from "@/lib/billing/repository";
 import { deriveProEntitlementSnapshot } from "@/lib/pro/billing-projection";
 import { createPostgresAccountLifecycleRepository } from "@/lib/account-lifecycle/repository";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import { createPostgresWorkflowSyncRepository } from "./repository";
 
 export function createWorkflowSyncRuntime(
@@ -46,10 +47,10 @@ declare global {
   var itToolsWorkflowSyncRuntime: WorkflowSyncRuntime | undefined;
 }
 
+const workflowSyncRuntimeSingleton = createGlobalSingleton<WorkflowSyncRuntime>(
+  "itToolsWorkflowSyncRuntime",
+);
+
 export function getWorkflowSyncRuntime(): WorkflowSyncRuntime | null {
-  if (!globalThis.itToolsWorkflowSyncRuntime) {
-    globalThis.itToolsWorkflowSyncRuntime =
-      createWorkflowSyncRuntime() ?? undefined;
-  }
-  return globalThis.itToolsWorkflowSyncRuntime ?? null;
+  return workflowSyncRuntimeSingleton.getOrCreate(createWorkflowSyncRuntime);
 }

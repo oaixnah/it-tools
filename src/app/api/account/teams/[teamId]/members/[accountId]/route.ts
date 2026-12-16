@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
 import { isUuid } from "@/lib/pro/contracts";
 import {
@@ -16,16 +14,10 @@ import {
   removeTeamMember,
   updateTeamMemberRole,
 } from "@/lib/team-spaces/service";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 function statusFor(result: { ok: boolean; error?: string }) {
   if (result.ok) return 202;
@@ -57,7 +49,7 @@ export async function PATCH(
 ) {
   const { teams, teamId, accountId } = await context(request, params);
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -76,7 +68,7 @@ export async function PATCH(
     !body ||
     !hasTrustedTeamSpacesOrigin(request, teams.authConfig)
   ) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -95,7 +87,7 @@ export async function PATCH(
     entitlements: teams.entitlements,
     hmacKeyring: teams.config.inviteHmacKeyring,
   });
-  return respond(result, statusFor(result));
+  return privateJsonResponse(result, statusFor(result));
 }
 
 export async function DELETE(
@@ -104,7 +96,7 @@ export async function DELETE(
 ) {
   const { teams, teamId, accountId } = await context(request, params);
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -123,7 +115,7 @@ export async function DELETE(
     !body ||
     !hasTrustedTeamSpacesOrigin(request, teams.authConfig)
   ) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -142,5 +134,5 @@ export async function DELETE(
     entitlements: teams.entitlements,
     hmacKeyring: teams.config.inviteHmacKeyring,
   });
-  return respond(result, statusFor(result));
+  return privateJsonResponse(result, statusFor(result));
 }

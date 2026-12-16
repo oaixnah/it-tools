@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
 import {
   parseCreateTeamRequest,
@@ -11,16 +9,10 @@ import {
 } from "@/lib/team-spaces/http";
 import { getTeamSpacesRuntime } from "@/lib/team-spaces/runtime";
 import { createTeamSpace, listTeamSpaces } from "@/lib/team-spaces/service";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 function statusFor(error: string) {
   return error === "UNAUTHENTICATED"
@@ -41,7 +33,7 @@ function statusFor(error: string) {
 export async function GET(request: Request) {
   const teams = getTeamSpacesRuntime();
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -56,13 +48,13 @@ export async function GET(request: Request) {
     repository: teams.repository,
     entitlements: teams.entitlements,
   });
-  return respond(result, result.ok ? 200 : statusFor(result.error));
+  return privateJsonResponse(result, result.ok ? 200 : statusFor(result.error));
 }
 
 export async function POST(request: Request) {
   const teams = getTeamSpacesRuntime();
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -76,7 +68,7 @@ export async function POST(request: Request) {
     await readTeamSpacesJsonBody(request, 2 * 1_024),
   );
   if (!body || !hasTrustedTeamSpacesOrigin(request, teams.authConfig)) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -93,5 +85,5 @@ export async function POST(request: Request) {
     entitlements: teams.entitlements,
     hmacKeyring: teams.config.inviteHmacKeyring,
   });
-  return respond(result, result.ok ? 201 : statusFor(result.error));
+  return privateJsonResponse(result, result.ok ? 201 : statusFor(result.error));
 }

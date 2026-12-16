@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { syncTestEntitlement } from "@/lib/workflow-sync/test-fixtures";
-import { createAutomationApiToken } from "./contracts";
-import { MemoryAutomationApiRepository } from "./repository";
+import { createAutomationApiToken } from "@/lib/automation-api/contracts";
+import { MemoryAutomationApiRepository } from "@/lib/automation-api/repository";
 
 const mockedRuntime = vi.hoisted(() => ({ value: null as unknown }));
 

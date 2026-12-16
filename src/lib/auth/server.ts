@@ -7,6 +7,7 @@ import {
   type AccountAuthenticationMethod,
 } from "@/lib/pro/account-session";
 import type { AuthServerConfig } from "./config";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import { readAuthServerConfig } from "./config";
 import {
   createResendAuthEmailProvider,
@@ -147,11 +148,11 @@ declare global {
   var itToolsAuthRuntime: AuthRuntime | undefined;
 }
 
+const authRuntimeSingleton =
+  createGlobalSingleton<AuthRuntime>("itToolsAuthRuntime");
+
 export function getAuthRuntime(): AuthRuntime | null {
   const config = readAuthServerConfig();
   if (!config || (!config.resend && !config.github)) return null;
-  if (!globalThis.itToolsAuthRuntime) {
-    globalThis.itToolsAuthRuntime = createAuthRuntime(config);
-  }
-  return globalThis.itToolsAuthRuntime;
+  return authRuntimeSingleton.getOrCreate(() => createAuthRuntime(config));
 }

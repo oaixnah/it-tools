@@ -4,8 +4,8 @@ import type { AuthServerConfig } from "@/lib/auth/config";
 import {
   deleteAccountConfirmation,
   resetSyncKeyConfirmation,
-} from "./contracts";
-import { MemoryAccountLifecycleRepository } from "./repository";
+} from "@/lib/account-lifecycle/contracts";
+import { MemoryAccountLifecycleRepository } from "@/lib/account-lifecycle/repository";
 
 const mockedRuntime = vi.hoisted(() => ({ value: null as unknown }));
 

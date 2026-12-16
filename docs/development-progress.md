@@ -4,13 +4,13 @@
 
 ## 项目快照
 
-| 项目     | 当前值                                        |
-| -------- | --------------------------------------------- |
-| 最近更新 | 2026-12-16                                    |
-| 发布阶段 | 尚未公开发布                                  |
-| 当前主线 | 工具开发与维护；框架层重构                    |
-| 最近完成 | 框架重构 WP-04 共享内核与跨层去耦             |
-| 下一交付 | WP-05 服务端平台内核；随后按 M0–M4 推进工作包 |
+| 项目     | 当前值                                       |
+| -------- | -------------------------------------------- |
+| 最近更新 | 2026-12-16                                   |
+| 发布阶段 | 尚未公开发布                                 |
+| 当前主线 | 工具开发与维护；框架层重构                   |
+| 最近完成 | 框架重构 WP-05 服务端平台内核                |
+| 下一交付 | WP-06 Worker 执行框架统一；随后按 M0–M4 推进 |
 
 项目不使用整体完成百分比，也不用单一“完成”混淆实现、验证、发布和产品价值。
 
@@ -113,6 +113,7 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ### 最新证据
 
+- 2026-12-16 框架重构 WP-05 服务端平台内核：新增 `src/lib/server/` 请求、Origin、响应、会话、限流与 `globalThis` 单例内核及单元测试；6 个业务 `http.ts` 改为薄包装，23 个 `src/app/api/**/route.ts` 委托内核，6 处 `globalThis.itTools*Runtime` 单例统一使用工厂；固定窗口限流归位内核并保留 `security/fixed-window-rate-limit.ts` 兼容重导出，`auth/account-api.ts` 保留 `providerSessionToSnapshot` 重导出；5 份路由契约测试移至 `src/app/api/**/routes.test.ts`，删除 `config/architecture-rules.json` 中对应 5 条 WP-05 `lib-no-ui-entry` 例外，保留其他工作包存量例外。`pnpm test:unit`、`pnpm lint`、`pnpm format:check`、`pnpm architecture:check`、`pnpm deployment:check`、`pnpm migrations:check`、`pnpm build`、`pnpm verify:delivery` 通过，生产构建 PWA 报告 entries/bytes 保持 target（数值只读 `.next/pwa-budget-report.json`）；未改 Origin 策略、限流参数、会话语义、鉴权边界、状态码、响应体/头、`src/proxy.ts`、端点、隐私策略、离线集合或部署策略，未新增 schema 校验库或运行时依赖，未运行完整 PWA/浏览器套件；发布与产品状态不提升。
 - 2026-12-16 框架重构 WP-04 共享内核与跨层去耦：新增最小 L0 `src/lib/shared/`，包含共享结果类型、UUID 严格校验、UTF-8 字节计数、IP/CIDR/掩码/范围纯原语、JSON 解析/排序/修复与五类变换纯原语、只读生成 slug 成员校验及对应单元测试。IP、data-format 与 `pro/contracts.ts` 保留同名导出兼容门面并由工具定义与共享内核统一实现；`security`、`automation-api`、`feedback` 改用共享原语与只读 slug 数据；删除 `config/architecture-rules.json` 中 5 条 WP-04 `server-no-tools-or-ui` 例外，保留其他工作包 44 条例外。`pnpm verify:delivery`（含 lint、format:check、architecture:check、unit/component、docs:check、deployment:check、migrations:check、生产构建与 PWA 报告）、`pnpm test:unit`、`pnpm lint` 通过，生产构建 PWA 报告 entries/bytes 保持 target（数值只读 `.next/pwa-budget-report.json`）；未改 IP/JSON 算法、错误信息、边界、工具行为、文案、隐私策略、离线集合或部署策略，未引入校验库，未运行完整 PWA/浏览器套件；发布与产品状态不提升。
 - 2026-12-16 框架重构 WP-03 Registry 拆分为 Catalog 与派生索引：`src/lib/tools/catalog/` 承载定义助手、工作区端口助手、13 分类数据与目录级不变式测试，`toolRegistry` 保持原有全局顺序；`src/lib/tools/registry.ts` 缩为兼容门面并保留全部既有导出；`getToolPrivacyCopy` 迁至 `privacy-copy.ts`，用显式隐私变体替代 slug 特判且输出逐字一致；图标名、启动分组、推荐映射与 PWA 离线工具集合分别归位为由目录或能力派生；新增只读 `src/lib/shared/generated/tool-slugs.json` 并由 `catalog.test.ts` 校验。`registry.test.ts` 逐工具断言按分类拆分并接入 `registry:check`，`docs:check` 改读 slug 清单计数。`pnpm registry:check`、`pnpm test:unit`、`pnpm i18n:check`、`pnpm lint`、`pnpm format:check`、`pnpm architecture:check`、`pnpm docs:check`、`pnpm verify:quick`、`pnpm build` 均通过；PWA 报告保持 target（数值只读 `.next/pwa-budget-report.json`）。未改工具名称、描述、关键词、SEO、相关工具、端口、能力、隐私文案、离线集合或部署策略，未运行完整 PWA/浏览器套件；发布与产品状态不提升。
 - 2026-12-16 框架重构 WP-12 配置单一来源与 deployment 脚本分层：运行时契约从 `config/deployment-regions.json` 派生区域和功能开关，并导出供应商与受保护密钥分组；`auth/config.ts` 与 `deployment-readiness/config.ts` 改为引用契约，删除重复区域与供应商数组。新增 `scripts/check-deployment-config.mjs` 并接入 `deployment:check`，校验规范源、`.env.example`、`deploy/*.runtime.example`、readiness 开关引用及 CI/full-browser/区域工作流环境键、构建参数与区域矩阵一致；证据模块与测试迁至 `scripts/deployment/`，`src/lib/deployment/` 只保留运行时契约；`Dockerfile` 构建校验读取配置并复制区域配置到 runner，断言同步更新。`pnpm deployment:check`、`pnpm migrations:check`、`pnpm verify:delivery`、`pnpm lint`、`pnpm format:check`、`pnpm docs:check` 与相关单元测试通过；PWA 报告保持 target（数值只读 `.next/pwa-budget-report.json`）。未改工具行为、部署策略、密钥、证据规则、CI 环境值、隐私或 PWA 缓存，未运行完整 PWA/浏览器套件；发布与产品状态不提升。
@@ -122,27 +123,27 @@ Team 权限治理 V1 在不引入内容共享的前提下完成区域空间、�
 
 ## 活跃风险
 
-| 风险                          | 当前状态                                                                                                   | 控制与下一步                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                                                                             | 日常定向验证；完整矩阵交给 CI 与发布节点                   |
-| 依赖与容器供应链漂移          | 三条基线已在 `074bb6d` 通过，区域镜像 Trivy 无阻断项                                                       | 定期重跑 Regional container 与发布前扫描                   |
-| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本                                                                           | 已锁 Worker/上限；治理复核预算与排除项                     |
-| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑                                                                       | 完成 Chromium 键盘和 Safari + VoiceOver 验证               |
-| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`                                                                | 后续重型平台先锁定体积预算                                 |
-| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计                                                                 | 启用前完成零正文日志、并发压力和区域轮换演练               |
-| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益                                                               | 启用前完成锁压力、区域轮换、删除恢复和定价审批             |
-| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                                                                        | 保持开关关闭；逐区完成归档与恢复重放审计                   |
-| 注册表和大型工作台过大        | 持续存在；WP-01 边界、WP-02 验证单源、WP-03 目录拆分、WP-04 共享内核、WP-07 工具组合、WP-12 配置单源已落地 | 按框架重构计划独立交付各工作包，不与新功能混做             |
-| 区域/开关/供应商配置漂移      | WP-12 已建立规范源与一致性检查器                                                                           | 新增区域、供应商、开关或工作流环境键时同步更新校验器与测试 |
-| 跨浏览器仅覆盖关键流程        | 持续存在                                                                                                   | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展              |
-| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                                                                               | 完成 5–8 名目标开发者试用                                  |
-| 本地数据模型缺少长期升级样本  | 可控                                                                                                       | 保持版本化、严格校验，并为升级补兼容测试                   |
+| 风险                          | 当前状态                                                                                                                         | 控制与下一步                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 本地测试资源竞争              | 已按 Node/jsdom 分层并限制并发                                                                                                   | 日常定向验证；完整矩阵交给 CI 与发布节点                   |
+| 依赖与容器供应链漂移          | 三条基线已在 `074bb6d` 通过，区域镜像 Trivy 无阻断项                                                                             | 定期重跑 Regional container 与发布前扫描                   |
+| Tokenizer 体积与准确性边界    | 2 条/约 3.25 MiB；本地仅计纯文本                                                                                                 | 已锁 Worker/上限；治理复核预算与排除项                     |
+| 自动可访问性验收不足          | 自动冒烟已覆盖关键界面，人工清单待跑                                                                                             | 完成 Chromium 键盘和 Safari + VoiceOver 验证               |
+| PWA 预缓存膨胀                | 当前状态只读 `.next/pwa-budget-report.json`                                                                                      | 后续重型平台先锁定体积预算                                 |
+| Automation API 明文与生产演练 | 双密钥轮换已实现；代理与真实数据面尚未审计                                                                                       | 启用前完成零正文日志、并发压力和区域轮换演练               |
+| Team 并发、邀请演练与商业边界 | 双密钥轮换已实现；未接真实数据库或可销售权益                                                                                     | 启用前完成锁压力、区域轮换、删除恢复和定价审批             |
+| 区域删除账本与恢复未演练      | 代码契约完成，真实账本/备份尚未连接                                                                                              | 保持开关关闭；逐区完成归档与恢复重放审计                   |
+| 注册表和大型工作台过大        | 持续存在；WP-01 边界、WP-02 验证单源、WP-03 目录拆分、WP-04 共享内核、WP-05 服务端平台内核、WP-07 工具组合、WP-12 配置单源已落地 | 按框架重构计划独立交付各工作包，不与新功能混做             |
+| 区域/开关/供应商配置漂移      | WP-12 已建立规范源与一致性检查器                                                                                                 | 新增区域、供应商、开关或工作流环境键时同步更新校验器与测试 |
+| 跨浏览器仅覆盖关键流程        | 持续存在                                                                                                                         | 每日运行 Firefox/WebKit，按缺陷和用户证据扩展              |
+| 产品价值缺少真实用户证据      | 协议已建立，招募和场次未开始                                                                                                     | 完成 5–8 名目标开发者试用                                  |
+| 本地数据模型缺少长期升级样本  | 可控                                                                                                                             | 保持版本化、严格校验，并为升级补兼容测试                   |
 
 ## 当前路线
 
 ### 当前焦点
 
-- 框架层重构已启动：WP-01 架构基线与边界守卫、WP-02 验证与 CI 单源对齐、WP-03 Registry 拆分为 Catalog 与派生索引、WP-04 共享内核与跨层去耦、WP-07 工具组合统一、WP-12 配置单一来源完成，下一交付 WP-05 服务端平台内核，随后按 M0–M4 顺序推进其余工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
+- 框架层重构已启动：WP-01 架构基线与边界守卫、WP-02 验证与 CI 单源对齐、WP-03 Registry 拆分为 Catalog 与派生索引、WP-04 共享内核与跨层去耦、WP-05 服务端平台内核、WP-07 工具组合统一、WP-12 配置单一来源完成，下一交付 WP-06 Worker 执行框架统一，随后按 M0–M4 顺序推进其余工作包；每个工作包独立短期分支与 PR，行为保持并保留全部质量、隐私、离线与部署门槛。
 - 发布状态仍为候选：GitHub Actions 已启用、`main` 分支保护已配置三项必需检查 `quality`、`image (global)`、`image (cn)`、PR-only、`enforce_admins=true` 与禁止强推/删除，`CI`、`Regional container` 与 `Full browser and PWA` 基线已在 `074bb6d` 真实通过；真实双区域、人工无障碍/隐私和 5–8 名目标开发者试用未完成；自动化最多输出 `eligible-for-final-manual-go-no-go`。这些事项当前不排期，也不作为活跃任务跟踪。
 
 ### 近期方向

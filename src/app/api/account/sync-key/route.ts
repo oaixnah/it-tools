@@ -1,9 +1,6 @@
-import { NextResponse } from "next/server";
-
 import {
   accountLifecycleSchemaVersion,
   parseAccountLifecycleRequest,
-  type AccountLifecycleResponse,
 } from "@/lib/account-lifecycle/contracts";
 import {
   hasTrustedAccountLifecycleOrigin,
@@ -12,21 +9,15 @@ import {
 } from "@/lib/account-lifecycle/http";
 import { getAccountLifecycleRuntime } from "@/lib/account-lifecycle/runtime";
 import { resetEncryptedSyncKey } from "@/lib/account-lifecycle/service";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function respond(body: AccountLifecycleResponse, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
-
 export async function POST(request: Request) {
   const runtime = getAccountLifecycleRuntime();
   if (!runtime) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: accountLifecycleSchemaVersion,
         ok: false,
@@ -41,7 +32,7 @@ export async function POST(request: Request) {
     "reset-sync-key",
   );
   if (!body || !hasTrustedAccountLifecycleOrigin(request, runtime.authConfig)) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: accountLifecycleSchemaVersion,
         ok: false,
@@ -56,7 +47,7 @@ export async function POST(request: Request) {
     requestId: body.requestId,
     repository: runtime.repository,
   });
-  return respond(
+  return privateJsonResponse(
     result,
     result.ok
       ? 202

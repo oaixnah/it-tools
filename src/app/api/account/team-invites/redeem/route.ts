@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { readAccountLifecycleSession } from "@/lib/account-lifecycle/http";
 import {
   parseRedeemTeamInviteRequest,
@@ -11,21 +9,15 @@ import {
 } from "@/lib/team-spaces/http";
 import { getTeamSpacesRuntime } from "@/lib/team-spaces/runtime";
 import { redeemTeamInvite } from "@/lib/team-spaces/service";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function respond(body: object, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
-
 export async function POST(request: Request) {
   const teams = getTeamSpacesRuntime();
   if (!teams) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -39,7 +31,7 @@ export async function POST(request: Request) {
     await readTeamSpacesJsonBody(request, 2 * 1_024),
   );
   if (!body || !hasTrustedTeamSpacesOrigin(request, teams.authConfig)) {
-    return respond(
+    return privateJsonResponse(
       {
         schemaVersion: teamSpaceSchemaVersion,
         ok: false,
@@ -70,5 +62,5 @@ export async function POST(request: Request) {
             : result.error === "INVALID_REQUEST"
               ? 400
               : 503;
-  return respond(result, status);
+  return privateJsonResponse(result, status);
 }

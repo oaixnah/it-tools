@@ -64,48 +64,6 @@
   "exceptions": [
     {
       "rule": "lib-no-ui-entry",
-      "from": "src/lib/account-lifecycle/routes.test.ts",
-      "to": [
-        "src/app/api/account/delete/route",
-        "src/app/api/account/sync-key/route",
-        "src/app/api/internal/account-deletions/run/route"
-      ],
-      "owner": "WP-05 服务端平台内核",
-      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
-    },
-    {
-      "rule": "lib-no-ui-entry",
-      "from": "src/lib/automation-api/routes.test.ts",
-      "to": [
-        "src/app/api/account/api-keys/[keyId]/route",
-        "src/app/api/account/api-keys/route",
-        "src/app/api/v1/tools/json-formatter/route"
-      ],
-      "owner": "WP-05 服务端平台内核",
-      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
-    },
-    {
-      "rule": "lib-no-ui-entry",
-      "from": "src/lib/deployment-readiness/routes.test.ts",
-      "to": ["src/app/api/internal/deployment-readiness/route"],
-      "owner": "WP-05 服务端平台内核",
-      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
-    },
-    {
-      "rule": "lib-no-ui-entry",
-      "from": "src/lib/team-spaces/routes.test.ts",
-      "to": [
-        "src/app/api/account/team-invites/redeem/route",
-        "src/app/api/account/teams/[teamId]/invites/route",
-        "src/app/api/account/teams/[teamId]/members/[accountId]/route",
-        "src/app/api/account/teams/[teamId]/route",
-        "src/app/api/account/teams/route"
-      ],
-      "owner": "WP-05 服务端平台内核",
-      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
-    },
-    {
-      "rule": "lib-no-ui-entry",
       "from": "src/lib/tools/registration-consistency.test.ts",
       "to": ["src/features/tools/tool-renderer"],
       "owner": "WP-03 / WP-14 清单化治理",
@@ -117,16 +75,6 @@
       "to": ["src/features/tools/tool-renderer"],
       "owner": "WP-03 / WP-14 清单化治理",
       "reason": "Registry consistency test inspects the feature renderer map; explicit test exception until manifest-based governance lands."
-    },
-    {
-      "rule": "lib-no-ui-entry",
-      "from": "src/lib/workflow-sync/routes.test.ts",
-      "to": [
-        "src/app/api/sync/workflows/[resourceId]/route",
-        "src/app/api/sync/workflows/route"
-      ],
-      "owner": "WP-05 服务端平台内核",
-      "reason": "Server route contract test invokes app route handlers; explicit test exception until the WP-05 server test boundary."
     },
     {
       "rule": "workers-only-neutral-targets",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixedWindowRateLimit } from "./fixed-window-rate-limit";
+import { createFixedWindowRateLimit } from "./rate-limit";
 
 describe("fixed window rate limit", () => {
   it("allows requests up to the limit and reports a retry delay", () => {

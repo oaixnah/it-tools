@@ -1,11 +1,13 @@
-import { NextResponse } from "next/server";
-
 import {
   isEncryptedWorkflowSyncEnvelope,
   proContractSchemaVersion,
   isWorkflowSyncTombstone,
   type ProApiErrorCode,
 } from "@/lib/pro/contracts";
+import {
+  privateEmptyResponse,
+  privateJsonResponse,
+} from "@/lib/server/response";
 import {
   hasTrustedWorkflowSyncOrigin,
   readWorkflowSyncAccountId,
@@ -36,27 +38,25 @@ function statusFor(error: ProApiErrorCode) {
 
 function respond(result: WorkflowSyncWriteServiceResult) {
   const headers: Record<string, string> = {
-    "Cache-Control": "private, no-store, max-age=0",
     "X-Request-ID": result.requestId,
   };
   if (result.ok || result.currentEtag) {
     headers.ETag = result.ok ? result.etag : result.currentEtag!;
   }
-  if (!result.ok && result.retryAfterSeconds) {
-    headers["Retry-After"] = String(result.retryAfterSeconds);
-  }
   if (result.ok && result.replayed) headers["Idempotency-Replayed"] = "true";
-  return result.ok
-    ? new NextResponse(null, { status: result.status, headers })
-    : NextResponse.json(
-        {
-          schemaVersion: proContractSchemaVersion,
-          ok: false,
-          error: result.error,
-          requestId: result.requestId,
-        },
-        { status: statusFor(result.error), headers },
-      );
+  if (result.ok) {
+    return privateEmptyResponse(result.status, { headers });
+  }
+  return privateJsonResponse(
+    {
+      schemaVersion: proContractSchemaVersion,
+      ok: false,
+      error: result.error,
+      requestId: result.requestId,
+    },
+    statusFor(result.error),
+    { headers, retryAfterSeconds: result.retryAfterSeconds },
+  );
 }
 
 async function write(

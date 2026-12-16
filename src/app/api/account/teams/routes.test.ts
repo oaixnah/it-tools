@@ -8,8 +8,8 @@ import {
   workflowSyncMaximumRecords,
   workflowSyncMaximumWritesPerHour,
 } from "@/lib/pro/contracts";
-import { createTeamInviteToken } from "./contracts";
-import { MemoryTeamSpacesRepository } from "./repository";
+import { createTeamInviteToken } from "@/lib/team-spaces/contracts";
+import { MemoryTeamSpacesRepository } from "@/lib/team-spaces/repository";
 
 const mockedRuntime = vi.hoisted(() => ({ value: null as unknown }));
 

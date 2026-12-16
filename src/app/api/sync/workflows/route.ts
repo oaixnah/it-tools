@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
-
 import { isUuid, proContractSchemaVersion } from "@/lib/pro/contracts";
+import { privateJsonResponse } from "@/lib/server/response";
 import { readWorkflowSyncAccountId } from "@/lib/workflow-sync/http";
 import { getWorkflowSyncRuntime } from "@/lib/workflow-sync/runtime";
 import {
@@ -28,12 +27,8 @@ function respond(result: WorkflowSyncListServiceResult) {
         error: result.error,
         requestId: result.requestId,
       };
-  return NextResponse.json(body, {
-    status: statusFor(result),
-    headers: {
-      "Cache-Control": "private, no-store, max-age=0",
-      "X-Request-ID": result.requestId,
-    },
+  return privateJsonResponse(body, statusFor(result), {
+    headers: { "X-Request-ID": result.requestId },
   });
 }
 

@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { getAccountLifecyclePublicAvailability } from "@/lib/account-lifecycle/config";
 import { createPostgresAccountLifecycleRepository } from "@/lib/account-lifecycle/repository";
 import {
@@ -7,7 +5,6 @@ import {
   createBetterAuthAccountAdapter,
   createFreeAccountEntitlementAdapter,
 } from "@/lib/auth/adapters";
-import type { AccountAccessApiResponse } from "@/lib/auth/account-api";
 import { resolveAccountApiAccess } from "@/lib/auth/account-api";
 import {
   getAuthPublicAvailability,
@@ -16,22 +13,16 @@ import {
 import { getAuthRuntime } from "@/lib/auth/server";
 import { getBillingPublicAvailability } from "@/lib/billing/config";
 import { createPostgresBillingRepository } from "@/lib/billing/repository";
+import { privateJsonResponse } from "@/lib/server/response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function respond(body: AccountAccessApiResponse, status: number) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store, max-age=0" },
-  });
-}
 
 export async function GET(request: Request) {
   const runtime = getAuthRuntime();
   const availability = getAuthPublicAvailability();
   if (!runtime || !availability.available) {
-    return respond({ ok: false, code: "UNAVAILABLE" }, 503);
+    return privateJsonResponse({ ok: false, code: "UNAVAILABLE" }, 503);
   }
   try {
     const billing = getBillingPublicAvailability(readAuthServerConfig());
@@ -52,11 +43,11 @@ export async function GET(request: Request) {
         : undefined,
       headers: request.headers,
     });
-    return respond(
+    return privateJsonResponse(
       response,
       response.ok ? 200 : response.code === "INVALID_SESSION" ? 401 : 503,
     );
   } catch {
-    return respond({ ok: false, code: "UNAVAILABLE" }, 503);
+    return privateJsonResponse({ ok: false, code: "UNAVAILABLE" }, 503);
   }
 }

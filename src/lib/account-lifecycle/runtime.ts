@@ -2,6 +2,7 @@ import { readAuthServerConfig } from "@/lib/auth/config";
 import { getAuthRuntime } from "@/lib/auth/server";
 import { readBillingServerConfig } from "@/lib/billing/config";
 import { createStripeBillingProvider } from "@/lib/billing/provider";
+import { createGlobalSingleton } from "@/lib/server/singleton";
 import {
   readAccountDeletionWorkerConfig,
   readAccountLifecycleServerConfig,
@@ -58,10 +59,13 @@ declare global {
   var itToolsAccountLifecycleRuntime: AccountLifecycleRuntime | undefined;
 }
 
+const accountLifecycleRuntimeSingleton =
+  createGlobalSingleton<AccountLifecycleRuntime>(
+    "itToolsAccountLifecycleRuntime",
+  );
+
 export function getAccountLifecycleRuntime(): AccountLifecycleRuntime | null {
-  if (!globalThis.itToolsAccountLifecycleRuntime) {
-    globalThis.itToolsAccountLifecycleRuntime =
-      createAccountLifecycleRuntime() ?? undefined;
-  }
-  return globalThis.itToolsAccountLifecycleRuntime ?? null;
+  return accountLifecycleRuntimeSingleton.getOrCreate(
+    createAccountLifecycleRuntime,
+  );
 }
