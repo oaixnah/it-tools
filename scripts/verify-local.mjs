@@ -10,10 +10,11 @@ const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const MODE_DEFINITIONS = {
   quick: {
     description:
-      "lint, formatting, unit/component tests, and documentation checks",
+      "lint, formatting, architecture boundaries, unit/component tests, and documentation checks",
     commands: [
       ["lint"],
       ["format:check"],
+      ["architecture:check"],
       ["test:unit"],
       ["test:component"],
       ["docs:check"],

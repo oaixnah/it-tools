@@ -19,6 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "docs:check": "node scripts/check-doc-metrics.mjs",
+    "architecture:check": "node scripts/check-architecture.mjs",
     "migrations:check": "node scripts/check-migrations.mjs",
     "migrations:apply": "node scripts/apply-migrations.mjs",
     "i18n:check": "vitest run --project=unit src/lib/i18n/bilingual-consistency.test.ts",
