@@ -16,8 +16,7 @@ function OfflineToolShellStatus({
   locale: Locale;
   state: "loading" | "unavailable";
 }) {
-  const zh = locale === "zh";
-  const loading = state === "loading";
+  const copy = getDictionary(locale).pwa.offlineShell[state];
 
   return (
     <section
@@ -25,23 +24,9 @@ function OfflineToolShellStatus({
       aria-live="polite"
     >
       <div className="max-w-md">
-        <h1 className="text-lg font-semibold">
-          {loading
-            ? zh
-              ? "正在打开离线工具"
-              : "Opening offline tool"
-            : zh
-              ? "无法打开此离线工具"
-              : "This offline tool is unavailable"}
-        </h1>
+        <h1 className="text-lg font-semibold">{copy.title}</h1>
         <p className="text-muted-foreground mt-2 text-sm leading-6">
-          {loading
-            ? zh
-              ? "正在从已安装的本地资源恢复工作区。"
-              : "Restoring the workspace from installed local resources."
-            : zh
-              ? "该地址不是已注册的本地工具。请返回首页选择工具。"
-              : "This address is not a registered local tool. Return home and choose a tool."}
+          {copy.description}
         </p>
       </div>
     </section>

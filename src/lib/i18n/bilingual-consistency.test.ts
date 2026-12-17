@@ -6,16 +6,30 @@ import { describe, expect, it } from "vitest";
 import { toolCategories, toolRegistry } from "@/lib/tools/registry";
 import { locales, type Locale } from "./config";
 import { getDictionary } from "./dictionaries";
+import { coreDictionaries, languageBadgeCopy } from "./dictionaries/core";
+import { pwaDictionaries } from "./dictionaries/pwa";
+import { toolsDictionaries } from "./dictionaries/tools";
+import {
+  historyActionDictionaries,
+  workspaceDictionaries,
+} from "./dictionaries/workspace";
+import { workflowsDictionaries } from "./dictionaries/workflows";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
-const excludedSources = new Set(["src/lib/i18n/dictionaries.ts"]);
 const sourceRoots = [
   "src/lib",
   "src/components",
   "src/app/[locale]",
   "src/features/tools",
 ];
+
+function isDictionarySource(path: string) {
+  return (
+    path === "src/lib/i18n/dictionaries.ts" ||
+    path.startsWith("src/lib/i18n/dictionaries/")
+  );
+}
 
 function repositoryPath(path: string) {
   return relative(repositoryRoot, path).replaceAll("\\", "/");
@@ -79,6 +93,37 @@ function flattenDictionary(
   if (value && typeof value === "object") {
     for (const [key, child] of Object.entries(value)) {
       flattenDictionary(child, prefix ? `${prefix}.${key}` : key, leaves);
+    }
+  }
+}
+
+function checkDictionaryBundle(
+  label: string,
+  bundle: Record<Locale, unknown>,
+  problems: string[],
+) {
+  const zhLeaves = new Map<string, string>();
+  const enLeaves = new Map<string, string>();
+  flattenDictionary(bundle.zh, "", zhLeaves);
+  flattenDictionary(bundle.en, "", enLeaves);
+
+  if (zhLeaves.size === 0) problems.push(`${label} has no zh leaves.`);
+  if (enLeaves.size === 0) problems.push(`${label} has no en leaves.`);
+  expect([...enLeaves.keys()].sort()).toEqual([...zhLeaves.keys()].sort());
+
+  for (const [path, value] of zhLeaves) {
+    if (value.trim().length === 0) {
+      problems.push(`${label}.${path} is empty in zh.`);
+    }
+  }
+
+  for (const [path, value] of enLeaves) {
+    if (value.trim().length === 0) {
+      problems.push(`${label}.${path} is empty in en.`);
+    }
+
+    if (cjkPattern.test(value)) {
+      problems.push(`${label}.${path} contains Chinese copy in en.`);
     }
   }
 }
@@ -244,13 +289,32 @@ describe("bilingual copy consistency", () => {
     expect(problems).toEqual([]);
   });
 
+  it("keeps dictionary submodule bundles complete and aligned", () => {
+    const problems: string[] = [];
+    const bundles = {
+      core: coreDictionaries,
+      pwa: pwaDictionaries,
+      tools: toolsDictionaries,
+      workspace: workspaceDictionaries,
+      workflows: workflowsDictionaries,
+      historyActions: historyActionDictionaries,
+    };
+
+    for (const [label, bundle] of Object.entries(bundles)) {
+      checkDictionaryBundle(label, bundle, problems);
+    }
+    checkLocalizedText("languageBadgeCopy", languageBadgeCopy, problems);
+
+    expect(problems).toEqual([]);
+  });
+
   it("keeps inline localized pairs complete", () => {
     const problems: string[] = [];
 
     for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
       for (const file of sourceFiles(root)) {
         const path = repositoryPath(file);
-        if (excludedSources.has(path)) continue;
+        if (isDictionarySource(path)) continue;
 
         const source = parseSource(file);
         source.forEachChild(function visit(node) {
@@ -321,7 +385,7 @@ describe("bilingual copy consistency", () => {
     for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
       for (const file of sourceFiles(root)) {
         const path = repositoryPath(file);
-        if (excludedSources.has(path)) continue;
+        if (isDictionarySource(path)) continue;
 
         const isFeatureTool = path.startsWith("src/features/tools/");
         const source = parseSource(file);

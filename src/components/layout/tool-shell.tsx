@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import {
   getRelatedTools,
   getToolHref,
@@ -45,16 +46,13 @@ export function ToolShell({
   const { ready, isFavorite, toggleFavorite, recordVisit } = useWorkspace();
   const recordedSlug = React.useRef<ToolSlug | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = React.useState(false);
+  const dictionary = getDictionary(locale);
   const privacy = getToolPrivacyCopy(tool, locale);
   const relatedTools = getRelatedTools(tool);
   const favorite = isFavorite(tool.slug);
   const favoriteLabel = favorite
-    ? locale === "zh"
-      ? "取消收藏"
-      : "Remove from favorites"
-    : locale === "zh"
-      ? "收藏工具"
-      : "Add to favorites";
+    ? dictionary.home.removeFavorite
+    : dictionary.home.addFavorite;
   const helpHref = `/${locale}/help?tool=${tool.slug}` as Route;
 
   React.useEffect(() => {
@@ -147,7 +145,7 @@ export function ToolShell({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                aria-label={locale === "zh" ? "更多操作" : "More actions"}
+                aria-label={dictionary.layout.toolShell.moreActions}
               >
                 <MoreHorizontal />
               </Button>
@@ -184,7 +182,7 @@ export function ToolShell({
                   onClick={() => setMobileActionsOpen(false)}
                 >
                   <CircleHelp />
-                  {locale === "zh" ? "帮助与反馈" : "Help & feedback"}
+                  {dictionary.navigation.help}
                 </OfflineLink>
               </Button>
             </DropdownMenuContent>
@@ -196,11 +194,11 @@ export function ToolShell({
       {relatedTools.length > 0 ? (
         <aside
           className="border-t px-4 py-3"
-          aria-label={locale === "zh" ? "相关工具" : "Related tools"}
+          aria-label={dictionary.layout.toolShell.relatedTools}
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground mr-1 text-[11px] font-medium">
-              {locale === "zh" ? "相关工具" : "Related tools"}
+              {dictionary.layout.toolShell.relatedTools}
             </span>
             {relatedTools.map((related) => (
               <OfflineLink

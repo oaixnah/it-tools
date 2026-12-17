@@ -2,6 +2,7 @@ import type { MetadataRoute, Route } from "next";
 import type { PrecacheEntry } from "serwist";
 
 import { locales, type Locale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { offlineToolSlugs, type ToolSlug } from "@/lib/tools/catalog";
 import { isToolSlug } from "@/lib/tools/registry";
 
@@ -98,18 +99,14 @@ export const pwaIcons = [
 ];
 
 export function getPwaManifest(locale: Locale): MetadataRoute.Manifest {
-  const zh = locale === "zh";
+  const manifest = getDictionary(locale).pwa.manifest;
 
   return {
     id: "/",
-    name: zh
-      ? "IT Tools — 隐私优先的开发者工具"
-      : "IT Tools — Privacy-first developer utilities",
-    short_name: "IT Tools",
-    description: zh
-      ? "在浏览器本地完成常用数据转换和开发任务。"
-      : "Run common data conversion and developer tasks locally in your browser.",
-    lang: zh ? "zh-CN" : "en",
+    name: manifest.name,
+    short_name: manifest.shortName,
+    description: manifest.description,
+    lang: manifest.lang,
     start_url: `/${locale}`,
     scope: "/",
     display: "standalone",

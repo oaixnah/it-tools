@@ -226,6 +226,32 @@ describe("PWA configuration", () => {
     );
   });
 
+  it.each(locales)("keeps localized manifest metadata for %s", (locale) => {
+    const manifest = getPwaManifest(locale);
+    const expected =
+      locale === "zh"
+        ? {
+            name: "IT Tools — 隐私优先的开发者工具",
+            short_name: "IT Tools",
+            description: "在浏览器本地完成常用数据转换和开发任务。",
+            lang: "zh-CN",
+          }
+        : {
+            name: "IT Tools — Privacy-first developer utilities",
+            short_name: "IT Tools",
+            description:
+              "Run common data conversion and developer tasks locally in your browser.",
+            lang: "en",
+          };
+
+    expect({
+      name: manifest.name,
+      short_name: manifest.short_name,
+      description: manifest.description,
+      lang: manifest.lang,
+    }).toEqual(expected);
+  });
+
   it("keeps optional static assets in the on-demand offline package", () => {
     expect(new Set(pwaOnDemandAssets).size).toBe(pwaOnDemandAssets.length);
     expect(pwaOnDemandAssets).toEqual([
