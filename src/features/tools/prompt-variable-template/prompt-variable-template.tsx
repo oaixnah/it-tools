@@ -20,6 +20,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  promptVariableTemplateCopyFor,
+  promptVariableTemplateErrorCopyFor,
+} from "@/lib/i18n/tool-copy/prompt-variable-template";
 import { executePromptVariableTemplate } from "@/lib/tools/ai-development/prompt-variable-template";
 import {
   promptVariableMaxEntries,
@@ -45,74 +49,28 @@ const sampleVariables: EditableVariable[] = [
   { id: 4, name: "format", value: "valid JSON" },
 ];
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    render: zh ? "渲染 Prompt" : "Render prompt",
-    clear: zh ? "清空" : "Clear",
-    template: zh ? "Prompt 模板" : "Prompt template",
-    templatePlaceholder: zh
-      ? "使用 {{variable}} 插入变量…"
-      : "Use {{variable}} to insert a variable…",
-    variables: zh ? "变量值" : "Variable values",
-    addVariable: zh ? "添加变量" : "Add variable",
-    removeVariable: zh ? "删除变量" : "Remove variable",
-    variableName: zh ? "变量名" : "Variable name",
-    variableValue: zh ? "变量值" : "Variable value",
-    namePlaceholder: zh ? "例如 language" : "For example, language",
-    valuePlaceholder: zh ? "原样插入的值" : "Value inserted verbatim",
-    syntax: zh
-      ? "变量名区分大小写，格式为 {{name}}；仅允许 ASCII 字母、数字和下划线，不能以数字开头，最长 64 字符。使用 \\{{ 输出字面量 {{。"
-      : "Names are case-sensitive and use {{name}}; only ASCII letters, digits, and underscores are allowed, names cannot start with a digit, and the limit is 64 characters. Use \\{{ for a literal {{.",
-    limits: zh
-      ? "模板和变量数据分别最多 1 MiB UTF-8、256 个变量、4,096 次引用；空值有效，插入时不转义或转换。"
-      : "Template and variable data are each limited to 1 MiB UTF-8, 256 variables, and 4,096 references. Empty values are valid and insertion is verbatim.",
-    privacy: zh
-      ? "模板、变量值与渲染结果仅保留在当前页面内存中，不上传、不进入历史或工作区。"
-      : "The template, variable values, and rendered result stay only in this page's memory: no upload, history, or workspace persistence.",
-    result: zh ? "渲染结果" : "Rendered prompt",
-    empty: zh
-      ? "渲染后在此显示 Prompt。"
-      : "Render to preview the prompt here.",
-    used: zh ? "已用变量" : "Variables used",
-    occurrences: zh ? "引用次数" : "References",
-    bytes: zh ? "结果字节" : "Output bytes",
-    unused: zh ? "未使用变量" : "Unused variables",
-    emptyValues: zh ? "空值" : "Empty values",
-    copyResult: zh ? "复制结果" : "Copy result",
-    downloadResult: zh ? "下载结果" : "Download result",
-    reportNotice: zh
-      ? "脱敏 JSON 报告只含计数和语法契约，不含模板、变量名、变量值或渲染结果。"
-      : "The redacted JSON report contains only counts and the syntax contract—never the template, names, values, or rendered prompt.",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入 Prompt 模板。";
+  const errors = promptVariableTemplateErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
   if (error.code === "LIMIT_EXCEEDED") {
-    if (error.path === "template") return "Prompt 模板不能超过 1 MiB UTF-8。";
-    if (error.path === "rendered") return "渲染结果不能超过 1 MiB UTF-8。";
-    if (error.path?.startsWith("template."))
-      return "模板中的变量引用不能超过 4,096 次。";
-    return "变量数据不能超过 1 MiB UTF-8，且最多定义 256 个变量。";
+    if (error.path === "template") return errors.templateLimit;
+    if (error.path === "rendered") return errors.renderedLimit;
+    if (error.path?.startsWith("template.")) return errors.referenceLimit;
+    return errors.variableLimit;
   }
-  if (error.path?.startsWith("template."))
-    return "模板变量语法无效；请检查分隔符、变量名和空白。";
+  if (error.path?.startsWith("template.")) return errors.templateSyntax;
   if (error.path?.endsWith(".name")) {
     return error.message.includes("more than once")
-      ? "同一个变量名不能重复定义。"
-      : "变量名无效；仅允许 ASCII 字母、数字和下划线，且不能以数字开头。";
+      ? errors.duplicateName
+      : errors.invalidName;
   }
-  if (error.path === "variables") return "模板中有变量缺少对应值。";
-  return "模板或变量值包含不支持的二进制内容。";
+  if (error.path === "variables") return errors.missingValue;
+  return errors.fallback;
 }
 
 export function PromptVariableTemplate({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = promptVariableTemplateCopyFor(locale);
   const nextId = React.useRef(5);
   const [template, setTemplate] = React.useState(sampleTemplate);
   const [variables, setVariables] =

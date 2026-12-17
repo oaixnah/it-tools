@@ -24,6 +24,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  openAiDefinitionCopyFor,
+  openAiDefinitionErrorCopyFor,
+} from "@/lib/i18n/tool-copy/openai-definition";
 import { executeOpenAiDefinition } from "@/lib/tools/ai-development/openai-definition";
 import {
   openAiDefinitionMaxUtf8Bytes,
@@ -55,71 +59,19 @@ const sampleSchema = JSON.stringify(
   2,
 );
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "定义模式" : "Definition mode",
-    structuredOutput: zh ? "结构化输出" : "Structured output",
-    functionTool: zh ? "函数工具" : "Function tool",
-    generate: zh ? "生成严格定义" : "Generate strict definition",
-    clear: zh ? "清空" : "Clear",
-    name: zh ? "名称" : "Name",
-    description: zh ? "描述" : "Description",
-    schema: zh ? "JSON Schema" : "JSON Schema",
-    namePlaceholder: zh ? "例如 weather_result" : "For example, weather_result",
-    descriptionPlaceholder: zh
-      ? "说明何时以及如何使用此定义"
-      : "Explain when and how to use this definition",
-    schemaPlaceholder: zh
-      ? "粘贴严格 JSON Schema…"
-      : "Paste a strict JSON Schema…",
-    privacy: zh
-      ? "名称、描述、Schema 与生成定义仅保留在当前页面内存中，不上传、不进入历史或工作区。"
-      : "The name, description, Schema, and generated definition stay only in this page's memory: no upload, history, or workspace persistence.",
-    strictBoundary: zh
-      ? "面向 OpenAI Responses API：结构化输出生成 text.format，函数工具生成 tools 数组；始终 strict: true。"
-      : "Targets the OpenAI Responses API: structured output uses text.format and function tools use the tools array; strict is always true.",
-    schemaBoundary: zh
-      ? "根必须是 object 且不能使用 anyOf；每个 object 必须 additionalProperties: false，并把全部 properties 列入 required。"
-      : "The root must be an object without anyOf; every object must set additionalProperties: false and list every property in required.",
-    scope: zh
-      ? "本工具只校验受支持的严格 Schema 子集并生成定义；不调用模型、不注册或执行工具。"
-      : "This tool validates the supported strict Schema subset and generates definitions only; it never calls a model, registers, or executes a tool.",
-    result: zh ? "OpenAI 定义" : "OpenAI definition",
-    empty: zh
-      ? "生成后在此显示严格定义。"
-      : "Generate to preview the strict definition.",
-    properties: zh ? "属性" : "Properties",
-    objects: zh ? "对象 Schema" : "Object schemas",
-    depth: zh ? "最大深度" : "Maximum depth",
-    enumValues: zh ? "枚举值" : "Enum values",
-    outputBytes: zh ? "输出字节" : "Output bytes",
-    copyDefinition: zh ? "复制定义" : "Copy definition",
-    downloadDefinition: zh ? "下载定义" : "Download definition",
-    reportNotice: zh
-      ? "脱敏报告只含模式、严格边界和计数，不含名称、描述、Schema 或生成定义。"
-      : "The redacted report contains only mode, strict boundaries, and counts—never the name, description, Schema, or generated definition.",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入 JSON Schema。";
-  if (error.path === "name")
-    return "名称必须使用 1–64 个 ASCII 字母、数字、下划线或连字符。";
-  if (error.path === "description") return "描述不能超过 1,024 个字符。";
-  if (error.code === "LIMIT_EXCEEDED")
-    return "JSON Schema 不能超过 1 MiB UTF-8。";
-  if (error.path === "schemaSource")
-    return "JSON Schema 必须是严格 JSON，且不能包含空字节。";
-  return "Schema 不符合 OpenAI 严格子集；请检查根对象、required、additionalProperties、关键字与资源上限。";
+  const errors = openAiDefinitionErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.path === "name") return errors.name;
+  if (error.path === "description") return errors.description;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.path === "schemaSource") return errors.schemaSource;
+  return errors.fallback;
 }
 
 export function OpenAiDefinition({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = openAiDefinitionCopyFor(locale);
   const [mode, setMode] =
     React.useState<OpenAiDefinitionMode>("structured-output");
   const [name, setName] = React.useState("weather_result");
