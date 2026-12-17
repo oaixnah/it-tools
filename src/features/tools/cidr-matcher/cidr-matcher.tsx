@@ -20,6 +20,12 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  cidrMatcherCopyFor,
+  cidrMatcherRelationshipLabelsFor,
+  type CidrMatcherCopy,
+} from "@/lib/i18n/tool-copy/cidr-matcher";
 import {
   compareIpNetworks,
   matchIpAddressesToCidr,
@@ -65,99 +71,11 @@ const emptyOperand = (): OperandState => ({
   last: "",
 });
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    membershipMode: zh ? "地址归属" : "Address membership",
-    comparisonMode: zh ? "网络关系" : "Network relationship",
-    modeLabel: zh ? "匹配模式" : "Matcher mode",
-    run: zh ? "运行" : "Run",
-    ipv4Sample: zh ? "IPv4 示例" : "IPv4 sample",
-    ipv6Sample: zh ? "IPv6 示例" : "IPv6 sample",
-    clear: zh ? "清空" : "Clear",
-    targetCidr: zh ? "目标 CIDR" : "Target CIDR",
-    targetPlaceholder: zh
-      ? "例如 192.0.2.129/24"
-      : "For example, 192.0.2.129/24",
-    addresses: zh ? "IP 地址（每行一个）" : "IP addresses (one per line)",
-    addressesPlaceholder: zh
-      ? "192.0.2.0\n192.0.2.255\n192.0.3.1"
-      : "192.0.2.0\n192.0.2.255\n192.0.3.1",
-    left: zh ? "左侧网络" : "Left network",
-    right: zh ? "右侧网络" : "Right network",
-    operandType: zh ? "输入类型" : "Input type",
-    cidr: "CIDR",
-    range: zh ? "地址范围" : "Address range",
-    first: zh ? "起始地址" : "First address",
-    last: zh ? "结束地址" : "Last address",
-    cidrPlaceholder: zh ? "例如 192.0.2.0/24" : "For example, 192.0.2.0/24",
-    firstPlaceholder: zh ? "例如 192.0.2.10" : "For example, 192.0.2.10",
-    lastPlaceholder: zh ? "例如 192.0.2.30" : "For example, 192.0.2.30",
-    notice: zh
-      ? "所有地址仅在当前浏览器中使用 BigInt 计算，不会解析主机名或发送网络请求。"
-      : "All addresses are calculated with BigInt only in this browser. Hostnames are not resolved and no network requests are made.",
-    results: zh ? "匹配结果" : "Matcher result",
-    emptyMembership: zh
-      ? "输入目标 CIDR 和至少一个严格 IPv4 或 IPv6 地址。"
-      : "Enter a target CIDR and at least one strict IPv4 or IPv6 address.",
-    emptyComparison: zh
-      ? "选择左右输入类型并比较两个同版本网络。"
-      : "Choose each operand type and compare two networks of the same version.",
-    canonicalCidr: zh ? "规范目标 CIDR" : "Canonical target CIDR",
-    networkFirst: zh ? "网络起始地址" : "Network first",
-    networkLast: zh ? "网络结束地址" : "Network last",
-    total: zh ? "地址总数" : "Total addresses",
-    matches: zh ? "匹配" : "Matches",
-    nonMatches: zh ? "不匹配" : "Non-matches",
-    addressResults: zh ? "逐项结果" : "Address results",
-    match: zh ? "属于" : "Match",
-    noMatch: zh ? "不属于" : "No match",
-    version: zh ? "版本" : "Version",
-    relationship: zh ? "关系" : "Relationship",
-    normalizedLeft: zh ? "规范左侧网络" : "Normalized left network",
-    normalizedRight: zh ? "规范右侧网络" : "Normalized right network",
-    leftRange: zh ? "左侧范围" : "Left range",
-    rightRange: zh ? "右侧范围" : "Right range",
-    leftCount: zh ? "左侧地址数" : "Left address count",
-    rightCount: zh ? "右侧地址数" : "Right address count",
-    copyValue: zh ? "复制值" : "Copy value",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载完整报告" : "Download full report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请填写当前模式的全部输入。"
-      : "Complete every required input.",
-    tooLarge: zh
-      ? `地址列表最多 ${maximumIpBatchItems} 个非空行且不超过 ${maximumIpBatchInputBytes / 1024} KiB。`
-      : `The address list is limited to ${maximumIpBatchItems} non-empty lines and ${maximumIpBatchInputBytes / 1024} KiB.`,
-    mixed: zh
-      ? "比较的两个网络及各范围端点必须使用相同 IP 版本。"
-      : "Compared networks and each range's endpoints must use the same IP version.",
-    reversed: zh
-      ? "范围起始地址不能大于结束地址。"
-      : "A range's first address must not be greater than its last address.",
-    invalid: zh
-      ? "输入无效；请使用严格 IPv4、IPv6 或 CIDR，不要包含主机名、URL、zone ID 或内部空格。"
-      : "Invalid input; use strict IPv4, IPv6, or CIDR without hostnames, URLs, zone IDs, or internal whitespace.",
-    malformedLine: (line: string) =>
-      zh
-        ? `第 ${line} 行不是有效 IP 地址。`
-        : `Line ${line} is not a valid IP address.`,
-  };
-}
-
 function relationshipLabel(
   relationship: IpNetworkRelationship,
   locale: Locale,
 ) {
-  const labels: Record<IpNetworkRelationship, { zh: string; en: string }> = {
-    equal: { zh: "相等", en: "Equal" },
-    contains: { zh: "左侧包含右侧", en: "Left contains right" },
-    "contained-by": { zh: "左侧被右侧包含", en: "Left is contained by right" },
-    overlaps: { zh: "部分重叠", en: "Partially overlaps" },
-    disjoint: { zh: "分离", en: "Disjoint" },
-  };
-  return labels[relationship][locale];
+  return cidrMatcherRelationshipLabelsFor(locale)[relationship];
 }
 
 function isOperandState(value: unknown): value is OperandState {
@@ -191,11 +109,16 @@ function operandInput(state: OperandState): IpNetworkOperandInput {
 }
 
 function localizedError(code: string, message: string, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = cidrMatcherCopyFor(locale);
   const line = /^Line (\d+):/u.exec(message)?.[1];
-  if (line) return copy.malformedLine(line);
+  if (line) return formatLocalizedCopy(copy.malformedLine, { line });
   if (code === "EMPTY_INPUT") return copy.emptyInput;
-  if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
+  if (code === "LIMIT_EXCEEDED") {
+    return formatLocalizedCopy(copy.tooLarge, {
+      maxItems: maximumIpBatchItems,
+      maxKiB: maximumIpBatchInputBytes / 1024,
+    });
+  }
   if (message.includes("same IP version")) return copy.mixed;
   if (message.includes("must not be greater")) return copy.reversed;
   return copy.invalid;
@@ -209,7 +132,7 @@ function OperandEditor({
 }: {
   label: string;
   state: OperandState;
-  copy: ReturnType<typeof copyFor>;
+  copy: CidrMatcherCopy;
   onChange: (state: OperandState) => void;
 }) {
   const set = (patch: Partial<OperandState>) =>
@@ -289,7 +212,7 @@ function OperandEditor({
 }
 
 export function CidrMatcher({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = cidrMatcherCopyFor(locale);
   const [mode, setMode] = React.useState<MatcherMode>("address-membership");
   const [targetCidr, setTargetCidr] = React.useState("");
   const [addresses, setAddresses] = React.useState("");
