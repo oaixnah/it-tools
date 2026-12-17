@@ -27,6 +27,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  pemDerConverterArtifactCopyFor,
+  pemDerConverterCopyFor,
+  pemDerConverterErrorCopyFor,
+  pemDerConverterRoleCopyFor,
+} from "@/lib/i18n/tool-copy/pem-der-converter";
 import type {
   PkiArtifactType,
   PkiFormatRequest,
@@ -42,83 +48,22 @@ import { ToolErrorAlert } from "../tool-feedback-shared";
 
 type ConvertedResult = Extract<PkiFormatResult, { status: "converted" }>;
 
-const artifactNames: Record<PkiArtifactType, { zh: string; en: string }> = {
-  "x509-certificate": { zh: "X.509 证书", en: "X.509 certificate" },
-  "pkcs10-csr": { zh: "PKCS#10 CSR", en: "PKCS#10 CSR" },
-  "spki-public-key": { zh: "SPKI 公钥", en: "SPKI public key" },
-  "pkcs8-private-key": { zh: "PKCS#8 私钥", en: "PKCS#8 private key" },
-};
-
-const roleNames = {
-  signature: { zh: "签名算法", en: "Signature algorithm" },
-  "public-key": { zh: "公钥算法", en: "Public-key algorithm" },
-  "private-key": { zh: "私钥算法", en: "Private-key algorithm" },
-} as const;
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    chooseFile: zh ? "选择 PEM 或 DER 文件" : "Choose PEM or DER file",
-    convert: zh ? "识别并转换" : "Inspect and convert",
-    confirm: zh ? "确认对象类型" : "Confirm object type",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "PEM 对象" : "PEM object",
-    placeholder: zh
-      ? "粘贴单个 CERTIFICATE、CERTIFICATE REQUEST、PUBLIC KEY 或 PRIVATE KEY PEM 块"
-      : "Paste one CERTIFICATE, CERTIFICATE REQUEST, PUBLIC KEY, or PRIVATE KEY PEM block",
-    selectedFile: zh ? "已选择文件" : "Selected file",
-    removeFile: zh ? "移除所选文件" : "Remove selected file",
-    privacy: zh
-      ? "内容仅在浏览器本地处理。私钥不会进入历史、预设或工具传递；草稿默认关闭，开启后也仅保留在当前会话。"
-      : "Content is processed only in this browser. Private keys never enter history, presets, or tool handoff; drafts are off by default and remain session-only when enabled.",
-    offline: zh
-      ? "PKI 解析组件首次在线使用后可离线运行。"
-      : "The PKI parser works offline after its first online use.",
-    ambiguity: zh
-      ? "该 DER 结构匹配多个对象类型，请确认后继续。"
-      : "This DER structure matches more than one object type. Confirm the type to continue.",
-    objectType: zh ? "对象类型" : "Object type",
-    sourceFormat: zh ? "来源格式" : "Source format",
-    pemLabel: zh ? "规范化标签" : "Normalized label",
-    size: zh ? "DER 大小" : "DER size",
-    algorithms: zh ? "算法标识" : "Algorithm identifiers",
-    fingerprint: zh ? "DER SHA-256" : "DER SHA-256",
-    result: zh ? "封装摘要" : "Envelope summary",
-    pemOutput: zh ? "规范化 PEM" : "Normalized PEM",
-    privateHidden: zh
-      ? "私钥 PEM 默认隐藏。只有明确显示、复制或下载时才会暴露。"
-      : "Private-key PEM is hidden by default and exposed only by an explicit show, copy, or download action.",
-    showPrivate: zh ? "显示私钥 PEM" : "Show private-key PEM",
-    hidePrivate: zh ? "隐藏私钥 PEM" : "Hide private-key PEM",
-    copyPem: zh ? "复制 PEM" : "Copy PEM",
-    copyJson: zh ? "复制 JSON 摘要" : "Copy JSON summary",
-    copyFingerprint: zh ? "复制 SHA-256" : "Copy SHA-256",
-    downloadPem: zh ? "下载 PEM" : "Download PEM",
-    downloadDer: zh ? "下载 DER" : "Download DER",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    deepInspect: zh ? "打开深度检查工具" : "Open detailed inspector",
-    noEvaluation: zh
-      ? "此工具不评估信任链、签名有效性、密钥强度或用途。"
-      : "This tool does not evaluate trust chains, signature validity, key strength, or intended use.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "转换已取消。";
-  if (error.path === "timeout") return "转换超过 10 秒安全时限。";
-  if (error.path === "worker") return "PKI 解析组件不可用，请先联网使用一次。";
-  if (error.code === "LIMIT_EXCEEDED") return "输入不能超过 1 MiB。";
-  if (error.code === "EMPTY_INPUT") return "请输入一个 PEM 对象或选择文件。";
+  const errors = pemDerConverterErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
   if (error.message.includes("Encrypted private"))
-    return "首版不支持加密私钥。";
+    return errors.encryptedPrivate;
   if (error.message.includes("PKCS#1") || error.message.includes("SEC1")) {
-    return "首版不支持 PKCS#1 或 SEC1 旧式密钥。";
+    return errors.legacyKey;
   }
-  if (error.message.includes("single PEM")) return "首版只支持单个 PEM 块。";
-  if (error.path === "artifactHint") return "所选类型与 DER 结构不匹配。";
-  return "无法识别该对象，请检查 PEM/DER 类型和编码。";
+  if (error.message.includes("single PEM")) return errors.multiplePem;
+  if (error.path === "artifactHint") return errors.artifactMismatch;
+  return errors.fallback;
 }
 
 function fileStem(type: PkiArtifactType) {
@@ -146,7 +91,10 @@ export function PemDerConverter({
   locale: Locale;
   executor?: ToolExecutor<PkiFormatRequest, PkiFormatResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = pemDerConverterCopyFor(locale);
+  const errors = pemDerConverterErrorCopyFor(locale);
+  const artifactCopy = pemDerConverterArtifactCopyFor(locale);
+  const roleCopy = pemDerConverterRoleCopyFor(locale);
   const [source, setSource] = React.useState("");
   const [file, setFile] = React.useState<{
     name: string;
@@ -217,11 +165,7 @@ export function PemDerConverter({
     event.target.value = "";
     if (!selected) return;
     if (selected.size > pkiFormatInputByteLimit) {
-      toast.error(
-        locale === "zh"
-          ? "文件不能超过 1 MiB。"
-          : "Files are limited to 1 MiB.",
-      );
+      toast.error(errors.fileTooLarge);
       return;
     }
     try {
@@ -232,9 +176,7 @@ export function PemDerConverter({
       setSource("");
       resetOutput();
     } catch {
-      toast.error(
-        locale === "zh" ? "无法读取该文件。" : "Could not read the file.",
-      );
+      toast.error(errors.fileReadFailed);
     }
   }
 
@@ -357,7 +299,7 @@ export function PemDerConverter({
                 <SelectContent>
                   {candidates.map((candidate) => (
                     <SelectItem key={candidate} value={candidate}>
-                      {artifactNames[candidate][locale]}
+                      {artifactCopy[candidate]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -385,7 +327,7 @@ export function PemDerConverter({
                       : undefined
                   }
                 >
-                  {artifactNames[result.report.artifactType][locale]}
+                  {artifactCopy[result.report.artifactType]}
                 </Badge>
               </div>
               <dl className="grid gap-3 rounded-md border p-4 text-sm sm:grid-cols-2">
@@ -412,7 +354,7 @@ export function PemDerConverter({
                       key={`${algorithm.role}:${algorithm.oid}`}
                       className="font-mono text-xs"
                     >
-                      {roleNames[algorithm.role][locale]}: {algorithm.oid}
+                      {roleCopy[algorithm.role]}: {algorithm.oid}
                     </dd>
                   ))}
                 </div>

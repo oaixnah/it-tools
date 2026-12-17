@@ -20,6 +20,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  csrInspectorCopyFor,
+  csrInspectorErrorCopyFor,
+  csrInspectorFindingCopyFor,
+} from "@/lib/i18n/tool-copy/csr-inspector";
 import type {
   CsrFinding,
   CsrInspectionRequest,
@@ -31,121 +37,45 @@ import { copyText, downloadText } from "../text/text-tool-shared";
 import { csrWorkerExecutor } from "./worker-executor";
 import { ToolErrorAlert } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    chooseFile: zh ? "选择 CSR 文件" : "Choose CSR file",
-    inspect: zh ? "检查 CSR" : "Inspect CSR",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    copyReport: zh ? "复制 JSON 报告" : "Copy JSON report",
-    downloadReport: zh ? "下载 JSON" : "Download JSON",
-    downloadPem: zh ? "下载规范化 PEM" : "Download normalized PEM",
-    input: zh ? "PKCS#10 CSR" : "PKCS#10 CSR",
-    placeholder: zh
-      ? "粘贴单个 -----BEGIN CERTIFICATE REQUEST----- PEM 块"
-      : "Paste one -----BEGIN CERTIFICATE REQUEST----- PEM block",
-    selectedFile: zh ? "已选择文件" : "Selected file",
-    removeFile: zh ? "移除所选文件" : "Remove selected file",
-    privacy: zh
-      ? "CSR 仅在浏览器本地处理，可能包含姓名、邮箱、内部主机名或 challengePassword；草稿和历史仅在明确开启后保留于当前会话。"
-      : "CSRs are processed only in this browser and may contain names, email addresses, internal hostnames, or a challengePassword; drafts and history stay in this session only when explicitly enabled.",
-    offline: zh
-      ? "解析组件首次在线使用后可离线运行；不会回退到服务端。"
-      : "The parser works offline after its first online use and never falls back to a server.",
-    empty: zh
-      ? "粘贴或选择单个 CSR 以查看本地检查结果。"
-      : "Paste or choose one CSR to see local inspection results.",
-    localFindings: zh ? "本地检查结果" : "Local inspection findings",
-    noWarnings: zh ? "未发现本地规则警告" : "No local rule warnings",
-    warnings: zh ? "项警告" : "warnings",
-    identity: zh ? "请求主体" : "Requested identity",
-    subject: zh ? "主体" : "Subject",
-    cryptography: zh ? "签名与公钥" : "Signature and public key",
-    signature: zh ? "签名算法" : "Signature algorithm",
-    signatureStatus: zh ? "签名自校验" : "Self-signature verification",
-    valid: zh ? "有效" : "Valid",
-    invalid: zh ? "无效" : "Invalid",
-    indeterminate: zh ? "无法判断" : "Indeterminate",
-    publicKey: zh ? "公钥" : "Public key",
-    csrFingerprint: zh ? "CSR SHA-256" : "CSR SHA-256",
-    spkiFingerprint: zh ? "SPKI SHA-256" : "SPKI SHA-256",
-    attributes: zh ? "请求属性" : "Request attributes",
-    challengePassword: "challengePassword",
-    presentRedacted: zh ? "存在（值已隐藏）" : "Present (value redacted)",
-    notPresent: zh ? "不存在" : "Not present",
-    requestedExtensions: zh ? "请求扩展" : "Requested extensions",
-    sans: "Subject Alternative Names",
-    keyUsage: "Key Usage",
-    extendedKeyUsage: "Extended Key Usage",
-    constraints: "Basic Constraints",
-    unknownExtensions: zh ? "其他请求扩展" : "Other requested extensions",
-    ca: "CA",
-    endEntity: zh ? "终端实体" : "End entity",
-    none: "—",
-    policyNotice: zh
-      ? "请求扩展不表示 CA 已接受这些值；本工具不评价 CA 策略、身份所有权或是否会签发证书。"
-      : "Requested extensions do not mean a CA accepted them. This tool does not evaluate CA policy, identity ownership, or whether a certificate will be issued.",
-  };
-}
-
 function findingMessage(finding: CsrFinding, locale: Locale) {
-  const zh = locale === "zh";
+  const copy = csrInspectorFindingCopyFor(locale);
   const detail = finding.details ?? {};
-  const messages: Record<CsrFinding["code"], string> = {
-    SIGNATURE_INVALID: zh
-      ? "CSR 的自签名无效，内容可能已被篡改。"
-      : "The CSR self-signature is invalid; its contents may have been changed.",
-    SIGNATURE_INDETERMINATE: zh
-      ? "当前浏览器无法验证 CSR 自签名。"
-      : "This browser could not verify the CSR self-signature.",
-    WEAK_SIGNATURE_HASH: zh
-      ? `签名使用了兼容性哈希 ${detail.algorithm ?? ""}。`
-      : `The signature uses compatibility hash ${detail.algorithm ?? ""}.`,
-    UNKNOWN_SIGNATURE_ALGORITHM: zh
-      ? "无法识别签名算法。"
-      : "The signature algorithm is not recognized.",
-    WEAK_RSA_KEY: zh
-      ? `RSA 公钥只有 ${detail.bits ?? 0} 位，低于 2048 位。`
-      : `The RSA public key is ${detail.bits ?? 0} bits, below 2048 bits.`,
-    UNSUPPORTED_PUBLIC_KEY: zh
-      ? `公钥算法或曲线不在首版支持范围内：${detail.algorithm ?? "unknown"}。`
-      : `The public-key algorithm or curve is outside this version's supported set: ${detail.algorithm ?? "unknown"}.`,
-    UNKNOWN_CRITICAL_EXTENSION: zh
-      ? `存在未处理的 critical 请求扩展：${detail.oid ?? "unknown"}。`
-      : `An unprocessed critical requested extension is present: ${detail.oid ?? "unknown"}.`,
-    DUPLICATE_EXTENSION: zh
-      ? `请求扩展重复出现：${detail.oid ?? "unknown"}。`
-      : `A requested extension appears more than once: ${detail.oid ?? "unknown"}.`,
-    CA_CAPABILITY_REQUESTED: zh
-      ? "CSR 请求了 CA 证书或证书签名能力，请确认这符合预期。"
-      : "The CSR requests CA or certificate-signing capability; confirm that this is intentional.",
-    CHALLENGE_PASSWORD_PRESENT: zh
-      ? "CSR 包含 challengePassword；值已隐藏，请勿重复使用该密码。"
-      : "The CSR contains a challengePassword. Its value is redacted and should not be reused.",
-    CA_POLICY_NOT_EVALUATED: zh
-      ? "未评价 CA 策略、身份所有权或签发结果。"
-      : "CA policy, identity ownership, and issuance outcome were not evaluated.",
-  };
-  return messages[finding.code];
+  switch (finding.code) {
+    case "WEAK_SIGNATURE_HASH":
+      return formatLocalizedCopy(copy.WEAK_SIGNATURE_HASH, {
+        algorithm: String(detail.algorithm ?? ""),
+      });
+    case "WEAK_RSA_KEY":
+      return formatLocalizedCopy(copy.WEAK_RSA_KEY, {
+        bits: String(detail.bits ?? 0),
+      });
+    case "UNSUPPORTED_PUBLIC_KEY":
+      return formatLocalizedCopy(copy.UNSUPPORTED_PUBLIC_KEY, {
+        algorithm: String(detail.algorithm ?? "unknown"),
+      });
+    case "UNKNOWN_CRITICAL_EXTENSION":
+    case "DUPLICATE_EXTENSION":
+      return formatLocalizedCopy(copy[finding.code], {
+        oid: String(detail.oid ?? "unknown"),
+      });
+    default:
+      return copy[finding.code];
+  }
 }
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "CSR 检查已取消。";
-  if (error.path === "timeout") return "CSR 检查超过 10 秒安全时限。";
-  if (error.path === "worker")
-    return "CSR 解析组件不可用；请先联网打开并使用一次此工具。";
-  if (error.code === "LIMIT_EXCEEDED") return "CSR 输入不能超过 1 MiB。";
-  if (error.code === "EMPTY_INPUT") return "CSR 输入为空。";
-  if (error.message.includes("Private keys")) return "不接受私钥输入。";
-  if (error.message.includes("certificates"))
-    return "此工具不接受 X.509 证书。";
-  if (error.message.includes("Multiple"))
-    return "首版只支持单个 CSR，不接受多个 PEM 块。";
-  if (error.message.includes("Web Crypto"))
-    return "当前浏览器不支持 Web Crypto。";
-  return "无法解析该 PKCS#10 CSR，请检查 PEM/DER 格式。";
+  const errors = csrInspectorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.message.includes("Private keys")) return errors.privateKey;
+  if (error.message.includes("certificates")) return errors.certificate;
+  if (error.message.includes("Multiple")) return errors.multiple;
+  if (error.message.includes("Web Crypto")) return errors.webCrypto;
+  return errors.fallback;
 }
 
 function keyDescription(result: CsrInspectionResult) {
@@ -162,7 +92,8 @@ export function CsrInspector({
   locale: Locale;
   executor?: ToolExecutor<CsrInspectionRequest, CsrInspectionResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = csrInspectorCopyFor(locale);
+  const errors = csrInspectorErrorCopyFor(locale);
   const [source, setSource] = React.useState("");
   const [file, setFile] = React.useState<{
     name: string;
@@ -261,11 +192,7 @@ export function CsrInspector({
     event.target.value = "";
     if (!selected) return;
     if (selected.size > csrInputByteLimit) {
-      toast.error(
-        locale === "zh"
-          ? "CSR 文件不能超过 1 MiB。"
-          : "CSR files are limited to 1 MiB.",
-      );
+      toast.error(errors.fileTooLarge);
       return;
     }
     try {
@@ -276,11 +203,7 @@ export function CsrInspector({
       setSource("");
       resetResult();
     } catch {
-      toast.error(
-        locale === "zh"
-          ? "无法读取该 CSR 文件。"
-          : "Could not read the CSR file.",
-      );
+      toast.error(errors.fileReadFailed);
     }
   }
 
@@ -652,6 +575,7 @@ function FingerprintRow({
   label: string;
   value: string;
 }) {
+  const copy = csrInspectorCopyFor(locale);
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
@@ -661,7 +585,7 @@ function FingerprintRow({
           size="icon"
           variant="ghost"
           className="size-7 shrink-0"
-          aria-label={`${locale === "zh" ? "复制" : "Copy"} ${label}`}
+          aria-label={`${copy.copyPrefix} ${label}`}
           onClick={() => void copyText(value, locale)}
         >
           <Clipboard />

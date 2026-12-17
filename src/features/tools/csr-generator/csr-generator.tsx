@@ -29,6 +29,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  csrGeneratorCopyFor,
+  csrGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/csr-generator";
 import {
   csrGeneratorKeyInputByteLimit,
   type CsrGenerationRequest,
@@ -55,97 +60,19 @@ const emptySubject: CsrGeneratorSubject = {
   country: "",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "密钥来源" : "Key source",
-    generateMode: zh ? "生成新密钥" : "Generate a new key",
-    importMode: zh ? "导入私钥" : "Import a private key",
-    algorithm: zh ? "密钥算法" : "Key algorithm",
-    hash: zh ? "签名哈希" : "Signature hash",
-    rsaSize: zh ? "RSA 位数" : "RSA modulus",
-    curve: zh ? "EC 曲线" : "EC curve",
-    subject: zh ? "请求主体（Subject）" : "Requested subject",
-    commonName: zh ? "通用名称（CN）" : "Common name (CN)",
-    organization: zh ? "组织（O）" : "Organization (O)",
-    organizationalUnit: zh ? "组织单位（OU）" : "Organizational unit (OU)",
-    locality: zh ? "城市（L）" : "Locality (L)",
-    state: zh ? "省/州（ST）" : "State or province (ST)",
-    country: zh ? "国家代码（C）" : "Country code (C)",
-    countryPlaceholder: zh ? "例如 CN" : "For example, US",
-    san: "Subject Alternative Names",
-    addSan: zh ? "添加 SAN" : "Add SAN",
-    removeSan: zh ? "移除 SAN" : "Remove SAN",
-    sanType: zh ? "SAN 类型" : "SAN type",
-    sanValue: zh ? "SAN 值" : "SAN value",
-    dns: "DNS",
-    ip: "IP",
-    email: "Email",
-    url: "URI",
-    privateInput: zh ? "私有 JWK 或 PKCS#8 PEM" : "Private JWK or PKCS#8 PEM",
-    privatePlaceholder: zh
-      ? "粘贴私有 JWK 或单个 -----BEGIN PRIVATE KEY----- PEM 块"
-      : "Paste a private JWK or one -----BEGIN PRIVATE KEY----- PEM block",
-    chooseFile: zh ? "选择 PKCS#8/JWK 文件" : "Choose PKCS#8/JWK file",
-    selectedFile: zh ? "已选择私钥文件" : "Selected private-key file",
-    removeFile: zh ? "移除所选私钥文件" : "Remove selected private-key file",
-    generate: zh ? "生成 CSR" : "Generate CSR",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    privacy: zh
-      ? "Subject、SAN 和私钥只在当前浏览器中处理。私钥、CSR 和表单不会写入草稿、预设或历史。"
-      : "Subject, SAN, and private keys are processed only in this browser. Keys, CSRs, and form values are not saved to drafts, presets, or history.",
-    offline: zh
-      ? "生成组件首次在线使用后可离线运行，不会回退到服务端。"
-      : "The generator works offline after its first online use and never falls back to a server.",
-    result: zh ? "已验证的 PKCS#10 CSR" : "Verified PKCS#10 CSR",
-    copyCsr: zh ? "复制 CSR PEM" : "Copy CSR PEM",
-    downloadCsrPem: zh ? "下载 CSR PEM" : "Download CSR PEM",
-    downloadCsrDer: zh ? "下载 CSR DER" : "Download CSR DER",
-    signature: zh ? "签名" : "Signature",
-    publicKey: zh ? "公钥" : "Public key",
-    subjectResult: zh ? "请求主体" : "Requested subject",
-    csrFingerprint: "CSR SHA-256",
-    spkiFingerprint: "SPKI SHA-256",
-    requestedSans: zh ? "请求的 SAN" : "Requested SANs",
-    generatedKey: zh ? "新生成的密钥材料" : "Newly generated key material",
-    privateWarning: zh
-      ? "此私钥未加密。仅在安全位置保存；任何获得该文件的人都可以使用它。"
-      : "This private key is not encrypted. Store it securely; anyone who obtains it can use it.",
-    revealPrivate: zh ? "显示私钥导出" : "Reveal private-key exports",
-    hidePrivate: zh ? "隐藏私钥导出" : "Hide private-key exports",
-    copyPrivate: zh ? "复制 PKCS#8 PEM" : "Copy PKCS#8 PEM",
-    downloadPrivatePem: zh ? "下载私钥 PEM" : "Download private-key PEM",
-    downloadPrivateDer: zh ? "下载私钥 DER" : "Download private-key DER",
-    downloadPublicPem: zh ? "下载公钥 PEM" : "Download public-key PEM",
-    downloadPublicDer: zh ? "下载公钥 DER" : "Download public-key DER",
-    caNotice: zh
-      ? "CSR 只包含你填写的 Subject 和 SAN。CA 可以忽略或替换请求值；本工具不验证身份或保证签发。"
-      : "The CSR requests only the Subject and SAN values entered here. A CA may ignore or replace them; this tool does not validate identity or guarantee issuance.",
-    fileTooLarge: zh
-      ? "私钥文件不能超过 1 MiB。"
-      : "Private-key files are limited to 1 MiB.",
-    fileReadFailed: zh
-      ? "无法读取私钥文件。"
-      : "Could not read the private-key file.",
-  };
-}
-
 function localizeError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "CSR 生成已取消。";
-  if (error.path === "timeout") return "CSR 生成超过 30 秒安全时限。";
-  if (error.path === "worker")
-    return "生成组件不可用；请先联网使用一次此工具。";
-  if (error.code === "LIMIT_EXCEEDED") return "输入超过安全限制。";
-  if (error.code === "EMPTY_INPUT") return "至少填写一项 Subject 或 SAN。";
-  if (error.message.includes("Country"))
-    return "国家代码必须是两个 ASCII 字母。";
-  if (error.message.includes("Punycode"))
-    return "DNS 名称必须使用 ASCII 或 Punycode。";
+  const errors = csrGeneratorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.message.includes("Country")) return errors.country;
+  if (error.message.includes("Punycode")) return errors.punycode;
   if (error.message.includes("private") || error.path === "privateKey")
-    return "需要有效的私有 JWK 或 PKCS#8 私钥，且算法配置必须匹配。";
-  return `无法生成 CSR：${error.message}`;
+    return errors.privateKey;
+  return formatLocalizedCopy(errors.fallback, { message: error.message });
 }
 
 function wipeResult(result: CsrGenerationResult | null) {
@@ -166,7 +93,8 @@ export function CsrGenerator({
   locale: Locale;
   executor?: ToolExecutor<CsrGenerationRequest, CsrGenerationResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = csrGeneratorCopyFor(locale);
+  const errors = csrGeneratorErrorCopyFor(locale);
   const [mode, setMode] = React.useState<Mode>("generate");
   const [keyAlgorithm, setKeyAlgorithm] =
     React.useState<CsrGeneratorKeyAlgorithm>("ecdsa");
@@ -233,7 +161,7 @@ export function CsrGenerator({
     event.target.value = "";
     if (!selected) return;
     if (selected.size > csrGeneratorKeyInputByteLimit) {
-      toast.error(copy.fileTooLarge);
+      toast.error(errors.fileTooLarge);
       return;
     }
     try {
@@ -243,7 +171,7 @@ export function CsrGenerator({
       setPrivateSource("");
       discardResult();
     } catch {
-      toast.error(copy.fileReadFailed);
+      toast.error(errors.fileReadFailed);
     }
   }
 

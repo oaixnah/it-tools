@@ -29,6 +29,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  selfSignedCertificateGeneratorCopyFor,
+  selfSignedCertificateGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/self-signed-certificate-generator";
 import type {
   CsrGeneratorKeyAlgorithm,
   CsrGeneratorSanEntry,
@@ -59,106 +64,22 @@ const emptySubject: CsrGeneratorSubject = {
   country: "",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "密钥来源" : "Key source",
-    generateMode: zh ? "生成新密钥" : "Generate a new key",
-    importMode: zh ? "导入私钥" : "Import a private key",
-    profile: zh ? "证书用途" : "Certificate profile",
-    server: zh ? "TLS 服务端" : "TLS server",
-    client: zh ? "TLS 客户端" : "TLS client",
-    both: zh ? "TLS 服务端 + 客户端" : "TLS server + client",
-    algorithm: zh ? "密钥算法" : "Key algorithm",
-    hash: zh ? "签名哈希" : "Signature hash",
-    rsaSize: zh ? "RSA 位数" : "RSA modulus",
-    curve: zh ? "EC 曲线" : "EC curve",
-    validity: zh ? "有效天数" : "Validity days",
-    subject: zh ? "证书主体（Subject）" : "Certificate subject",
-    commonName: zh ? "通用名称（CN）" : "Common name (CN)",
-    organization: zh ? "组织（O）" : "Organization (O)",
-    organizationalUnit: zh ? "组织单位（OU）" : "Organizational unit (OU)",
-    locality: zh ? "城市（L）" : "Locality (L)",
-    state: zh ? "省/州（ST）" : "State or province (ST)",
-    country: zh ? "国家代码（C）" : "Country code (C)",
-    countryPlaceholder: zh ? "例如 CN" : "For example, US",
-    san: "Subject Alternative Names",
-    addSan: zh ? "添加 SAN" : "Add SAN",
-    removeSan: zh ? "移除 SAN" : "Remove SAN",
-    sanType: zh ? "SAN 类型" : "SAN type",
-    sanValue: zh ? "SAN 值" : "SAN value",
-    privateInput: zh ? "私有 JWK 或 PKCS#8 PEM" : "Private JWK or PKCS#8 PEM",
-    privatePlaceholder: zh
-      ? "粘贴私有 JWK 或单个 -----BEGIN PRIVATE KEY----- PEM 块"
-      : "Paste a private JWK or one -----BEGIN PRIVATE KEY----- PEM block",
-    chooseFile: zh ? "选择 PKCS#8/JWK 文件" : "Choose PKCS#8/JWK file",
-    selectedFile: zh ? "已选择私钥文件" : "Selected private-key file",
-    removeFile: zh ? "移除所选私钥文件" : "Remove selected private-key file",
-    generate: zh ? "生成证书" : "Generate certificate",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    privacy: zh
-      ? "Subject、SAN、证书和私钥只在当前浏览器中处理，不写入草稿、预设或执行历史。"
-      : "Subject, SANs, certificates, and private keys are processed only in this browser and are not saved to drafts, presets, or execution history.",
-    offline: zh
-      ? "生成组件首次在线使用后可离线运行，不会回退到服务端。"
-      : "The generator works offline after its first online use and never falls back to a server.",
-    trustWarning: zh
-      ? "自签名证书不会自动获得浏览器或系统信任，仅用于你控制的开发和测试环境。"
-      : "Self-signed certificates are not automatically trusted by browsers or operating systems. Use them only in development or test environments you control.",
-    scopeWarning: zh
-      ? "本工具固定生成 CA=false 的终端证书，不提供根 CA、CSR 签发、证书链或自定义扩展。"
-      : "This tool always creates CA=false end-entity certificates. It does not create root CAs, sign CSRs, build chains, or expose custom extensions.",
-    result: zh ? "已验证的自签名证书" : "Verified self-signed certificate",
-    copyCertificate: zh ? "复制证书 PEM" : "Copy certificate PEM",
-    downloadCertificatePem: zh ? "下载证书 PEM" : "Download certificate PEM",
-    downloadCertificateDer: zh ? "下载证书 DER" : "Download certificate DER",
-    downloadReport: zh ? "下载 JSON 报告" : "Download JSON report",
-    signature: zh ? "签名" : "Signature",
-    publicKey: zh ? "公钥" : "Public key",
-    subjectResult: zh ? "证书主体" : "Certificate subject",
-    validityResult: zh ? "有效期" : "Validity",
-    sansResult: zh ? "SAN" : "SANs",
-    generatedKey: zh ? "新生成的密钥材料" : "Newly generated key material",
-    privateWarning: zh
-      ? "此私钥未加密。仅在安全位置保存；任何获得该文件的人都可以使用它。"
-      : "This private key is not encrypted. Store it securely; anyone who obtains it can use it.",
-    revealPrivate: zh ? "显示私钥导出" : "Reveal private-key exports",
-    hidePrivate: zh ? "隐藏私钥导出" : "Hide private-key exports",
-    copyPrivate: zh ? "复制 PKCS#8 PEM" : "Copy PKCS#8 PEM",
-    downloadPrivatePem: zh ? "下载私钥 PEM" : "Download private-key PEM",
-    downloadPrivateDer: zh ? "下载私钥 DER" : "Download private-key DER",
-    downloadPublicPem: zh ? "下载公钥 PEM" : "Download public-key PEM",
-    downloadPublicDer: zh ? "下载公钥 DER" : "Download public-key DER",
-    fileTooLarge: zh
-      ? "私钥文件不能超过 1 MiB。"
-      : "Private-key files are limited to 1 MiB.",
-    fileReadFailed: zh
-      ? "无法读取私钥文件。"
-      : "Could not read the private-key file.",
-  };
-}
-
 function localizeError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "证书生成已取消。";
-  if (error.path === "timeout") return "证书生成超过 30 秒安全时限。";
-  if (error.path === "worker")
-    return "生成组件不可用；请先联网使用一次此工具。";
-  if (error.code === "LIMIT_EXCEEDED") return "输入超过安全限制。";
-  if (error.code === "EMPTY_INPUT") return "至少填写一项 Subject 或 SAN。";
-  if (error.path === "subjectAlternativeNames")
-    return "TLS 服务端证书至少需要一个 DNS 或 IP SAN。";
-  if (error.path === "validityDays")
-    return "有效天数必须是 1 到 3650 之间的整数。";
-  if (error.message.includes("Country"))
-    return "国家代码必须是两个 ASCII 字母。";
-  if (error.message.includes("Punycode"))
-    return "DNS 名称必须使用 ASCII 或 Punycode。";
+  const errors = selfSignedCertificateGeneratorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.path === "subjectAlternativeNames") return errors.sanRequired;
+  if (error.path === "validityDays") return errors.validityDays;
+  if (error.message.includes("Country")) return errors.country;
+  if (error.message.includes("Punycode")) return errors.punycode;
   if (error.message.includes("private") || error.path === "privateKey") {
-    return "需要有效的私有 JWK 或 PKCS#8 私钥，且算法配置必须匹配。";
+    return errors.privateKey;
   }
-  return `无法生成证书：${error.message}`;
+  return formatLocalizedCopy(errors.fallback, { message: error.message });
 }
 
 function wipeResult(result: SelfSignedCertificateGenerationResult | null) {
@@ -182,7 +103,8 @@ export function SelfSignedCertificateGenerator({
     SelfSignedCertificateGenerationResult
   >;
 }) {
-  const copy = copyFor(locale);
+  const copy = selfSignedCertificateGeneratorCopyFor(locale);
+  const errors = selfSignedCertificateGeneratorErrorCopyFor(locale);
   const [mode, setMode] = React.useState<Mode>("generate");
   const [profile, setProfile] =
     React.useState<SelfSignedCertificateProfile>("tls-server");
@@ -255,7 +177,7 @@ export function SelfSignedCertificateGenerator({
     event.target.value = "";
     if (!selected) return;
     if (selected.size > selfSignedCertificateKeyInputByteLimit) {
-      toast.error(copy.fileTooLarge);
+      toast.error(errors.fileTooLarge);
       return;
     }
     try {
@@ -265,7 +187,7 @@ export function SelfSignedCertificateGenerator({
       setPrivateSource("");
       discardResult();
     } catch {
-      toast.error(copy.fileReadFailed);
+      toast.error(errors.fileReadFailed);
     }
   }
 
