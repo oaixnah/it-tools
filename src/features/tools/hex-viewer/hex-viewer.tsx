@@ -28,6 +28,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  hexViewerCopyFor,
+  hexViewerErrorCopyFor,
+} from "@/lib/i18n/tool-copy/hex-viewer";
 import { parseHexOffset } from "@/lib/tools/file-inspection/hex";
 import type {
   HexPageResult,
@@ -42,60 +46,15 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择文件" : "Choose file",
-    selected: zh ? "已选择文件" : "Selected file",
-    view: zh ? "查看页面" : "View page",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    inputTitle: zh ? "本地二进制文件" : "Local binary file",
-    inputDescription: zh
-      ? "每次只读取从指定偏移开始的最多 256 字节。"
-      : "Reads at most 256 bytes starting at the selected offset.",
-    privacy: zh
-      ? "文件可从兼容工具在当前应用内存中接收；文件和页面内容不上传、不记录、不持久化。"
-      : "A file can arrive from a compatible tool through current app memory. The file and page content are never uploaded, logged, or persisted.",
-    empty: zh
-      ? "选择文件后查看第一页。"
-      : "Choose a file to view its first page.",
-    offset: zh
-      ? "起始偏移（十进制或 0x Hex）"
-      : "Start offset (decimal or 0x Hex)",
-    resultTitle: zh ? "十六进制页面" : "Hex page",
-    resultDescription: zh
-      ? "固定每行 16 字节；不可打印 ASCII 显示为点号。"
-      : "Fixed at 16 bytes per row; non-printable ASCII is shown as a dot.",
-    address: zh ? "地址" : "Address",
-    hex: "Hex",
-    ascii: "ASCII",
-    tableRegion: zh ? "可滚动十六进制页面数据" : "Scrollable Hex page data",
-    pageMeta: zh ? "页面范围" : "Page range",
-    bytesRead: zh ? "已读取字节" : "Bytes read",
-    first: zh ? "首页" : "First page",
-    previous: zh ? "上一页" : "Previous page",
-    next: zh ? "下一页" : "Next page",
-    last: zh ? "末页" : "Last page",
-    copy: zh ? "复制当前页" : "Copy current page",
-    download: zh ? "下载当前页" : "Download current page",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyFile: zh
-      ? "文件为空，没有可显示的字节。"
-      : "The file is empty and has no bytes to display.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "十六进制页面读取已取消。";
-  if (error.path === "offset")
-    return "偏移必须是文件范围内的安全十进制或 0x 十六进制整数。";
-  if (error.path === "timeout") return "页面读取超过 30 秒安全时限。";
-  if (error.path === "worker")
-    return "文件检查组件不可用；请先联网打开并使用一次此工具。";
-  if (error.path === "file") return "无法读取所选文件。";
-  return "无法读取该十六进制页面。";
+  const errors = hexViewerErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "offset") return errors.offset;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function HexViewer({
@@ -105,7 +64,7 @@ export function HexViewer({
   locale: Locale;
   executor?: ToolExecutor<HexPageWorkerRequest, HexPageResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = hexViewerCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

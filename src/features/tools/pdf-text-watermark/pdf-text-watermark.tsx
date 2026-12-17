@@ -31,6 +31,10 @@ import {
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pdfTextWatermarkCopyFor,
+  pdfTextWatermarkErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pdf-text-watermark";
+import {
   maximumPdfFileBytes,
   maximumPdfWatermarkTextCharacters,
   pdfTextWatermarkFontSizes,
@@ -63,60 +67,16 @@ const defaults = {
   rotation: -45 as PdfTextWatermarkRotation,
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择 PDF" : "Choose PDF",
-    replace: zh ? "更换 PDF" : "Replace PDF",
-    apply: zh ? "添加文字水印" : "Add text watermark",
-    cancel: zh ? "取消" : "Cancel",
-    reset: zh ? "重置" : "Reset",
-    download: zh ? "下载水印 PDF" : "Download watermarked PDF",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源 PDF 与水印" : "Source PDF and watermark",
-    inputDescription: zh
-      ? "使用 Helvetica 在每一页中央添加受控文字水印。"
-      : "Add a controlled Helvetica text watermark to the center of every page.",
-    text: zh ? "水印文字" : "Watermark text",
-    textHelp: zh
-      ? "1–120 个可打印 ASCII 字符；首版不支持中文或其他 Unicode 字体。"
-      : "1–120 printable ASCII characters. Unicode fonts are not supported in this version.",
-    size: zh ? "字号" : "Font size",
-    opacity: zh ? "不透明度" : "Opacity",
-    color: zh ? "颜色（六位 HEX）" : "Color (six-digit HEX)",
-    rotation: zh ? "旋转角度" : "Rotation",
-    empty: zh
-      ? "选择一个 PDF 并设置水印。"
-      : "Choose one PDF and configure the watermark.",
-    privacy: zh
-      ? "PDF、水印文字和结果只保留在当前应用内存中；结果可发送到兼容 PDF 工具，不上传、不记录、不持久化。"
-      : "The PDF, watermark text, and result stay only in current app memory. The result can be sent to compatible PDF tools and is never uploaded, logged, or persisted.",
-    limits: zh
-      ? "25 MiB、2,000 页、100 MiB 输出和 60 秒；写入会使现有数字签名失效。"
-      : "25 MiB, 2,000 pages, 100 MiB output, and 60 seconds. Writing invalidates existing digital signatures.",
-    resultTitle: zh ? "水印结果" : "Watermark result",
-    resultDescription: zh
-      ? "全部页面使用同一居中水印，固定输出 watermarked.pdf。"
-      : "Every page receives the same centered watermark. Produces watermarked.pdf.",
-    noResult: zh
-      ? "添加水印后可在这里下载。"
-      : "Add the watermark to download the result here.",
-    pages: zh ? "页" : "pages",
-    fileTooLarge: zh
-      ? "PDF 不能超过 25 MiB。"
-      : "The PDF must not exceed 25 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.path === "timeout") return "PDF 水印写入超过 60 秒安全时限。";
-  if (error.path === "text") return "水印必须是 1–120 个可打印 ASCII 字符。";
+  const errors = pdfTextWatermarkErrorCopyFor(locale);
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "text") return errors.text;
   if (["fontSize", "opacity", "color", "rotation"].includes(error.path ?? ""))
-    return "请选择受支持的字号、不透明度、六位 HEX 颜色和角度。";
-  if (error.path === "output") return "水印结果超过 100 MiB 输出上限。";
-  if (error.path === "file") return "请选择有效、未加密且在资源上限内的 PDF。";
-  return "无法向所选 PDF 添加文字水印。";
+    return errors.style;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function PdfTextWatermark({
@@ -129,7 +89,7 @@ export function PdfTextWatermark({
     PdfTextWatermarkResult
   >;
 }) {
-  const c = copyFor(locale);
+  const c = pdfTextWatermarkCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

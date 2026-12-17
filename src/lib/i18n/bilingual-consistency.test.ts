@@ -29,7 +29,9 @@ import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-anal
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
+import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
@@ -43,6 +45,7 @@ import { pdfMetadataInspectorCopyBundle } from "./tool-copy/pdf-metadata-inspect
 import { pdfMetadataRemoverCopyBundle } from "./tool-copy/pdf-metadata-remover";
 import { pdfPageExtractorCopyBundle } from "./tool-copy/pdf-page-extractor";
 import { pdfPageOrganizerCopyBundle } from "./tool-copy/pdf-page-organizer";
+import { pdfTextWatermarkCopyBundle } from "./tool-copy/pdf-text-watermark";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
@@ -53,6 +56,7 @@ import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
+import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspector";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
@@ -360,6 +364,10 @@ describe("bilingual copy consistency", () => {
       archiveCreator: archiveCreatorCopyBundle,
       archiveEntryExtractor: archiveEntryExtractorCopyBundle,
       archiveInspector: archiveInspectorCopyBundle,
+      fileTypeInspector: fileTypeInspectorCopyBundle,
+      hexViewer: hexViewerCopyBundle,
+      pdfTextWatermark: pdfTextWatermarkCopyBundle,
+      textEncodingInspector: textEncodingInspectorCopyBundle,
       envInspector: envInspectorCopyBundle,
       dockerfileAnalyzer: dockerfileAnalyzerCopyBundle,
       dockerComposeAnalyzer: dockerComposeAnalyzerCopyBundle,
