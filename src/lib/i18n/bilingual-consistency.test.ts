@@ -14,6 +14,9 @@ import {
   workspaceDictionaries,
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
+import { archiveCreatorCopyBundle } from "./tool-copy/archive-creator";
+import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extractor";
+import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
@@ -354,6 +357,9 @@ describe("bilingual copy consistency", () => {
   it("keeps tool copy bundles complete and aligned", () => {
     const problems: string[] = [];
     const bundles = {
+      archiveCreator: archiveCreatorCopyBundle,
+      archiveEntryExtractor: archiveEntryExtractorCopyBundle,
+      archiveInspector: archiveInspectorCopyBundle,
       envInspector: envInspectorCopyBundle,
       dockerfileAnalyzer: dockerfileAnalyzerCopyBundle,
       dockerComposeAnalyzer: dockerComposeAnalyzerCopyBundle,
