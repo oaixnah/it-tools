@@ -33,11 +33,16 @@ import {
   type FileTypeBatchReportItem,
 } from "@/lib/tools/file-inspection/file-type-batch";
 import type {
-  FileTypeConsistency,
   FileTypeInspectionResult,
   FileTypeWorkerRequest,
 } from "@/lib/tools/file-inspection/types";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  fileTypeBatchCopyFor,
+  fileTypeBatchErrorCopyFor,
+  fileTypeConsistencyCopyFor,
+} from "@/lib/i18n/tool-copy/file-type-inspector";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../text/text-tool-shared";
 import { ToolResultCard, ToolResultEmpty } from "../tool-feedback-shared";
@@ -50,63 +55,22 @@ const fileTypeBatchLimits = {
   maximumRetainedOutputBytes: maximumFileTypeBatchRetainedOutputBytes,
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
+function batchCopyFor(locale: Locale) {
+  const copy = fileTypeBatchCopyFor(locale);
   return {
     ...commonNonImageFileBatchCopy(locale),
-    choose: zh ? "选择文件类型批次" : "Choose file type batch",
-    inputTitle: zh ? "本地文件批次" : "Local file batch",
-    inputDescription: zh
-      ? "每个文件只读取最多 64 KiB 文件头；单项和整批均受 100 MiB 预算限制。"
-      : "Only up to 64 KiB of each file header is read; both each item and the batch are bounded by a 100 MiB budget.",
-    empty: zh
-      ? "选择 2–100 个任意类型文件；文件只保留在当前页面内存中。"
-      : "Choose 2–100 files of any type. Files stay only in current page memory.",
-    selectedFiles: zh ? "已选择的文件类型批次" : "Selected file type batch",
-    start: zh ? "批量检查文件类型" : "Inspect file type batch",
-    tooFew: zh
-      ? "批量模式至少需要 2 个文件；单个文件请使用“单文件”输入类型。"
-      : 'Batch mode needs at least 2 files. Use the "Single file" input type for one file.',
-    tooMany: zh
-      ? `每批最多 ${maximumFileTypeBatchItems} 个文件。`
-      : `A batch can contain at most ${maximumFileTypeBatchItems} files.`,
-    fileTooLarge: zh
-      ? "每个批次文件不能超过 100 MiB。"
-      : "Each batch file must not exceed 100 MiB.",
-    batchTooLarge: zh
-      ? "批量文件总大小不能超过 100 MiB。"
-      : "Batch files must not exceed 100 MiB in total.",
-    queueFailed: zh
-      ? "无法创建安全批次，请检查文件名和资源限制。"
-      : "The safe batch could not be created. Check file names and resource limits.",
-    resultTitle: zh ? "批量文件类型报告" : "Batch file type report",
-    resultDescription: zh
-      ? "Magic Number 是主要证据；扩展名和浏览器 MIME 仅用于比较。"
-      : "Magic Number is the primary evidence; extension and browser MIME are compared only.",
-    noResults: zh
-      ? "开始后可在这里查看逐项进度、声明冲突和检查报告。"
-      : "Start the batch to see per-file progress, claim conflicts, and reports.",
+    ...copy,
+    tooMany: formatLocalizedCopy(copy.tooMany, {
+      maximum: maximumFileTypeBatchItems,
+    }),
     conflicts: (count: number) =>
-      zh
-        ? `声明冲突 ${count}`
-        : `${count} claim conflict${count === 1 ? "" : "s"}`,
-    consistency: {
-      matched: zh ? "声明一致" : "Claims match",
-      conflict: zh ? "声明冲突" : "Claims conflict",
-      "magic-only": zh ? "仅 Magic 可识别" : "Magic only",
-      unverified: zh ? "声明未经验证" : "Claims unverified",
-      ambiguous: zh ? "Magic 结果不唯一" : "Ambiguous magic",
-      unknown: zh ? "未知类型" : "Unknown type",
-    } satisfies Record<FileTypeConsistency, string>,
-    unknown: zh ? "未知类型" : "Unknown type",
-    diagnostics: zh ? "诊断" : "diagnostics",
+      formatLocalizedCopy(copy.conflicts, {
+        count,
+        suffix: count === 1 ? "" : "s",
+      }),
+    consistency: fileTypeConsistencyCopyFor(locale),
     downloadItem: (name: string) =>
-      zh ? `下载 ${name} 的 JSON 报告` : `Download JSON report for ${name}`,
-    copyManifest: zh ? "复制总清单" : "Copy manifest",
-    downloadManifest: zh ? "下载总清单" : "Download manifest",
-    privacy: zh
-      ? "文件名、原始字节和检查报告不上传、不记录、不持久化；总清单仅在你主动复制或下载时带出。"
-      : "File names, raw bytes, and reports are never uploaded, logged, or persisted; the manifest leaves only when you explicitly copy or download it.",
+      formatLocalizedCopy(copy.downloadItem, { name }),
   };
 }
 
@@ -115,13 +79,13 @@ function itemDownloadName(ordinal: number) {
 }
 
 function localizeItemError(error: ToolError | undefined, locale: Locale) {
-  if (!error)
-    return locale === "zh" ? "文件检查失败。" : "File inspection failed.";
+  const errors = fileTypeBatchErrorCopyFor(locale);
+  if (!error) return errors.missing;
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "文件检查已取消。";
-  if (error.code === "LIMIT_EXCEEDED") return "文件或执行时间超过安全限制。";
-  if (error.path === "file") return "无法读取所选文件。";
-  return "文件检查失败。";
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function FileTypeBatch({
@@ -131,7 +95,7 @@ export function FileTypeBatch({
   locale: Locale;
   executor: ToolExecutor<FileTypeWorkerRequest, FileTypeInspectionResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = batchCopyFor(locale);
   const batch = useNonImageFileBatchWorkbench<
     FileTypeInspectionResult,
     FileTypeBatchManifestArtifact

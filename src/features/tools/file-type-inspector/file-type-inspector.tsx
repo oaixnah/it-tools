@@ -31,8 +31,13 @@ import {
 } from "@/components/ui/select";
 import { useToolFileInput } from "@/components/layout/tool-workspace-provider";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  fileTypeConsistencyCopyFor,
+  fileTypeInspectorCopyFor,
+  fileTypeInspectorDiagnosticCopyFor,
+  fileTypeInspectorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/file-type-inspector";
 import type {
-  FileTypeDiagnosticCode,
   FileTypeInspectionResult,
   FileTypeWorkerRequest,
 } from "@/lib/tools/file-inspection/types";
@@ -46,102 +51,14 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inputType: zh ? "输入类型" : "Input type",
-    singleFile: zh ? "单文件" : "Single file",
-    batchFiles: zh ? "批量文件" : "File batch",
-    choose: zh ? "选择文件" : "Choose file",
-    selected: zh ? "已选择文件" : "Selected file",
-    inspect: zh ? "检查文件类型" : "Inspect file type",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    copy: zh ? "复制 JSON 报告" : "Copy JSON report",
-    download: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "本地文件" : "Local file",
-    inputDescription: zh
-      ? "选择一个文件；只读取最多 64 KiB 文件头。"
-      : "Choose one file; only up to 64 KiB of its header is read.",
-    privacy: zh
-      ? "文件可从兼容工具在当前应用内存中接收；文件名、原始字节、预览和报告不上传、不记录、不持久化。"
-      : "A file can arrive from a compatible tool through current app memory. Its name, raw bytes, preview, and report are never uploaded, logged, or persisted.",
-    empty: zh ? "选择文件后开始检查。" : "Choose a file to begin.",
-    resultTitle: zh ? "文件类型报告" : "File type report",
-    resultDescription: zh
-      ? "Magic Number 是主要证据；扩展名和浏览器 MIME 仅用于比较。"
-      : "Magic Number is the primary evidence; extension and browser MIME are compared only.",
-    fileSize: zh ? "文件大小" : "File size",
-    extension: zh ? "扩展名声明" : "Extension claim",
-    mime: zh ? "浏览器 MIME 声明" : "Browser MIME claim",
-    magic: "Magic Number",
-    confidence: zh ? "置信度" : "Confidence",
-    inspected: zh ? "已检查字节" : "Inspected bytes",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    none: zh ? "无" : "None",
-    unknown: zh ? "未知" : "Unknown",
-    recognized: zh ? "已识别" : "Recognized",
-    unrecognized: zh ? "未识别" : "Unrecognized",
-  };
-}
-
-const consistencyCopy: Record<
-  Locale,
-  Record<FileTypeInspectionResult["report"]["consistency"], string>
-> = {
-  zh: {
-    matched: "声明一致",
-    conflict: "声明冲突",
-    "magic-only": "仅 Magic 可识别",
-    unverified: "声明未经验证",
-    ambiguous: "Magic 结果不唯一",
-    unknown: "未知类型",
-  },
-  en: {
-    matched: "Claims match",
-    conflict: "Claims conflict",
-    "magic-only": "Magic only",
-    unverified: "Claims unverified",
-    ambiguous: "Ambiguous magic",
-    unknown: "Unknown type",
-  },
-};
-
-const diagnosticCopy: Record<Locale, Record<FileTypeDiagnosticCode, string>> = {
-  zh: {
-    EMPTY_FILE: "文件为空，没有可检查的内容。",
-    TRUNCATED_SIGNATURE: "文件头看起来像已知签名，但数据不足。",
-    UNKNOWN_SIGNATURE: "文件头没有匹配首版签名表。",
-    AMBIGUOUS_MAGIC: "文件头同时匹配多个不同格式。",
-    UNRECOGNIZED_EXTENSION: "扩展名不在首版映射表中。",
-    UNRECOGNIZED_MIME: "浏览器 MIME 不在首版映射表中。",
-    CLAIM_CONFLICT: "扩展名或浏览器 MIME 与 Magic Number 不一致。",
-  },
-  en: {
-    EMPTY_FILE: "The file is empty and has no content to inspect.",
-    TRUNCATED_SIGNATURE:
-      "The header resembles a known signature but is incomplete.",
-    UNKNOWN_SIGNATURE:
-      "The header does not match this version's signature table.",
-    AMBIGUOUS_MAGIC: "The header matches more than one distinct format.",
-    UNRECOGNIZED_EXTENSION:
-      "The extension is not in this version's mapping table.",
-    UNRECOGNIZED_MIME:
-      "The browser MIME is not in this version's mapping table.",
-    CLAIM_CONFLICT:
-      "The extension or browser MIME conflicts with Magic Number.",
-  },
-};
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "文件检查已取消。";
-  if (error.path === "timeout") return "文件检查超过 30 秒安全时限。";
-  if (error.path === "worker")
-    return "文件检查组件不可用；请先联网打开并使用一次此工具。";
-  if (error.path === "file") return "无法读取所选文件。";
-  return "无法检查该文件。";
+  const errors = fileTypeInspectorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 function ClaimValue({
@@ -176,7 +93,9 @@ export function FileTypeInspector({
   locale: Locale;
   executor?: ToolExecutor<FileTypeWorkerRequest, FileTypeInspectionResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = fileTypeInspectorCopyFor(locale);
+  const consistencyCopy = fileTypeConsistencyCopyFor(locale);
+  const diagnosticCopy = fileTypeInspectorDiagnosticCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [inputKind, setInputKind] = React.useState<"single" | "batch">(
@@ -352,7 +271,7 @@ export function FileTypeInspector({
                       : "outline"
                   }
                 >
-                  {consistencyCopy[locale][result.report.consistency]}
+                  {consistencyCopy[result.report.consistency]}
                 </Badge>
               ) : null
             }
@@ -444,7 +363,7 @@ export function FileTypeInspector({
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                       {result.report.diagnostics.map((item) => (
                         <li key={`${item.code}-${item.path}`}>
-                          {diagnosticCopy[locale][item.code]}
+                          {diagnosticCopy[item.code]}
                         </li>
                       ))}
                     </ul>
