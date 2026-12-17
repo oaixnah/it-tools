@@ -23,8 +23,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  archiveInspectorCopyFor,
+  archiveInspectorDiagnosticCopyFor,
+  archiveInspectorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/archive-inspector";
 import type {
-  ArchiveDiagnosticCode,
   ArchiveInspectionResult,
   ArchiveWorkerRequest,
 } from "@/lib/tools/file-inspection/archive-types";
@@ -38,97 +42,15 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择归档文件" : "Choose archive",
-    selected: zh ? "已选择文件" : "Selected file",
-    inspect: zh ? "检查归档" : "Inspect archive",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    copy: zh ? "复制 JSON 报告" : "Copy JSON report",
-    download: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "本地归档文件" : "Local archive file",
-    inputDescription: zh
-      ? "只读检查 ZIP、TAR 或 Gzip 的结构元数据，不解压内容。"
-      : "Read ZIP, TAR, or Gzip structure metadata without extracting content.",
-    privacy: zh
-      ? "归档可从兼容工具在当前应用内存中接收；归档、条目名称和报告不上传、不记录、不持久化。"
-      : "An archive can arrive from a compatible tool through current app memory. The archive, entry names, and report are never uploaded, logged, or persisted.",
-    limits: zh
-      ? "最多列出 10,000 个条目并读取 8 MiB 目录或头部数据。"
-      : "Lists at most 10,000 entries and reads at most 8 MiB of directory or header data.",
-    empty: zh ? "选择归档文件后开始检查。" : "Choose an archive to begin.",
-    resultTitle: zh ? "归档结构报告" : "Archive structure report",
-    resultDescription: zh
-      ? "报告仅包含结构元数据；加密条目只标记，不尝试破解。"
-      : "The report contains structure metadata only. Encrypted entries are flagged, never cracked.",
-    format: zh ? "格式" : "Format",
-    fileSize: zh ? "文件大小" : "File size",
-    inspectedBytes: zh ? "已检查元数据" : "Inspected metadata",
-    declaredEntries: zh ? "声明条目数" : "Declared entries",
-    listedEntries: zh ? "已列出条目" : "Listed entries",
-    encryptedEntries: zh ? "加密条目" : "Encrypted entries",
-    entries: zh ? "条目" : "Entries",
-    entryTable: zh ? "可滚动归档条目表" : "Scrollable archive entry table",
-    path: zh ? "路径" : "Path",
-    kind: zh ? "类型" : "Kind",
-    size: zh ? "原始大小" : "Original size",
-    compressed: zh ? "压缩大小" : "Compressed size",
-    method: zh ? "方法" : "Method",
-    modified: zh ? "修改时间" : "Modified",
-    encrypted: zh ? "加密" : "Encrypted",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    none: zh ? "无" : "None",
-    unknown: zh ? "未知" : "Unknown",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-  };
-}
-
-const diagnosticCopy: Record<Locale, Record<ArchiveDiagnosticCode, string>> = {
-  zh: {
-    EMPTY_FILE: "文件为空，没有可检查的归档结构。",
-    UNSUPPORTED_FORMAT: "文件不是首版支持的 ZIP、TAR 或 Gzip 格式。",
-    TRUNCATED_ARCHIVE: "归档结构被截断，无法继续安全读取。",
-    CORRUPT_STRUCTURE: "归档目录或头部结构无效。",
-    ENCRYPTED_ENTRY: "归档包含加密条目；本工具不会解密或破解。",
-    RESOURCE_LIMIT: "已达到 10,000 条目或 8 MiB 元数据安全上限。",
-    UNSUPPORTED_ZIP64: "归档使用当前版本不完整支持的 ZIP64 元数据。",
-    UNSUPPORTED_MULTIDISK: "当前版本不支持多磁盘 ZIP。",
-    NAME_ENCODING_FALLBACK:
-      "部分 ZIP 条目名称缺少 UTF-8 标记，已使用安全替代解码。",
-  },
-  en: {
-    EMPTY_FILE: "The file is empty and has no archive structure to inspect.",
-    UNSUPPORTED_FORMAT:
-      "The file is not a ZIP, TAR, or Gzip archive supported by this version.",
-    TRUNCATED_ARCHIVE:
-      "The archive structure is truncated and cannot be read safely.",
-    CORRUPT_STRUCTURE: "The archive directory or header structure is invalid.",
-    ENCRYPTED_ENTRY:
-      "The archive contains encrypted entries. This tool never decrypts or cracks them.",
-    RESOURCE_LIMIT:
-      "The 10,000-entry or 8 MiB metadata safety limit was reached.",
-    UNSUPPORTED_ZIP64:
-      "The archive uses ZIP64 metadata not fully supported by this version.",
-    UNSUPPORTED_MULTIDISK:
-      "Multi-disk ZIP archives are not supported by this version.",
-    NAME_ENCODING_FALLBACK:
-      "Some ZIP entry names lack a UTF-8 flag and use safe fallback decoding.",
-  },
-};
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "归档检查已取消。";
-  if (error.path === "timeout") return "归档检查超过 30 秒安全时限。";
-  if (error.path === "worker")
-    return "文件检查组件不可用；请先联网打开并使用一次此工具。";
-  if (error.path === "metadata") return "归档元数据超过 8 MiB 安全上限。";
-  if (error.path === "file") return "无法读取所选归档文件。";
-  return "无法检查该归档。";
+  const errors = archiveInspectorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.path === "metadata") return errors.metadata;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function ArchiveInspector({
@@ -138,7 +60,8 @@ export function ArchiveInspector({
   locale: Locale;
   executor?: ToolExecutor<ArchiveWorkerRequest, ArchiveInspectionResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = archiveInspectorCopyFor(locale);
+  const diagnosticCopy = archiveInspectorDiagnosticCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);
@@ -385,9 +308,7 @@ export function ArchiveInspector({
                       className="bg-muted/35 rounded-md border p-3 text-sm"
                     >
                       <Badge variant="outline">{item.code}</Badge>
-                      <p className="mt-2">
-                        {diagnosticCopy[locale][item.code]}
-                      </p>
+                      <p className="mt-2">{diagnosticCopy[item.code]}</p>
                     </li>
                   ))}
                 </ul>

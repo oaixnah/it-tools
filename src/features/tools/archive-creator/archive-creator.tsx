@@ -26,6 +26,10 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  archiveCreatorCopyFor,
+  archiveCreatorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/archive-creator";
+import {
   maximumArchiveCreationFileBytes,
   maximumArchiveCreationFiles,
   maximumArchiveCreationInputBytes,
@@ -58,56 +62,15 @@ const formatNames: Record<ArchiveCreationFormat, string> = {
   "tar-gzip": "TAR.GZ",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "添加文件" : "Add files",
-    create: zh ? "创建归档" : "Create archive",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    remove: zh ? "移除" : "Remove",
-    path: zh ? "归档路径" : "Archive path",
-    format: zh ? "输出格式" : "Output format",
-    download: zh ? "下载归档" : "Download archive",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "文件与归档格式" : "Files and archive format",
-    inputDescription: zh
-      ? "把 1–100 个普通文件确定性打包为 ZIP、TAR 或 TAR.GZ。"
-      : "Package 1–100 regular files deterministically as ZIP, TAR, or TAR.GZ.",
-    empty: zh ? "添加至少一个文件。" : "Add at least one file.",
-    privacy: zh
-      ? "文件可从兼容工具在当前应用内存中接收；文件、路径和结果不上传、不记录、不持久化，归档结果可继续发送。"
-      : "A file can arrive from a compatible tool through current app memory. Files, paths, and results are never uploaded, logged, or persisted, and created archives can be sent onward.",
-    limits: zh
-      ? "最多 100 个文件；单文件 25 MiB、输入与输出各 100 MiB。源时间、权限和所有者不会写入归档。"
-      : "Up to 100 files; 25 MiB per file and 100 MiB total input/output. Source timestamps, permissions, and ownership are not stored.",
-    resultTitle: zh ? "创建结果" : "Created archive",
-    resultDescription: zh
-      ? "条目按路径排序，使用固定元数据和固定下载名。"
-      : "Entries are path-sorted with fixed metadata and a fixed download name.",
-    noResult: zh
-      ? "归档创建完成后可在这里下载。"
-      : "Create an archive to download it here.",
-    files: zh ? "个文件" : "files",
-    fileTooLarge: zh
-      ? "每个文件不能超过 25 MiB。"
-      : "Each file must be no larger than 25 MiB.",
-    tooMany: zh ? "一次最多添加 100 个文件。" : "Add at most 100 files.",
-    totalTooLarge: zh
-      ? "输入文件总计不能超过 100 MiB。"
-      : "Input files must not exceed 100 MiB in total.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "归档创建已取消。";
-  if (error.path === "timeout") return "归档创建超过 60 秒安全时限。";
-  if (error.path === "format") return "请选择 ZIP、TAR 或 TAR.GZ。";
-  if (error.path === "output") return "归档超过 100 MiB 输出上限。";
-  if (error.path?.endsWith(".path"))
-    return "归档路径必须唯一、相对且不含穿越、反斜杠或控制字符。";
-  return "无法安全创建归档，请检查文件数量、大小和路径。";
+  const errors = archiveCreatorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "format") return errors.format;
+  if (error.path === "output") return errors.output;
+  if (error.path?.endsWith(".path")) return errors.path;
+  return errors.fallback;
 }
 
 export function ArchiveCreator({
@@ -117,7 +80,7 @@ export function ArchiveCreator({
   locale: Locale;
   executor?: ToolExecutor<ArchiveCreationRequest, CreatedArchive>;
 }) {
-  const copy = copyFor(locale);
+  const copy = archiveCreatorCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const nextId = React.useRef(1);
   const controllerRef = React.useRef<AbortController | null>(null);
