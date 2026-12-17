@@ -24,6 +24,10 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pdfPageExtractorCopyFor,
+  pdfPageExtractorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pdf-page-extractor";
+import {
   maximumPdfFileBytes,
   type PdfExtractResult,
   type PdfExtractWorkerRequest,
@@ -37,59 +41,15 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择 PDF" : "Choose PDF",
-    replace: zh ? "更换 PDF" : "Replace PDF",
-    extract: zh ? "提取页面" : "Extract pages",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    download: zh ? "下载提取 PDF" : "Download extracted PDF",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源 PDF 与页范围" : "Source PDF and page ranges",
-    inputDescription: zh
-      ? "按声明顺序提取单页或范围；降序范围和重复页会原样保留。"
-      : "Extract pages and ranges in declared order. Descending ranges and duplicates are preserved.",
-    selection: zh ? "页面与范围" : "Pages and ranges",
-    placeholder: "1,3-5,8-6",
-    selectionHelp: zh
-      ? "使用英文逗号分隔，例如 1,3-5,8-6；最多展开为 2,000 页。"
-      : "Separate entries with commas, for example 1,3-5,8-6. Expands to at most 2,000 pages.",
-    empty: zh
-      ? "选择一个 PDF 后输入页范围。"
-      : "Choose one PDF and enter page ranges.",
-    privacy: zh
-      ? "文件、页范围和结果只保留在当前浏览器内存中，不上传、不记录，也不进入历史或工作区。"
-      : "The file, page ranges, and result remain only in browser memory. They are never uploaded, logged, or written to history or the workspace.",
-    limits: zh
-      ? "单文件 25 MiB、最多提取 2,000 页、输出 100 MiB；加密或损坏的 PDF 会被拒绝。"
-      : "25 MiB input, 2,000 extracted pages, and 100 MiB output. Encrypted or malformed PDFs are rejected.",
-    resultTitle: zh ? "提取结果" : "Extraction result",
-    resultDescription: zh
-      ? "生成固定名 extracted-pages.pdf；修改会使现有数字签名失效。"
-      : "Produces extracted-pages.pdf. Modification invalidates existing digital signatures.",
-    noResult: zh
-      ? "提取完成后可在这里下载结果。"
-      : "Extract pages to download the result here.",
-    sourcePages: zh ? "源页数" : "source pages",
-    extractedPages: zh ? "提取页数" : "extracted pages",
-    order: zh ? "输出页序" : "Output page order",
-    fileTooLarge: zh
-      ? "PDF 不能超过 25 MiB。"
-      : "The PDF must not exceed 25 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "PDF 页面提取已取消。";
-  if (error.path === "timeout") return "PDF 页面提取超过 60 秒安全时限。";
-  if (error.path?.startsWith("selection"))
-    return "页范围无效、越界或展开后超过 2,000 页。";
-  if (error.path === "output") return "提取结果超过 100 MiB 输出上限。";
-  if (error.path === "file") return "请选择有效、未加密且在资源上限内的 PDF。";
-  return "无法提取所选 PDF 页面。";
+  const errors = pdfPageExtractorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path?.startsWith("selection")) return errors.selection;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function PdfPageExtractor({
@@ -99,7 +59,7 @@ export function PdfPageExtractor({
   locale: Locale;
   executor?: ToolExecutor<PdfExtractWorkerRequest, PdfExtractResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = pdfPageExtractorCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

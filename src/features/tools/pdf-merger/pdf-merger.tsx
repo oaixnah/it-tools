@@ -26,6 +26,10 @@ import {
 } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pdfMergerCopyFor,
+  pdfMergerErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pdf-merger";
+import {
   maximumPdfFileBytes,
   maximumPdfFiles,
   maximumPdfTotalInputBytes,
@@ -41,57 +45,15 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "添加 PDF" : "Add PDFs",
-    merge: zh ? "合并 PDF" : "Merge PDFs",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    remove: zh ? "移除" : "Remove",
-    moveUp: zh ? "上移" : "Move up",
-    moveDown: zh ? "下移" : "Move down",
-    download: zh ? "下载合并 PDF" : "Download merged PDF",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "PDF 文件与顺序" : "PDF files and order",
-    inputDescription: zh
-      ? "按列表顺序合并 2–20 个 PDF；可在处理前调整顺序。"
-      : "Merge 2–20 PDFs in list order. Reorder them before processing.",
-    empty: zh ? "至少添加两个 PDF 文件。" : "Add at least two PDF files.",
-    privacy: zh
-      ? "文件只在此浏览器的可取消 Worker 中处理，不上传、不记录，也不进入草稿、历史或工作区。"
-      : "Files are processed only in a cancellable browser Worker. They are never uploaded, logged, or written to drafts, history, or the workspace.",
-    limits: zh
-      ? "单文件 25 MiB、总计 75 MiB、最多 2,000 页；加密或损坏的 PDF 会被拒绝。"
-      : "25 MiB per file, 75 MiB total, and 2,000 pages. Encrypted or malformed PDFs are rejected.",
-    resultTitle: zh ? "合并结果" : "Merged result",
-    resultDescription: zh
-      ? "生成固定名 merged.pdf；任何 PDF 修改都会使现有数字签名失效。"
-      : "Produces the fixed name merged.pdf. Any PDF modification invalidates existing digital signatures.",
-    noResult: zh
-      ? "合并完成后可在这里下载结果。"
-      : "Merge files to download the result here.",
-    files: zh ? "文件" : "files",
-    pages: zh ? "页" : "pages",
-    fileTooLarge: zh
-      ? "每个 PDF 不能超过 25 MiB。"
-      : "Each PDF must not exceed 25 MiB.",
-    tooMany: zh ? "一次最多选择 20 个 PDF。" : "Choose at most 20 PDFs.",
-    totalTooLarge: zh
-      ? "所选 PDF 总计不能超过 75 MiB。"
-      : "Selected PDFs must not exceed 75 MiB in total.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "PDF 合并已取消。";
-  if (error.path === "timeout") return "PDF 合并超过 60 秒安全时限。";
-  if (error.path === "pages") return "所选 PDF 总页数超过 2,000 页。";
-  if (error.path === "output") return "合并结果超过 100 MiB 输出上限。";
-  if (error.path === "files")
-    return "请检查 PDF 数量、格式、加密状态或文件结构。";
-  return "无法合并所选 PDF。";
+  const errors = pdfMergerErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "pages") return errors.pages;
+  if (error.path === "output") return errors.output;
+  if (error.path === "files") return errors.files;
+  return errors.fallback;
 }
 
 export function PdfMerger({
@@ -101,7 +63,7 @@ export function PdfMerger({
   locale: Locale;
   executor?: ToolExecutor<PdfMergeWorkerRequest, PdfMergeResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = pdfMergerCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [files, setFiles] = React.useState<File[]>([]);
