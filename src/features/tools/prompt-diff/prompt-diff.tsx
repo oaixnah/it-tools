@@ -28,6 +28,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  promptDiffCopyFor,
+  promptDiffErrorCopyFor,
+} from "@/lib/i18n/tool-copy/prompt-diff";
+import {
   promptDiffMaxUtf8BytesPerSide,
   type PromptDiffRequest,
   type PromptDiffResult,
@@ -45,57 +49,16 @@ const samples = {
     "You are a concise TypeScript coding assistant.\nReturn valid JSON with summary and risks fields.\n",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    granularity: zh ? "差异粒度" : "Granularity",
-    lines: zh ? "行级" : "Lines",
-    words: zh ? "词级" : "Words",
-    ignoreWhitespace: zh ? "忽略空白" : "Ignore whitespace",
-    normalizeLineEndings: zh ? "统一换行符" : "Normalize line endings",
-    swap: zh ? "交换" : "Swap",
-    compare: zh ? "比较 Prompt" : "Compare prompts",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    comparing: zh ? "本地比较中…" : "Comparing locally…",
-    original: zh ? "原始 Prompt" : "Original prompt",
-    revised: zh ? "修订 Prompt" : "Revised prompt",
-    placeholder: zh ? "粘贴 Prompt…" : "Paste a prompt…",
-    privacy: zh
-      ? "两个 Prompt 与可视差异仅保留在当前页面内存中，不上传、不进入历史或工作区。"
-      : "Both prompts and the visual diff stay only in this page's memory: no upload, history, or workspace persistence.",
-    limit: zh
-      ? "每侧最多 1 MiB UTF-8；大小写始终敏感，复杂度超限时安全停止。"
-      : "Each side is limited to 1 MiB of UTF-8; comparison is always case-sensitive and stops safely at the complexity limit.",
-    result: zh ? "Prompt 差异" : "Prompt difference",
-    empty: zh
-      ? "比较后在此显示差异。"
-      : "Compare the prompts to see their difference.",
-    added: zh ? "新增" : "Added",
-    removed: zh ? "删除" : "Removed",
-    changed: zh ? "修改" : "Changed",
-    unchanged: zh ? "未变" : "Unchanged",
-    diffRegion: zh ? "可聚焦 Prompt 差异" : "Focusable prompt difference",
-    reportNotice: zh
-      ? "JSON 报告只含计数、选项和统计，不含 Prompt 或差异文本。"
-      : "The JSON report contains only counts, options, and statistics—never prompt or diff text.",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请至少输入一个 Prompt 版本。";
-  if (error.code === "CANCELLED") return "Prompt 比较已取消。";
+  const errors = promptDiffErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.code === "CANCELLED") return errors.cancelled;
   if (error.code === "LIMIT_EXCEEDED" && error.path)
-    return `${error.path === "left" ? "原始" : "修订"} Prompt 不能超过 1 MiB UTF-8。`;
-  if (error.code === "LIMIT_EXCEEDED")
-    return "Prompt 差异过于复杂，已安全停止。";
-  if (error.code === "INVALID_INPUT")
-    return "Prompt 不能包含空字节等二进制内容。";
-  return "无法完成 Prompt 比较。";
+    return error.path === "left" ? errors.leftLimit : errors.rightLimit;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.code === "INVALID_INPUT") return errors.invalidInput;
+  return errors.fallback;
 }
 
 export function PromptDiff({
@@ -105,7 +68,7 @@ export function PromptDiff({
   locale: Locale;
   executor?: ToolExecutor<PromptDiffRequest, PromptDiffResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = promptDiffCopyFor(locale);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [left, setLeft] = React.useState(samples.left);
   const [right, setRight] = React.useState(samples.right);

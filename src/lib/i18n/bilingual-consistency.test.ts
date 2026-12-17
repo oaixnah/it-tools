@@ -38,8 +38,10 @@ import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
+import { llmTokenizerCopyBundle } from "./tool-copy/llm-tokenizer";
 import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
+import { openAiDefinitionCopyBundle } from "./tool-copy/openai-definition";
 import { pdfMergerCopyBundle } from "./tool-copy/pdf-merger";
 import { pdfMetadataInspectorCopyBundle } from "./tool-copy/pdf-metadata-inspector";
 import { pdfMetadataRemoverCopyBundle } from "./tool-copy/pdf-metadata-remover";
@@ -48,6 +50,8 @@ import { pdfPageOrganizerCopyBundle } from "./tool-copy/pdf-page-organizer";
 import { pdfTextWatermarkCopyBundle } from "./tool-copy/pdf-text-watermark";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
+import { promptDiffCopyBundle } from "./tool-copy/prompt-diff";
+import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-template";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
@@ -60,6 +64,7 @@ import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspe
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
+import { tokenCostEstimatorCopyBundle } from "./tool-copy/token-cost-estimator";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
@@ -410,6 +415,11 @@ describe("bilingual copy consistency", () => {
       qrCodeGenerator: qrCodeGeneratorCopyBundle,
       retailBarcodeGenerator: retailBarcodeGeneratorCopyBundle,
       wifiQrGenerator: wifiQrGeneratorCopyBundle,
+      llmTokenizer: llmTokenizerCopyBundle,
+      promptDiff: promptDiffCopyBundle,
+      promptVariableTemplate: promptVariableTemplateCopyBundle,
+      openAiDefinition: openAiDefinitionCopyBundle,
+      tokenCostEstimator: tokenCostEstimatorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

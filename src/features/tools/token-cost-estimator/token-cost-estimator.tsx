@@ -29,6 +29,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  tokenCostEstimatorCopyFor,
+  tokenCostEstimatorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/token-cost-estimator";
 import { openAiModelCatalog } from "@/lib/tools/ai-development/catalog";
 import { executeTokenCostEstimator } from "@/lib/tools/ai-development/token-cost";
 import type {
@@ -53,65 +57,15 @@ const initialInputs: TokenInputs = {
   outputTokens: "10000",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inputTitle: zh ? "Token 用量" : "Token usage",
-    inputDescription: zh
-      ? "输入四类 Token 数，并使用版本化离线目录估算费用。"
-      : "Enter four token buckets and estimate cost from the versioned offline catalog.",
-    model: zh ? "模型" : "Model",
-    compareAll: zh ? "比较全部 GPT-5.6 模型" : "Compare all GPT-5.6 models",
-    uncachedInput: zh ? "非缓存输入 Token" : "Uncached input tokens",
-    cachedInput: zh ? "缓存读取 Token" : "Cached-read tokens",
-    cacheWrite: zh ? "缓存写入 Token" : "Cache-write tokens",
-    output: zh ? "输出 Token" : "Output tokens",
-    estimate: zh ? "估算成本" : "Estimate cost",
-    clear: zh ? "清空" : "Clear",
-    privacy: zh
-      ? "工具只接受计数，不接受 Prompt；计数和报告仅保留在当前页面内存，不进入历史或工作区。"
-      : "The tool accepts counts, not prompts. Counts and reports stay only in page memory, with no history or workspace persistence.",
-    cacheBoundary: zh
-      ? "缓存写入费率 = 普通输入费率 × 1.25；缓存读取使用目录中的独立费率。"
-      : "Cache-write rate equals the regular input rate × 1.25; cached reads use the catalog's separate rate.",
-    longBoundary: zh
-      ? "三类输入合计超过 272,000 Token 时，全部输入费率 × 2，输出费率 × 1.5。"
-      : "When the three input buckets total more than 272,000 tokens, all input rates are × 2 and output is × 1.5.",
-    estimateBoundary: zh
-      ? "这是基于离线快照的确定性估算，不是账单；不含服务层级、Batch、其他模态、税费或平台舍入。"
-      : "This is a deterministic offline snapshot estimate, not a bill. It excludes service tiers, Batch, other modalities, taxes, and platform rounding.",
-    resultTitle: zh ? "成本估算" : "Cost estimates",
-    resultDescription: zh
-      ? "金额固定为 8 位小数；费率单位为 USD / 百万 Token。"
-      : "Amounts use fixed 8-decimal precision; rates are USD per million tokens.",
-    empty: zh
-      ? "输入 Token 数并开始估算。"
-      : "Enter token counts and estimate.",
-    totalInput: zh ? "输入合计" : "Total input",
-    totalTokens: zh ? "Token 合计" : "Total tokens",
-    catalogAsOf: zh ? "目录日期" : "Catalog as of",
-    longContext: zh ? "长上下文费率" : "Long-context rate",
-    standardContext: zh ? "标准费率" : "Standard rate",
-    estimatedTotal: zh ? "估算合计" : "Estimated total",
-    rates: zh ? "有效费率" : "Effective rates",
-    costs: zh ? "逐项金额" : "Cost breakdown",
-    copyJson: zh ? "复制 JSON" : "Copy JSON",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    copyCsv: zh ? "复制 CSV" : "Copy CSV",
-    downloadCsv: zh ? "下载 CSV" : "Download CSV",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.path === "model") return "请选择版本化目录中的模型。";
-  if (error.code === "EMPTY_INPUT") return "请至少输入一项 Token 数。";
-  if (error.code === "INVALID_INPUT") return "Token 数必须是非负安全整数。";
-  if (error.path === "outputTokens") return "输出 Token 超过模型上限。";
-  if (error.path === "totalTokens")
-    return "输入与输出 Token 合计超过模型上下文或安全整数范围。";
-  return "无法按当前目录估算 Token 成本。";
+  const errors = tokenCostEstimatorErrorCopyFor(locale);
+  if (error.path === "model") return errors.model;
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.code === "INVALID_INPUT") return errors.invalidInput;
+  if (error.path === "outputTokens") return errors.outputTokens;
+  if (error.path === "totalTokens") return errors.totalTokens;
+  return errors.fallback;
 }
 
 function toNumber(value: string) {
@@ -119,7 +73,7 @@ function toNumber(value: string) {
 }
 
 export function TokenCostEstimator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = tokenCostEstimatorCopyFor(locale);
   const [model, setModel] = React.useState<TokenCostModelSelection>("all");
   const [inputs, setInputs] = React.useState<TokenInputs>(initialInputs);
   const [result, setResult] = React.useState<TokenCostResult | null>(null);

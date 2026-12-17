@@ -31,6 +31,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  llmTokenizerCopyFor,
+  llmTokenizerErrorCopyFor,
+} from "@/lib/i18n/tool-copy/llm-tokenizer";
 import { openAiModelCatalog } from "@/lib/tools/ai-development/catalog";
 import {
   tokenizerMaxUtf8Bytes,
@@ -47,64 +51,16 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inputTitle: zh ? "纯文本输入" : "Plain-text input",
-    inputDescription: zh
-      ? "选择版本化模型并在本地计算 o200k_base Token。"
-      : "Choose a versioned model and count o200k_base tokens locally.",
-    model: zh ? "OpenAI 模型" : "OpenAI model",
-    text: zh ? "待计数文本" : "Text to count",
-    placeholder: zh
-      ? "粘贴 Prompt 或其他纯文本…"
-      : "Paste a prompt or other plain text…",
-    count: zh ? "计算 Token" : "Count tokens",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    counting: zh ? "本地计算中…" : "Counting locally…",
-    privacy: zh
-      ? "文本与报告仅保留在当前页面内存中，不上传、不进入历史或工作区。"
-      : "Text and reports stay only in this page's memory: no upload, history, or workspace persistence.",
-    limit: zh
-      ? "输入上限为 1 MiB UTF-8；Worker 最长运行 30 秒。"
-      : "Input is limited to 1 MiB of UTF-8 data; the Worker has a 30-second ceiling.",
-    boundaryTitle: zh ? "计数边界" : "Counting boundary",
-    boundary: zh
-      ? "这是纯文本本地计数，不包含图片、文件、消息边界、工具 Schema 或完整 API 请求开销。"
-      : "This is local plain-text counting. It excludes images, files, message framing, tool schemas, and other full API request overhead.",
-    resultTitle: zh ? "Token 与上下文报告" : "Token and context report",
-    resultDescription: zh
-      ? "目录日期、模型上限与编码器均来自版本化离线契约。"
-      : "Catalog date, model limits, and encoding come from the versioned offline contract.",
-    empty: zh ? "输入文本并开始计算。" : "Enter text and start counting.",
-    tokens: zh ? "Token 数" : "Tokens",
-    characters: zh ? "Unicode 字符" : "Unicode characters",
-    bytes: zh ? "UTF-8 字节" : "UTF-8 bytes",
-    contextWindow: zh ? "上下文窗口" : "Context window",
-    remaining: zh ? "剩余上下文" : "Remaining context",
-    maxOutput: zh ? "最大输出" : "Maximum output",
-    contextUsage: zh ? "上下文占比" : "Context usage",
-    catalogAsOf: zh ? "目录日期" : "Catalog as of",
-    encoding: zh ? "编码器" : "Encoding",
-    scope: zh ? "范围" : "Scope",
-    plainTextOnly: zh ? "仅纯文本" : "Plain text only",
-    copy: zh ? "复制 JSON 报告" : "Copy JSON report",
-    download: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入需要计数的纯文本。";
-  if (error.path === "modelId") return "请选择版本化目录中的模型。";
-  if (error.path === "text") return "纯文本不能超过 1 MiB UTF-8 数据。";
-  if (error.code === "CANCELLED") return "Token 计算已取消。";
-  if (error.path === "worker")
-    return "Tokenizer 运行时不可用；请先联网打开并使用一次此工具。";
-  if (error.code === "LIMIT_EXCEEDED") return "Token 计算超过 30 秒安全时限。";
-  return "本地 Tokenizer 无法完成计数。";
+  const errors = llmTokenizerErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
+  if (error.path === "modelId") return errors.modelId;
+  if (error.path === "text") return errors.text;
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  return errors.fallback;
 }
 
 function reportJson(result: TokenizerResult) {
@@ -118,7 +74,7 @@ export function LlmTokenizer({
   locale: Locale;
   executor?: ToolExecutor<TokenizerRequest, TokenizerResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = llmTokenizerCopyFor(locale);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [modelId, setModelId] = React.useState<OpenAiModelId>(
     openAiModelCatalog.models[0]!.id,
