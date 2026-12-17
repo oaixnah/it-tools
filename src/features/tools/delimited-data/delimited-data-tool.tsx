@@ -35,6 +35,7 @@ import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provide
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import type { DelimitedDataDictionary } from "@/lib/i18n/dictionaries";
+import { delimitedDataCopyFor } from "@/lib/i18n/tool-copy/delimited-data";
 import { dataFormatExamples } from "@/lib/tools/data-format/examples";
 import type { DataFormat } from "@/lib/tools/data-format/types";
 import type {
@@ -87,6 +88,7 @@ function LegacyDelimitedDataTool({
   onAdvanced: () => void;
 }) {
   const [input, setInput] = React.useState("");
+  const uiCopy = delimitedDataCopyFor(locale);
   const [hasHeader, setHasHeader] = React.useState(true);
   const [sourceDataset, setSourceDataset] =
     React.useState<DelimitedDataset | null>(null);
@@ -397,7 +399,7 @@ function LegacyDelimitedDataTool({
           disabled={isProcessing}
         >
           <Table2 />
-          {locale === "zh" ? "完整表格工作台" : "Full table workspace"}
+          {uiCopy.fullTableWorkspace}
         </Button>
         <Button
           size="sm"

@@ -26,6 +26,7 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { getEditorHistoryControls } from "@/features/tools/editor-history";
 import { copyText } from "@/lib/clipboard";
+import { advancedTableWorkbenchCopyFor } from "@/lib/i18n/tool-copy/delimited-data";
 import { downloadBlob } from "../download-shared";
 import { advancedTableWorkerExecutor } from "./advanced-worker-executor";
 import type { DataFormat } from "@/lib/tools/data-format/types";
@@ -48,74 +49,6 @@ const formats: TabularFormat[] = [
   "sql",
   "xlsx",
 ];
-const labels = {
-  zh: {
-    back: "基础查看",
-    single: "清洗与转换",
-    merge: "合并",
-    split: "拆分",
-    parse: "解析",
-    input: "主数据",
-    secondary: "第二数据源",
-    source: "输入格式",
-    export: "导出",
-    file: "选择文件",
-    table: "表格预览",
-    column: "列",
-    rename: "重命名",
-    type: "类型",
-    apply: "应用转换",
-    remove: "删除列",
-    left: "左移",
-    right: "右移",
-    dedupe: "按列去重",
-    append: "追加",
-    inner: "内连接",
-    leftJoin: "左连接",
-    full: "全连接",
-    rows: "每份行数",
-    group: "按列值",
-    runSplit: "拆分",
-    processing: "处理中…",
-    cancel: "取消",
-    copy: "复制",
-    download: "下载",
-    sheet: "工作表",
-  },
-  en: {
-    back: "Basic viewer",
-    single: "Clean & convert",
-    merge: "Merge",
-    split: "Split",
-    parse: "Parse",
-    input: "Primary data",
-    secondary: "Second source",
-    source: "Input format",
-    export: "Export",
-    file: "Choose file",
-    table: "Table preview",
-    column: "Column",
-    rename: "Rename",
-    type: "Type",
-    apply: "Apply transform",
-    remove: "Remove column",
-    left: "Move left",
-    right: "Move right",
-    dedupe: "Deduplicate by column",
-    append: "Append",
-    inner: "Inner join",
-    leftJoin: "Left join",
-    full: "Full join",
-    rows: "Rows per part",
-    group: "Group by column",
-    runSplit: "Split",
-    processing: "Processing…",
-    cancel: "Cancel",
-    copy: "Copy",
-    download: "Download",
-    sheet: "Worksheet",
-  },
-} as const;
 
 export function AdvancedTableWorkbench({
   initialFormat,
@@ -128,7 +61,7 @@ export function AdvancedTableWorkbench({
   onBack: () => void;
   formatNames: Record<DataFormat, string>;
 }) {
-  const t = labels[locale];
+  const t = advancedTableWorkbenchCopyFor(locale);
   const [mode, setMode] = React.useState<"single" | "merge" | "split">(
     "single",
   );
