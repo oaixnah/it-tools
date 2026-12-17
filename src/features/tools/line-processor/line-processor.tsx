@@ -15,6 +15,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  lineProcessorCopyFor,
+  lineProcessorOperationLabelsFor,
+} from "@/lib/i18n/tool-copy/line-processor";
+import { textToolSharedCopyFor } from "@/lib/i18n/tool-copy/text-tool-shared";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type {
   LineTransformOptions,
@@ -22,7 +27,6 @@ import type {
   TextToolResponse,
 } from "@/lib/tools/text/types";
 import {
-  commonLabels,
   copyText,
   downloadText,
   InputPanel,
@@ -32,16 +36,6 @@ import {
 
 type LineOperation = LineTransformOptions["operation"];
 const example = "line10\nline2\nAda\nLinus\nAda\n\nline1\n";
-const operationLabels: Record<LineOperation, { zh: string; en: string }> = {
-  sort: { zh: "行排序", en: "Sort lines" },
-  deduplicate: { zh: "行去重", en: "Remove duplicates" },
-  reverse: { zh: "反转行序", en: "Reverse lines" },
-  filter: { zh: "筛选行", en: "Filter lines" },
-  number: { zh: "添加编号", en: "Number lines" },
-  affix: { zh: "前后缀", en: "Prefix / suffix" },
-  "remove-blank": { zh: "清理空行", en: "Remove blank lines" },
-  replace: { zh: "批量替换", en: "Replace text" },
-};
 
 export function LineProcessor({
   locale,
@@ -50,6 +44,9 @@ export function LineProcessor({
   locale: Locale;
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
+  const uiCopy = lineProcessorCopyFor(locale);
+  const operationLabels = lineProcessorOperationLabelsFor(locale);
+  const sharedCopy = textToolSharedCopyFor(locale);
   const [input, setInput] = React.useState(example);
   const [inputWasImported, setInputWasImported] = React.useState(false);
   const [operation, setOperation] = React.useState<LineOperation>("sort");
@@ -186,7 +183,7 @@ export function LineProcessor({
       startedAt: Date.now(),
       input: request,
       output: { text: output },
-      detail: `${input.length.toLocaleString()} chars · ${operationLabels[operation][locale]}`,
+      detail: `${input.length.toLocaleString()} chars · ${operationLabels[operation]}`,
       snapshot: {
         version: 1,
         kind: "line-processor",
@@ -200,30 +197,25 @@ export function LineProcessor({
   function download() {
     downloadText(output, "processed-lines.txt");
     recordExport();
-    toast.success(commonLabels[locale].downloaded);
+    toast.success(sharedCopy.downloaded);
   }
 
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
         <label className="inline-flex items-center gap-1">
-          <span className="shrink-0">
-            {locale === "zh" ? "操作" : "Operation"}
-          </span>
+          <span className="shrink-0">{uiCopy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => setOperation(value as LineOperation)}
           >
-            <SelectTrigger
-              aria-label={locale === "zh" ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={uiCopy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(operationLabels) as LineOperation[]).map((item) => (
                 <SelectItem key={item} value={item}>
-                  {operationLabels[item][locale]}
+                  {operationLabels[item]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -234,26 +226,19 @@ export function LineProcessor({
             value={direction}
             onValueChange={(value) => setDirection(value as typeof direction)}
           >
-            <SelectTrigger
-              aria-label={locale === "zh" ? "排序方向" : "Sort direction"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={uiCopy.sortDirection} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ascending">
-                {locale === "zh" ? "升序" : "Ascending"}
-              </SelectItem>
-              <SelectItem value="descending">
-                {locale === "zh" ? "降序" : "Descending"}
-              </SelectItem>
+              <SelectItem value="ascending">{uiCopy.ascending}</SelectItem>
+              <SelectItem value="descending">{uiCopy.descending}</SelectItem>
             </SelectContent>
           </Select>
         ) : null}
         {operation === "filter" ? (
           <>
             <Input
-              aria-label={locale === "zh" ? "筛选文本" : "Filter text"}
+              aria-label={uiCopy.filterText}
               className="w-40"
               controlSize="sm"
               value={query}
@@ -265,19 +250,12 @@ export function LineProcessor({
                 setFilterMode(value as typeof filterMode)
               }
             >
-              <SelectTrigger
-                aria-label={locale === "zh" ? "筛选模式" : "Filter mode"}
-                controlSize="sm"
-              >
+              <SelectTrigger aria-label={uiCopy.filterMode} controlSize="sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="include">
-                  {locale === "zh" ? "保留匹配行" : "Include matches"}
-                </SelectItem>
-                <SelectItem value="exclude">
-                  {locale === "zh" ? "排除匹配行" : "Exclude matches"}
-                </SelectItem>
+                <SelectItem value="include">{uiCopy.includeMatches}</SelectItem>
+                <SelectItem value="exclude">{uiCopy.excludeMatches}</SelectItem>
               </SelectContent>
             </Select>
           </>
@@ -286,14 +264,14 @@ export function LineProcessor({
           <>
             <Input
               type="number"
-              aria-label={locale === "zh" ? "起始编号" : "Starting number"}
+              aria-label={uiCopy.startingNumber}
               className="w-24"
               controlSize="sm"
               value={start}
               onChange={(event) => setStart(Number(event.target.value))}
             />
             <Input
-              aria-label={locale === "zh" ? "编号分隔符" : "Number separator"}
+              aria-label={uiCopy.numberSeparator}
               className="w-28"
               controlSize="sm"
               value={separator}
@@ -304,18 +282,18 @@ export function LineProcessor({
         {operation === "affix" ? (
           <>
             <Input
-              aria-label={locale === "zh" ? "前缀" : "Prefix"}
+              aria-label={uiCopy.prefix}
               className="w-36"
               controlSize="sm"
-              placeholder={locale === "zh" ? "前缀" : "Prefix"}
+              placeholder={uiCopy.prefix}
               value={prefix}
               onChange={(event) => setPrefix(event.target.value)}
             />
             <Input
-              aria-label={locale === "zh" ? "后缀" : "Suffix"}
+              aria-label={uiCopy.suffix}
               className="w-36"
               controlSize="sm"
-              placeholder={locale === "zh" ? "后缀" : "Suffix"}
+              placeholder={uiCopy.suffix}
               value={suffix}
               onChange={(event) => setSuffix(event.target.value)}
             />
@@ -324,14 +302,14 @@ export function LineProcessor({
         {operation === "replace" ? (
           <>
             <Input
-              aria-label={locale === "zh" ? "查找文本" : "Search text"}
+              aria-label={uiCopy.searchText}
               className="w-36"
               controlSize="sm"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
             <Input
-              aria-label={locale === "zh" ? "替换为" : "Replace with"}
+              aria-label={uiCopy.replaceWith}
               className="w-36"
               controlSize="sm"
               value={replacement}
@@ -342,11 +320,11 @@ export function LineProcessor({
         {operation === "filter" || operation === "replace" ? (
           <label className={compactCheckboxLabelClasses}>
             <Checkbox
-              aria-label={locale === "zh" ? "区分大小写" : "Case sensitive"}
+              aria-label={uiCopy.caseSensitive}
               checked={caseSensitive}
               onCheckedChange={(checked) => setCaseSensitive(checked === true)}
             />
-            <span>{locale === "zh" ? "区分大小写" : "Case sensitive"}</span>
+            <span>{uiCopy.caseSensitive}</span>
           </label>
         ) : null}
       </div>
@@ -375,7 +353,7 @@ export function LineProcessor({
           processing={processing}
           onCopy={() => void copy()}
           onDownload={download}
-          label={operationLabels[operation][locale]}
+          label={operationLabels[operation]}
         />
       </div>
     </div>

@@ -26,6 +26,10 @@ import {
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  regexTesterCopyFor,
+  regexTesterTemplateLabelsFor,
+} from "@/lib/i18n/tool-copy/regex-tester";
+import {
   regexTemplates,
   type RegexFlag,
   type RegexRequest,
@@ -58,56 +62,6 @@ const regexTextFilePolicy = {
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
 
-const copy = {
-  zh: {
-    pattern: "正则表达式",
-    text: "测试文本",
-    replacement: "替换为",
-    run: "运行正则",
-    cancel: "取消",
-    matches: "匹配与捕获组",
-    replaced: "替换预览",
-    noMatches: "没有匹配项。",
-    templates: "常用表达式",
-    flags: "正则标志",
-    custom: "自定义",
-    upload: "上传文本文件",
-    copy: "复制替换结果",
-    download: "下载替换结果",
-    editHistory: "编辑历史",
-    undo: "撤销",
-    redo: "重做",
-  },
-  en: {
-    pattern: "Regular expression",
-    text: "Test text",
-    replacement: "Replace with",
-    run: "Run regex",
-    cancel: "Cancel",
-    matches: "Matches and capture groups",
-    replaced: "Replacement preview",
-    noMatches: "No matches.",
-    templates: "Common expressions",
-    flags: "Regex flags",
-    custom: "Custom",
-    upload: "Upload text file",
-    copy: "Copy replacement",
-    download: "Download replacement",
-    editHistory: "Edit history",
-    undo: "Undo",
-    redo: "Redo",
-  },
-} as const;
-
-const templateNames = {
-  email: { zh: "邮箱", en: "Email" },
-  url: { zh: "URL", en: "URL" },
-  ipv4: { zh: "IPv4 地址", en: "IPv4 address" },
-  uuid: { zh: "UUID", en: "UUID" },
-  "iso-date": { zh: "ISO 日期", en: "ISO date" },
-  "hex-color": { zh: "十六进制颜色", en: "Hex color" },
-} as const;
-
 export function RegexTester({
   locale,
   executor = regexWorkerExecutor,
@@ -115,7 +69,8 @@ export function RegexTester({
   locale: Locale;
   executor?: ToolExecutor<RegexRequest, RegexResponse>;
 }) {
-  const t = copy[locale];
+  const t = regexTesterCopyFor(locale);
+  const templateNames = regexTesterTemplateLabelsFor(locale);
   const [pattern, setPattern] = React.useState(
     String.raw`(?<user>[\w.+-]+)@(?<host>[\w.-]+)`,
   );
@@ -261,7 +216,7 @@ export function RegexTester({
               <SelectItem value="custom">{t.custom}</SelectItem>
               {regexTemplates.map((template) => (
                 <SelectItem key={template.id} value={template.id}>
-                  {templateNames[template.id][locale]}
+                  {templateNames[template.id]}
                 </SelectItem>
               ))}
             </SelectContent>
