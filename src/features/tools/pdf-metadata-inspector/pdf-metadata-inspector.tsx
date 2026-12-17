@@ -24,6 +24,10 @@ import {
 } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pdfMetadataInspectorCopyFor,
+  pdfMetadataInspectorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pdf-metadata-inspector";
+import {
   maximumPdfFileBytes,
   type PdfMetadataInspectResult,
   type PdfMetadataInspectWorkerRequest,
@@ -38,63 +42,14 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择 PDF" : "Choose PDF",
-    replace: zh ? "更换 PDF" : "Replace PDF",
-    inspect: zh ? "检查元数据" : "Inspect metadata",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    copy: zh ? "复制 JSON" : "Copy JSON",
-    download: zh ? "下载 JSON 报告" : "Download JSON report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源 PDF" : "Source PDF",
-    inputDescription: zh
-      ? "只读检查标准文档信息和目录 XMP 元数据是否存在。"
-      : "Read standard document information and detect catalog XMP metadata without modifying the PDF.",
-    empty: zh ? "选择一个 PDF 开始检查。" : "Choose one PDF to inspect.",
-    privacy: zh
-      ? "PDF 可从兼容工具在当前应用内存中接收；文件、文件名和元数据不上传、不记录，也不持久化。"
-      : "A PDF can arrive from a compatible tool through current app memory. The file, file name, and metadata are never uploaded, logged, or persisted.",
-    limits: zh
-      ? "单文件 25 MiB、最多 2,000 页、60 秒；加密或损坏的 PDF 会被拒绝。"
-      : "25 MiB, 2,000 pages, and 60 seconds. Encrypted or malformed PDFs are rejected.",
-    resultTitle: zh ? "元数据报告" : "Metadata report",
-    resultDescription: zh
-      ? "固定输出 pdf-metadata-report.json；只报告标准 Info 字段与 XMP 存在性，不是法证扫描。"
-      : "Produces pdf-metadata-report.json. It reports standard Info fields and XMP presence, not a forensic scan.",
-    noResult: zh
-      ? "检查完成后在这里查看报告。"
-      : "Inspect a PDF to view its report here.",
-    pages: zh ? "页" : "pages",
-    xmp: zh ? "目录 XMP" : "Catalog XMP",
-    present: zh ? "存在" : "present",
-    absent: zh ? "未发现" : "not found",
-    none: zh ? "未设置" : "Not set",
-    fileTooLarge: zh
-      ? "PDF 不能超过 25 MiB。"
-      : "The PDF must not exceed 25 MiB.",
-    fields: {
-      title: zh ? "标题" : "Title",
-      author: zh ? "作者" : "Author",
-      subject: zh ? "主题" : "Subject",
-      keywords: zh ? "关键词" : "Keywords",
-      creator: "Creator",
-      producer: "Producer",
-      creationDate: zh ? "创建日期" : "Creation date",
-      modificationDate: zh ? "修改日期" : "Modification date",
-    },
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "PDF 元数据检查已取消。";
-  if (error.path === "timeout") return "PDF 元数据检查超过 60 秒安全时限。";
-  if (error.path === "output") return "元数据报告超过输出上限。";
-  if (error.path === "file") return "请选择有效、未加密且在资源上限内的 PDF。";
-  return "无法检查所选 PDF 的元数据。";
+  const errors = pdfMetadataInspectorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function PdfMetadataInspector({
@@ -107,7 +62,7 @@ export function PdfMetadataInspector({
     PdfMetadataInspectResult
   >;
 }) {
-  const copy = copyFor(locale);
+  const copy = pdfMetadataInspectorCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

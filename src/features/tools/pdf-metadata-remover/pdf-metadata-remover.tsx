@@ -22,6 +22,10 @@ import {
 } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pdfMetadataRemoverCopyFor,
+  pdfMetadataRemoverErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pdf-metadata-remover";
+import {
   maximumPdfFileBytes,
   type PdfMetadataRemoveResult,
   type PdfMetadataRemoveWorkerRequest,
@@ -39,53 +43,13 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择 PDF" : "Choose PDF",
-    replace: zh ? "更换 PDF" : "Replace PDF",
-    remove: zh ? "清除元数据" : "Remove metadata",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    download: zh ? "下载已清除 PDF" : "Download cleared PDF",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源 PDF" : "Source PDF",
-    inputDescription: zh
-      ? "删除文档 Info 字典和目录 XMP 元数据。"
-      : "Remove the document Info dictionary and catalog XMP metadata.",
-    empty: zh ? "选择一个 PDF 开始清除。" : "Choose one PDF to clear.",
-    privacy: zh
-      ? "PDF 与结果只保留在当前应用内存中；结果可发送到兼容 PDF 工具，不上传、不记录、不持久化。"
-      : "The PDF and result stay only in current app memory. The result can be sent to compatible PDF tools and is never uploaded, logged, or persisted.",
-    limits: zh
-      ? "25 MiB、2,000 页、100 MiB 输出和 60 秒；写入会使现有数字签名失效。"
-      : "25 MiB, 2,000 pages, 100 MiB output, and 60 seconds. Writing invalidates existing digital signatures.",
-    resultTitle: zh ? "清除结果" : "Removal result",
-    resultDescription: zh
-      ? "固定输出 metadata-cleared.pdf；这不是法证级脱敏。"
-      : "Produces metadata-cleared.pdf. This is not forensic sanitization.",
-    disclaimer: zh
-      ? "不检查页面内容、附件、表单、批注或任意私有对象。"
-      : "Page content, attachments, forms, annotations, and arbitrary private objects are not inspected.",
-    noResult: zh
-      ? "清除完成后可在这里下载。"
-      : "Remove metadata to download the result here.",
-    pages: zh ? "页" : "pages",
-    info: zh ? "Info 已删除" : "Info removed",
-    xmp: zh ? "XMP 已删除" : "XMP removed",
-    untouched: zh ? "源文件未包含" : "not present",
-    fileTooLarge: zh
-      ? "PDF 不能超过 25 MiB。"
-      : "The PDF must not exceed 25 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.path === "timeout") return "PDF 元数据清除超过 60 秒安全时限。";
-  if (error.path === "output") return "清除结果超过 100 MiB 输出上限。";
-  if (error.path === "file") return "请选择有效、未加密且在资源上限内的 PDF。";
-  return "无法清除所选 PDF 的元数据。";
+  const errors = pdfMetadataRemoverErrorCopyFor(locale);
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function PdfMetadataRemover({
@@ -98,7 +62,7 @@ export function PdfMetadataRemover({
     PdfMetadataRemoveResult
   >;
 }) {
-  const c = copyFor(locale);
+  const c = pdfMetadataRemoverCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

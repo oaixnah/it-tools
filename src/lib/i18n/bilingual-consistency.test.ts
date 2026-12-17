@@ -35,6 +35,11 @@ import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
 import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
+import { pdfMergerCopyBundle } from "./tool-copy/pdf-merger";
+import { pdfMetadataInspectorCopyBundle } from "./tool-copy/pdf-metadata-inspector";
+import { pdfMetadataRemoverCopyBundle } from "./tool-copy/pdf-metadata-remover";
+import { pdfPageExtractorCopyBundle } from "./tool-copy/pdf-page-extractor";
+import { pdfPageOrganizerCopyBundle } from "./tool-copy/pdf-page-organizer";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
@@ -376,6 +381,11 @@ describe("bilingual copy consistency", () => {
       robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,
       sitemapWorkbench: sitemapWorkbenchCopyBundle,
       webAppManifestGenerator: webAppManifestGeneratorCopyBundle,
+      pdfMerger: pdfMergerCopyBundle,
+      pdfMetadataInspector: pdfMetadataInspectorCopyBundle,
+      pdfMetadataRemover: pdfMetadataRemoverCopyBundle,
+      pdfPageExtractor: pdfPageExtractorCopyBundle,
+      pdfPageOrganizer: pdfPageOrganizerCopyBundle,
       calendarEventQrGenerator: calendarEventQrGeneratorCopyBundle,
       contactQrGenerator: contactQrGeneratorCopyBundle,
       emailQrGenerator: emailQrGeneratorCopyBundle,
