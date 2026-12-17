@@ -33,10 +33,13 @@ import {
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import { getCodeLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import {
-  databaseDialectLabels,
-  databaseDialects,
-} from "@/lib/tools/database/types";
+  type SqlDdlGeneratorCopy,
+  sqlDdlGeneratorCopyFor,
+  sqlDdlGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/sql-ddl-generator";
+import { databaseDialects } from "@/lib/tools/database/types";
 import {
   defaultDecimalPrecision,
   defaultDecimalScale,
@@ -99,80 +102,31 @@ function createRow(overrides: Partial<DdlColumnDefinition> = {}): DdlColumnRow {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 DDL" : "Generate DDL",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "重置" : "Reset",
-    dialect: zh ? "数据库方言" : "Database dialect",
-    tableName: zh ? "表名" : "Table name",
-    columns: zh ? "列定义" : "Column definitions",
-    addColumn: zh ? "添加列" : "Add column",
-    columnName: zh ? "列名" : "Column name",
-    logicalType: zh ? "逻辑类型" : "Logical type",
-    precision: zh ? "精度" : "Precision",
-    scale: zh ? "小数位" : "Scale",
-    nullable: zh ? "可空" : "Nullable",
-    primaryKey: zh ? "主键" : "Primary key",
-    moveUp: zh ? "上移列" : "Move column up",
-    moveDown: zh ? "下移列" : "Move column down",
-    removeColumn: zh ? "删除列" : "Remove column",
-    output: zh ? "生成的 SQL DDL" : "Generated SQL DDL",
-    copy: zh ? "复制 SQL" : "Copy SQL",
-    download: zh ? "下载 SQL" : "Download SQL",
-    empty: zh
-      ? "配置表名和列后生成确定性的 CREATE TABLE 语句。"
-      : "Configure a table and its columns to generate a deterministic CREATE TABLE statement.",
-    privacy: zh
-      ? "所有生成都在当前浏览器完成；工具不会执行 SQL、连接数据库或发送表结构。历史仅在你启用后保留于当前会话。"
-      : "Generation stays in this browser. The tool never executes SQL, connects to a database, or sends your schema. History remains in this session only when enabled.",
-    downloaded: zh ? "已开始下载" : "Download started",
-    columnLimit: zh
-      ? `每个表最多 ${maximumDdlColumns} 列。`
-      : `A table can contain up to ${maximumDdlColumns} columns.`,
-    genericError: zh
-      ? "无法生成当前表结构。"
-      : "Unable to generate this schema.",
-    dialectNames: databaseDialectLabels,
-    typeNames: {
-      text: zh ? "文本" : "Text",
-      integer: zh ? "整数" : "Integer",
-      decimal: zh ? "定点小数" : "Decimal",
-      boolean: zh ? "布尔值" : "Boolean",
-      date: zh ? "日期" : "Date",
-      time: zh ? "时间" : "Time",
-      timestamp: zh ? "时间戳" : "Timestamp",
-      uuid: "UUID",
-      json: "JSON",
-      binary: zh ? "二进制" : "Binary",
-    } satisfies Record<DdlLogicalType, string>,
-  };
-}
-
 function localizedError(
   locale: Locale,
   error: { code: string; message: string; path?: string },
+  copy: SqlDdlGeneratorCopy,
 ) {
   if (locale === "en") return error.message;
+  const errorCopy = sqlDdlGeneratorErrorCopyFor(locale);
   if (error.path === "tableName") {
-    if (error.code === "EMPTY_INPUT") return "请输入表名。";
-    if (error.code === "LIMIT_EXCEEDED") return "表名超过所选方言的长度上限。";
-    return "表名不能包含控制字符。";
+    if (error.code === "EMPTY_INPUT") return errorCopy.tableNameRequired;
+    if (error.code === "LIMIT_EXCEEDED") return errorCopy.tableNameTooLong;
+    return errorCopy.tableNameInvalid;
   }
   if (error.path === "columns") {
     return error.code === "EMPTY_INPUT"
-      ? "请至少添加一列。"
-      : `每个表最多 ${maximumDdlColumns} 列。`;
+      ? errorCopy.columnsRequired
+      : formatLocalizedCopy(copy.columnLimit, { maximum: maximumDdlColumns });
   }
   if (error.path?.endsWith(".name")) {
-    if (error.code === "EMPTY_INPUT") return "请输入列名。";
-    if (error.code === "LIMIT_EXCEEDED") return "列名超过所选方言的长度上限。";
-    return "列名无效或与现有列重复。";
+    if (error.code === "EMPTY_INPUT") return errorCopy.columnNameRequired;
+    if (error.code === "LIMIT_EXCEEDED") return errorCopy.columnNameTooLong;
+    return errorCopy.columnNameInvalid;
   }
-  if (error.path?.endsWith(".nullable")) return "主键列不能设为可空。";
-  if (error.path?.startsWith("columns.")) return "请检查该列的类型参数。";
-  return "无法生成当前表结构。";
+  if (error.path?.endsWith(".nullable")) return errorCopy.nullablePrimaryKey;
+  if (error.path?.startsWith("columns.")) return errorCopy.columnParameters;
+  return errorCopy.fallback;
 }
 
 function isHistoryState(value: unknown): value is DdlHistoryState {
@@ -197,7 +151,7 @@ function isHistoryState(value: unknown): value is DdlHistoryState {
 }
 
 export function SqlDdlGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = sqlDdlGeneratorCopyFor(locale);
   const [dialect, setDialect] = React.useState<DdlDialect>("postgresql");
   const [tableName, setTableName] = React.useState("");
   const [columns, setColumns] = React.useState<DdlColumnRow[]>([createRow()]);
@@ -205,7 +159,7 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
   const [error, setError] = React.useState<ToolError | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
   useToolTextOutput(result?.sql ?? "");
-  const errorMessage = error ? localizedError(locale, error) : null;
+  const errorMessage = error ? localizedError(locale, error, copy) : null;
 
   const invalidate = React.useCallback(() => {
     setResult(null);
@@ -446,7 +400,9 @@ export function SqlDdlGenerator({ locale }: { locale: Locale }) {
             <div>
               <h2 className="text-sm font-semibold">{copy.columns}</h2>
               <p className="text-muted-foreground text-xs">
-                {copy.columnLimit}
+                {formatLocalizedCopy(copy.columnLimit, {
+                  maximum: maximumDdlColumns,
+                })}
               </p>
             </div>
             <Button

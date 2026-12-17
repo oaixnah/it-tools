@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import { codeFormatterCopyFor } from "@/lib/i18n/tool-copy/code-formatter";
 import type {
   CodeFormatLanguage,
   CodeFormatOperation,
@@ -114,7 +115,7 @@ export function CodeFormatter({
   locale: Locale;
   executor?: ToolExecutor<CodeFormatRequest, CodeFormatResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = codeFormatterCopyFor(locale);
   const [language, setLanguage] =
     React.useState<CodeFormatLanguage>("javascript");
   const [source, setSource] = React.useState(examples.javascript);
@@ -313,17 +314,14 @@ export function CodeFormatter({
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
         <label className="inline-flex items-center gap-1">
-          <span className="shrink-0">{zh ? "语言" : "Language"}</span>
+          <span className="shrink-0">{copy.language}</span>
           <Select
             value={language}
             onValueChange={(value) =>
               selectLanguage(value as CodeFormatLanguage)
             }
           >
-            <SelectTrigger
-              aria-label={zh ? "语言" : "Language"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.language} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -338,14 +336,14 @@ export function CodeFormatter({
           </Select>
         </label>
         <label className="inline-flex items-center gap-1">
-          <span className="shrink-0">{zh ? "缩进" : "Indent"}</span>
+          <span className="shrink-0">{copy.indent}</span>
           <Select
             value={options.indent}
             onValueChange={(value) =>
               updateOption("indent", value as CodeIndent)
             }
           >
-            <SelectTrigger aria-label={zh ? "缩进" : "Indent"} controlSize="sm">
+            <SelectTrigger aria-label={copy.indent} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -357,17 +355,14 @@ export function CodeFormatter({
         </label>
         {language !== "sql" ? (
           <label className="inline-flex items-center gap-1">
-            <span className="shrink-0">{zh ? "行宽" : "Print width"}</span>
+            <span className="shrink-0">{copy.printWidth}</span>
             <Select
               value={String(options.printWidth)}
               onValueChange={(value) =>
                 updateOption("printWidth", Number(value) as 80 | 100 | 120)
               }
             >
-              <SelectTrigger
-                aria-label={zh ? "行宽" : "Print width"}
-                controlSize="sm"
-              >
+              <SelectTrigger aria-label={copy.printWidth} controlSize="sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -384,40 +379,37 @@ export function CodeFormatter({
           <>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "单引号" : "Single quotes"}
+                aria-label={copy.singleQuotes}
                 checked={options.singleQuote}
                 onCheckedChange={(checked) =>
                   updateOption("singleQuote", checked === true)
                 }
               />
-              <span>{zh ? "单引号" : "Single quotes"}</span>
+              <span>{copy.singleQuotes}</span>
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "分号" : "Semicolons"}
+                aria-label={copy.semicolons}
                 checked={options.semi}
                 onCheckedChange={(checked) =>
                   updateOption("semi", checked === true)
                 }
               />
-              <span>{zh ? "分号" : "Semicolons"}</span>
+              <span>{copy.semicolons}</span>
             </label>
           </>
         ) : null}
         {language === "sql" ? (
           <>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "方言" : "Dialect"}</span>
+              <span className="shrink-0">{copy.dialect}</span>
               <Select
                 value={options.sqlDialect}
                 onValueChange={(value) =>
                   updateOption("sqlDialect", value as SqlDialect)
                 }
               >
-                <SelectTrigger
-                  aria-label={zh ? "方言" : "Dialect"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.dialect} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -438,23 +430,18 @@ export function CodeFormatter({
               </Select>
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "关键字" : "Keywords"}</span>
+              <span className="shrink-0">{copy.keywords}</span>
               <Select
                 value={options.sqlKeywordCase}
                 onValueChange={(value) =>
                   updateOption("sqlKeywordCase", value as SqlKeywordCase)
                 }
               >
-                <SelectTrigger
-                  aria-label={zh ? "关键字" : "Keywords"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.keywords} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="preserve">
-                    {zh ? "保留" : "Preserve"}
-                  </SelectItem>
+                  <SelectItem value="preserve">{copy.preserve}</SelectItem>
                   <SelectItem value="upper">UPPER</SelectItem>
                   <SelectItem value="lower">lower</SelectItem>
                 </SelectContent>
@@ -468,14 +455,14 @@ export function CodeFormatter({
           onClick={() => fileRef.current?.click()}
         >
           <FileUp />
-          {zh ? "上传" : "Upload"}
+          {copy.upload}
         </Button>
         <input
           ref={fileRef}
           type="file"
           className="sr-only"
           accept={codeFileAccept}
-          aria-label={zh ? "上传代码文件" : "Upload code file"}
+          aria-label={copy.uploadCodeFile}
           onChange={(event) => void upload(event)}
         />
         <Button
@@ -484,7 +471,7 @@ export function CodeFormatter({
           onClick={() => void run("format")}
         >
           <Play />
-          {zh ? "格式化" : "Format"}
+          {copy.format}
         </Button>
         <Button
           size="sm"
@@ -493,7 +480,7 @@ export function CodeFormatter({
           onClick={() => void run("minify")}
         >
           <Play />
-          {zh ? "压缩" : "Minify"}
+          {copy.minify}
         </Button>
         {running ? (
           <Button
@@ -505,7 +492,7 @@ export function CodeFormatter({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
       </div>
@@ -518,8 +505,8 @@ export function CodeFormatter({
           role="status"
           className="border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
         >
-          {zh && warning.code === "NO_SAFE_REDUCTION"
-            ? "没有可安全缩小的空间，已保留原始内容。"
+          {locale === "zh" && warning.code === "NO_SAFE_REDUCTION"
+            ? copy.noSafeReduction
             : warning.message}
         </p>
       ))}
@@ -527,7 +514,7 @@ export function CodeFormatter({
         <section className="flex min-h-[380px] min-w-0 flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
             <span id="formatter-input-label" className="text-xs font-semibold">
-              {zh ? "输入" : "Input"} · {fileName}
+              {copy.input} · {fileName}
             </span>
           </div>
           <CodeEditor
@@ -542,9 +529,9 @@ export function CodeFormatter({
             languageName={language}
             ariaLabelledBy="formatter-input-label"
             historyControls={{
-              label: zh ? "编辑历史" : "Edit history",
-              undo: zh ? "撤销" : "Undo",
-              redo: zh ? "重做" : "Redo",
+              label: copy.editHistory,
+              undo: copy.undo,
+              redo: copy.redo,
             }}
             className="min-h-[340px] flex-1"
           />
@@ -553,12 +540,8 @@ export function CodeFormatter({
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
             <span id="formatter-output-label" className="text-xs font-semibold">
               {result?.operation === "minify"
-                ? zh
-                  ? "压缩结果"
-                  : "Minified output"
-                : zh
-                  ? "格式化结果"
-                  : "Formatted output"}
+                ? copy.minifyOutput
+                : copy.formatOutput}
             </span>
             {result ? (
               <span className="text-muted-foreground mr-auto ml-2 text-xs">
@@ -578,7 +561,7 @@ export function CodeFormatter({
               onClick={() => void copyText(result?.output ?? "", locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -592,7 +575,7 @@ export function CodeFormatter({
               }
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <CodeEditor
@@ -601,9 +584,7 @@ export function CodeFormatter({
             language={getCodeLanguage(language)}
             languageName={language}
             ariaLabelledBy="formatter-output-label"
-            placeholder={
-              zh ? "处理结果将在这里显示" : "Processed output appears here"
-            }
+            placeholder={copy.outputPlaceholder}
             className="min-h-[340px] flex-1"
           />
         </section>
@@ -611,7 +592,7 @@ export function CodeFormatter({
       <TextFileOverwriteDialog
         locale={locale}
         open={pendingImport !== null}
-        targetLabel={zh ? "代码输入" : "Code input"}
+        targetLabel={copy.codeInput}
         onCancel={() => setPendingImport(null)}
         onReplace={() => {
           if (pendingImport) applyImport(pendingImport);

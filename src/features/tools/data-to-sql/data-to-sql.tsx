@@ -29,8 +29,12 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import {
-  databaseDialectLabels,
+  dataToSqlCopyFor,
+  dataToSqlErrorCopyFor,
+} from "@/lib/i18n/tool-copy/data-to-sql";
+import {
   databaseDialects,
   type DatabaseDialect,
 } from "@/lib/tools/database/types";
@@ -67,57 +71,18 @@ const samples: Record<DataToSqlInputFormat, string> = {
   json: '[\n  { "name": "Ada", "active": true, "score": 98.5 },\n  { "name": "Lin", "active": false }\n]\n',
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 SQL" : "Generate SQL",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入数据文件" : "Upload data file",
-    reset: zh ? "重置" : "Reset",
-    dialect: zh ? "数据库方言" : "Database dialect",
-    format: zh ? "输入格式" : "Input format",
-    tableName: zh ? "表名" : "Table name",
-    hasHeader: zh ? "首行为列名" : "First row contains column names",
-    textMode: zh ? "文本值模式" : "Text value mode",
-    rowsPerStatement: zh ? "每条 INSERT 行数" : "Rows per INSERT",
-    source: zh ? "CSV、TSV 或 JSON 数据" : "CSV, TSV, or JSON data",
-    output: zh ? "生成的 SQL INSERT" : "Generated SQL INSERT",
-    copy: zh ? "复制 SQL" : "Copy SQL",
-    download: zh ? "下载 SQL" : "Download SQL",
-    empty: zh
-      ? "输入结构化数据以生成确定性的批量 INSERT 语句。"
-      : "Enter structured data to generate deterministic batched INSERT statements.",
-    privacy: zh
-      ? "数据只在当前浏览器中处理；工具不会连接数据库、执行 SQL 或发送输入。启用的历史仅保留在当前会话。"
-      : "Data stays in this browser. The tool never connects to a database, executes SQL, or sends input. Enabled history remains in this session only.",
-    downloaded: zh ? "已开始下载" : "Download started",
-    invalidFile: zh
-      ? "文件必须是有效且不超过 1 MiB 的 UTF-8 文本。"
-      : "The file must be valid UTF-8 text no larger than 1 MiB.",
-    generating: zh ? "正在生成…" : "Generating…",
-    formats: { csv: "CSV", tsv: "TSV", json: "JSON" } satisfies Record<
-      DataToSqlInputFormat,
-      string
-    >,
-    modes: {
-      preserve: zh ? "全部保留为文本" : "Preserve all as text",
-      strict: zh
-        ? "严格识别 null、布尔和数字"
-        : "Strict null, boolean, and number recognition",
-    } satisfies Record<DataToSqlTextMode, string>,
-    dialects: databaseDialectLabels,
-  };
-}
-
 function localizedError(locale: Locale, error: ToolError) {
   if (locale === "en") return error.message;
-  if (error.path === "tableName") return "请输入有效的表名。";
+  const copy = dataToSqlErrorCopyFor(locale);
+  if (error.path === "tableName") return copy.tableName;
   if (error.path === "rowsPerStatement")
-    return `每条 INSERT 的行数必须为 1–${maximumRowsPerStatement} 的整数。`;
-  if (error.path?.startsWith("columns.")) return "列名无效或存在重复。";
-  if (error.code === "EMPTY_INPUT") return "请输入至少一行结构化数据。";
-  if (error.code === "LIMIT_EXCEEDED") return "输入或输出超过资源上限。";
-  return "无法解析或生成当前数据。";
+    return formatLocalizedCopy(copy.rowsPerStatement, {
+      maximum: maximumRowsPerStatement,
+    });
+  if (error.path?.startsWith("columns.")) return copy.columns;
+  if (error.code === "EMPTY_INPUT") return copy.emptyInput;
+  if (error.code === "LIMIT_EXCEEDED") return copy.limitExceeded;
+  return copy.fallback;
 }
 
 function isHistoryState(value: unknown): value is DataToSqlHistoryState {
@@ -138,7 +103,7 @@ function isHistoryState(value: unknown): value is DataToSqlHistoryState {
 }
 
 export function DataToSql({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = dataToSqlCopyFor(locale);
   const [dialect, setDialect] = React.useState<DatabaseDialect>("postgresql");
   const [inputFormat, setInputFormat] =
     React.useState<DataToSqlInputFormat>("csv");

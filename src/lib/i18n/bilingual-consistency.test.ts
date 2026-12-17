@@ -15,6 +15,9 @@ import {
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
+import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
+import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
+import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
@@ -24,6 +27,7 @@ import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
@@ -335,6 +339,10 @@ describe("bilingual copy consistency", () => {
       textRedactor: textRedactorCopyBundle,
       ipAddressInspector: ipAddressInspectorCopyBundle,
       cidrMatcher: cidrMatcherCopyBundle,
+      codeFormatter: codeFormatterCopyBundle,
+      dataToSql: dataToSqlCopyBundle,
+      delimitedData: delimitedDataCopyBundle,
+      sqlDdlGenerator: sqlDdlGeneratorCopyBundle,
       lineProcessor: lineProcessorCopyBundle,
       regexTester: regexTesterCopyBundle,
       textCaseConverter: textCaseConverterCopyBundle,
