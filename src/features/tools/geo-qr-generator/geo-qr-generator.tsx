@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { geoQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/geo-qr-generator";
 import { generateGeoQrCode } from "@/lib/tools/qr-code/geo-transform";
 import type {
   GeoQrGenerationInput,
@@ -70,75 +72,16 @@ function isGeoState(value: unknown): value is GeoQrGenerationInput {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成位置二维码" : "Generate geo QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    latitude: zh ? "纬度" : "Latitude",
-    longitude: zh ? "经度" : "Longitude",
-    label: zh ? "位置标签（可选）" : "Location label (optional)",
-    latitudePlaceholder: zh ? "例如 31.2304" : "For example, 31.2304",
-    longitudePlaceholder: zh ? "例如 121.4737" : "For example, 121.4737",
-    labelPlaceholder: zh ? "例如 人民广场" : "For example, People's Square",
-    hint: zh
-      ? "使用十进制坐标，最多六位小数；纬度 -90..90，经度 -180..180。"
-      : "Use decimal coordinates with up to six fractional digits: latitude -90..90 and longitude -180..180.",
-    appearance: zh ? "二维码外观" : "QR code appearance",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "坐标、标签和二维码只在当前浏览器处理，不会上传。历史与草稿默认关闭，只有你明确开启后才保存在此浏览器。"
-      : "Coordinates, labels, and QR codes are processed only in this browser and never uploaded. History and drafts are off by default and are stored in this browser only after you explicitly enable them.",
-    result: zh ? "位置二维码预览" : "Geo QR code preview",
-    empty: zh
-      ? "输入十进制坐标并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter decimal coordinates, then preview and export the QR code as SVG or PNG.",
-    previewAlt: zh ? "生成的位置二维码预览" : "Generated geo QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    normalized: zh ? "规范坐标" : "Normalized coordinates",
-    bytes: zh ? "geo URI UTF-8 字节" : "geo URI UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    invalidLatitude: zh
-      ? "请输入 -90 到 90 之间、最多六位小数的纬度。"
-      : "Enter a latitude from -90 to 90 with at most six fractional digits.",
-    invalidLongitude: zh
-      ? "请输入 -180 到 180 之间、最多六位小数的经度。"
-      : "Enter a longitude from -180 to 180 with at most six fractional digits.",
-    invalidLabel: zh
-      ? "位置标签不得包含控制字符，且最多 128 个 UTF-8 字节。"
-      : "Location label must not contain control characters and must not exceed 128 UTF-8 bytes.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 geo URI 超过所选纠错级别的 QR 版本 40 容量。"
-      : "The geo URI exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成位置二维码输出。"
-      : "Could not generate the geo QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = geoQrGeneratorCopyFor(locale);
   if (error.path === "latitude") return copy.invalidLatitude;
   if (error.path === "longitude") return copy.invalidLongitude;
   if (error.path === "label") return copy.invalidLabel;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -146,7 +89,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function GeoQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = geoQrGeneratorCopyFor(locale);
   const [state, setState] = React.useState<GeoQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<GeoQrGenerationResult | null>(
     null,

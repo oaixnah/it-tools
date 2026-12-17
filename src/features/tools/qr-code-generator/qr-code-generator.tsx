@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { qrCodeGeneratorCopyFor } from "@/lib/i18n/tool-copy/qr-code-generator";
 import {
   defaultQrCodeOptions,
   generateQrCode,
@@ -42,70 +44,23 @@ function initialState(): QrCodeGenerationInput {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成二维码" : "Generate QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "UTF-8 文本" : "UTF-8 text",
-    inputPlaceholder: zh
-      ? "输入要编码到二维码中的文本"
-      : "Enter text to encode in the QR code",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "文本和二维码只在当前浏览器内存中处理，不会上传、访问其中的 URL，也不会保存到草稿、预设或执行历史。"
-      : "Text and QR codes are processed only in this browser's memory. Nothing is uploaded, embedded URLs are never visited, and drafts, presets, and execution history are disabled.",
-    result: zh ? "二维码预览" : "QR code preview",
-    empty: zh
-      ? "输入文本并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter text and generate a QR code to preview and export SVG or PNG.",
-    previewAlt: zh ? "生成的二维码预览" : "Generated QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    bytes: zh ? "UTF-8 字节" : "UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    emptyInput: zh ? "请输入要编码的文本。" : "Enter text to encode.",
-    invalidLevel: zh
-      ? "请选择 L、M、Q 或 H 纠错级别。"
-      : "Choose error correction level L, M, Q, or H.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前文本超过所选纠错级别的 QR 版本 40 容量。"
-      : "The text exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成二维码输出。"
-      : "Could not generate the QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = qrCodeGeneratorCopyFor(locale);
   if (error.code === "LIMIT_EXCEEDED") return copy.tooLarge;
   if (error.path === "text") return copy.emptyInput;
   if (error.path === "errorCorrectionLevel") return copy.invalidLevel;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   return copy.renderFailed;
 }
 
 export function QrCodeGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = qrCodeGeneratorCopyFor(locale);
   const [state, setState] = React.useState<QrCodeGenerationInput>(initialState);
   const [result, setResult] = React.useState<QrCodeGenerationResult | null>(
     null,
