@@ -19,10 +19,13 @@ import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extra
 import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
+import { certificateInspectorCopyBundle } from "./tool-copy/certificate-inspector";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
 import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
+import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
+import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
@@ -48,6 +51,7 @@ import { pdfMetadataRemoverCopyBundle } from "./tool-copy/pdf-metadata-remover";
 import { pdfPageExtractorCopyBundle } from "./tool-copy/pdf-page-extractor";
 import { pdfPageOrganizerCopyBundle } from "./tool-copy/pdf-page-organizer";
 import { pdfTextWatermarkCopyBundle } from "./tool-copy/pdf-text-watermark";
+import { pemDerConverterCopyBundle } from "./tool-copy/pem-der-converter";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { promptDiffCopyBundle } from "./tool-copy/prompt-diff";
@@ -57,6 +61,7 @@ import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
 import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { selfSignedCertificateGeneratorCopyBundle } from "./tool-copy/self-signed-certificate-generator";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
@@ -420,6 +425,11 @@ describe("bilingual copy consistency", () => {
       promptVariableTemplate: promptVariableTemplateCopyBundle,
       openAiDefinition: openAiDefinitionCopyBundle,
       tokenCostEstimator: tokenCostEstimatorCopyBundle,
+      certificateInspector: certificateInspectorCopyBundle,
+      csrInspector: csrInspectorCopyBundle,
+      csrGenerator: csrGeneratorCopyBundle,
+      pemDerConverter: pemDerConverterCopyBundle,
+      selfSignedCertificateGenerator: selfSignedCertificateGeneratorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {
