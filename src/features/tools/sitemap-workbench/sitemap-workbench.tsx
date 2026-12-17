@@ -29,6 +29,10 @@ import { WorkspaceCodeEditor } from "@/features/tools/workspace-fields";
 import { getCodeLanguage } from "@/features/tools/data-format/editor-language";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  sitemapWorkbenchCopyFor,
+  sitemapWorkbenchDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/sitemap-workbench";
+import {
   analyzeSitemap,
   generateSitemap,
 } from "@/lib/tools/seo-metadata/sitemap";
@@ -68,65 +72,6 @@ function initialEntries(): GeneratorEntry[] {
   return [{ loc: "", lastmod: "", changefreq: undefined, priority: "" }];
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 Sitemap XML" : "Generate Sitemap XML",
-    analyze: zh ? "分析 Sitemap XML" : "Analyze Sitemap XML",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    generator: zh ? "结构化生成器" : "Structured generator",
-    source: zh ? "Sitemap XML 源码" : "Sitemap XML source",
-    output: zh ? "规范化 Sitemap XML" : "Normalized Sitemap XML",
-    urlset: zh ? "URL Sitemap" : "URL Sitemap",
-    index: zh ? "Sitemap 索引" : "Sitemap Index",
-    entry: zh ? "条目" : "Entry",
-    location: zh ? "绝对 URL" : "Absolute URL",
-    lastmod: zh ? "最后修改时间" : "Last modified",
-    changefreq: zh ? "更新频率" : "Change frequency",
-    priority: zh ? "优先级" : "Priority",
-    optional: zh ? "可选" : "optional",
-    addEntry: zh ? "添加条目" : "Add entry",
-    removeEntry: zh ? "移除条目" : "Remove entry",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现本地结构问题。" : "No local structural issues.",
-    preview: zh ? "条目预览" : "Entry preview",
-    entries: zh ? "条目数" : "Entries",
-    extensions: zh ? "扩展数" : "Extensions",
-    type: zh ? "文档类型" : "Document type",
-    copy: zh ? "复制 Sitemap XML" : "Copy Sitemap XML",
-    download: zh ? "下载 Sitemap XML" : "Download Sitemap XML",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh
-      ? "使用结构化生成器或粘贴 Sitemap XML 源码后进行分析。"
-      : "Use the structured generator or paste Sitemap XML source, then analyze it.",
-    privacy: zh
-      ? "生成、解析和诊断均在当前浏览器完成；不会抓取、提交或访问任何输入 URL。"
-      : "Generation, parsing, and diagnostics stay in this browser; input URLs are never fetched, submitted, or visited.",
-    boundary: zh
-      ? "版本 1 覆盖 Sitemap 核心 XML；单文件最多 50,000 条和 50 MiB。Sitemap 不保证抓取或收录，Google 会忽略 changefreq 和 priority。"
-      : "Version 1 covers core Sitemap XML with 50,000-entry and 50 MiB protocol limits. Sitemaps do not guarantee crawling or indexing, and Google ignores changefreq and priority.",
-    sourceRequired: zh
-      ? "请输入 Sitemap XML 源码。"
-      : "Enter Sitemap XML source.",
-    generationRequired: zh
-      ? "至少需要一个 Sitemap 条目。"
-      : "At least one Sitemap entry is required.",
-    tooLarge: zh
-      ? "源码不得超过 5 MiB UTF-8 文本，且单文件最多 50,000 条。"
-      : "Source must not exceed 5 MiB of UTF-8 text and a file cannot exceed 50,000 entries.",
-    invalidLocation: zh
-      ? "URL 必须是少于 2,048 个字符的绝对 HTTP 或 HTTPS 地址。"
-      : "URLs must be absolute HTTP or HTTPS locations shorter than 2,048 characters.",
-    invalidDate: zh
-      ? "日期必须是 YYYY-MM-DD 或带时区的 W3C 日期时间。"
-      : "Dates must be YYYY-MM-DD or W3C date-times with a timezone.",
-    invalidPriority: zh
-      ? "优先级必须是 0.0 到 1.0 的小数。"
-      : "Priority must be a decimal value from 0.0 to 1.0.",
-  };
-}
-
 function isEntry(value: unknown): value is GeneratorEntry {
   if (!value || typeof value !== "object") return false;
   const entry = value as Partial<GeneratorEntry>;
@@ -151,7 +96,7 @@ function isState(value: unknown): value is SitemapWorkbenchState {
 }
 
 function localizeError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = sitemapWorkbenchCopyFor(locale);
   if (error.code === "EMPTY_INPUT")
     return error.path === "$" ? copy.sourceRequired : copy.generationRequired;
   if (error.code === "LIMIT_EXCEEDED") return copy.tooLarge;
@@ -163,21 +108,8 @@ function localizeError(error: ToolError, locale: Locale) {
 
 function diagnosticText(diagnostic: SeoDiagnostic, locale: Locale) {
   if (locale === "en") return diagnostic.message;
-  const messages: Record<string, string> = {
-    EXTENSION_ELEMENT: "已保留命名空间扩展，但不会对其结构进行校验。",
-    UNKNOWN_CORE_ELEMENT: "当前 Sitemap 文档类型不支持该核心元素。",
-    INVALID_ENTRY: "每个 Sitemap 条目必须是 XML 元素。",
-    DUPLICATE_ELEMENT: "同一条目中的核心元素只能出现一次。",
-    MISSING_LOCATION: "每个 Sitemap 条目必须包含一个 loc 元素。",
-    INVALID_LOCATION: "URL 必须是少于 2,048 个字符的绝对 HTTP 或 HTTPS 地址。",
-    INVALID_LASTMOD: "日期必须是 YYYY-MM-DD 或带时区的 W3C 日期时间。",
-    INVALID_CHANGEFREQ: "更新频率不是 Sitemap 协议支持的值。",
-    INVALID_PRIORITY: "优先级必须是 0.0 到 1.0 的小数。",
-    EMPTY_DOCUMENT: "Sitemap 文档不包含任何条目。",
-    DUPLICATE_LOCATION: "重复 URL 可以移除而不改变 Sitemap。",
-    MIXED_HOSTS: "URL Sitemap 中的所有 URL 必须使用同一主机。",
-  };
-  return messages[diagnostic.code] ?? diagnostic.message;
+  const copy = sitemapWorkbenchDiagnosticCopyFor(locale);
+  return copy[diagnostic.code] ?? diagnostic.message;
 }
 
 function sampleState(kind: SitemapDocumentKind): SitemapWorkbenchState {
@@ -220,7 +152,7 @@ function sampleState(kind: SitemapDocumentKind): SitemapWorkbenchState {
 }
 
 export function SitemapWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = sitemapWorkbenchCopyFor(locale);
   const [kind, setKind] = React.useState<SitemapDocumentKind>("urlset");
   const [entries, setEntries] =
     React.useState<GeneratorEntry[]>(initialEntries);

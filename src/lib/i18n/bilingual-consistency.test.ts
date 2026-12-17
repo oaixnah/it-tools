@@ -25,17 +25,22 @@ import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
+import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
+import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
+import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
+import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -356,6 +361,11 @@ describe("bilingual copy consistency", () => {
       corsAnalyzer: corsAnalyzerCopyBundle,
       httpHeaderAnalyzer: httpHeaderAnalyzerCopyBundle,
       urlInspector: urlInspectorCopyBundle,
+      jsonLdWorkbench: jsonLdWorkbenchCopyBundle,
+      metaTagGenerator: metaTagGeneratorCopyBundle,
+      robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,
+      sitemapWorkbench: sitemapWorkbenchCopyBundle,
+      webAppManifestGenerator: webAppManifestGeneratorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {
