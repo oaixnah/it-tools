@@ -1,14 +1,12 @@
 import { Braces, WifiOff } from "lucide-react";
 
-import { locales, type Locale } from "@/lib/i18n/config";
+import { locales } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getPwaHomeUrl } from "@/lib/pwa/offline-config";
 
-const homeLabels: Record<Locale, string> = {
-  zh: "中文首页",
-  en: "English home",
-};
-
 export default function OfflinePage() {
+  const zh = getDictionary("zh").pwa.offlinePage;
+  const en = getDictionary("en").pwa.offlinePage;
   const homeLinks = locales.flatMap((locale, index) => [
     ...(index > 0
       ? [
@@ -18,7 +16,7 @@ export default function OfflinePage() {
         ]
       : []),
     <a className="text-primary hover:underline" href={getPwaHomeUrl(locale)}>
-      {homeLabels[locale]}
+      {getDictionary(locale).pwa.offlinePage.homeLabel}
     </a>,
   ]);
 
@@ -29,15 +27,14 @@ export default function OfflinePage() {
           <Braces className="size-6" />
         </span>
         <WifiOff className="text-muted-foreground mx-auto mt-8 size-5" />
-        <h1 className="mt-3 text-xl font-semibold">当前页面尚未缓存</h1>
+        <h1 className="mt-3 text-xl font-semibold">{zh.title}</h1>
         <p className="text-muted-foreground mt-2 text-sm leading-6">
-          请恢复网络后重试。已经安装的本地工具仍可从缓存中打开。
+          {zh.description}
         </p>
         <div className="my-6 border-t" />
-        <h2 className="text-xl font-semibold">This page is not cached yet</h2>
+        <h2 className="text-xl font-semibold">{en.title}</h2>
         <p className="text-muted-foreground mt-2 text-sm leading-6">
-          Reconnect and try again. Installed local tools remain available from
-          the offline cache.
+          {en.description}
         </p>
         <nav className="mt-6 flex justify-center gap-3 text-sm font-medium">
           {homeLinks}

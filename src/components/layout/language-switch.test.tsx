@@ -39,4 +39,16 @@ describe("LanguageSwitch", () => {
     );
     expect(document.cookie).toContain("it-tools-locale=en");
   });
+
+  it("shows the target locale badge for each current locale", () => {
+    const { rerender } = render(
+      <LanguageSwitch locale="zh" dictionary={getDictionary("zh")} />,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("EN");
+
+    rerender(<LanguageSwitch locale="en" dictionary={getDictionary("en")} />);
+
+    expect(screen.getByRole("button")).toHaveTextContent("中");
+  });
 });

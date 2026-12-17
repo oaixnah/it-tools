@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { localeCookieName, type Locale } from "@/lib/i18n/config";
+import { localizedCopy } from "@/lib/i18n/copy";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { languageBadgeCopy } from "@/lib/i18n/dictionaries/core";
 import { usePwaNavigation } from "./offline-link";
 
 export function LanguageSwitch({
@@ -40,7 +42,7 @@ export function LanguageSwitch({
     >
       <Languages />
       <span className="text-xs font-semibold">
-        {locale === "zh" ? "EN" : "中"}
+        {localizedCopy(targetLocale, languageBadgeCopy)}
       </span>
     </Button>
   );

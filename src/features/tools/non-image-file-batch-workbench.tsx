@@ -18,6 +18,8 @@ import type {
   FileBatchSnapshot,
 } from "@/lib/tools/file-batch/types";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
   FileBatchControlGroup,
@@ -133,33 +135,23 @@ export function useNonImageFileBatchWorkbench<
 }
 
 export function commonNonImageFileBatchCopy(locale: Locale) {
-  const zh = locale === "zh";
+  const copy = getDictionary(locale).fileBatchWorkbench;
   return {
-    chooseButton: zh ? "选择 2–100 个文件" : "Choose 2–100 files",
-    replace: zh ? "重新选择文件" : "Replace files",
+    chooseButton: copy.chooseButton,
+    replace: copy.replace,
     selected: (count: number, bytes: string) =>
-      zh
-        ? `${count} 个文件 · ${bytes} 字节`
-        : `${count} files · ${bytes} bytes`,
+      formatLocalizedCopy(copy.selected, { count, bytes }),
     concurrency: (count: number) =>
-      zh ? `并发 ${count}` : `${count} concurrent`,
-    remove: (name: string) => (zh ? `移除 ${name}` : `Remove ${name}`),
-    cancel: zh ? "取消全部" : "Cancel all",
-    clear: zh ? "清空批次" : "Clear batch",
-    progress: zh ? "批量进度" : "Batch progress",
+      formatLocalizedCopy(copy.concurrency, { count }),
+    remove: (name: string) => formatLocalizedCopy(copy.remove, { name }),
+    cancel: copy.cancel,
+    clear: copy.clear,
+    progress: copy.progress,
     summary: (succeeded: number, failed: number, cancelled: number) =>
-      zh
-        ? `成功 ${succeeded} · 失败 ${failed} · 已取消 ${cancelled}`
-        : `${succeeded} succeeded · ${failed} failed · ${cancelled} cancelled`,
-    statuses: {
-      queued: zh ? "等待" : "Queued",
-      running: zh ? "处理中" : "Running",
-      succeeded: zh ? "成功" : "Succeeded",
-      failed: zh ? "失败" : "Failed",
-      cancelled: zh ? "已取消" : "Cancelled",
-    } satisfies Record<FileBatchItemSnapshot["status"], string>,
-    copyManifest: zh ? "复制清单" : "Copy manifest",
-    downloadManifest: zh ? "下载清单" : "Download manifest",
+      formatLocalizedCopy(copy.summary, { succeeded, failed, cancelled }),
+    statuses: { ...copy.statuses },
+    copyManifest: copy.copyManifest,
+    downloadManifest: copy.downloadManifest,
   };
 }
 

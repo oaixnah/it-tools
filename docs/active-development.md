@@ -4,43 +4,44 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                                                                    |
-| -------- | ----------------------------------------------------------------------------------------- |
-| 状态     | 框架层重构进行中：WP-10 File-batch Workbench 统一完成本地实现与验证并等待 PR 审查；无阻塞 |
-| 当前模块 | 全仓框架层（非工具模块）                                                                  |
-| 当前任务 | WP-10 已完成实现、测试与交付验证；下一交付 WP-11 i18n 所有权集中（分段）                  |
-| PWA 累计 | entries/bytes 均为 target；当前值只读 `.next/pwa-budget-report.json`（构建生成）          |
-| 基线提交 | `main` `882db6c`（2026-12-17）；短期分支 `refactor/wp-10-file-batch-workbench`            |
+| 项目     | 当前值                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------- |
+| 状态     | 框架层重构进行中：WP-11 i18n 所有权集中（框架分段）完成本地实现与验证并等待 PR 审查；无阻塞 |
+| 当前模块 | 全仓框架层（非工具模块）                                                                    |
+| 当前任务 | WP-11 框架分段已完成；下一交付 WP-11 后续分段（工具与页面内联双语文案迁移）                 |
+| PWA 累计 | entries/bytes 均为 target；当前值只读 `.next/pwa-budget-report.json`（构建生成）            |
+| 基线提交 | `main` `7942a5d`（2026-12-17）；短期分支 `refactor/wp-11-i18n-ownership`                    |
 
 ## 目标与验收
 
-- 目标：将图片与非图片批量工作台收敛为无头状态机、通用表现层插槽与契约适配器，统一产物契约抽象。
-- 验收：两台工作台现有组件行为、校验优先级、队列语义、取消、结果释放、清单/ZIP 命名与格式不变；原导出名保留为薄封装；图片工具调用方无需改动；DOM、视觉、文案、限制与隐私边界不变。
+- 目标：建立字典与文案 bundle 所有权，拆分字典子模块并集中框架、Provider、离线/PWA 元数据与共享工作台文案，减少内联双语条件且全部文案逐字不变。
+- 验收：`getDictionary` 组合后的顶层形状与既有字段逐字不变；字典与文案 bundle 的 zh/en 叶子键对齐、非空且 en 无中文；类型断言锁定 key 完备；框架层调用方均从字典或共享文案助手取值；旧字典与文案包装输出与迁移前逐字一致；旧内联双语 AST 扫描保留以拦截尚未迁移的代码。
 
 ## 本次完成
 
-- L1 新增 `src/lib/tools/file-batch/workbench-state.ts`（选择校验与 reducer 状态机）及测试；新增 `artifact-contract.ts` 统一 `manifest` / `raster-image-archive` 产物契约及测试；`non-image-contract.ts` 增加 manifest 适配器与测试；新增 `src/lib/tools/image-transformation/batch-artifact.ts`（编号命名、归档输出收集、栅格归档适配器）及测试，原逻辑保持不变。
-- L3 新增 `src/features/tools/file-batch-workbench/use-file-batch-workbench.ts` 共享无头 hook（队列、订阅、结果表、取消、resetKey、内容变化回调、打包 controller）与 `slots.tsx` 通用插槽（拖放、文件选择、选择摘要、文件列表、预览、控制区、进度、结果项、校验提示）及组件测试。
-- `non-image-file-batch-workbench.tsx` 改为共享状态机/插槽薄封装，保留原导出；Hash/HMAC、SRI、File Type Inspector 三个批量调用方改用 `createNonImageFileBatchArtifactContract`。`image-batch-workbench.tsx` 删除重复状态机，改为共享 hook/插槽与栅格归档，重导出原编号命名与归档收集 helper，保持原组件与 hook 导出兼容。
-- 更新注册一致性共享 feature 目录声明以纳入 `file-batch-workbench`；未改校验规则、文案、限制、队列语义、产物格式、视觉或单工具逻辑。
+- L2 字典拆为 `src/lib/i18n/dictionaries/{core,pwa,tools,workspace,workflows}.ts`，`dictionaries.ts` 保留兼容门面、类型重导出与原有不支持 locale 抛错；新增 `copy.ts` 的 `localizedCopy` 与 `formatLocalizedCopy`。
+- 字典新增 `layout.{toolShell,notFound}`、`pwa.{manifest,offlinePage,offlineShell}`、`fileBatchWorkbench`、`workspace`、`history` 与 `workflows.run` 静态模板；语言徽标按目标语言键值保留 `EN`/`中`；历史动作标签迁至 `historyActionDictionaries` 且标签输出不变。
+- 迁移 `tool-shell`、`language-switch`、`not-found`、`offline/page`、`offline-tool-shell`、`pwa/offline-config` 的 manifest 元数据、`tool-workspace/copy.ts`、`tool-history-copy.ts`、`workspace/history-actions.ts` 与 `commonNonImageFileBatchCopy`，共享工作台公共文案由 `fileBatchWorkbench` 模板格式化；工具专属 `copyFor` 仍按后续分段落保留。
+- 扩展 `bilingual-consistency.test.ts`：字典源从旧扫描排除，新增子模块 bundle 叶键对齐/非空/en 无中文检查，旧 AST 扫描继续拦截未迁移代码；新增字典 key 完备类型断言、运行时叶键对齐、徽标、历史动作与 copy 助手测试；补充 manifest 元数据与语言切换徽标测试。
 
 ## 涉及工作树
 
-- 新增：`src/lib/tools/file-batch/{artifact-contract,workbench-state}{,.test}.ts`、`src/lib/tools/image-transformation/batch-artifact{,.test}.ts`、`src/features/tools/file-batch-workbench/{use-file-batch-workbench.ts,slots.tsx,slots.test.tsx}`。
-- 修改：`src/lib/tools/file-batch/non-image-contract{,.test}.ts`、`src/lib/tools/registration-consistency.test.ts`、`src/features/tools/{non-image-file-batch-workbench.tsx,image-batch-workbench.tsx}`、`src/features/tools/{hash-hmac/hash-file-batch.tsx,sri-integrity/sri-file-batch.tsx,file-type-inspector/file-type-batch.tsx}`、本交接与进度/历史文档。
-- 无依赖锁文件改动；用户持有的 `AGENTS.md` 改动与构建机械替换的 `next-env.d.ts` 不提交。
+- 新增：`src/lib/i18n/copy{,.test}.ts`、`src/lib/i18n/dictionaries/{core,pwa,tools,workspace,workflows}.ts`。
+- 修改：`src/lib/i18n/{dictionaries.ts,dictionaries.test.ts,bilingual-consistency.test.ts}`、`src/lib/pwa/{offline-config.ts,config.test.ts}`、`src/lib/workspace/history-actions.ts`、`src/components/layout/{language-switch.tsx,language-switch.test.tsx,offline-tool-shell.tsx,tool-shell.tsx,tool-history-copy.ts,tool-workspace/copy.ts}`、`src/app/[locale]/not-found.tsx`、`src/app/offline/page.tsx`、`src/features/tools/non-image-file-batch-workbench.tsx`、本交接与进度/历史文档。
+- 无依赖锁文件改动；用户持有的 `AGENTS.md` 改动不提交。
 
 ## 验证
 
-- 已完成：`pnpm exec vitest run --project unit src/lib/tools/file-batch src/lib/tools/image-transformation`、受影响组件测试、`pnpm test:unit`、`pnpm test:component`、`pnpm lint`、`pnpm format:check`、`pnpm architecture:check`、`pnpm build`、定向 Chromium 桌面/移动批量 E2E（四个图片批量 spec 与 Hash/HMAC、SRI、File Type Inspector 批量用例）均通过；`pnpm verify:quick` 与 `pnpm docs:check` 通过（PWA 状态只读 `.next/pwa-budget-report.json`）。
+- 已完成：`pnpm i18n:check`、定向字典/copy/PWA/历史动作单测、受影响布局与批量工作台组件测试、`pnpm test:unit`、`pnpm test:component`、`pnpm lint`、`pnpm architecture:check`、`pnpm build`、Chromium E2E 全套、`pnpm verify:quick`、`pnpm docs:check` 均通过；PWA 状态只读 `.next/pwa-budget-report.json`；临时快照对比确认旧字典、`workspaceCopy`、`historyCopy`、`workflowRunCopy` 与 `historyActionLabels` 迁移前后逐字一致。
 - 待确认：PR 必需检查 `quality`、`image (global)`、`image (cn)` 与仓库所有者合并确认。
 
 ## 风险与锁定边界
 
 - 发布仍为候选 No-Go：真实双区域晋级、供应链、人工无障碍/隐私与 5–8 名目标开发者试用未完成。
-- 批量工作台选择校验优先级、队列生命周期、释放结果、编号命名、归档输出筛选与清单换行 JSON 格式均为兼容契约；后续 WP-11 i18n 拆分不得改动行为或文案。
+- WP-11 为分段迁移：本次完成框架所有权与共享工作台公共文案；各工具模块与自定义页面内联双语块仍在后续分段迁入各自 bundle，旧一致性扫描不得提前删除。
+- 字典顶层 key 形状、既有文案、语言列表、cookie、路由、PWA manifest/离线输出与历史动作标签均为行为保持契约；后续分段不得改文案或用户可见行为，且不得绕过一致性检查。
 - 架构白名单只减不增；不得删检查、放宽规则或新增无 ADR 例外；不把单工具 P2 修复混入框架工作包。
 
 ## 下一任务目标
 
-- 待 WP-10 PR 必需检查全绿且仓库所有者确认合并后，从 `main` 新建短期分支实施 WP-11 i18n 所有权集中（分段），复用现有 `ToolWorkspaceProvider` 组合门面与共享批量工作台边界。
+- 待 WP-11 PR 必需检查全绿且仓库所有者确认合并后，从 `main` 新建短期分支继续 WP-11 后续分段：按模块把工具模块与页面级内联双语文案迁入各自文案 bundle，扩展一致性检查覆盖后仍保留旧扫描直至清零，不改变文案、DOM 或行为。
