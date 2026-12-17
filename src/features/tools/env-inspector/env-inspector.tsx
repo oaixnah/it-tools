@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  envInspectorCopyFor,
+  envInspectorDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/env-inspector";
+import {
   inspectDotenv,
   maximumDotenvInputBytes,
   redactDotenvInspection,
@@ -53,84 +57,6 @@ const filePolicy = {
   mimeTypes: ["text/plain"],
 } as const satisfies StrictTextFilePolicy;
 
-const diagnosticCopy: Record<string, { zh: string; en: string }> = {
-  DOTENV_INVALID_LINE: {
-    zh: "赋值行必须包含等号。",
-    en: "Assignments require an equals sign.",
-  },
-  DOTENV_INVALID_KEY: {
-    zh: "环境变量名无效。",
-    en: "The environment variable name is invalid.",
-  },
-  DOTENV_DUPLICATE_KEY: {
-    zh: "变量重复赋值；常见 dotenv 加载器会采用最后一个值。",
-    en: "The variable is assigned more than once; common dotenv loaders use the last value.",
-  },
-  DOTENV_EMPTY_VALUE: {
-    zh: "变量值为空。",
-    en: "The variable has an empty value.",
-  },
-  DOTENV_UNCLOSED_QUOTE: {
-    zh: "引号值必须在同一行闭合。",
-    en: "Quoted values must close on the same line.",
-  },
-  DOTENV_TRAILING_CONTENT: {
-    zh: "引号值后只能出现空白或注释。",
-    en: "Only whitespace or a comment may follow a quoted value.",
-  },
-  DOTENV_SENSITIVE_VALUE: {
-    zh: "该变量可能包含敏感配置，报告中始终脱敏。",
-    en: "This variable may contain sensitive configuration and is always redacted from reports.",
-  },
-  DOTENV_NO_ENTRIES: {
-    zh: "没有找到环境变量赋值。",
-    en: "No environment variable assignments were found.",
-  },
-};
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    analyze: zh ? "检查" : "Inspect",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 .env 文件" : "Upload .env file",
-    clear: zh ? "清空" : "Clear",
-    source: zh ? "dotenv 输入" : "dotenv input",
-    sourcePlaceholder: zh
-      ? "粘贴 .env 内容；值不会上传"
-      : "Paste .env content; values are never uploaded",
-    notice: zh
-      ? "所有检查均在当前浏览器完成。所有值默认隐藏，复制、下载、历史和工作区输出不包含任何原始值。"
-      : "Inspection stays in this browser. All values are hidden by default, and copy, download, history, and workspace output contain no original values.",
-    results: zh ? "检查结果" : "Inspection results",
-    entries: zh ? "变量" : "Entries",
-    errors: zh ? "错误" : "Errors",
-    warnings: zh ? "警告" : "Warnings",
-    info: zh ? "提示" : "Info",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现问题。" : "No diagnostics found.",
-    empty: zh
-      ? "输入或导入 dotenv 内容后运行检查。"
-      : "Enter or upload dotenv content, then run the inspection.",
-    hidden: zh ? "已隐藏" : "hidden",
-    notRetained: zh ? "历史未保留原值" : "original value not retained",
-    reveal: zh ? "揭示变量值" : "Reveal variable value",
-    hide: zh ? "隐藏变量值" : "Hide variable value",
-    exported: zh ? "export 前缀" : "export prefix",
-    sensitive: zh ? "疑似敏感" : "possibly sensitive",
-    line: zh ? "行" : "line",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh ? "请输入 dotenv 内容。" : "Enter dotenv content.",
-    tooLarge: zh ? "输入不能超过 512 KiB。" : "Input is limited to 512 KiB.",
-    invalidText: zh
-      ? "文件必须是有效的 UTF-8 文本。"
-      : "The file must contain valid UTF-8 text.",
-    invalidInput: zh ? "dotenv 输入无效。" : "Invalid dotenv input.",
-  };
-}
-
 function isRedactedInspection(
   value: unknown,
 ): value is RedactedDotenvInspection {
@@ -163,7 +89,7 @@ function localizeExecutionError(
   locale: Locale,
   fallback: string,
 ) {
-  const copy = copyFor(locale);
+  const copy = envInspectorCopyFor(locale);
   if (code === "EMPTY_INPUT") return copy.emptyInput;
   if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
   if (code === "INVALID_INPUT") return copy.invalidInput;
@@ -173,7 +99,8 @@ function localizeExecutionError(
 type InspectionView = DotenvInspection | RedactedDotenvInspection;
 
 export function EnvInspector({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = envInspectorCopyFor(locale);
+  const diagnosticCopy = envInspectorDiagnosticCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [source, setSource] = React.useState("");
   const [inspection, setInspection] = React.useState<InspectionView | null>(
@@ -462,7 +389,7 @@ export function EnvInspector({ locale }: { locale: Locale }) {
                           ) : null}
                         </div>
                         <p className="mt-1">
-                          {diagnosticCopy[item.code]?.[locale] ?? item.message}
+                          {diagnosticCopy[item.code] ?? item.message}
                         </p>
                       </li>
                     ))}
