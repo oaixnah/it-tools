@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { wifiQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/wifi-qr-generator";
 import {
   defaultQrCodeOptions,
   maximumQrCodeMargin,
@@ -52,91 +54,23 @@ function initialState(): WifiQrGenerationInput {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 Wi‑Fi 二维码" : "Generate Wi-Fi QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    ssid: zh ? "网络名称（SSID）" : "Network name (SSID)",
-    ssidPlaceholder: zh
-      ? "输入 Wi‑Fi 网络名称"
-      : "Enter the Wi-Fi network name",
-    authentication: zh ? "网络类型" : "Network type",
-    authenticationLabels: {
-      nopass: zh ? "开放网络（无密码）" : "Open network (no password)",
-      WPA: "WPA/WPA2 Personal",
-      WEP: "WEP",
-    } satisfies Record<WifiAuthentication, string>,
-    password: zh ? "Wi‑Fi 密码" : "Wi-Fi password",
-    passwordPlaceholder: zh ? "输入网络密码" : "Enter the network password",
-    hidden: zh ? "隐藏网络" : "Hidden network",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "网络名称、密码和二维码只在当前浏览器内存中处理，不会上传，也不会保存到草稿、预设或执行历史。"
-      : "The network name, password, and QR code are processed only in this browser's memory. Nothing is uploaded or saved to drafts, presets, or execution history.",
-    result: zh ? "Wi‑Fi 二维码预览" : "Wi-Fi QR code preview",
-    empty: zh
-      ? "填写 Wi‑Fi 配置并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter the Wi-Fi configuration and generate a QR code to preview and export SVG or PNG.",
-    previewAlt: zh
-      ? "生成的 Wi‑Fi 二维码预览"
-      : "Generated Wi-Fi QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    bytes: zh ? "载荷 UTF-8 字节" : "payload UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    emptySsid: zh ? "请输入网络名称。" : "Enter a network name.",
-    longSsid: zh
-      ? `网络名称不能超过 ${maximumWifiSsidByteLength} 个 UTF-8 字节。`
-      : `Network name must not exceed ${maximumWifiSsidByteLength} UTF-8 bytes.`,
-    invalidAuthentication: zh
-      ? "请选择开放网络、WPA/WPA2 Personal 或 WEP。"
-      : "Choose an open, WPA/WPA2 Personal, or WEP network.",
-    emptyPassword: zh
-      ? "请输入受保护网络的密码。"
-      : "Enter the password for the protected network.",
-    invalidPassword: zh
-      ? "开放网络不能包含密码。"
-      : "Open networks must not include a password.",
-    invalidHidden: zh
-      ? "隐藏网络设置必须为真或假。"
-      : "Hidden network must be true or false.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 Wi‑Fi 载荷超过所选纠错级别的 QR 版本 40 容量。"
-      : "The Wi-Fi payload exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成 Wi‑Fi 二维码输出。"
-      : "Could not generate the Wi-Fi QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = wifiQrGeneratorCopyFor(locale);
   if (error.path === "ssid" && error.code === "LIMIT_EXCEEDED")
-    return copy.longSsid;
+    return formatLocalizedCopy(copy.longSsid, {
+      maximum: maximumWifiSsidByteLength,
+    });
   if (error.path === "ssid") return copy.emptySsid;
   if (error.path === "authentication") return copy.invalidAuthentication;
   if (error.path === "password" && error.code === "EMPTY_INPUT")
     return copy.emptyPassword;
   if (error.path === "password") return copy.invalidPassword;
   if (error.path === "hidden") return copy.invalidHidden;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -144,7 +78,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function WifiQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = wifiQrGeneratorCopyFor(locale);
   const [state, setState] = React.useState<WifiQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<WifiQrGenerationResult | null>(
     null,

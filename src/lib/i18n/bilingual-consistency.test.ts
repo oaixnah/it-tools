@@ -22,7 +22,9 @@ import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
+import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
@@ -30,6 +32,8 @@ import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-man
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
+import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
+import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
@@ -41,6 +45,7 @@ import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
+import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -366,6 +371,11 @@ describe("bilingual copy consistency", () => {
       robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,
       sitemapWorkbench: sitemapWorkbenchCopyBundle,
       webAppManifestGenerator: webAppManifestGeneratorCopyBundle,
+      emailQrGenerator: emailQrGeneratorCopyBundle,
+      geoQrGenerator: geoQrGeneratorCopyBundle,
+      phoneQrGenerator: phoneQrGeneratorCopyBundle,
+      qrCodeGenerator: qrCodeGeneratorCopyBundle,
+      wifiQrGenerator: wifiQrGeneratorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

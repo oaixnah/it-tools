@@ -21,6 +21,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { emailQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/email-qr-generator";
 import { generateEmailQrCode } from "@/lib/tools/qr-code/email-transform";
 import type {
   EmailQrGenerationInput,
@@ -71,72 +73,16 @@ function isEmailState(value: unknown): value is EmailQrGenerationInput {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成邮件二维码" : "Generate email QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    message: zh ? "邮件内容" : "Email content",
-    recipient: zh ? "收件人邮箱" : "Recipient email",
-    recipientPlaceholder: zh
-      ? "例如 ada@example.com"
-      : "For example, ada@example.com",
-    subject: zh ? "主题（可选）" : "Subject (optional)",
-    body: zh ? "正文（可选）" : "Body (optional)",
-    appearance: zh ? "二维码外观" : "QR code appearance",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "收件人、主题、正文和二维码只在当前浏览器处理，不会上传。历史与草稿默认关闭，只有你明确开启后才保存在此浏览器。"
-      : "The recipient, subject, body, and QR code are processed only in this browser and never uploaded. History and drafts are off by default and are stored in this browser only after you explicitly enable them.",
-    result: zh ? "邮件二维码预览" : "Email QR code preview",
-    empty: zh
-      ? "填写单个收件人和可选邮件内容，生成后可预览并导出 SVG 或 PNG。"
-      : "Enter one recipient and optional email content, then preview and export the QR code as SVG or PNG.",
-    previewAlt: zh ? "生成的邮件二维码预览" : "Generated email QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    bytes: zh ? "mailto URI UTF-8 字节" : "mailto URI UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    invalidRecipient: zh
-      ? "请输入单个有效的收件人邮箱。"
-      : "Enter one valid recipient email address.",
-    invalidSubject: zh
-      ? "主题不能包含控制字符，且最多 256 UTF-8 字节。"
-      : "Subject cannot contain control characters and is limited to 256 UTF-8 bytes.",
-    invalidBody: zh
-      ? "正文不能包含控制字符，且最多 2,048 UTF-8 字节。"
-      : "Body cannot contain control characters and is limited to 2,048 UTF-8 bytes.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 mailto URI 超过所选纠错级别的 QR 版本 40 容量。"
-      : "The mailto URI exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成邮件二维码输出。"
-      : "Could not generate the email QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = emailQrGeneratorCopyFor(locale);
   if (error.path === "recipient") return copy.invalidRecipient;
   if (error.path === "subject") return copy.invalidSubject;
   if (error.path === "body") return copy.invalidBody;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -144,7 +90,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function EmailQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = emailQrGeneratorCopyFor(locale);
   const [state, setState] =
     React.useState<EmailQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<EmailQrGenerationResult | null>(

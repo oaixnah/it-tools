@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { phoneQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/phone-qr-generator";
 import { generatePhoneQrCode } from "@/lib/tools/qr-code/phone-transform";
 import type {
   PhoneQrGenerationInput,
@@ -66,63 +68,14 @@ function isPhoneState(value: unknown): value is PhoneQrGenerationInput {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成电话二维码" : "Generate phone QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    phone: zh ? "全局电话号码" : "Global phone number",
-    placeholder: zh ? "例如 +44 20 7946 0958" : "For example, +44 20 7946 0958",
-    hint: zh
-      ? "必须以 + 开头；允许空格、连字符、点和圆括号，生成时规范化为 E.164。"
-      : "Start with +. Spaces, hyphens, dots, and parentheses are accepted and normalized to E.164.",
-    appearance: zh ? "二维码外观" : "QR code appearance",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "电话号码和二维码只在当前浏览器处理，不会上传。历史与草稿默认关闭，只有你明确开启后才保存在此浏览器。"
-      : "The phone number and QR code are processed only in this browser and never uploaded. History and drafts are off by default and are stored in this browser only after you explicitly enable them.",
-    result: zh ? "电话二维码预览" : "Phone QR code preview",
-    empty: zh
-      ? "输入全局电话号码并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter a global phone number, then preview and export the QR code as SVG or PNG.",
-    previewAlt: zh ? "生成的电话二维码预览" : "Generated phone QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    normalized: zh ? "规范号码" : "Normalized number",
-    bytes: zh ? "tel URI UTF-8 字节" : "tel URI UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    invalidPhone: zh
-      ? "请输入以 + 开头、含 8–15 位数字的全局 E.164 号码。"
-      : "Enter a global E.164 number starting with + and containing 8 to 15 digits.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 tel URI 超过所选纠错级别的 QR 版本 40 容量。"
-      : "The tel URI exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成电话二维码输出。"
-      : "Could not generate the phone QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = phoneQrGeneratorCopyFor(locale);
   if (error.path === "phoneNumber") return copy.invalidPhone;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -130,7 +83,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function PhoneQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = phoneQrGeneratorCopyFor(locale);
   const [state, setState] =
     React.useState<PhoneQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<PhoneQrGenerationResult | null>(
