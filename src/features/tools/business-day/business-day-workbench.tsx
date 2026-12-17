@@ -26,6 +26,11 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  businessDayCopyFor,
+  businessDayErrorCopyFor,
+} from "@/lib/i18n/tool-copy/business-day";
 import {
   businessDayHolidayLimit,
   countBusinessDays,
@@ -73,65 +78,6 @@ function localCalendarDate() {
   ].join("-");
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "计算类型" : "Calculation type",
-    countMode: zh ? "区间统计" : "Range count",
-    shiftMode: zh ? "日期推算" : "Date shift",
-    calculate: zh ? "计算" : "Calculate",
-    clear: zh ? "清空" : "Clear",
-    startDate: zh ? "开始日期" : "Start date",
-    endDate: zh ? "结束日期" : "End date",
-    businessDaysToShift: zh ? "推算工作日数" : "Business days to shift",
-    datePlaceholder: "YYYY-MM-DD",
-    weekends: zh ? "周末" : "Weekend days",
-    holidays: zh ? "节假日" : "Holidays",
-    holidaysHint: zh
-      ? "每行一个 YYYY-MM-DD；空行会忽略，重复日期会自动去重。"
-      : "One YYYY-MM-DD per line. Empty lines are ignored and duplicates are removed.",
-    holidaysPlaceholder: "2026-01-01\n2026-05-01",
-    result: zh ? "计算结果" : "Calculation result",
-    emptyCount: zh
-      ? "输入开始和结束日期后，将显示闭区间内的工作日、周末和节假日数量。"
-      : "Enter start and end dates to count business, weekend, and holiday days in the inclusive range.",
-    emptyShift: zh
-      ? "输入开始日期和有符号工作日数后，将显示推算日期和跳过的非工作日。"
-      : "Enter a start date and signed business-day count to see the shifted date and skipped non-business days.",
-    direction: zh ? "方向" : "Direction",
-    forward: zh ? "正向" : "Forward",
-    reverse: zh ? "反向" : "Reverse",
-    same: zh ? "不移动" : "No movement",
-    resultDate: zh ? "结果日期" : "Result date",
-    businessDays: zh ? "工作日" : "Business days",
-    calendarDays: zh ? "自然日（含两端）" : "Calendar days (inclusive)",
-    calendarDaysTraversed: zh ? "经过的自然日" : "Calendar days traversed",
-    weekendDays: zh ? "周末天数" : "Weekend days",
-    holidayDays: zh ? "节假日天数" : "Holiday days",
-    skippedWeekendDays: zh ? "跳过的周末" : "Skipped weekend days",
-    skippedHolidayDays: zh ? "跳过的节假日" : "Skipped holiday days",
-    requestedBusinessDays: zh ? "请求的工作日数" : "Requested business days",
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    ruleNotice: zh
-      ? "区间统计包含开始和结束日期；反向区间保留方向。日期推算不计起始日，正数向后、负数向前，零保持原日期。节假日与周末重合时只按周末统计。"
-      : "Range counts include both endpoints and preserve reverse direction. Date shifts exclude the start date: positive moves forward, negative moves backward, and zero keeps the original date. Holidays that overlap weekends count only as weekends.",
-    weekdays: zh
-      ? ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-      : [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday",
-        ],
-  };
-}
-
 function parseHolidayLines(value: string) {
   return value
     .split(/\r?\n/u)
@@ -170,7 +116,7 @@ function directionLabel(
   direction: BusinessDayCountResult["direction"],
   locale: Locale,
 ) {
-  const copy = copyFor(locale);
+  const copy = businessDayCopyFor(locale);
   if (direction === "forward") return copy.forward;
   if (direction === "reverse") return copy.reverse;
   return copy.same;
@@ -207,25 +153,31 @@ function formatReport(result: BusinessDayResult) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = businessDayErrorCopyFor(locale);
   if (error.path === "calendar.weekendDays") {
-    return "不能把一周七天全部设为周末；请至少保留一个工作日。";
+    return errors.weekendDaysFull;
   }
   if (error.path?.startsWith("calendar.holidays")) {
     if (error.code === "LIMIT_EXCEEDED") {
-      return `节假日不能超过 ${businessDayHolidayLimit} 行。`;
+      return formatLocalizedCopy(errors.holidaysLimit, {
+        limit: businessDayHolidayLimit,
+      });
     }
-    return "节假日无效。请每行输入一个 YYYY-MM-DD，年份范围为 0001–9999。";
+    return errors.holidaysInvalid;
   }
   if (error.path === "businessDays") {
-    if (error.code === "LIMIT_EXCEEDED") return "推算工作日数超出支持范围。";
+    if (error.code === "LIMIT_EXCEEDED") return errors.businessDaysLimit;
     if (error.message.includes("calendar range")) {
-      return "推算结果超出 0001-01-01 至 9999-12-31 的支持范围。";
+      return errors.businessDaysRange;
     }
-    return "推算工作日数必须是安全整数。";
+    return errors.businessDaysInvalid;
   }
-  const label = error.path === "endDate" ? "结束日期" : "开始日期";
-  if (error.code === "EMPTY_INPUT") return `请输入${label}。`;
-  return `${label}无效。请使用 YYYY-MM-DD，年份范围为 0001–9999。`;
+  const label =
+    error.path === "endDate" ? errors.endDateLabel : errors.startDateLabel;
+  if (error.code === "EMPTY_INPUT") {
+    return formatLocalizedCopy(errors.dateEmpty, { label });
+  }
+  return formatLocalizedCopy(errors.dateInvalid, { label });
 }
 
 function ResultField({
@@ -269,7 +221,7 @@ function ResultField({
 }
 
 export function BusinessDayWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = businessDayCopyFor(locale);
   const [mode, setMode] = React.useState<BusinessDayMode>("count");
   const [countStartDate, setCountStartDate] = React.useState("");
   const [countEndDate, setCountEndDate] = React.useState("");

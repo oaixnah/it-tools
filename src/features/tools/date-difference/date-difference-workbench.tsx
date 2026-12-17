@@ -21,6 +21,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  dateDifferenceCopyFor,
+  dateDifferenceErrorCopyFor,
+} from "@/lib/i18n/tool-copy/date-difference";
 import {
   calculateAge,
   calculateDateDifference,
@@ -55,50 +60,8 @@ function localCalendarDate() {
   ].join("-");
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "计算类型" : "Calculation type",
-    differenceMode: zh ? "日期差" : "Date difference",
-    ageMode: zh ? "年龄" : "Age",
-    calculate: zh ? "计算" : "Calculate",
-    clear: zh ? "清空" : "Clear",
-    startDate: zh ? "开始日期" : "Start date",
-    endDate: zh ? "结束日期" : "End date",
-    birthDate: zh ? "出生日期" : "Birth date",
-    asOfDate: zh ? "截至日期" : "As-of date",
-    datePlaceholder: "YYYY-MM-DD",
-    result: zh ? "计算结果" : "Calculation result",
-    emptyDifference: zh
-      ? "输入开始和结束日期后，将在这里显示方向、总天数和日历跨度。"
-      : "Enter start and end dates to see the direction, total days, and calendar span.",
-    emptyAge: zh
-      ? "输入出生和截至日期后，将在这里显示完整年龄和累计天数。"
-      : "Enter birth and as-of dates to see the complete age and elapsed days.",
-    direction: zh ? "方向" : "Direction",
-    forward: zh ? "正向" : "Forward",
-    reverse: zh ? "反向" : "Reverse",
-    same: zh ? "同一天" : "Same day",
-    signedDays: zh ? "有符号总天数" : "Signed total days",
-    absoluteDays: zh ? "绝对总天数" : "Absolute total days",
-    totalDays: zh ? "累计天数" : "Total days",
-    calendarSpan: zh ? "日历跨度" : "Calendar span",
-    completeAge: zh ? "完整年龄" : "Complete age",
-    years: zh ? "年" : "years",
-    months: zh ? "个月" : "months",
-    days: zh ? "天" : "days",
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    ruleNotice: zh
-      ? "日历跨度采用月末约束规则：月末会约束到目标月最后一天，闰日生日在非闰年按 2 月 28 日计算。结果不代表特定司法辖区的法定年龄。"
-      : "Calendar spans constrain month ends to the last valid target date. Leap-day birthdays use February 28 in non-leap years. Results are not a legal-age determination for any jurisdiction.",
-  };
-}
-
 function formatSpan(span: CalendarSpan, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = dateDifferenceCopyFor(locale);
   return `${span.years} ${copy.years}, ${span.months} ${copy.months}, ${span.days} ${copy.days}`;
 }
 
@@ -134,27 +97,34 @@ function isSettings(value: unknown): value is SafeSettings {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = dateDifferenceErrorCopyFor(locale);
   const label =
     error.path === "startDate"
-      ? "开始日期"
+      ? errors.startDateLabel
       : error.path === "endDate"
-        ? "结束日期"
+        ? errors.endDateLabel
         : error.path === "birthDate"
-          ? "出生日期"
+          ? errors.birthDateLabel
           : error.path === "asOfDate"
-            ? "截至日期"
-            : "日期";
+            ? errors.asOfDateLabel
+            : errors.dateLabel;
   if (
     error.path === "asOfDate" &&
     error.code === "INVALID_INPUT" &&
     error.message.includes("earlier")
   ) {
-    return "截至日期不能早于出生日期。";
+    return errors.asOfBeforeBirth;
   }
-  if (error.code === "EMPTY_INPUT") return `请输入${label}。`;
-  if (error.code === "LIMIT_EXCEEDED")
-    return `${label}不能超过 ${calendarDateInputCharacterLimit} 个字符。`;
-  return `${label}无效。请使用 YYYY-MM-DD，年份范围为 0001–9999。`;
+  if (error.code === "EMPTY_INPUT") {
+    return formatLocalizedCopy(errors.emptyDate, { label });
+  }
+  if (error.code === "LIMIT_EXCEEDED") {
+    return formatLocalizedCopy(errors.limitDate, {
+      label,
+      limit: calendarDateInputCharacterLimit,
+    });
+  }
+  return formatLocalizedCopy(errors.invalidDate, { label });
 }
 
 function ResultField({
@@ -198,7 +168,7 @@ function ResultField({
 }
 
 export function DateDifferenceWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = dateDifferenceCopyFor(locale);
   const [mode, setMode] = React.useState<CalculationMode>("difference");
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
