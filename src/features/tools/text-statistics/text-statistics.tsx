@@ -7,10 +7,15 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  textStatisticsCopyFor,
+  textStatisticsLabelsFor,
+} from "@/lib/i18n/tool-copy/text-statistics";
+import { textToolSharedCopyFor } from "@/lib/i18n/tool-copy/text-tool-shared";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
 import {
-  commonLabels,
   copyText,
   downloadText,
   InputPanel,
@@ -20,17 +25,6 @@ import { ToolErrorAlert } from "../tool-feedback-shared";
 
 const example =
   "IT Tools helps developers work locally.\n隐私优先，支持离线使用。😀";
-const statisticLabels = {
-  zh: ["字符", "非空白字符", "词", "行", "UTF-8 字节", "阅读时间"],
-  en: [
-    "Characters",
-    "Non-whitespace",
-    "Words",
-    "Lines",
-    "UTF-8 bytes",
-    "Reading time",
-  ],
-} as const;
 
 export function TextStatisticsTool({
   locale,
@@ -39,6 +33,9 @@ export function TextStatisticsTool({
   locale: Locale;
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
+  const uiCopy = textStatisticsCopyFor(locale);
+  const statisticLabels = textStatisticsLabelsFor(locale);
+  const sharedCopy = textToolSharedCopyFor(locale);
   const [input, setInput] = React.useState(example);
   const [inputWasImported, setInputWasImported] = React.useState(false);
   const request = React.useMemo<TextToolRequest>(
@@ -100,7 +97,7 @@ export function TextStatisticsTool({
   function download() {
     downloadText(report, "text-statistics.txt");
     recordExport();
-    toast.success(commonLabels[locale].downloaded);
+    toast.success(sharedCopy.downloaded);
   }
   const values = statistics
     ? [
@@ -109,11 +106,18 @@ export function TextStatisticsTool({
         statistics.words,
         statistics.lines,
         statistics.bytes,
-        locale === "zh"
-          ? `${statistics.readingTimeSeconds} 秒`
-          : `${statistics.readingTimeSeconds} sec`,
+        formatLocalizedCopy(uiCopy.readingSeconds, {
+          seconds: statistics.readingTimeSeconds,
+        }),
       ]
-    : [0, 0, 0, 0, 0, locale === "zh" ? "0 秒" : "0 sec"];
+    : [
+        0,
+        0,
+        0,
+        0,
+        0,
+        formatLocalizedCopy(uiCopy.readingSeconds, { seconds: 0 }),
+      ];
 
   return (
     <div className="grid min-h-[calc(100svh-6rem)] border-b lg:grid-cols-2 lg:divide-x">
@@ -137,7 +141,7 @@ export function TextStatisticsTool({
       <section className="flex min-h-[360px] flex-col">
         <div className="bg-muted/35 flex min-h-10 items-center gap-2 border-b px-2 py-1.5">
           <span className="mr-auto text-xs font-semibold">
-            {locale === "zh" ? "统计结果" : "Statistics"}
+            {uiCopy.results}
           </span>
           {processing ? (
             <span
@@ -145,7 +149,7 @@ export function TextStatisticsTool({
               className="text-muted-foreground flex items-center gap-1 text-[11px]"
             >
               <LoaderCircle className="size-3 animate-spin" />
-              {commonLabels[locale].processing}
+              {sharedCopy.processing}
             </span>
           ) : null}
           <Button
@@ -155,7 +159,7 @@ export function TextStatisticsTool({
             onClick={() => void copy()}
           >
             <Clipboard />
-            {commonLabels[locale].copy}
+            {sharedCopy.copy}
           </Button>
           <Button
             size="sm"
@@ -164,14 +168,14 @@ export function TextStatisticsTool({
             onClick={download}
           >
             <Download />
-            {commonLabels[locale].download}
+            {sharedCopy.download}
           </Button>
         </div>
         {error ? (
           <ToolErrorAlert variant="inline">{error}</ToolErrorAlert>
         ) : null}
         <div className="grid grid-cols-2 border-b sm:grid-cols-3">
-          {statisticLabels[locale].map((label, index) => (
+          {statisticLabels.map((label, index) => (
             <div
               key={label}
               className="border-r border-b p-3 last:border-r-0 sm:[&:nth-child(3n)]:border-r-0"
@@ -185,20 +189,14 @@ export function TextStatisticsTool({
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-3">
           <h2 className="mb-2 text-xs font-semibold">
-            {locale === "zh"
-              ? "字符频率（不含空白）"
-              : "Character frequency (excluding whitespace)"}
+            {uiCopy.frequencyTitle}
           </h2>
           {statistics?.frequency.length ? (
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="text-muted-foreground border-b text-left">
-                  <th className="py-2">
-                    {locale === "zh" ? "字符" : "Character"}
-                  </th>
-                  <th className="py-2 text-right">
-                    {locale === "zh" ? "次数" : "Count"}
-                  </th>
+                  <th className="py-2">{uiCopy.character}</th>
+                  <th className="py-2 text-right">{uiCopy.count}</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,9 +212,7 @@ export function TextStatisticsTool({
             </table>
           ) : (
             <p className="text-muted-foreground py-8 text-center text-xs">
-              {locale === "zh"
-                ? "暂无非空白字符"
-                : "No non-whitespace characters"}
+              {uiCopy.noCharacters}
             </p>
           )}
         </div>

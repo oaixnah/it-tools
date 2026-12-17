@@ -6,6 +6,11 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  textCaseConverterCopyFor,
+  textCaseConverterModeLabelsFor,
+} from "@/lib/i18n/tool-copy/text-case-converter";
+import { textToolSharedCopyFor } from "@/lib/i18n/tool-copy/text-tool-shared";
 import type { ToolExecutor } from "@/lib/tools/types";
 import type {
   TextCaseMode,
@@ -13,7 +18,6 @@ import type {
   TextToolResponse,
 } from "@/lib/tools/text/types";
 import {
-  commonLabels,
   copyText,
   downloadText,
   InputPanel,
@@ -22,16 +26,6 @@ import {
 } from "../text/text-tool-shared";
 
 const example = "hello HTTPServer and user_id 2FA.\n欢迎使用 IT Tools！";
-const modeLabels: Record<TextCaseMode, { zh: string; en: string }> = {
-  uppercase: { zh: "大写", en: "UPPERCASE" },
-  lowercase: { zh: "小写", en: "lowercase" },
-  "title-case": { zh: "标题格式", en: "Title Case" },
-  "sentence-case": { zh: "句首大写", en: "Sentence case" },
-  "camel-case": { zh: "camelCase", en: "camelCase" },
-  "pascal-case": { zh: "PascalCase", en: "PascalCase" },
-  "snake-case": { zh: "snake_case", en: "snake_case" },
-  "kebab-case": { zh: "kebab-case", en: "kebab-case" },
-};
 
 export function TextCaseConverter({
   locale,
@@ -40,6 +34,9 @@ export function TextCaseConverter({
   locale: Locale;
   executor?: ToolExecutor<TextToolRequest, TextToolResponse>;
 }) {
+  const uiCopy = textCaseConverterCopyFor(locale);
+  const modeLabels = textCaseConverterModeLabelsFor(locale);
+  const sharedCopy = textToolSharedCopyFor(locale);
   const [input, setInput] = React.useState(example);
   const [inputWasImported, setInputWasImported] = React.useState(false);
   const [mode, setMode] = React.useState<TextCaseMode>("title-case");
@@ -103,7 +100,7 @@ export function TextCaseConverter({
       startedAt: Date.now(),
       input: request,
       output: { text: output },
-      detail: `${input.length.toLocaleString()} chars · ${modeLabels[mode][locale]}`,
+      detail: `${input.length.toLocaleString()} chars · ${modeLabels[mode]}`,
       snapshot: {
         version: 1,
         kind: "text-case-converter",
@@ -117,7 +114,7 @@ export function TextCaseConverter({
   function download() {
     downloadText(output, "converted-text.txt");
     recordExport();
-    toast.success(commonLabels[locale].downloaded);
+    toast.success(sharedCopy.downloaded);
   }
 
   return (
@@ -125,10 +122,10 @@ export function TextCaseConverter({
       <div
         className="bg-card flex flex-wrap items-center gap-1 border-b p-2"
         role="group"
-        aria-label={locale === "zh" ? "转换格式" : "Case format"}
+        aria-label={uiCopy.caseFormat}
       >
         <span className="text-muted-foreground mr-1 text-xs">
-          {locale === "zh" ? "转换格式" : "Case format"}
+          {uiCopy.caseFormat}
         </span>
         {(Object.keys(modeLabels) as TextCaseMode[]).map((item) => (
           <Button
@@ -139,7 +136,7 @@ export function TextCaseConverter({
             aria-pressed={mode === item}
             onClick={() => setMode(item)}
           >
-            {modeLabels[item][locale]}
+            {modeLabels[item]}
           </Button>
         ))}
       </div>
@@ -168,7 +165,7 @@ export function TextCaseConverter({
           processing={processing}
           onCopy={() => void copy()}
           onDownload={download}
-          label={modeLabels[mode][locale]}
+          label={modeLabels[mode]}
         />
       </div>
     </div>

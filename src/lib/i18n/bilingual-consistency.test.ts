@@ -20,9 +20,14 @@ import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
+import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
+import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
+import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
+import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -330,6 +335,11 @@ describe("bilingual copy consistency", () => {
       textRedactor: textRedactorCopyBundle,
       ipAddressInspector: ipAddressInspectorCopyBundle,
       cidrMatcher: cidrMatcherCopyBundle,
+      lineProcessor: lineProcessorCopyBundle,
+      regexTester: regexTesterCopyBundle,
+      textCaseConverter: textCaseConverterCopyBundle,
+      textStatistics: textStatisticsCopyBundle,
+      textToolShared: textToolSharedCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

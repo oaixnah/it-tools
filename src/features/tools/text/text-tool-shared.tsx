@@ -14,6 +14,7 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { textToolSharedCopyFor } from "@/lib/i18n/tool-copy/text-tool-shared";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import type { StrictTextFilePolicy } from "@/lib/tools/text/file-import";
 import type { TextToolRequest, TextToolResponse } from "@/lib/tools/text/types";
@@ -35,47 +36,17 @@ const commonTextFilePolicy = {
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
 
-export const commonLabels = {
-  zh: {
-    input: "输入",
-    output: "输出",
-    example: "示例",
-    upload: "上传文本文件",
-    clear: "清空",
-    copy: "复制",
-    download: "下载",
-    downloaded: "已开始下载",
-    processing: "实时处理中…",
-    empty: "输入文本后将在这里实时显示结果。",
-    fileError: "无法读取该文本文件。",
-    failed: "处理文本时发生错误。",
-  },
-  en: {
-    input: "Input",
-    output: "Output",
-    example: "Example",
-    upload: "Upload text file",
-    clear: "Clear",
-    copy: "Copy",
-    download: "Download",
-    downloaded: "Download started",
-    processing: "Updating…",
-    empty: "Enter text to see the result update here.",
-    fileError: "This text file could not be read.",
-    failed: "Something went wrong while processing the text.",
-  },
-} as const;
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "LIMIT_EXCEEDED") return "文本输入不能超过 5 MiB。";
-  if (error.code === "CANCELLED") return "处理已取消。";
-  if (error.message.includes("binary")) return "输入疑似包含二进制数据。";
-  if (error.message.includes("Filter")) return "请输入筛选文本。";
-  if (error.message.includes("Search")) return "请输入查找文本。";
-  if (error.message.includes("prefix")) return "请输入前缀或后缀。";
-  if (error.message.includes("integer")) return "起始编号必须是整数。";
-  return "处理文本时发生错误。";
+  const copy = textToolSharedCopyFor(locale);
+  if (error.code === "LIMIT_EXCEEDED") return copy.limitExceeded;
+  if (error.code === "CANCELLED") return copy.cancelled;
+  if (error.message.includes("binary")) return copy.binaryInput;
+  if (error.message.includes("Filter")) return copy.filterRequired;
+  if (error.message.includes("Search")) return copy.searchRequired;
+  if (error.message.includes("prefix")) return copy.prefixRequired;
+  if (error.message.includes("integer")) return copy.integerRequired;
+  return copy.failed;
 }
 
 export function useTextToolExecution(
@@ -111,7 +82,7 @@ export function useTextToolExecution(
           if (controller.signal.aborted) return;
           setProcessing(false);
           setResult(null);
-          setError(commonLabels[locale].failed);
+          setError(textToolSharedCopyFor(locale).failed);
         });
     }, 120);
     return () => {
@@ -140,7 +111,7 @@ export function InputPanel({
   workspacePersistenceDisabled?: boolean;
   label?: string;
 }) {
-  const t = commonLabels[locale];
+  const t = textToolSharedCopyFor(locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const fileImport = useStrictTextFileImport({
     locale,
@@ -232,7 +203,7 @@ export function OutputPanel({
   onDownload: () => void;
   label?: string;
 }) {
-  const t = commonLabels[locale];
+  const t = textToolSharedCopyFor(locale);
   const disabled = processing || Boolean(error) || !value;
   return (
     <section className="flex min-h-[360px] flex-col">
