@@ -21,6 +21,7 @@ const sharedFeatureDirectories = new Set([
   "data-format",
   "delimited-data",
   "encoding",
+  "file-batch-workbench",
   "sensitive-data-scanner",
   "text",
 ]);

@@ -1,19 +1,11 @@
 "use client";
 
-import {
-  Clipboard,
-  Download,
-  FileUp,
-  Play,
-  Square,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Clipboard, Download, Play, Square, Trash2 } from "lucide-react";
 import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { createInMemoryFileBatch } from "@/lib/tools/file-batch/queue";
+import type { FileBatchArtifactContract } from "@/lib/tools/file-batch/artifact-contract";
 import {
   minimumNonImageFileBatchItems,
   type NonImageFileBatchReportItemBase,
@@ -23,13 +15,21 @@ import type {
   FileBatchLimits,
   FileBatchOutput,
   FileBatchProcessorContext,
-  FileBatchQueue,
   FileBatchSnapshot,
 } from "@/lib/tools/file-batch/types";
 import type { Locale } from "@/lib/i18n/config";
 import type { ToolExecutionResult } from "@/lib/tools/types";
+import {
+  FileBatchControlGroup,
+  FileBatchFilePicker,
+  FileBatchProgressMeter,
+  FileBatchResultItem,
+  FileBatchSelectedFileList,
+  FileBatchSelectionSummary,
+  FileBatchValidationHint,
+} from "./file-batch-workbench/slots";
+import { useFileBatchWorkbench } from "./file-batch-workbench/use-file-batch-workbench";
 import { copyText, downloadText } from "./text/text-tool-shared";
-import { ToolErrorAlert } from "./tool-feedback-shared";
 
 export interface NonImageFileBatchArtifact {
   text: string;
@@ -55,10 +55,7 @@ interface RunNonImageFileBatch<TResult, TArtifact> {
     context: FileBatchProcessorContext,
     ordinal: number,
   ): Promise<ToolExecutionResult<ProcessedFileBatchItem<TResult>>>;
-  createArtifact(
-    snapshot: FileBatchSnapshot,
-    resultAt: (index: number) => TResult | undefined,
-  ): ToolExecutionResult<TArtifact>;
+  artifactContract: FileBatchArtifactContract<TResult, TArtifact>;
   onCompleted?(startedAt: number, artifact: TArtifact): Promise<void> | void;
 }
 
@@ -80,148 +77,58 @@ export function useNonImageFileBatchWorkbench<
   resetKey?: string;
   onHasContentChange?(hasContent: boolean): void;
 }) {
-  const queueRef = React.useRef<FileBatchQueue | null>(null);
-  const unsubscribeRef = React.useRef<(() => void) | null>(null);
-  const resultsRef = React.useRef(new Map<File, TResult>());
-  const previousResetKeyRef = React.useRef(resetKey);
-  const [files, setFiles] = React.useState<File[]>([]);
-  const [snapshot, setSnapshot] = React.useState<FileBatchSnapshot | null>(
-    null,
-  );
-  const [artifact, setArtifact] = React.useState<TArtifact | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const disposeResults = React.useCallback(() => {
-    unsubscribeRef.current?.();
-    unsubscribeRef.current = null;
-    queueRef.current?.dispose();
-    queueRef.current = null;
-    resultsRef.current.clear();
-    setSnapshot(null);
-    setArtifact(null);
-    setError(null);
-  }, []);
-
-  React.useEffect(
-    () => () => {
-      unsubscribeRef.current?.();
-      queueRef.current?.dispose();
-      onHasContentChange?.(false);
-    },
-    [onHasContentChange],
-  );
-
-  React.useEffect(() => {
-    if (previousResetKeyRef.current === resetKey) return;
-    previousResetKeyRef.current = resetKey;
-    disposeResults();
-  }, [disposeResults, resetKey]);
-
-  React.useEffect(() => {
-    onHasContentChange?.(files.length > 0 || snapshot !== null);
-  }, [files.length, onHasContentChange, snapshot]);
-
-  const running = snapshot?.status === "running";
-  const totalInputBytes = files.reduce((sum, file) => sum + file.size, 0);
-
-  function selectFiles(next: readonly File[]) {
-    disposeResults();
-    if (next.length < minimumNonImageFileBatchItems) {
-      setFiles([]);
-      setError(copy.tooFew);
-      return;
-    }
-    if (next.length > limits.maximumItems) {
-      setFiles([]);
-      setError(copy.tooMany);
-      return;
-    }
-    if (next.some((file) => file.size > limits.maximumInputBytesPerItem)) {
-      setFiles([]);
-      setError(copy.fileTooLarge);
-      return;
-    }
-    const bytes = next.reduce((sum, file) => sum + file.size, 0);
-    if (bytes > limits.maximumInputBytesTotal) {
-      setFiles([]);
-      setError(copy.batchTooLarge);
-      return;
-    }
-    setFiles([...next]);
-  }
-
-  function removeFile(index: number) {
-    const next = files.filter((_, candidate) => candidate !== index);
-    if (next.length === 1) {
-      setFiles([]);
-      disposeResults();
-      setError(copy.tooFew);
-      return;
-    }
-    setFiles(next);
-    disposeResults();
-  }
-
-  function clear() {
-    disposeResults();
-    setFiles([]);
-  }
+  const workbench = useFileBatchWorkbench<TResult, TArtifact>({
+    limits,
+    concurrency,
+    minimumItems: minimumNonImageFileBatchItems,
+    validationCopy: copy,
+    resetKey,
+    onHasContentChange,
+  });
 
   async function run(config: RunNonImageFileBatch<TResult, TArtifact>) {
-    if (running || files.length < minimumNonImageFileBatchItems) return;
-    disposeResults();
+    if (
+      workbench.running ||
+      workbench.files.length < minimumNonImageFileBatchItems
+    )
+      return;
     const startedAt = Date.now();
-    const runFiles = [...files];
-    const ordinals = new Map(
-      runFiles.map((file, index) => [file, index + 1] as const),
-    );
-    const queue = createInMemoryFileBatch(
-      runFiles,
-      async (file, context) => {
-        const processed = await config.process(
-          file,
-          context,
-          ordinals.get(file) ?? 0,
-        );
-        if (!processed.ok) return processed;
-        resultsRef.current.set(file, processed.value.result);
-        return { ok: true, value: processed.value.output };
-      },
-      { concurrency, limits },
-    );
-    if (!queue.ok) {
-      setError(locale === "en" ? queue.error.message : copy.queueFailed);
-      return;
-    }
-    queueRef.current = queue.value;
-    unsubscribeRef.current = queue.value.subscribe(setSnapshot);
-    const finalSnapshot = await queue.value.run();
-    if (queueRef.current !== queue.value) return;
-    const nextArtifact = config.createArtifact(finalSnapshot, (index) =>
-      resultsRef.current.get(runFiles[index]!),
-    );
+    const started = workbench.startQueue({
+      process: config.process,
+      localizeQueueError: (error) =>
+        locale === "en" ? error.message : copy.queueFailed,
+    });
+    if (!started) return;
+    const finalSnapshot = await started.completed;
+    if (workbench.queueRef.current !== started.queue) return;
+    const nextArtifact = config.artifactContract.create({
+      snapshot: finalSnapshot,
+      resultAt: started.resultAt,
+    });
     if (!nextArtifact.ok) {
-      setError(locale === "en" ? nextArtifact.error.message : copy.queueFailed);
+      workbench.setError(
+        locale === "en" ? nextArtifact.error.message : copy.queueFailed,
+      );
       return;
     }
-    setArtifact(nextArtifact.value);
+    workbench.setArtifact(nextArtifact.value);
     await config.onCompleted?.(startedAt, nextArtifact.value);
   }
 
   return {
-    artifact,
-    clear,
-    cancelAll: () => queueRef.current?.cancelAll(),
-    disposeResults,
-    error,
-    files,
-    removeFile,
-    resultAt: (index: number) => resultsRef.current.get(files[index]!),
+    artifact: workbench.artifact,
+    clear: workbench.clear,
+    cancelAll: workbench.cancelAll,
+    disposeResults: workbench.disposeResults,
+    error: workbench.error,
+    files: workbench.files,
+    removeFile: workbench.removeFile,
+    resultAt: workbench.resultAt,
     run,
-    running,
-    selectFiles,
-    snapshot,
-    totalInputBytes,
+    running: workbench.running,
+    selectFiles: workbench.selectFiles,
+    snapshot: workbench.snapshot,
+    totalInputBytes: workbench.totalInputBytes,
   };
 }
 
@@ -300,73 +207,38 @@ export function NonImageFileBatchSelection({
   const number = new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en");
   return (
     <>
-      <input
-        ref={inputRef}
-        className="sr-only"
-        type="file"
-        multiple
-        aria-label={labels.choose}
+      <FileBatchFilePicker
+        inputRef={inputRef}
+        ariaLabel={labels.choose}
+        chooseLabel={labels.chooseButton}
+        replaceLabel={labels.replace}
+        hasSelection={files.length > 0}
+        disabled={running}
         onChange={(event) => {
           onSelectFiles(Array.from(event.target.files ?? []));
           event.target.value = "";
         }}
       />
-      <Button
-        className="w-full"
-        variant="outline"
-        onClick={() => inputRef.current?.click()}
-        disabled={running}
-      >
-        <FileUp /> {files.length ? labels.replace : labels.chooseButton}
-      </Button>
       {files.length ? (
         <>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Badge variant="local">
-              {labels.selected(files.length, number.format(totalInputBytes))}
-            </Badge>
-            {badgeLabels.map((label) => (
-              <Badge key={label} variant="outline">
-                {label}
-              </Badge>
-            ))}
-          </div>
-          <ul
+          <FileBatchSelectionSummary
+            className="mt-3 flex flex-wrap gap-2"
+            selectedLabel={labels.selected(
+              files.length,
+              number.format(totalInputBytes),
+            )}
+            badgeLabels={badgeLabels}
+          />
+          <FileBatchSelectedFileList
             className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-md border p-2"
-            aria-label={labels.selectedFiles}
-          >
-            {files.map((file, index) => (
-              <li
-                key={`${file.name}:${file.size}:${file.lastModified}:${index}`}
-                className="bg-muted/35 flex min-w-0 items-center gap-2 rounded-md p-2"
-              >
-                <span className="text-muted-foreground w-7 shrink-0 text-right font-mono text-xs">
-                  {index + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span
-                    className="block truncate font-mono text-sm"
-                    title={file.name}
-                  >
-                    {file.name}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {number.format(file.size)} bytes
-                  </span>
-                </span>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={running}
-                  aria-label={labels.remove(file.name)}
-                  onClick={() => onRemoveFile(index)}
-                >
-                  <X />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 flex flex-wrap gap-2">
+            ariaLabel={labels.selectedFiles}
+            files={files}
+            number={number}
+            running={running}
+            removeLabel={labels.remove}
+            onRemove={onRemoveFile}
+          />
+          <FileBatchControlGroup className="mt-3 flex flex-wrap gap-2">
             <Button onClick={onStart} disabled={running}>
               <Play /> {labels.start}
             </Button>
@@ -376,18 +248,18 @@ export function NonImageFileBatchSelection({
             <Button variant="ghost" onClick={onClear} disabled={running}>
               <Trash2 /> {labels.clear}
             </Button>
-          </div>
+          </FileBatchControlGroup>
         </>
       ) : (
         <p className="text-muted-foreground mt-4 text-sm leading-6">
           {labels.empty}
         </p>
       )}
-      {error ? (
-        <ToolErrorAlert variant="compact" className="mt-3">
-          {error}
-        </ToolErrorAlert>
-      ) : null}
+      <FileBatchValidationHint
+        variant="compact"
+        className="mt-3"
+        message={error}
+      />
       {footer}
     </>
   );
@@ -440,20 +312,12 @@ export function NonImageFileBatchProgress({
   summaryLabel: string;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span>
-          {progressLabel}: {Math.round(snapshot.summary.progress * 100)}%
-        </span>
-        <span className="text-muted-foreground">{summaryLabel}</span>
-      </div>
-      <progress
-        className="accent-primary h-2 w-full"
-        aria-label={progressLabel}
-        value={snapshot.summary.progress}
-        max={1}
-      />
-    </div>
+    <FileBatchProgressMeter
+      snapshot={snapshot}
+      progressLabel={progressLabel}
+      summaryLabel={summaryLabel}
+      progressPercent={Math.round(snapshot.summary.progress * 100)}
+    />
   );
 }
 
@@ -475,7 +339,7 @@ export function NonImageFileBatchResultRow({
   onDownload?: () => void;
 }) {
   return (
-    <li className="rounded-md border p-3 text-xs">
+    <FileBatchResultItem className="rounded-md border p-3 text-xs">
       <div className="flex min-w-0 items-start gap-2">
         <span className="text-muted-foreground w-7 shrink-0 text-right font-mono">
           {index + 1}
@@ -509,7 +373,7 @@ export function NonImageFileBatchResultRow({
           <Download />
         </Button>
       </div>
-    </li>
+    </FileBatchResultItem>
   );
 }
 

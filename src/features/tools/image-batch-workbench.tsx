@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Archive,
-  Download,
-  FileImage,
-  FileUp,
-  Square,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Archive, Download, FileImage, Square, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -18,14 +10,14 @@ import {
 } from "@/components/layout/tool-workspace-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { createInMemoryFileBatch } from "@/lib/tools/file-batch/queue";
 import type {
   FileBatchItemSnapshot,
+  FileBatchLimits,
   FileBatchOutput,
   FileBatchProcessorContext,
-  FileBatchQueue,
   FileBatchSnapshot,
 } from "@/lib/tools/file-batch/types";
+import { createRasterImageBatchArtifactContract } from "@/lib/tools/image-transformation/batch-artifact";
 import {
   maximumRasterImageBatchInputBytes,
   maximumRasterImageBatchItems,
@@ -33,17 +25,29 @@ import {
   maximumRasterImageInputBytes,
   maximumRasterImageOutputBytes,
   rasterImageBatchConcurrency,
-  rasterImageMimeTypes,
   type RasterImageBatchArchiveInput,
-  type RasterImageMimeType,
 } from "@/lib/tools/image-transformation/types";
 import type {
   ToolError,
   ToolExecutionResult,
   ToolExecutor,
 } from "@/lib/tools/types";
+import {
+  FileBatchFilePicker,
+  FileBatchPreview,
+  FileBatchProgressMeter,
+  FileBatchResultItem,
+  FileBatchSelectedFileList,
+  FileBatchSelectionSummary,
+} from "./file-batch-workbench/slots";
+import { useFileBatchWorkbench } from "./file-batch-workbench/use-file-batch-workbench";
 import { downloadImageBlob, useImageObjectUrl } from "./image-workbench-shared";
 import { ToolResultEmpty } from "./tool-feedback-shared";
+
+export {
+  collectRasterImageArchiveOutputs,
+  numberedRasterImageOutputName,
+} from "@/lib/tools/image-transformation/batch-artifact";
 
 interface RasterImageBatchValidationCopy {
   tooMany: string;
@@ -61,36 +65,13 @@ interface RasterImageArchiveResult {
   fileName: string;
 }
 
-export function numberedRasterImageOutputName(
-  fileName: string,
-  ordinal: number,
-) {
-  const dot = fileName.lastIndexOf(".");
-  const suffix = `-${String(ordinal).padStart(3, "0")}`;
-  return dot > 0
-    ? `${fileName.slice(0, dot)}${suffix}${fileName.slice(dot)}`
-    : `${fileName}${suffix}`;
-}
-
-export function collectRasterImageArchiveOutputs(
-  snapshot: FileBatchSnapshot,
-): RasterImageBatchArchiveInput[] {
-  return snapshot.items.flatMap((item, index) => {
-    const mediaType = item.output?.mediaType;
-    if (
-      !item.output ||
-      !rasterImageMimeTypes.includes(mediaType as RasterImageMimeType)
-    )
-      return [];
-    return [
-      {
-        ordinal: index + 1,
-        blob: item.output.blob,
-        mimeType: mediaType as RasterImageMimeType,
-      },
-    ];
-  });
-}
+const rasterImageBatchLimits: FileBatchLimits = {
+  maximumItems: maximumRasterImageBatchItems,
+  maximumInputBytesPerItem: maximumRasterImageInputBytes,
+  maximumInputBytesTotal: maximumRasterImageBatchInputBytes,
+  maximumOutputBytesPerItem: maximumRasterImageOutputBytes,
+  maximumRetainedOutputBytes: maximumRasterImageBatchOutputBytes,
+};
 
 export function useRasterImageBatchWorkbench<Details>({
   locale,
@@ -100,63 +81,35 @@ export function useRasterImageBatchWorkbench<Details>({
   validationCopy: RasterImageBatchValidationCopy;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const queueRef = React.useRef<FileBatchQueue | null>(null);
-  const unsubscribeRef = React.useRef<(() => void) | null>(null);
-  const archiveControllerRef = React.useRef<AbortController | null>(null);
-  const detailsRef = React.useRef(new Map<File, Details>());
-  const [files, setFiles] = React.useState<File[]>([]);
-  const [snapshot, setSnapshot] = React.useState<FileBatchSnapshot | null>(
-    null,
-  );
-  const [error, setError] = React.useState<string | null>(null);
-  const [packaging, setPackaging] = React.useState(false);
-
-  function disposeQueue() {
-    unsubscribeRef.current?.();
-    unsubscribeRef.current = null;
-    queueRef.current?.dispose();
-    queueRef.current = null;
-    archiveControllerRef.current?.abort();
-    archiveControllerRef.current = null;
-    detailsRef.current.clear();
-  }
-
-  React.useEffect(
-    () => () => {
-      unsubscribeRef.current?.();
-      queueRef.current?.dispose();
-      archiveControllerRef.current?.abort();
-    },
-    [],
-  );
-
-  function resetQueue() {
-    disposeQueue();
-    setSnapshot(null);
-    setPackaging(false);
-    setError(null);
-  }
-
-  function selectFiles(next: readonly File[]) {
-    resetQueue();
-    if (next.length > maximumRasterImageBatchItems) {
-      setFiles([]);
-      setError(validationCopy.tooMany);
-      return;
-    }
-    if (next.some((file) => file.size > maximumRasterImageInputBytes)) {
-      setFiles([]);
-      setError(validationCopy.fileTooLarge);
-      return;
-    }
-    const totalBytes = next.reduce((total, file) => total + file.size, 0);
-    if (totalBytes > maximumRasterImageBatchInputBytes) {
-      setFiles([]);
-      setError(validationCopy.batchTooLarge);
-      return;
-    }
-    setFiles([...next]);
-  }
+  const artifactContract = createRasterImageBatchArtifactContract<Details>();
+  const workbench = useFileBatchWorkbench<Details>({
+    limits: rasterImageBatchLimits,
+    concurrency: rasterImageBatchConcurrency,
+    minimumItems: 0,
+    validationCopy,
+  });
+  const {
+    archiveControllerRef,
+    changeOption,
+    clear,
+    error,
+    files,
+    packaging,
+    progressPercent,
+    queueRef,
+    releaseResult,
+    removeFile,
+    reset,
+    retainedSucceeded,
+    running,
+    selectFiles,
+    setError,
+    settlePackaging,
+    snapshot,
+    startPackaging,
+    startQueue,
+    totalInputBytes,
+  } = workbench;
 
   useToolFileInput(files[0] ?? null, (file) => selectFiles([file]));
   const singleOutput =
@@ -181,15 +134,6 @@ export function useRasterImageBatchWorkbench<Details>({
     selectFiles(next);
   }
 
-  function removeFile(index: number) {
-    selectFiles(files.filter((_, candidate) => candidate !== index));
-  }
-
-  function changeOption(change: () => void) {
-    resetQueue();
-    change();
-  }
-
   function start(
     processor: (
       file: File,
@@ -197,44 +141,22 @@ export function useRasterImageBatchWorkbench<Details>({
     ) => Promise<ToolExecutionResult<RasterImageBatchProcessed<Details>>>,
     localizeQueueError: (error: ToolError) => string,
   ) {
-    resetQueue();
-    const queue = createInMemoryFileBatch(
-      files,
-      async (file, context) => {
-        const result = await processor(file, context);
-        if (!result.ok) return result;
-        detailsRef.current.set(file, result.value.details);
-        return { ok: true, value: result.value.output };
-      },
-      {
-        concurrency: rasterImageBatchConcurrency,
-        limits: {
-          maximumItems: maximumRasterImageBatchItems,
-          maximumInputBytesPerItem: maximumRasterImageInputBytes,
-          maximumInputBytesTotal: maximumRasterImageBatchInputBytes,
-          maximumOutputBytesPerItem: maximumRasterImageOutputBytes,
-          maximumRetainedOutputBytes: maximumRasterImageBatchOutputBytes,
+    return (
+      startQueue({
+        process: async (file, context) => {
+          const result = await processor(file, context);
+          if (!result.ok) return result;
+          return {
+            ok: true,
+            value: {
+              result: result.value.details,
+              output: result.value.output,
+            },
+          };
         },
-      },
+        localizeQueueError,
+      }) !== null
     );
-    if (!queue.ok) {
-      setError(localizeQueueError(queue.error));
-      return false;
-    }
-    queueRef.current = queue.value;
-    unsubscribeRef.current = queue.value.subscribe(setSnapshot);
-    void queue.value.run();
-    return true;
-  }
-
-  function clear() {
-    resetQueue();
-    setFiles([]);
-  }
-
-  function releaseResult(id: string, file: File | undefined) {
-    if (!queueRef.current?.releaseResult(id)) return;
-    if (file) detailsRef.current.delete(file);
   }
 
   async function downloadArchive<
@@ -247,23 +169,32 @@ export function useRasterImageBatchWorkbench<Details>({
     downloaded: string,
   ) {
     if (!snapshot || packaging) return;
-    const outputs = collectRasterImageArchiveOutputs(snapshot);
+    const artifact = artifactContract.create({
+      snapshot,
+      resultAt: (index) => workbench.resultAt(index),
+    });
+    if (!artifact.ok) {
+      setError(locale === "en" ? artifact.error.message : archiveFailed);
+      return;
+    }
+    const outputs = artifact.value;
     if (outputs.length < 2) return;
-    archiveControllerRef.current?.abort();
-    const controller = new AbortController();
-    archiveControllerRef.current = controller;
-    setPackaging(true);
-    setError(null);
+    const controller = startPackaging();
     const result = await executor.execute(createRequest(outputs), {
       signal: controller.signal,
     });
-    if (controller.signal.aborted) return;
-    archiveControllerRef.current = null;
-    setPackaging(false);
-    if (!result.ok) {
-      setError(locale === "en" ? result.error.message : archiveFailed);
+    if (
+      !settlePackaging(
+        controller,
+        result.ok
+          ? null
+          : locale === "en"
+            ? result.error.message
+            : archiveFailed,
+      )
+    )
       return;
-    }
+    if (!result.ok) return;
     downloadImageBlob(result.value.blob, result.value.fileName);
     toast.success(downloaded);
   }
@@ -273,21 +204,20 @@ export function useRasterImageBatchWorkbench<Details>({
     changeOption,
     chooseFiles,
     clear,
-    detailsRef,
+    detailsRef: workbench.resultsRef,
     downloadArchive,
     error,
     fileInputRef,
     files,
     number,
     packaging,
-    progressPercent: Math.round((snapshot?.summary.progress ?? 0) * 100),
+    progressPercent,
     queueRef,
     releaseResult,
     removeFile,
-    resetQueue,
-    retainedSucceeded:
-      snapshot?.items.filter((item) => item.output !== null).length ?? 0,
-    running: snapshot?.status === "running",
+    resetQueue: reset,
+    retainedSucceeded,
+    running,
     selectFiles,
     setError,
     singleOutput,
@@ -295,7 +225,7 @@ export function useRasterImageBatchWorkbench<Details>({
     snapshot,
     sourceUrl,
     start,
-    totalInputBytes: files.reduce((total, file) => total + file.size, 0),
+    totalInputBytes,
   };
 }
 
@@ -335,77 +265,34 @@ export function RasterImageBatchSelection({
 }) {
   return (
     <>
-      <input
-        ref={fileInputRef}
-        className="sr-only"
-        type="file"
-        multiple
+      <FileBatchFilePicker
+        inputRef={fileInputRef}
         accept="image/png,image/jpeg,image/webp"
-        aria-label={copy.choose}
+        ariaLabel={copy.choose}
+        chooseLabel={copy.chooseButton}
+        replaceLabel={copy.replace}
+        hasSelection={files.length > 0}
         onChange={onChoose}
       />
-      <Button
-        className="w-full"
-        variant="outline"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <FileUp />
-        {files.length ? copy.replace : copy.chooseButton}
-      </Button>
       {files.length ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="local">
-              {copy.selected(files.length, number.format(totalInputBytes))}
-            </Badge>
-            <Badge variant="outline">
-              {copy.concurrency(rasterImageBatchConcurrency)}
-            </Badge>
-          </div>
-          <ul
+          <FileBatchSelectionSummary
+            selectedLabel={copy.selected(
+              files.length,
+              number.format(totalInputBytes),
+            )}
+            badgeLabels={[copy.concurrency(rasterImageBatchConcurrency)]}
+          />
+          <FileBatchSelectedFileList
             className="max-h-64 space-y-2 overflow-y-auto rounded-md border p-2"
-            aria-label={copy.inputTitle}
-          >
-            {files.map((file, index) => (
-              <li
-                key={`${file.name}:${file.size}:${file.lastModified}:${index}`}
-                className="bg-muted/35 flex min-w-0 items-center gap-2 rounded-md p-2"
-              >
-                <span className="text-muted-foreground w-7 shrink-0 text-right font-mono text-xs">
-                  {index + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span
-                    className="block truncate font-mono text-sm"
-                    title={file.name}
-                  >
-                    {file.name}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {number.format(file.size)} bytes
-                  </span>
-                </span>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={running}
-                  aria-label={copy.remove(file.name)}
-                  onClick={() => onRemove(index)}
-                >
-                  <X />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {sourceUrl ? (
-            // Blob URLs are local and revoked when the selection changes.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={sourceUrl}
-              alt={copy.inputTitle}
-              className="bg-checkerboard max-h-56 w-full rounded-md border object-contain"
-            />
-          ) : null}
+            ariaLabel={copy.inputTitle}
+            files={files}
+            number={number}
+            running={running}
+            removeLabel={copy.remove}
+            onRemove={onRemove}
+          />
+          <FileBatchPreview src={sourceUrl} alt={copy.inputTitle} />
           {children}
         </div>
       ) : (
@@ -430,26 +317,17 @@ export function RasterImageBatchProgress({
   snapshot: FileBatchSnapshot;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span>
-          {copy.progress}: {progressPercent}%
-        </span>
-        <span className="text-muted-foreground">
-          {copy.queueSummary(
-            snapshot.summary.succeeded,
-            snapshot.summary.failed,
-            snapshot.summary.cancelled,
-          )}
-        </span>
-      </div>
-      <progress
-        className="accent-primary h-2 w-full"
-        aria-label={copy.progress}
-        value={snapshot.summary.progress}
-        max={1}
-      />
-    </div>
+    <FileBatchProgressMeter
+      snapshot={snapshot}
+      progressLabel={copy.progress}
+      summaryLabel={copy.queueSummary(
+        snapshot.summary.succeeded,
+        snapshot.summary.failed,
+        snapshot.summary.cancelled,
+      )}
+      progressPercent={progressPercent}
+      textClassName="text-sm"
+    />
   );
 }
 
@@ -486,7 +364,7 @@ export function RasterImageBatchItem({
   outputName: string | null;
 }) {
   return (
-    <li className="min-w-0 rounded-md border p-3">
+    <FileBatchResultItem className="min-w-0 rounded-md border p-3">
       <div className="flex min-w-0 items-start gap-2">
         <span className="min-w-0 flex-1">
           <span
@@ -556,7 +434,7 @@ export function RasterImageBatchItem({
           </>
         ) : null}
       </div>
-    </li>
+    </FileBatchResultItem>
   );
 }
 

@@ -1,3 +1,9 @@
+import type { ToolExecutionResult } from "../types";
+import {
+  createFileBatchArtifactContract,
+  type FileBatchArtifactContract,
+  type FileBatchArtifactSource,
+} from "./artifact-contract";
 import type { FileBatchItemStatus } from "./types";
 
 export const minimumNonImageFileBatchItems = 2;
@@ -55,4 +61,12 @@ export function createNonImageFileBatchArtifact<
     text: `${JSON.stringify(manifest, null, 2)}\n`,
     downloadName,
   };
+}
+
+export function createNonImageFileBatchArtifactContract<TResult, TArtifact>(
+  createArtifact: (
+    source: FileBatchArtifactSource<TResult>,
+  ) => ToolExecutionResult<TArtifact>,
+): FileBatchArtifactContract<TResult, TArtifact> {
+  return createFileBatchArtifactContract("manifest", createArtifact);
 }

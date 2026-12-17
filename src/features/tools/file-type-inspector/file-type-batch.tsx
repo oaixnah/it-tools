@@ -19,6 +19,7 @@ import {
   NonImageFileBatchSelection,
   useNonImageFileBatchWorkbench,
 } from "@/features/tools/non-image-file-batch-workbench";
+import { createNonImageFileBatchArtifactContract } from "@/lib/tools/file-batch/non-image-contract";
 import type { FileBatchSnapshot } from "@/lib/tools/file-batch/types";
 import {
   createFileTypeBatchManifest,
@@ -179,10 +180,14 @@ export function FileTypeBatch({
           },
         };
       },
-      createArtifact: (snapshot, resultAt) =>
+      artifactContract: createNonImageFileBatchArtifactContract<
+        FileTypeInspectionResult,
+        FileTypeBatchManifestArtifact
+      >(({ snapshot, resultAt }) =>
         createFileTypeBatchManifest({
           items: createReportItems(snapshot, resultAt),
         }),
+      ),
     });
   }
 
