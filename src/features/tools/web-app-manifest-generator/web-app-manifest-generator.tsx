@@ -31,6 +31,12 @@ import {
   WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  webAppManifestGeneratorCopyFor,
+  webAppManifestGeneratorErrorCopyFor,
+  webAppManifestGeneratorSampleCopyFor,
+} from "@/lib/i18n/tool-copy/web-app-manifest-generator";
 import { generateWebAppManifest } from "@/lib/tools/web-app-manifest/transform";
 import type {
   GeneratedWebAppManifest,
@@ -84,79 +90,24 @@ const defaultSettings: ManifestSettings = {
   includeStandardIcons: true,
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 Manifest" : "Generate manifest",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    input: zh ? "应用信息" : "Application details",
-    output: zh ? "生成的 Manifest" : "Generated manifest",
-    name: zh ? "应用名称" : "Application name",
-    shortName: zh ? "短名称" : "Short name",
-    description: zh ? "描述（可选）" : "Description (optional)",
-    id: zh ? "应用 ID 路径" : "Application ID path",
-    startUrl: zh ? "启动 URL" : "Start URL",
-    scope: zh ? "作用域" : "Scope",
-    display: zh ? "显示模式" : "Display mode",
-    orientation: zh ? "屏幕方向" : "Orientation",
-    direction: zh ? "文字方向" : "Text direction",
-    language: zh ? "语言标签（可选）" : "Language tag (optional)",
-    themeColor: zh ? "主题颜色" : "Theme color",
-    backgroundColor: zh ? "背景颜色" : "Background color",
-    icons: zh ? "包含标准图标声明" : "Include standard icon declarations",
-    iconNote: zh
-      ? "固定引用 /icons/icon-192.png、icon-512.png 和 icon-maskable-512.png；本工具不生成图片。"
-      : "References /icons/icon-192.png, icon-512.png, and icon-maskable-512.png; this tool does not create the images.",
-    privacy: zh
-      ? "全部处理在当前浏览器中完成；不访问填写的路径，也不发出网络请求。"
-      : "Everything runs in this browser. Entered paths are never visited and no network request is made.",
-    empty: zh
-      ? "填写应用信息并生成后，将在这里显示确定性的 JSON。"
-      : "Enter application details and generate to see deterministic JSON here.",
-    link: zh ? "HTML 引用" : "HTML link",
-    iconCount: zh ? "图标声明" : "Icon declarations",
-    copy: zh ? "复制 JSON" : "Copy JSON",
-    download: zh ? "下载 Manifest" : "Download manifest",
-    downloaded: zh ? "已开始下载" : "Download started",
-    invalid: zh
-      ? "请检查标出的 Manifest 字段。"
-      : "Check the highlighted manifest field.",
-    options: {
-      standalone: zh ? "独立应用" : "Standalone",
-      "minimal-ui": zh ? "最小浏览器控件" : "Minimal UI",
-      fullscreen: zh ? "全屏" : "Fullscreen",
-      browser: zh ? "浏览器" : "Browser",
-      any: zh ? "任意" : "Any",
-      portrait: zh ? "纵向" : "Portrait",
-      landscape: zh ? "横向" : "Landscape",
-      auto: zh ? "自动" : "Auto",
-      ltr: zh ? "从左到右" : "Left to right",
-      rtl: zh ? "从右到左" : "Right to left",
-    },
-  };
-}
-
 function requestFor(state: ManifestState): WebAppManifestRequest {
   return { version: 1, ...state.fields, ...state.settings };
 }
 
 function sampleFor(locale: Locale): ManifestState {
+  const sample = webAppManifestGeneratorSampleCopyFor(locale);
   return {
     fields: {
-      name: locale === "zh" ? "本地开发工具" : "Local Developer Tools",
-      shortName: locale === "zh" ? "开发工具" : "Dev Tools",
-      description:
-        locale === "zh"
-          ? "隐私优先、离线可用的浏览器工具集。"
-          : "Privacy-first browser tools that work offline.",
+      name: sample.name,
+      shortName: sample.shortName,
+      description: sample.description,
       id: "/tools/",
       startUrl: "/tools/?source=installed",
       scope: "/tools/",
     },
     settings: {
       ...defaultSettings,
-      language: locale === "zh" ? "zh-CN" : "en",
+      language: sample.language,
       themeColor: "#2563EB",
     },
   };
@@ -188,21 +139,10 @@ function isSettings(value: unknown): value is ManifestSettings {
 
 function errorFor(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  const labels: Record<string, string> = {
-    name: "应用名称",
-    shortName: "短名称",
-    description: "描述",
-    id: "应用 ID 路径",
-    startUrl: "启动 URL",
-    scope: "作用域",
-    display: "显示模式",
-    orientation: "屏幕方向",
-    direction: "文字方向",
-    language: "语言标签",
-    themeColor: "主题颜色",
-    backgroundColor: "背景颜色",
-  };
-  return `${labels[error.path ?? ""] ?? "Manifest"}无效：请使用受支持的值或根相对同源路径。`;
+  const copy = webAppManifestGeneratorErrorCopyFor(locale);
+  return formatLocalizedCopy(copy.message, {
+    field: copy.fields[error.path ?? ""] ?? copy.fallback,
+  });
 }
 
 function fieldClass() {
@@ -210,7 +150,7 @@ function fieldClass() {
 }
 
 export function WebAppManifestGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = webAppManifestGeneratorCopyFor(locale);
   const [fields, setFields] = React.useState<ManifestFields>(defaultFields);
   const [settings, setSettings] =
     React.useState<ManifestSettings>(defaultSettings);

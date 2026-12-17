@@ -30,6 +30,12 @@ import {
   WorkspaceTextarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  metaTagGeneratorCopyFor,
+  metaTagGeneratorDiagnosticCopyFor,
+  metaTagGeneratorSampleCopyFor,
+} from "@/lib/i18n/tool-copy/meta-tag-generator";
 import {
   generateMetaTags,
   metaDescriptionRecommendedLength,
@@ -83,72 +89,6 @@ function emptyFields(): MetaTagFields {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成标签" : "Generate tags",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "页面元数据" : "Page metadata",
-    output: zh ? "生成的 HTML" : "Generated HTML",
-    title: zh ? "页面标题" : "Page title",
-    titlePlaceholder: zh
-      ? "例如 本地开发工具集"
-      : "For example, Local developer tools",
-    description: zh ? "页面描述（可选）" : "Page description (optional)",
-    descriptionPlaceholder: zh
-      ? "简要说明页面提供的内容。"
-      : "Briefly explain what the page offers.",
-    canonicalUrl: zh ? "规范 URL（可选）" : "Canonical URL (optional)",
-    siteName: zh ? "站点名称（可选）" : "Site name (optional)",
-    pageType: zh ? "页面类型" : "Page type",
-    website: zh ? "网站" : "Website",
-    article: zh ? "文章" : "Article",
-    language: zh ? "Open Graph 语言（可选）" : "Open Graph locale (optional)",
-    languagePlaceholder: zh ? "例如 zh_CN" : "For example, en_US",
-    imageUrl: zh ? "分享图片 URL（可选）" : "Share image URL (optional)",
-    twitterCard: zh ? "Twitter Card 类型" : "Twitter Card type",
-    summary: zh ? "摘要卡片" : "Summary",
-    summaryLarge: zh ? "大图摘要卡片" : "Summary with large image",
-    twitterAccount: zh ? "Twitter 账号（可选）" : "Twitter account (optional)",
-    accountPlaceholder: "@example",
-    titleCount: zh ? "标题字符" : "Title characters",
-    descriptionCount: zh ? "描述字符" : "Description characters",
-    heuristic: zh
-      ? "60/160 字符仅为版本 1 本地启发式提示，不承诺排名或平台截断行为。"
-      : "The 60/160 character checks are local version 1 heuristics, not ranking or platform-truncation guarantees.",
-    privacy: zh
-      ? "全部处理均在当前浏览器中完成。预览不会加载分享图片或访问填写的 URL。"
-      : "Everything stays in this browser. The preview never loads the share image or visits entered URLs.",
-    empty: zh
-      ? "填写标题并生成后，将在这里显示 HTML、诊断与安全预览。"
-      : "Enter a title and generate to see HTML, diagnostics, and a safe preview.",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh
-      ? "未触发长度启发式提示。"
-      : "No length heuristic warnings.",
-    warning: zh ? "提示" : "Warning",
-    preview: zh ? "本地启发式预览" : "Local heuristic preview",
-    previewNotice: zh
-      ? "此预览只模拟信息层级，不代表搜索或社交平台的实际像素、截断或抓取结果。"
-      : "This preview only simulates information hierarchy; it does not represent actual platform pixels, truncation, or fetch results.",
-    imagePlaceholder: zh ? "远程图片安全占位" : "Safe remote-image placeholder",
-    copyHtml: zh ? "复制 HTML" : "Copy HTML",
-    downloadHtml: zh ? "下载 HTML" : "Download HTML",
-    downloaded: zh ? "已开始下载" : "Download started",
-    titleRequired: zh ? "请输入页面标题。" : "Enter a page title.",
-    canonicalInvalid: zh
-      ? "规范 URL 必须是绝对 HTTP 或 HTTPS URL。"
-      : "Canonical URL must be an absolute HTTP or HTTPS URL.",
-    imageInvalid: zh
-      ? "分享图片 URL 必须是绝对 HTTP 或 HTTPS URL。"
-      : "Share image URL must be an absolute HTTP or HTTPS URL.",
-    unsupported: zh
-      ? "所选配置不受支持。"
-      : "The selected setting is unsupported.",
-  };
-}
-
 function characterCount(value: string) {
   return [...value].length;
 }
@@ -178,7 +118,7 @@ function isFields(value: unknown): value is MetaTagFields {
 }
 
 function localizeError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = metaTagGeneratorCopyFor(locale);
   if (error.path === "title") return copy.titleRequired;
   if (error.path === "canonicalUrl") return copy.canonicalInvalid;
   if (error.path === "imageUrl") return copy.imageInvalid;
@@ -187,9 +127,13 @@ function localizeError(error: ToolError, locale: Locale) {
 
 function diagnosticText(diagnostic: SeoDiagnostic, locale: Locale) {
   if (locale === "en") return diagnostic.message;
-  if (diagnostic.code === "TITLE_OVER_RECOMMENDED_LENGTH")
-    return `标题超过 ${metaTitleRecommendedLength} 字符启发式建议。`;
-  return `描述超过 ${metaDescriptionRecommendedLength} 字符启发式建议。`;
+  const copy = metaTagGeneratorDiagnosticCopyFor(locale);
+  const isTitle = diagnostic.code === "TITLE_OVER_RECOMMENDED_LENGTH";
+  return formatLocalizedCopy(isTitle ? copy.titleOver : copy.descriptionOver, {
+    maximum: isTitle
+      ? metaTitleRecommendedLength
+      : metaDescriptionRecommendedLength,
+  });
 }
 
 function requestFor(state: MetaTagState) {
@@ -201,42 +145,26 @@ function requestFor(state: MetaTagState) {
 }
 
 function sampleFor(locale: Locale): MetaTagState {
-  return locale === "zh"
-    ? {
-        settings: {
-          pageType: "article",
-          language: "zh_CN",
-          twitterCard: "summary_large_image",
-        },
-        fields: {
-          title: "浏览器本地开发工具集",
-          description: "无需上传数据，即可格式化、分析和转换开发者内容。",
-          canonicalUrl: "https://example.com/zh/tools",
-          siteName: "IT Tools",
-          imageUrl: "https://example.com/social-card.png",
-          twitterAccount: "@example",
-        },
-      }
-    : {
-        settings: {
-          pageType: "article",
-          language: "en_US",
-          twitterCard: "summary_large_image",
-        },
-        fields: {
-          title: "Local developer tools",
-          description:
-            "Format, inspect, and convert developer data without uploading it.",
-          canonicalUrl: "https://example.com/en/tools",
-          siteName: "IT Tools",
-          imageUrl: "https://example.com/social-card.png",
-          twitterAccount: "@example",
-        },
-      };
+  const sample = metaTagGeneratorSampleCopyFor(locale);
+  return {
+    settings: {
+      pageType: "article",
+      language: sample.language,
+      twitterCard: "summary_large_image",
+    },
+    fields: {
+      title: sample.title,
+      description: sample.description,
+      canonicalUrl: sample.canonicalUrl,
+      siteName: "IT Tools",
+      imageUrl: "https://example.com/social-card.png",
+      twitterAccount: "@example",
+    },
+  };
 }
 
 export function MetaTagGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = metaTagGeneratorCopyFor(locale);
   const [settings, setSettings] =
     React.useState<MetaTagSettings>(defaultSettings);
   const [fields, setFields] = React.useState<MetaTagFields>(emptyFields);

@@ -28,6 +28,10 @@ import { getCodeLanguage } from "@/features/tools/data-format/editor-language";
 import { Input as WorkspaceInput } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  robotsTxtWorkbenchCopyFor,
+  robotsTxtWorkbenchDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/robots-txt-workbench";
+import {
   analyzeRobotsTxt,
   generateRobotsTxt,
 } from "@/lib/tools/seo-metadata/robots-txt";
@@ -67,69 +71,6 @@ function initialGroups(): GeneratorGroup[] {
   ];
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 robots.txt" : "Generate robots.txt",
-    analyze: zh ? "分析 robots.txt" : "Analyze robots.txt",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    generator: zh ? "结构化生成器" : "Structured generator",
-    source: zh ? "robots.txt 源码" : "robots.txt source",
-    output: zh ? "规范化 robots.txt" : "Normalized robots.txt",
-    group: zh ? "分组" : "Group",
-    userAgent: "User-agent",
-    rule: zh ? "规则" : "Rule",
-    path: zh ? "路径模式" : "Path pattern",
-    sitemap: "Sitemap",
-    addGroup: zh ? "添加分组" : "Add group",
-    removeGroup: zh ? "移除分组" : "Remove group",
-    addAgent: zh ? "添加 User-agent" : "Add user agent",
-    removeAgent: zh ? "移除 User-agent" : "Remove user agent",
-    addRule: zh ? "添加规则" : "Add rule",
-    removeRule: zh ? "移除规则" : "Remove rule",
-    addSitemap: zh ? "添加 Sitemap" : "Add sitemap",
-    removeSitemap: zh ? "移除 Sitemap" : "Remove sitemap",
-    allow: "Allow",
-    disallow: "Disallow",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现本地结构问题。" : "No local structural issues.",
-    preview: zh ? "分组预览" : "Group preview",
-    agents: zh ? "代理" : "Agents",
-    rules: zh ? "规则" : "Rules",
-    sitemaps: "Sitemaps",
-    extensions: zh ? "扩展" : "Extensions",
-    groups: zh ? "分组" : "Groups",
-    copy: zh ? "复制 robots.txt" : "Copy robots.txt",
-    download: zh ? "下载 robots.txt" : "Download robots.txt",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh
-      ? "使用结构化生成器或粘贴 robots.txt 源码后进行分析。"
-      : "Use the structured generator or paste robots.txt source, then analyze it.",
-    privacy: zh
-      ? "生成、解析和诊断均在当前浏览器完成；不会访问 Sitemap、Host 或任何输入 URL。"
-      : "Generation, parsing, and diagnostics stay in this browser; Sitemap, Host, and other input URLs are never fetched.",
-    boundary: zh
-      ? "版本 1 以 RFC 9309 核心为准；扩展支持因爬虫而异。robots.txt 不是访问控制，也可能公开敏感路径。"
-      : "Version 1 follows the RFC 9309 core; extension support varies by crawler. robots.txt is not access control and can expose sensitive paths.",
-    sourceRequired: zh
-      ? "请输入 robots.txt 源码。"
-      : "Enter robots.txt source.",
-    tooLarge: zh
-      ? "源码不得超过 512 KiB UTF-8 文本。"
-      : "Source must not exceed 512 KiB of UTF-8 text.",
-    invalidAgent: zh
-      ? "User-agent 只能包含字母、下划线、连字符或单个星号。"
-      : "User-agent tokens may contain letters, underscores, hyphens, or a single wildcard.",
-    invalidSitemap: zh
-      ? "Sitemap 必须是绝对 HTTP 或 HTTPS URL。"
-      : "Sitemap must be an absolute HTTP or HTTPS URL.",
-    generationRequired: zh
-      ? "每个分组至少需要一个 User-agent。"
-      : "Each group requires at least one user agent.",
-  };
-}
-
 function isRule(value: unknown): value is GeneratorRule {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<GeneratorRule>;
@@ -163,7 +104,7 @@ function isState(value: unknown): value is RobotsWorkbenchState {
 }
 
 function localizeError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = robotsTxtWorkbenchCopyFor(locale);
   if (error.code === "EMPTY_INPUT") {
     return error.path === "$" ? copy.sourceRequired : copy.generationRequired;
   }
@@ -175,25 +116,8 @@ function localizeError(error: ToolError, locale: Locale) {
 
 function diagnosticText(diagnostic: SeoDiagnostic, locale: Locale) {
   if (locale === "en") return diagnostic.message;
-  const messages: Record<string, string> = {
-    MALFORMED_RECORD: "记录必须使用冒号分隔指令和值。",
-    EMPTY_DIRECTIVE: "指令名称不能为空。",
-    EMPTY_USER_AGENT: "User-agent 值不能为空。",
-    INVALID_USER_AGENT: "User-agent 只能包含字母、下划线、连字符或单个星号。",
-    RULE_OUTSIDE_GROUP:
-      "User-agent 分组之外的 Allow 和 Disallow 记录会被忽略。",
-    EMPTY_RULE: "空规则没有实际效果。",
-    INVALID_RULE_PATTERN:
-      "规则模式必须以 / 或 * 开头，且不能包含空格或控制字符。",
-    INVALID_SITEMAP_URL: "Sitemap 必须是绝对 HTTP 或 HTTPS URL。",
-    NONSTANDARD_DIRECTIVE:
-      "该指令不属于 RFC 9309 核心，不同爬虫的支持可能不同。",
-    UNKNOWN_DIRECTIVE: "版本 1 的离线规则无法识别该指令。",
-    EMPTY_GROUP: "没有规则的分组会隐式允许全部抓取。",
-    DUPLICATE_RULE: "重复规则可以移除而不改变行为。",
-    ALL_CRAWLERS_BLOCKED: "该分组要求所有未匹配的爬虫避开整个站点。",
-  };
-  return messages[diagnostic.code] ?? diagnostic.message;
+  const copy = robotsTxtWorkbenchDiagnosticCopyFor(locale);
+  return copy[diagnostic.code] ?? diagnostic.message;
 }
 
 function sampleState(): RobotsWorkbenchState {
@@ -228,7 +152,7 @@ function fieldClass() {
 }
 
 export function RobotsTxtWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = robotsTxtWorkbenchCopyFor(locale);
   const [groups, setGroups] = React.useState<GeneratorGroup[]>(initialGroups);
   const [sitemaps, setSitemaps] = React.useState<string[]>([""]);
   const [source, setSource] = React.useState("");
