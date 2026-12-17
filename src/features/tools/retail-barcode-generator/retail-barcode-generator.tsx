@@ -25,6 +25,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  type RetailBarcodeGeneratorCopy,
+  retailBarcodeGeneratorCopyFor,
+} from "@/lib/i18n/tool-copy/retail-barcode-generator";
 import type {
   GeneratedRetailBarcode,
   RetailBarcodeRequest,
@@ -57,73 +62,20 @@ function initialState(): RetailBarcodeRequest {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成零售条码" : "Generate retail barcode",
-    generating: zh ? "正在生成…" : "Generating…",
-    cancel: zh ? "取消" : "Cancel",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    value: zh ? "商品数字" : "Retail digits",
-    placeholder: zh ? "输入纯 ASCII 数字" : "Enter ASCII digits only",
-    hint: zh
-      ? "可输入不含校验位的 EAN-13 12 位、EAN-8 7 位或 UPC-A 11 位数字；也可输入含正确校验位的完整数字。输入不会被修剪或改写。"
-      : "Enter 12 EAN-13, 7 EAN-8, or 11 UPC-A digits to calculate the check digit, or enter a complete value with a valid check digit. Input is never trimmed or rewritten.",
-    symbology: zh ? "条码制式" : "Barcode standard",
-    ean13: "EAN-13",
-    ean8: "EAN-8",
-    upca: "UPC-A",
-    appearance: zh ? "条码外观" : "Barcode appearance",
-    scale: zh ? "缩放" : "Scale",
-    padding: zh ? "边距（像素）" : "Padding (pixels)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    includeText: zh ? "显示人类可读数字" : "Show human-readable digits",
-    privacy: zh
-      ? "商品数字和条码只在当前浏览器内存中处理，不会上传，也不会写入历史、草稿或预设。"
-      : "Retail digits and barcodes are processed only in browser memory, never uploaded, and never written to history, drafts, or presets.",
-    result: zh ? "零售条码预览" : "Retail barcode preview",
-    empty: zh
-      ? "输入商品数字并生成条码，即可预览和导出 SVG 或 PNG。"
-      : "Enter retail digits, then preview and export the barcode as SVG or PNG.",
-    previewAlt: zh ? "生成的零售条码预览" : "Generated retail barcode preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    pngFailed: zh ? "无法生成 PNG 文件。" : "Could not create the PNG file.",
-    normalized: zh ? "完整数字" : "Complete digits",
-    checkDigit: zh ? "校验位" : "Check digit",
-    calculated: zh ? "已计算" : "Calculated",
-    validated: zh ? "已验证" : "Validated",
-    dimensions: zh ? "尺寸" : "Dimensions",
-    invalidText: zh
-      ? "请输入所选制式要求的纯 ASCII 数字，并确保显式校验位正确。"
-      : "Enter the required ASCII digits for the selected standard and ensure any supplied check digit is valid.",
-    invalidScale: zh
-      ? `缩放必须是 ${minimumBarcodeScale} 到 ${maximumBarcodeScale} 之间的整数。`
-      : `Scale must be an integer from ${minimumBarcodeScale} to ${maximumBarcodeScale}.`,
-    invalidPadding: zh
-      ? `边距必须是 ${minimumBarcodePadding} 到 ${maximumBarcodePadding} 之间的整数。`
-      : `Padding must be an integer from ${minimumBarcodePadding} to ${maximumBarcodePadding}.`,
-    invalidForeground: zh
-      ? "请输入有效的前景色。"
-      : "Enter a valid foreground color.",
-    invalidBackground: zh
-      ? "背景色必须有效且不同于前景色。"
-      : "Background must be valid and differ from the foreground.",
-    failed: zh
-      ? "无法安全生成零售条码。"
-      : "Could not safely generate the retail barcode.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = retailBarcodeGeneratorCopyFor(locale);
   if (error.code === "CANCELLED") return null;
   if (error.path === "text") return copy.invalidText;
-  if (error.path === "scale") return copy.invalidScale;
-  if (error.path === "padding") return copy.invalidPadding;
+  if (error.path === "scale")
+    return formatLocalizedCopy(copy.invalidScale, {
+      minimum: minimumBarcodeScale,
+      maximum: maximumBarcodeScale,
+    });
+  if (error.path === "padding")
+    return formatLocalizedCopy(copy.invalidPadding, {
+      minimum: minimumBarcodePadding,
+      maximum: maximumBarcodePadding,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   return copy.failed;
@@ -131,7 +83,7 @@ function localizedError(error: ToolError, locale: Locale) {
 
 function symbologyName(
   value: RetailBarcodeSymbology,
-  copy: ReturnType<typeof copyFor>,
+  copy: RetailBarcodeGeneratorCopy,
 ) {
   if (value === "ean13") return copy.ean13;
   if (value === "ean8") return copy.ean8;
@@ -147,7 +99,7 @@ export function RetailBarcodeGenerator({
   executor?: ToolExecutor<RetailBarcodeRequest, GeneratedRetailBarcode>;
   pngDownloader?: PngDownloader;
 }) {
-  const copy = copyFor(locale);
+  const copy = retailBarcodeGeneratorCopyFor(locale);
   const [state, setState] = React.useState<RetailBarcodeRequest>(initialState);
   const [result, setResult] = React.useState<GeneratedRetailBarcode | null>(
     null,

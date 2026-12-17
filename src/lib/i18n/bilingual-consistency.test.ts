@@ -15,8 +15,10 @@ import {
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
+import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
+import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
@@ -30,11 +32,14 @@ import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
+import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
+import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
+import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
 import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
@@ -371,10 +376,15 @@ describe("bilingual copy consistency", () => {
       robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,
       sitemapWorkbench: sitemapWorkbenchCopyBundle,
       webAppManifestGenerator: webAppManifestGeneratorCopyBundle,
+      calendarEventQrGenerator: calendarEventQrGeneratorCopyBundle,
+      contactQrGenerator: contactQrGeneratorCopyBundle,
       emailQrGenerator: emailQrGeneratorCopyBundle,
       geoQrGenerator: geoQrGeneratorCopyBundle,
+      linearBarcodeGenerator: linearBarcodeGeneratorCopyBundle,
+      matrixBarcodeGenerator: matrixBarcodeGeneratorCopyBundle,
       phoneQrGenerator: phoneQrGeneratorCopyBundle,
       qrCodeGenerator: qrCodeGeneratorCopyBundle,
+      retailBarcodeGenerator: retailBarcodeGeneratorCopyBundle,
       wifiQrGenerator: wifiQrGeneratorCopyBundle,
     };
 

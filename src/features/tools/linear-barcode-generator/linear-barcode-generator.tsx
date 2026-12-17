@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { linearBarcodeGeneratorCopyFor } from "@/lib/i18n/tool-copy/linear-barcode-generator";
 import type {
   GeneratedBarcode,
   LinearBarcodeRequest,
@@ -57,69 +59,20 @@ function initialState(): LinearBarcodeRequest {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成线性条码" : "Generate linear barcode",
-    generating: zh ? "正在生成…" : "Generating…",
-    cancel: zh ? "取消" : "Cancel",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    value: zh ? "条码内容" : "Barcode value",
-    placeholder: zh ? "输入可打印 ASCII 文本" : "Enter printable ASCII text",
-    hint: zh
-      ? "Code 128 支持最多 128 字节的可打印 ASCII；Code 39 仅支持大写字母、数字、空格和 -. $/+%。"
-      : "Code 128 accepts up to 128 bytes of printable ASCII. Code 39 accepts uppercase letters, digits, spaces, and -. $/+%.",
-    symbology: zh ? "条码制式" : "Barcode standard",
-    code128: "Code 128",
-    code39: "Code 39",
-    appearance: zh ? "条码外观" : "Barcode appearance",
-    scale: zh ? "缩放" : "Scale",
-    padding: zh ? "边距（像素）" : "Padding (pixels)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    includeText: zh ? "显示人类可读文本" : "Show human-readable text",
-    privacy: zh
-      ? "条码内容和输出只在当前浏览器内存中处理，不会上传，也不会写入历史、草稿或预设。"
-      : "Barcode values and outputs are processed only in browser memory, never uploaded, and never written to history, drafts, or presets.",
-    result: zh ? "线性条码预览" : "Linear barcode preview",
-    empty: zh
-      ? "输入内容并生成条码，即可预览和导出 SVG 或 PNG。"
-      : "Enter a value, then preview and export the barcode as SVG or PNG.",
-    previewAlt: zh ? "生成的线性条码预览" : "Generated linear barcode preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    pngFailed: zh ? "无法生成 PNG 文件。" : "Could not create the PNG file.",
-    dimensions: zh ? "尺寸" : "Dimensions",
-    svgSize: zh ? "SVG 字节" : "SVG bytes",
-    invalidText: zh
-      ? "请输入符合所选条码制式的内容。"
-      : "Enter a value supported by the selected barcode standard.",
-    invalidScale: zh
-      ? `缩放必须是 ${minimumBarcodeScale} 到 ${maximumBarcodeScale} 之间的整数。`
-      : `Scale must be an integer from ${minimumBarcodeScale} to ${maximumBarcodeScale}.`,
-    invalidPadding: zh
-      ? `边距必须是 ${minimumBarcodePadding} 到 ${maximumBarcodePadding} 之间的整数。`
-      : `Padding must be an integer from ${minimumBarcodePadding} to ${maximumBarcodePadding}.`,
-    invalidForeground: zh
-      ? "请输入有效的前景色。"
-      : "Enter a valid foreground color.",
-    invalidBackground: zh
-      ? "背景色必须有效且不同于前景色。"
-      : "Background must be valid and differ from the foreground.",
-    failed: zh
-      ? "无法安全生成条码。"
-      : "Could not safely generate the barcode.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = linearBarcodeGeneratorCopyFor(locale);
   if (error.code === "CANCELLED") return null;
   if (error.path === "text") return copy.invalidText;
-  if (error.path === "scale") return copy.invalidScale;
-  if (error.path === "padding") return copy.invalidPadding;
+  if (error.path === "scale")
+    return formatLocalizedCopy(copy.invalidScale, {
+      minimum: minimumBarcodeScale,
+      maximum: maximumBarcodeScale,
+    });
+  if (error.path === "padding")
+    return formatLocalizedCopy(copy.invalidPadding, {
+      minimum: minimumBarcodePadding,
+      maximum: maximumBarcodePadding,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   return copy.failed;
@@ -134,7 +87,7 @@ export function LinearBarcodeGenerator({
   executor?: ToolExecutor<LinearBarcodeRequest, GeneratedBarcode>;
   pngDownloader?: PngDownloader;
 }) {
-  const copy = copyFor(locale);
+  const copy = linearBarcodeGeneratorCopyFor(locale);
   const [state, setState] = React.useState<LinearBarcodeRequest>(initialState);
   const [result, setResult] = React.useState<GeneratedBarcode | null>(null);
   const [error, setError] = React.useState<string | null>(null);

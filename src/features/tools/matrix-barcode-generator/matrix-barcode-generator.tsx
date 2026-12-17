@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { matrixBarcodeGeneratorCopyFor } from "@/lib/i18n/tool-copy/matrix-barcode-generator";
 import { maximumMatrixBarcodeInputBytes } from "@/lib/tools/barcode/matrix-transform";
 import type {
   GeneratedMatrixBarcode,
@@ -59,71 +61,23 @@ function initialState(): MatrixBarcodeRequest {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成矩阵条码" : "Generate matrix barcode",
-    generating: zh ? "正在生成…" : "Generating…",
-    cancel: zh ? "取消" : "Cancel",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    value: zh ? "条码文本" : "Barcode text",
-    placeholder: zh
-      ? "输入本地编码的 UTF-8 文本"
-      : "Enter UTF-8 text to encode locally",
-    hint: zh
-      ? `支持 1–${maximumMatrixBarcodeInputBytes} 个 UTF-8 字节；保留换行和首尾空白，拒绝 NUL。Data Matrix 使用 ECC 200，PDF417 使用受控默认纠错与布局。`
-      : `Accepts 1–${maximumMatrixBarcodeInputBytes} UTF-8 bytes. Newlines and surrounding whitespace are preserved; NUL is rejected. Data Matrix uses ECC 200, while PDF417 uses controlled default error correction and layout.`,
-    symbology: zh ? "条码制式" : "Barcode standard",
-    datamatrix: "Data Matrix",
-    pdf417: "PDF417",
-    appearance: zh ? "条码外观" : "Barcode appearance",
-    scale: zh ? "缩放" : "Scale",
-    padding: zh ? "边距（像素）" : "Padding (pixels)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    includeText: zh ? "显示人类可读文本" : "Show human-readable text",
-    privacy: zh
-      ? "文本和条码只在当前浏览器内存中处理，不会上传，也不会写入历史、草稿或预设。"
-      : "Text and barcodes are processed only in browser memory, never uploaded, and never written to history, drafts, or presets.",
-    result: zh ? "矩阵条码预览" : "Matrix barcode preview",
-    empty: zh
-      ? "输入文本并生成条码，即可预览和导出 SVG 或 PNG。"
-      : "Enter text, then preview and export the barcode as SVG or PNG.",
-    previewAlt: zh ? "生成的矩阵条码预览" : "Generated matrix barcode preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    pngFailed: zh ? "无法生成 PNG 文件。" : "Could not create the PNG file.",
-    bytes: zh ? "UTF-8 字节" : "UTF-8 bytes",
-    dimensions: zh ? "尺寸" : "Dimensions",
-    invalidText: zh
-      ? `请输入不含 NUL、Unicode 有效且不超过 ${maximumMatrixBarcodeInputBytes} 个 UTF-8 字节的文本。`
-      : `Enter valid Unicode text without NUL, up to ${maximumMatrixBarcodeInputBytes} UTF-8 bytes.`,
-    invalidScale: zh
-      ? `缩放必须是 ${minimumBarcodeScale} 到 ${maximumBarcodeScale} 之间的整数。`
-      : `Scale must be an integer from ${minimumBarcodeScale} to ${maximumBarcodeScale}.`,
-    invalidPadding: zh
-      ? `边距必须是 ${minimumBarcodePadding} 到 ${maximumBarcodePadding} 之间的整数。`
-      : `Padding must be an integer from ${minimumBarcodePadding} to ${maximumBarcodePadding}.`,
-    invalidForeground: zh
-      ? "请输入有效的前景色。"
-      : "Enter a valid foreground color.",
-    invalidBackground: zh
-      ? "背景色必须有效且不同于前景色。"
-      : "Background must be valid and differ from the foreground.",
-    failed: zh
-      ? "无法安全生成矩阵条码。"
-      : "Could not safely generate the matrix barcode.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = matrixBarcodeGeneratorCopyFor(locale);
   if (error.code === "CANCELLED") return null;
-  if (error.path === "text") return copy.invalidText;
-  if (error.path === "scale") return copy.invalidScale;
-  if (error.path === "padding") return copy.invalidPadding;
+  if (error.path === "text")
+    return formatLocalizedCopy(copy.invalidText, {
+      maximum: maximumMatrixBarcodeInputBytes,
+    });
+  if (error.path === "scale")
+    return formatLocalizedCopy(copy.invalidScale, {
+      minimum: minimumBarcodeScale,
+      maximum: maximumBarcodeScale,
+    });
+  if (error.path === "padding")
+    return formatLocalizedCopy(copy.invalidPadding, {
+      minimum: minimumBarcodePadding,
+      maximum: maximumBarcodePadding,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   return copy.failed;
@@ -138,7 +92,7 @@ export function MatrixBarcodeGenerator({
   executor?: ToolExecutor<MatrixBarcodeRequest, GeneratedMatrixBarcode>;
   pngDownloader?: PngDownloader;
 }) {
-  const copy = copyFor(locale);
+  const copy = matrixBarcodeGeneratorCopyFor(locale);
   const [state, setState] = React.useState<MatrixBarcodeRequest>(initialState);
   const [result, setResult] = React.useState<GeneratedMatrixBarcode | null>(
     null,
@@ -255,7 +209,11 @@ export function MatrixBarcodeGenerator({
               onKeyDown={onShortcut}
             />
           </label>
-          <p className="text-muted-foreground text-xs">{copy.hint}</p>
+          <p className="text-muted-foreground text-xs">
+            {formatLocalizedCopy(copy.hint, {
+              maximum: maximumMatrixBarcodeInputBytes,
+            })}
+          </p>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-3 text-xs font-semibold">
               {copy.appearance}

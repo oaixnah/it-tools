@@ -22,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { TimeZonePicker } from "@/features/tools/time-zone-picker";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { calendarEventQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/calendar-event-qr-generator";
 import { generateCalendarEventQrCode } from "@/lib/tools/qr-code/calendar-event-transform";
 import type {
   CalendarEventQrGenerationInput,
@@ -131,94 +133,8 @@ function isAppearance(value: unknown): value is CalendarEventQrAppearance {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成日历事件二维码" : "Generate calendar event QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    event: zh ? "事件" : "Event",
-    title: zh ? "事件标题" : "Event title",
-    titlePlaceholder: zh ? "例如 架构评审" : "For example, Architecture review",
-    timing: zh ? "时间" : "Timing",
-    timingMode: zh ? "事件类型" : "Event type",
-    timed: zh ? "定时事件" : "Timed event",
-    allDay: zh ? "全天事件" : "All-day event",
-    startDateTime: zh ? "开始日期时间" : "Start date and time",
-    endDateTime: zh ? "结束日期时间" : "End date and time",
-    startDate: zh ? "开始日期" : "Start date",
-    inclusiveEndDate: zh ? "结束日期（包含）" : "End date (inclusive)",
-    timeZone: zh ? "IANA 时区" : "IANA time zone",
-    searchTimeZones: zh ? "搜索 IANA 时区…" : "Search IANA time zones…",
-    noTimeZone: zh ? "没有匹配的时区。" : "No matching time zone.",
-    details: zh ? "可选详情" : "Optional details",
-    location: zh ? "地点" : "Location",
-    description: zh ? "描述" : "Description",
-    url: zh ? "事件 URL" : "Event URL",
-    appearance: zh ? "二维码外观" : "QR code appearance",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "事件详情和二维码只在当前浏览器中处理，不会上传。执行历史和草稿默认关闭，只有你明确开启后才保存在此浏览器。"
-      : "Event details and the QR code are processed only in this browser and never uploaded. History and drafts are off by default and are stored in this browser only after you explicitly enable them.",
-    dstNotice: zh
-      ? "定时事件使用显式 IANA 时区；不存在或重复的当地时间不会被静默调整。全天结束日期按包含式输入。"
-      : "Timed events use an explicit IANA time zone. Nonexistent or repeated local times are never adjusted silently. All-day end dates are inclusive.",
-    result: zh ? "日历事件二维码预览" : "Calendar event QR code preview",
-    empty: zh
-      ? "填写事件标题和时间并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter an event title and timing, then generate a QR code to preview and export SVG or PNG.",
-    previewAlt: zh
-      ? "生成的日历事件二维码预览"
-      : "Generated calendar event QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    bytes: zh ? "iCalendar UTF-8 字节" : "iCalendar UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    emptyTitle: zh ? "请输入事件标题。" : "Enter an event title.",
-    invalidStart: zh
-      ? "请输入有效且在所选时区中唯一存在的开始日期时间。"
-      : "Enter a valid start date-time that occurs exactly once in the selected time zone.",
-    invalidEnd: zh
-      ? "结束时间必须有效、在所选时区中唯一存在，并晚于开始时间。"
-      : "The end date-time must be valid, occur exactly once in the selected time zone, and be later than the start.",
-    invalidStartDate: zh
-      ? "请输入有效的开始日期。"
-      : "Enter a valid start date.",
-    invalidEndDate: zh
-      ? "结束日期必须有效且不早于开始日期。"
-      : "The inclusive end date must be valid and not earlier than the start date.",
-    invalidTimeZone: zh
-      ? "请选择当前浏览器支持的 IANA 时区。"
-      : "Choose an IANA time zone supported by this browser.",
-    invalidUrl: zh
-      ? "请输入绝对 HTTP(S) URL。"
-      : "Enter an absolute HTTP(S) URL.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 iCalendar 超过所选纠错级别的 QR 版本 40 容量。"
-      : "The iCalendar payload exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成日历事件二维码输出。"
-      : "Could not generate the calendar event QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = calendarEventQrGeneratorCopyFor(locale);
   if (error.path === "title") return copy.emptyTitle;
   if (error.path === "timing.startLocalDateTime") return copy.invalidStart;
   if (error.path === "timing.endLocalDateTime") return copy.invalidEnd;
@@ -226,7 +142,11 @@ function localizedError(error: ToolError, locale: Locale) {
   if (error.path === "timing.endDate") return copy.invalidEndDate;
   if (error.path === "timing.timeZone") return copy.invalidTimeZone;
   if (error.path === "url") return copy.invalidUrl;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -234,7 +154,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function CalendarEventQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = calendarEventQrGeneratorCopyFor(locale);
   const baseTimeZones = React.useMemo(() => listSupportedTimeZones(), []);
   const [state, setState] =
     React.useState<CalendarEventQrGenerationInput>(initialState);
