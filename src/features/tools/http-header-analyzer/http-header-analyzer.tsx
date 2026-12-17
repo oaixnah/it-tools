@@ -20,6 +20,11 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  httpHeaderAnalyzerCopyFor,
+  httpHeaderAnalyzerErrorCopyFor,
+} from "@/lib/i18n/tool-copy/http-header-analyzer";
 import { analyzeHttpHeaders } from "@/lib/tools/http-header/transform";
 import type { HttpHeaderAnalysis } from "@/lib/tools/http-header/types";
 import { maximumHttpInputBytes } from "@/lib/tools/http/transform";
@@ -41,45 +46,6 @@ const sampleHeaders = [
   "Set-Cookie: session=secret; Path=/; Secure; HttpOnly; SameSite=Lax",
 ].join("\r\n");
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    headers: zh ? "HTTP 字段段" : "HTTP field section",
-    requestUrl: zh ? "请求 URL（可选）" : "Request URL (optional)",
-    requestUrlPlaceholder: "https://api.example.com/path",
-    placeholder: zh
-      ? "粘贴请求或响应起始行与字段；不包含消息体"
-      : "Paste a request or response start line and fields; omit the body",
-    analyze: zh ? "分析" : "Analyze",
-    clear: zh ? "清空" : "Clear",
-    sample: zh ? "载入示例" : "Load sample",
-    input: zh ? "输入" : "Input",
-    result: zh ? "分析结果" : "Analysis result",
-    fields: zh ? "字段" : "Fields",
-    cookies: zh ? "Cookie" : "Cookies",
-    warnings: zh ? "警告" : "Warnings",
-    noWarnings: zh
-      ? "未发现结构或 Cookie 警告。"
-      : "No structural or cookie warnings found.",
-    empty: zh
-      ? "输入 HTTP 字段并运行后，将在这里显示结构、Cookie 与脱敏报告。"
-      : "Enter HTTP fields and run the analyzer to see structure, cookies, and a redacted report.",
-    notice: zh
-      ? "全部分析在浏览器本地完成。Authorization、Cookie 和 Set-Cookie 在报告中始终脱敏；临时揭示只影响当前界面。"
-      : "All analysis stays in this browser. Authorization, Cookie, and Set-Cookie are always redacted in reports; temporary reveal only affects this view.",
-    hidden: zh ? "已隐藏" : "hidden",
-    reveal: zh ? "揭示敏感值" : "Reveal sensitive value",
-    hide: zh ? "隐藏敏感值" : "Hide sensitive value",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    invalid: zh ? "HTTP 输入无效。" : "Invalid HTTP input.",
-    tooLarge: zh
-      ? `输入最多 ${maximumHttpInputBytes / 1024} KiB。`
-      : `Input is limited to ${maximumHttpInputBytes / 1024} KiB.`,
-  };
-}
-
 function isState(value: unknown): value is AnalyzerState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<AnalyzerState>;
@@ -95,15 +61,19 @@ function localizeError(
   tooLarge: string,
 ) {
   if (locale === "en") return message;
-  if (code === "EMPTY_INPUT") return "请输入至少一个 HTTP 字段。";
+  const copy = httpHeaderAnalyzerErrorCopyFor(locale);
+  if (code === "EMPTY_INPUT") return copy.emptyInput;
   if (code === "LIMIT_EXCEEDED") return tooLarge;
-  if (message.includes("URL")) return "请求 URL 必须是绝对 HTTP 或 HTTPS URL。";
-  if (message.includes("folded")) return "不接受已废弃的 HTTP 折行字段。";
-  return "HTTP 字段格式无效；请检查字段名、冒号和控制字符。";
+  if (message.includes("URL")) return copy.invalidRequestUrl;
+  if (message.includes("folded")) return copy.foldedHeader;
+  return copy.fallback;
 }
 
 export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = httpHeaderAnalyzerCopyFor(locale);
+  const tooLarge = formatLocalizedCopy(copy.tooLarge, {
+    maximumKiB: maximumHttpInputBytes / 1024,
+  });
   const [state, setState] = React.useState<AnalyzerState>({
     headers: "",
     requestUrl: "",
@@ -148,13 +118,13 @@ export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
                   result.error.code,
                   result.error.message,
                   locale,
-                  copy.tooLarge,
+                  tooLarge,
                 ),
           );
           setRevealed(new Set());
         },
       }),
-    [analysis, copy.tooLarge, execute, locale, registerRestore, state],
+    [analysis, execute, locale, registerRestore, state, tooLarge],
   );
 
   function update(key: keyof AnalyzerState, value: string) {
@@ -174,7 +144,7 @@ export function HttpHeaderAnalyzer({ locale }: { locale: Locale }) {
           result.error.code,
           result.error.message,
           locale,
-          copy.tooLarge,
+          tooLarge,
         ),
       );
       return;

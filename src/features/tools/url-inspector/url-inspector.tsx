@@ -17,6 +17,11 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  type UrlInspectorCopy,
+  urlInspectorCopyFor,
+} from "@/lib/i18n/tool-copy/url-inspector";
 import {
   inspectAndCompareUrls,
   maximumRequestUrlBytes,
@@ -35,70 +40,6 @@ interface UrlInspectorState {
   comparisonUrl: string;
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inspect: zh ? "检查 URL" : "Inspect URLs",
-    sample: zh ? "载入比较示例" : "Load comparison sample",
-    clear: zh ? "清空" : "Clear",
-    primaryUrl: zh ? "主 URL" : "Primary URL",
-    comparisonUrl: zh ? "比较 URL（可选）" : "Comparison URL (optional)",
-    primaryPlaceholder: zh
-      ? "例如 https://example.com/path?q=1#section"
-      : "For example, https://example.com/path?q=1#section",
-    comparisonPlaceholder: zh
-      ? "例如 https://example.com/path?q=1#other"
-      : "For example, https://example.com/path?q=1#other",
-    privacy: zh
-      ? "URL 只在当前浏览器中解析和比较，不会被访问、发送或用于 DNS 查询。输入按机密数据处理，仅可在当前会话恢复。"
-      : "URLs are parsed and compared only in this browser. They are never visited, sent, or used for DNS lookups. Input is treated as secret and can be restored only in this session.",
-    results: zh ? "检查结果" : "Inspection results",
-    empty: zh
-      ? "输入一个绝对 HTTP(S) URL，然后运行检查。"
-      : "Enter an absolute HTTP(S) URL, then run the inspection.",
-    primary: zh ? "主 URL" : "Primary URL",
-    comparison: zh ? "比较 URL" : "Comparison URL",
-    comparisonResults: zh ? "比较结论" : "Comparison results",
-    serialized: zh ? "WHATWG 规范 URL" : "WHATWG serialized URL",
-    protocol: zh ? "协议" : "Protocol",
-    origin: zh ? "Origin" : "Origin",
-    hostname: zh ? "主机名" : "Hostname",
-    host: zh ? "主机与端口" : "Host and port",
-    port: zh ? "端口" : "Port",
-    defaultPort: zh ? "默认" : "default",
-    pathname: zh ? "路径" : "Pathname",
-    search: zh ? "查询字符串" : "Search",
-    none: zh ? "无" : "none",
-    query: zh ? "有序查询参数" : "Ordered query parameters",
-    hash: zh ? "Hash" : "Hash",
-    fragment: zh ? "Fragment" : "Fragment",
-    requestTarget: zh ? "HTTP request-target" : "HTTP request-target",
-    sameCanonical: zh ? "规范 URL 相同" : "Same canonical URL",
-    sameResource: zh
-      ? "忽略 fragment 后资源相同"
-      : "Same resource without fragment",
-    sameOrigin: zh ? "Origin 相同" : "Same origin",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    copyValue: zh ? "复制值" : "Copy value",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载完整报告" : "Download full report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请输入一个绝对 HTTP 或 HTTPS URL。"
-      : "Enter an absolute HTTP or HTTPS URL.",
-    invalid: zh
-      ? "请输入有效的绝对 HTTP 或 HTTPS URL。"
-      : "Enter a valid absolute HTTP or HTTPS URL.",
-    unsupported: zh
-      ? "仅支持不含嵌入式用户名或密码的绝对 HTTP(S) URL。"
-      : "Only absolute HTTP(S) URLs without embedded usernames or passwords are supported.",
-    tooLarge: zh
-      ? `每个 URL 不得超过 ${maximumRequestUrlBytes} 字节。`
-      : `Each URL is limited to ${maximumRequestUrlBytes} bytes.`,
-  };
-}
-
 function isState(value: unknown): value is UrlInspectorState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<UrlInspectorState>;
@@ -109,21 +50,21 @@ function isState(value: unknown): value is UrlInspectorState {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = urlInspectorCopyFor(locale);
   const prefix =
     error.path === "comparisonUrl"
       ? `${copy.comparison}${locale === "zh" ? "：" : ": "}`
       : `${copy.primary}${locale === "zh" ? "：" : ": "}`;
   if (error.code === "EMPTY_INPUT") return `${prefix}${copy.emptyInput}`;
-  if (error.code === "LIMIT_EXCEEDED") return `${prefix}${copy.tooLarge}`;
+  if (error.code === "LIMIT_EXCEEDED")
+    return `${prefix}${formatLocalizedCopy(copy.tooLarge, {
+      maximumBytes: maximumRequestUrlBytes,
+    })}`;
   if (error.code === "UNSUPPORTED_VALUE") return `${prefix}${copy.unsupported}`;
   return `${prefix}${copy.invalid}`;
 }
 
-function inspectionRows(
-  inspection: HttpUrlInspection,
-  copy: ReturnType<typeof copyFor>,
-) {
+function inspectionRows(inspection: HttpUrlInspection, copy: UrlInspectorCopy) {
   return [
     [copy.serialized, inspection.serialized],
     [copy.protocol, inspection.protocol],
@@ -147,7 +88,7 @@ function InspectionSection({
 }: {
   title: string;
   inspection: HttpUrlInspection;
-  copy: ReturnType<typeof copyFor>;
+  copy: UrlInspectorCopy;
   onCopy: (value: string) => void;
 }) {
   return (
@@ -203,7 +144,7 @@ function InspectionSection({
 }
 
 export function UrlInspector({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = urlInspectorCopyFor(locale);
   const [primaryUrl, setPrimaryUrl] = React.useState("");
   const [comparisonUrl, setComparisonUrl] = React.useState("");
   const [result, setResult] = React.useState<UrlInspectionResult | null>(null);

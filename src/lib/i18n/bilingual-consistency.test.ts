@@ -14,13 +14,16 @@ import {
   workspaceDictionaries,
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
+import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
+import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
@@ -32,6 +35,7 @@ import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
+import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -348,6 +352,10 @@ describe("bilingual copy consistency", () => {
       textCaseConverter: textCaseConverterCopyBundle,
       textStatistics: textStatisticsCopyBundle,
       textToolShared: textToolSharedCopyBundle,
+      cacheControlAnalyzer: cacheControlAnalyzerCopyBundle,
+      corsAnalyzer: corsAnalyzerCopyBundle,
+      httpHeaderAnalyzer: httpHeaderAnalyzerCopyBundle,
+      urlInspector: urlInspectorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {
