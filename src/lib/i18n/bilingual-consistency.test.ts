@@ -14,10 +14,15 @@ import {
   workspaceDictionaries,
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
+import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
+import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
+import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -320,6 +325,11 @@ describe("bilingual copy consistency", () => {
       dockerfileAnalyzer: dockerfileAnalyzerCopyBundle,
       dockerComposeAnalyzer: dockerComposeAnalyzerCopyBundle,
       kubernetesManifestAnalyzer: kubernetesManifestAnalyzerCopyBundle,
+      secretScanner: secretScannerCopyBundle,
+      personalDataScanner: personalDataScannerCopyBundle,
+      textRedactor: textRedactorCopyBundle,
+      ipAddressInspector: ipAddressInspectorCopyBundle,
+      cidrMatcher: cidrMatcherCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

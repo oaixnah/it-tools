@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  textRedactorCopyFor,
+  textRedactorLabelsFor,
+} from "@/lib/i18n/tool-copy/text-redactor";
 import { redactSensitiveData } from "@/lib/tools/sensitive-data/scan";
 import {
   maximumSensitiveDataInputBytes,
@@ -38,21 +42,6 @@ const sample = [
   "Source IP: 192.0.2.42",
 ].join("\n");
 
-const labels: Record<SensitiveDataKind, { en: string; zh: string }> = {
-  "private-key": { en: "Private key", zh: "私钥" },
-  "bearer-token": { en: "Bearer token", zh: "Bearer Token" },
-  "sensitive-assignment": { en: "Sensitive assignment", zh: "敏感赋值" },
-  "credential-uri": { en: "URI password", zh: "URI 密码" },
-  jwt: { en: "JWT", zh: "JWT" },
-  email: { en: "Email candidate", zh: "电子邮箱候选" },
-  "payment-card": { en: "Payment card candidate", zh: "支付卡候选" },
-  "international-phone": {
-    en: "International phone candidate",
-    zh: "国际电话号码候选",
-  },
-  ipv4: { en: "IPv4 candidate", zh: "IPv4 候选" },
-};
-
 const filePolicy = {
   extensions: [
     ".txt",
@@ -74,50 +63,8 @@ const filePolicy = {
   ],
 } as const satisfies StrictTextFilePolicy;
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    redact: zh ? "脱敏文本" : "Redact text",
-    loadSample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入文本文件" : "Upload text file",
-    reset: zh ? "重置" : "Reset",
-    source: zh ? "源文本" : "Source text",
-    output: zh ? "脱敏文本" : "Redacted text",
-    placeholder: zh
-      ? "粘贴需要脱敏的配置、日志、文档或代码；内容不会上传"
-      : "Paste config, logs, documents, or code to redact; content is never uploaded",
-    privacy: zh
-      ? "处理完全在当前浏览器进行。只生成不可逆类型占位符，不生成映射；源文、命中值和脱敏结果不进入历史、预设或工作区。"
-      : "Processing stays in this browser. It creates irreversible type placeholders without a mapping; source, matched values, and redacted output are excluded from history, presets, and the workspace.",
-    boundary: zh
-      ? "自动模式可能误报或漏报，脱敏结果仍可能包含未支持的敏感内容；分享或发布前必须人工复核。"
-      : "Automated patterns can miss or misclassify data, so redacted output may still contain unsupported sensitive content. Review it before sharing or release.",
-    replacements: zh ? "替换数" : "replacements",
-    inputBytes: zh ? "输入字节" : "input bytes",
-    outputBytes: zh ? "输出字节" : "output bytes",
-    noReplacements: zh
-      ? "未发现受支持的模式；输出与输入相同。"
-      : "No supported patterns were found; output matches the input.",
-    summary: zh ? "替换类型" : "Replacement types",
-    copy: zh ? "复制脱敏文本" : "Copy redacted text",
-    download: zh ? "下载脱敏文本" : "Download redacted text",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh ? "输入文本后运行脱敏。" : "Enter text, then run redaction.",
-    emptyError: zh ? "请输入待脱敏文本。" : "Enter text to redact.",
-    inputError: zh
-      ? "输入无效或包含 NUL 字节。"
-      : "Input is invalid or contains a NUL byte.",
-    limitError: zh
-      ? "输入不能超过 1 MiB、100,000 行或 10,000 个命中；输出不能超过 2 MiB。"
-      : "Input cannot exceed 1 MiB, 100,000 lines, or 10,000 findings; output cannot exceed 2 MiB.",
-    invalidFile: zh
-      ? "文件必须是 1 MiB 内的有效 UTF-8 文本。"
-      : "The file must be valid UTF-8 text within 1 MiB.",
-  };
-}
-
 function localizedError(code: string, locale: Locale, fallback: string) {
-  const c = copyFor(locale);
+  const c = textRedactorCopyFor(locale);
   if (code === "EMPTY_INPUT") return c.emptyError;
   if (code === "LIMIT_EXCEEDED") return c.limitError;
   if (code === "INVALID_INPUT") return c.inputError;
@@ -125,7 +72,8 @@ function localizedError(code: string, locale: Locale, fallback: string) {
 }
 
 export function TextRedactor({ locale }: { locale: Locale }) {
-  const c = copyFor(locale);
+  const c = textRedactorCopyFor(locale);
+  const labels = textRedactorLabelsFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [source, setSource] = React.useState("");
   const [result, setResult] =
@@ -270,7 +218,7 @@ export function TextRedactor({ locale }: { locale: Locale }) {
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(result.counts).map(([kind, count]) => (
                       <Badge key={kind} variant="outline">
-                        {labels[kind as SensitiveDataKind][locale]} · {count}
+                        {labels[kind as SensitiveDataKind]} · {count}
                       </Badge>
                     ))}
                   </div>

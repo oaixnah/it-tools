@@ -69,7 +69,7 @@ interface SensitiveDataScannerProps {
   sourceId: string;
   resultTestId: string;
   filePolicy: StrictTextFilePolicy;
-  labels: Partial<Record<SensitiveDataKind, Record<Locale, string>>>;
+  labels: Partial<Record<SensitiveDataKind, string>>;
   scan: (source: unknown) => ToolExecutionResult<ScannerResult>;
   metrics: (
     report: SensitiveDataScanReport,
@@ -244,7 +244,7 @@ export function SensitiveDataScanner({
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">
-                          {labels[finding.kind]?.[locale] ?? finding.kind}
+                          {labels[finding.kind] ?? finding.kind}
                         </span>
                         <Badge variant="outline">{finding.confidence}</Badge>
                         <span className="text-muted-foreground">

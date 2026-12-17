@@ -9,79 +9,22 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  ipAddressInspectorCategoriesFor,
+  ipAddressInspectorCopyFor,
+} from "@/lib/i18n/tool-copy/ip-address-inspector";
 import {
   inspectIpAddress,
   maximumIpAddressInputBytes,
 } from "@/lib/tools/ip-address/transform";
-import type {
-  IpAddressCategoryCode,
-  IpAddressInspection,
-} from "@/lib/tools/ip-address/types";
+import type { IpAddressInspection } from "@/lib/tools/ip-address/types";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
 import { ToolErrorAlert } from "../tool-feedback-shared";
 
 interface InspectorState {
   address: string;
-}
-
-const categoryCopy: Record<IpAddressCategoryCode, { zh: string; en: string }> =
-  {
-    unspecified: { zh: "未指定", en: "Unspecified" },
-    "current-network": { zh: "当前网络", en: "Current network" },
-    private: { zh: "私有地址", en: "Private-use" },
-    "shared-address-space": { zh: "共享地址空间", en: "Shared address space" },
-    loopback: { zh: "回环地址", en: "Loopback" },
-    "link-local": { zh: "链路本地", en: "Link-local" },
-    "protocol-assignment": { zh: "协议分配", en: "Protocol assignment" },
-    documentation: { zh: "文档示例", en: "Documentation" },
-    benchmarking: { zh: "基准测试", en: "Benchmarking" },
-    multicast: { zh: "组播", en: "Multicast" },
-    reserved: { zh: "保留地址", en: "Reserved" },
-    "limited-broadcast": { zh: "受限广播", en: "Limited broadcast" },
-    "ipv4-mapped": { zh: "IPv4 映射 IPv6", en: "IPv4-mapped IPv6" },
-    "discard-only": { zh: "仅丢弃前缀", en: "Discard-only" },
-    "unique-local": { zh: "唯一本地", en: "Unique-local" },
-    "unclassified-unicast": { zh: "未分类单播", en: "Unclassified unicast" },
-  };
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inspect: zh ? "检查" : "Inspect",
-    ipv4Sample: zh ? "IPv4 示例" : "IPv4 sample",
-    ipv6Sample: zh ? "IPv6 示例" : "IPv6 sample",
-    clear: zh ? "清空" : "Clear",
-    address: zh ? "IP 地址" : "IP address",
-    placeholder: zh ? "例如 2001:db8::1" : "For example, 2001:db8::1",
-    notice: zh
-      ? "地址仅在当前浏览器中解析。类别来自随代码维护的静态标准范围，不表示实时分配、公网可达性、位置或信誉。"
-      : "The address is parsed only in this browser. Categories use static standards ranges shipped with the code and do not indicate current allocation, public reachability, location, or reputation.",
-    results: zh ? "检查结果" : "Inspection results",
-    empty: zh
-      ? "输入单个 IPv4 或 IPv6 地址并运行检查。"
-      : "Enter one IPv4 or IPv6 address, then run the inspection.",
-    canonical: zh ? "规范形式" : "Canonical form",
-    expanded: zh ? "展开形式" : "Expanded form",
-    version: zh ? "版本" : "Version",
-    category: zh ? "地址类别" : "Address category",
-    integer: zh ? "无符号整数" : "Unsigned integer",
-    hexadecimal: zh ? "十六进制" : "Hexadecimal",
-    reverseDns: zh ? "反向 DNS 名称" : "Reverse DNS name",
-    copyValue: zh ? "复制值" : "Copy value",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载完整报告" : "Download full report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请输入 IPv4 或 IPv6 地址。"
-      : "Enter an IPv4 or IPv6 address.",
-    tooLarge: zh
-      ? `IP 地址输入不能超过 ${maximumIpAddressInputBytes} 字节。`
-      : `IP address input is limited to ${maximumIpAddressInputBytes} bytes.`,
-    invalid: zh
-      ? "IP 地址无效；请勿包含前缀、zone ID、URL 或主机名。"
-      : "Invalid IP address; omit prefixes, zone IDs, URLs, and hostnames.",
-  };
 }
 
 function isInspectorState(value: unknown): value is InspectorState {
@@ -93,14 +36,19 @@ function isInspectorState(value: unknown): value is InspectorState {
 }
 
 function localizedError(code: string, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = ipAddressInspectorCopyFor(locale);
   if (code === "EMPTY_INPUT") return copy.emptyInput;
-  if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
+  if (code === "LIMIT_EXCEEDED") {
+    return formatLocalizedCopy(copy.tooLarge, {
+      maxBytes: maximumIpAddressInputBytes,
+    });
+  }
   return copy.invalid;
 }
 
 export function IpAddressInspector({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = ipAddressInspectorCopyFor(locale);
+  const categoryCopy = ipAddressInspectorCategoriesFor(locale);
   const [address, setAddress] = React.useState("");
   const [inspection, setInspection] =
     React.useState<IpAddressInspection | null>(null);
@@ -185,7 +133,7 @@ export function IpAddressInspector({ locale }: { locale: Locale }) {
         [copy.canonical, inspection.canonical],
         [copy.expanded, inspection.expanded],
         [copy.version, `IPv${inspection.version}`],
-        [copy.category, categoryCopy[inspection.category.code][locale]],
+        [copy.category, categoryCopy[inspection.category.code]],
         [copy.integer, inspection.integer],
         [copy.hexadecimal, inspection.hexadecimal],
         [copy.reverseDns, inspection.reverseDns],
