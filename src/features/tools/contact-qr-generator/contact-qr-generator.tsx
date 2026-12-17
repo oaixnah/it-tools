@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { contactQrGeneratorCopyFor } from "@/lib/i18n/tool-copy/contact-qr-generator";
 import { generateContactQrCode } from "@/lib/tools/qr-code/contact-transform";
 import type {
   ContactQrGenerationInput,
@@ -114,91 +116,18 @@ function isAppearance(value: unknown): value is ContactQrAppearance {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成联系人二维码" : "Generate contact QR code",
-    generating: zh ? "正在生成…" : "Generating…",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    identity: zh ? "姓名与组织" : "Name and organization",
-    displayName: zh ? "显示名" : "Display name",
-    displayNamePlaceholder: zh
-      ? "例如 Ada Lovelace"
-      : "For example, Ada Lovelace",
-    familyName: zh ? "姓" : "Family name",
-    givenName: zh ? "名" : "Given name",
-    organization: zh ? "组织" : "Organization",
-    contact: zh ? "联系方式" : "Contact details",
-    phone: zh ? "电话" : "Phone",
-    email: zh ? "邮箱" : "Email",
-    url: zh ? "网站 URL" : "Website URL",
-    address: zh ? "结构化地址" : "Structured address",
-    street: zh ? "街道" : "Street",
-    locality: zh ? "城市" : "City",
-    region: zh ? "省 / 州" : "State / region",
-    postalCode: zh ? "邮编" : "Postal code",
-    country: zh ? "国家 / 地区" : "Country / region",
-    appearance: zh ? "二维码外观" : "QR code appearance",
-    errorCorrection: zh ? "纠错级别" : "Error correction level",
-    margin: zh ? "边距（模块）" : "Margin (modules)",
-    foreground: zh ? "前景色" : "Foreground color",
-    background: zh ? "背景色" : "Background color",
-    privacy: zh
-      ? "联系人和二维码只在当前浏览器中处理，不会上传。执行历史和草稿默认关闭，只有你明确开启后才保存在此浏览器。"
-      : "The contact and QR code are processed only in this browser and never uploaded. History and drafts are off by default and are stored in this browser only after you explicitly enable them.",
-    result: zh ? "联系人二维码预览" : "Contact QR code preview",
-    empty: zh
-      ? "填写显示名和可选联系人信息并生成二维码，即可预览和导出 SVG 或 PNG。"
-      : "Enter a display name and optional contact details, then generate a QR code to preview and export SVG or PNG.",
-    previewAlt: zh
-      ? "生成的联系人二维码预览"
-      : "Generated contact QR code preview",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadPng: zh ? "下载 PNG" : "Download PNG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    bytes: zh ? "vCard UTF-8 字节" : "vCard UTF-8 bytes",
-    version: zh ? "QR 版本" : "QR version",
-    modules: zh ? "模块" : "modules",
-    emptyDisplayName: zh ? "请输入显示名。" : "Enter a display name.",
-    invalidPhone: zh
-      ? "电话不能包含控制字符。"
-      : "Phone number must not contain control characters.",
-    invalidEmail: zh
-      ? "请输入有效的邮箱地址。"
-      : "Enter a valid email address.",
-    invalidUrl: zh
-      ? "请输入绝对 HTTP(S) URL。"
-      : "Enter an absolute HTTP(S) URL.",
-    invalidAddress: zh
-      ? "地址字段必须是文本。"
-      : "Address fields must be text.",
-    invalidMargin: zh
-      ? `边距必须是 ${minimumQrCodeMargin} 到 ${maximumQrCodeMargin} 之间的整数。`
-      : `Margin must be an integer from ${minimumQrCodeMargin} to ${maximumQrCodeMargin}.`,
-    invalidForeground: zh
-      ? "前景色必须是六位十六进制颜色。"
-      : "Foreground must be a six-digit hexadecimal color.",
-    invalidBackground: zh
-      ? "背景色必须是六位十六进制颜色，并且不能与前景色相同。"
-      : "Background must be a six-digit hexadecimal color and differ from the foreground.",
-    tooLarge: zh
-      ? "当前 vCard 超过所选纠错级别的 QR 版本 40 容量。"
-      : "The vCard exceeds QR version 40 capacity for this error correction level.",
-    renderFailed: zh
-      ? "无法生成联系人二维码输出。"
-      : "Could not generate the contact QR code output.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const copy = contactQrGeneratorCopyFor(locale);
   if (error.path === "displayName") return copy.emptyDisplayName;
   if (error.path === "phone") return copy.invalidPhone;
   if (error.path === "email") return copy.invalidEmail;
   if (error.path === "url") return copy.invalidUrl;
   if (error.path === "address") return copy.invalidAddress;
-  if (error.path === "margin") return copy.invalidMargin;
+  if (error.path === "margin")
+    return formatLocalizedCopy(copy.invalidMargin, {
+      minimum: minimumQrCodeMargin,
+      maximum: maximumQrCodeMargin,
+    });
   if (error.path === "foreground") return copy.invalidForeground;
   if (error.path === "background") return copy.invalidBackground;
   if (error.path === "payload") return copy.tooLarge;
@@ -206,7 +135,7 @@ function localizedError(error: ToolError, locale: Locale) {
 }
 
 export function ContactQrGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = contactQrGeneratorCopyFor(locale);
   const [state, setState] =
     React.useState<ContactQrGenerationInput>(initialState);
   const [result, setResult] = React.useState<ContactQrGenerationResult | null>(
