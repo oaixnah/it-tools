@@ -19,6 +19,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  cacheControlAnalyzerCopyFor,
+  cacheControlAnalyzerErrorCopyFor,
+  type CacheControlAnalyzerCopy,
+} from "@/lib/i18n/tool-copy/cache-control-analyzer";
 import { analyzeCacheControl } from "@/lib/tools/cache-control/transform";
 import type {
   CacheControlAnalysis,
@@ -40,47 +45,6 @@ const responseSample = [
   "Cache-Control: private, max-age=300, must-revalidate",
 ].join("\r\n");
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    context: zh ? "消息语境" : "Message context",
-    request: zh ? "请求策略" : "Request policy",
-    response: zh ? "响应策略" : "Response policy",
-    headers: zh
-      ? "包含 Cache-Control 的 HTTP 字段"
-      : "HTTP fields containing Cache-Control",
-    placeholder: zh
-      ? "Cache-Control: private, max-age=300"
-      : "Cache-Control: private, max-age=300",
-    analyze: zh ? "分析" : "Analyze",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "策略输入" : "Policy input",
-    result: zh ? "缓存结论" : "Cache conclusions",
-    privateCache: zh ? "私有缓存" : "Private cache",
-    sharedCache: zh ? "共享缓存" : "Shared cache",
-    store: zh ? "允许存储" : "Storage allowed",
-    reuse: zh ? "无需验证即可复用" : "Reusable without validation",
-    freshness: zh ? "显式新鲜期" : "Explicit freshness",
-    seconds: zh ? "秒" : "seconds",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    none: zh ? "无" : "None",
-    directives: zh ? "指令" : "Directives",
-    warnings: zh ? "警告" : "Warnings",
-    noWarnings: zh ? "未发现指令警告。" : "No directive warnings found.",
-    empty: zh
-      ? "输入 Cache-Control 字段并运行后，将在这里显示私有与共享缓存结论。"
-      : "Enter Cache-Control fields and run the analyzer to compare private and shared caches.",
-    notice: zh
-      ? "依据 RFC 9111 解释显式策略；不模拟启发式新鲜期、CDN 扩展、网络重新验证或具体浏览器缓存。"
-      : "Interprets explicit RFC 9111 policy without simulating heuristic freshness, CDN extensions, network revalidation, or a specific browser cache.",
-    copyReport: zh ? "复制报告" : "Copy report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function isState(value: unknown): value is WorkbenchState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<WorkbenchState>;
@@ -97,7 +61,7 @@ function DecisionCard({
 }: {
   label: string;
   decision: CacheControlAnalysis["privateCache"];
-  copy: ReturnType<typeof copyFor>;
+  copy: CacheControlAnalyzerCopy;
 }) {
   return (
     <div className="rounded-md border p-3 text-xs">
@@ -125,8 +89,17 @@ function DecisionCard({
   );
 }
 
+function localizedError(
+  locale: Locale,
+  error: { code: string; message: string },
+) {
+  if (locale === "en") return error.message;
+  const copy = cacheControlAnalyzerErrorCopyFor(locale);
+  return error.code === "EMPTY_INPUT" ? copy.emptyInput : copy.invalidInput;
+}
+
 export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = cacheControlAnalyzerCopyFor(locale);
   const [state, setState] = React.useState<WorkbenchState>({
     context: "response",
     headers: "",
@@ -197,13 +170,7 @@ export function CacheControlAnalyzer({ locale }: { locale: Locale }) {
     const result = execute(state);
     if (!result.ok) {
       setAnalysis(null);
-      setError(
-        locale === "zh"
-          ? result.error.code === "EMPTY_INPUT"
-            ? "请输入至少一个 Cache-Control 字段。"
-            : "Cache-Control 输入无效；请检查字段和指令语法。"
-          : result.error.message,
-      );
+      setError(localizedError(locale, result.error));
       return;
     }
     setAnalysis(result.value);

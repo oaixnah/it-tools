@@ -22,6 +22,10 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  corsAnalyzerCopyFor,
+  corsAnalyzerErrorCopyFor,
+} from "@/lib/i18n/tool-copy/cors-analyzer";
 import { analyzeCors } from "@/lib/tools/cors/transform";
 import type {
   CorsAnalysis,
@@ -48,46 +52,6 @@ const sample: CorsAnalysisRequest = {
     "Access-Control-Expose-Headers: x-trace-id",
   ].join("\n"),
 };
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    requestOrigin: zh ? "请求源" : "Request origin",
-    targetUrl: zh ? "目标 URL" : "Target URL",
-    method: zh ? "请求方法" : "Request method",
-    requestHeaders: zh ? "请求字段（可选）" : "Request fields (optional)",
-    credentials: zh ? "凭据模式" : "Credentials mode",
-    omit: zh ? "不包含凭据" : "Omit credentials",
-    include: zh ? "包含凭据" : "Include credentials",
-    responseHeaders: zh ? "响应 CORS 字段" : "Response CORS fields",
-    analyze: zh ? "分析" : "Analyze",
-    loadSample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "请求与响应模型" : "Request and response model",
-    result: zh ? "CORS 结论" : "CORS conclusions",
-    sameOrigin: zh ? "同源" : "Same origin",
-    preflightRequired: zh ? "需要预检" : "Preflight required",
-    preflightAllowed: zh ? "预检允许" : "Preflight allowed",
-    actualAllowed: zh ? "实际响应允许" : "Actual response allowed",
-    readable: zh ? "脚本可读取" : "Readable by script",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    nonSafe: zh ? "非安全列名请求字段" : "Non-safelisted request headers",
-    exposed: zh ? "可读取响应字段" : "Exposed response headers",
-    reasons: zh ? "原因" : "Reasons",
-    warnings: zh ? "警告" : "Warnings",
-    none: zh ? "无" : "None",
-    empty: zh
-      ? "填写请求模型与响应字段后，将在这里显示预检和实际响应判断。"
-      : "Enter the request model and response fields to evaluate preflight and actual response access.",
-    notice: zh
-      ? "依据 Fetch CORS 协议进行本地静态判断；不发送请求，也不模拟重定向、Private Network Access、扩展或代理。"
-      : "Performs a local static Fetch CORS evaluation without sending requests or simulating redirects, Private Network Access, extensions, or proxies.",
-    copyReport: zh ? "复制报告" : "Copy report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
 
 function emptyState(): CorsAnalysisRequest {
   return {
@@ -132,8 +96,13 @@ function BooleanRow({
   );
 }
 
+function localizedError(locale: Locale, error: { message: string }) {
+  if (locale === "en") return error.message;
+  return corsAnalyzerErrorCopyFor(locale).invalidInput;
+}
+
 export function CorsAnalyzer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = corsAnalyzerCopyFor(locale);
   const [state, setState] = React.useState<CorsAnalysisRequest>(emptyState);
   const [analysis, setAnalysis] = React.useState<CorsAnalysis | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -212,11 +181,7 @@ export function CorsAnalyzer({ locale }: { locale: Locale }) {
     const result = execute(state);
     if (!result.ok) {
       setAnalysis(null);
-      setError(
-        locale === "zh"
-          ? "CORS 输入无效；请检查请求源、目标 URL、方法和 HTTP 字段。"
-          : result.error.message,
-      );
+      setError(localizedError(locale, result.error));
       return;
     }
     setAnalysis(result.value);
