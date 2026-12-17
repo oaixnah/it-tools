@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createNonImageFileBatchArtifact,
+  createNonImageFileBatchArtifactContract,
   isSafeFileBatchErrorCode,
   isTerminalFileBatchStatus,
   maximumNonImageFileBatchInputBytes,
@@ -68,5 +69,28 @@ describe("non-image file batch contract", () => {
     expect(artifact.text).toBe(
       '{\n  "schemaVersion": 1,\n  "task": "test"\n}\n',
     );
+  });
+
+  it("adapts non-image manifests to the unified artifact contract", () => {
+    const contract = createNonImageFileBatchArtifactContract<
+      string,
+      ReturnType<typeof createNonImageFileBatchArtifact>
+    >(() => ({
+      ok: true,
+      value: createNonImageFileBatchArtifact(
+        { schemaVersion: 1, task: "test" },
+        "fixed.json",
+      ),
+    }));
+    expect(contract.kind).toBe("manifest");
+    expect(
+      contract.create({
+        snapshot: { id: "batch-1" } as never,
+        resultAt: () => "result",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { downloadName: "fixed.json" },
+    });
   });
 });

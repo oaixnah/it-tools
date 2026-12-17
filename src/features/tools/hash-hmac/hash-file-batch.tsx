@@ -20,6 +20,7 @@ import {
   type HashBatchManifestArtifact,
   type HashBatchReportItem,
 } from "@/lib/tools/hash-hmac/batch";
+import { createNonImageFileBatchArtifactContract } from "@/lib/tools/file-batch/non-image-contract";
 import type { FileBatchSnapshot } from "@/lib/tools/file-batch/types";
 import { hashFileByteLimit } from "@/lib/tools/hash-hmac/transform";
 import type {
@@ -233,13 +234,17 @@ export function HashFileBatch({
           },
         };
       },
-      createArtifact: (snapshot, resultAt) =>
+      artifactContract: createNonImageFileBatchArtifactContract<
+        HashResult,
+        HashBatchManifestArtifact
+      >(({ snapshot, resultAt }) =>
         createHashBatchManifest({
           mode,
           algorithm,
           outputEncoding,
           items: createReportItems(snapshot, resultAt),
         }),
+      ),
       onCompleted: (startedAt, artifact) =>
         onCompleted(startedAt, artifact.manifest.summary),
     });

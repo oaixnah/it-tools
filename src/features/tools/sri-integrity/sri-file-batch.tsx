@@ -11,6 +11,7 @@ import {
   NonImageFileBatchSelection,
   useNonImageFileBatchWorkbench,
 } from "@/features/tools/non-image-file-batch-workbench";
+import { createNonImageFileBatchArtifactContract } from "@/lib/tools/file-batch/non-image-contract";
 import type { FileBatchSnapshot } from "@/lib/tools/file-batch/types";
 import { hashFileByteLimit } from "@/lib/tools/hash-hmac/transform";
 import type { Locale } from "@/lib/i18n/config";
@@ -204,11 +205,15 @@ export function SriFileBatch({
           },
         };
       },
-      createArtifact: (snapshot, resultAt) =>
+      artifactContract: createNonImageFileBatchArtifactContract<
+        SriResult,
+        SriBatchManifestArtifact
+      >(({ snapshot, resultAt }) =>
         createSriBatchManifest({
           algorithms,
           items: createReportItems(snapshot, resultAt),
         }),
+      ),
       onCompleted: (startedAt, artifact) =>
         onCompleted(startedAt, artifact.manifest.summary),
     });
