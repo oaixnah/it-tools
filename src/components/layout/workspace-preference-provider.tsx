@@ -4,11 +4,14 @@ import * as React from "react";
 
 import type { ToolSlug } from "@/lib/tools/registry";
 import {
+  readWorkspaceStateStorage,
+  subscribeWorkspaceStateStorage,
+  writeWorkspaceStateStorage,
+} from "@/lib/workspace/cross-tab";
+import {
   createEmptyWorkspaceState,
-  parseWorkspaceState,
   recordWorkspaceVisit,
   toggleWorkspaceFavorite,
-  workspaceStorageKey,
   type WorkspaceState,
 } from "@/lib/workspace/storage";
 
@@ -31,38 +34,20 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     try {
-      setState(
-        parseWorkspaceState(window.localStorage.getItem(workspaceStorageKey)),
-      );
+      setState(readWorkspaceStateStorage());
     } catch {
       // Keep an in-memory workspace when storage is unavailable.
     }
     setReady(true);
   }, []);
 
-  React.useEffect(() => {
-    function handleStorage(event: StorageEvent) {
-      if (event.key === workspaceStorageKey) {
-        setState(parseWorkspaceState(event.newValue));
-      }
-    }
-
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+  React.useEffect(() => subscribeWorkspaceStateStorage(setState), []);
 
   const updateState = React.useCallback(
     (update: (current: WorkspaceState) => WorkspaceState) => {
       setState((current) => {
         const next = update(current);
-        try {
-          window.localStorage.setItem(
-            workspaceStorageKey,
-            JSON.stringify(next),
-          );
-        } catch {
-          // The updated state remains available for the current session.
-        }
+        writeWorkspaceStateStorage(next);
         return next;
       });
     },

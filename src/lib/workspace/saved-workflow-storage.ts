@@ -1,4 +1,10 @@
 import {
+  createIndexedDbStore,
+  openIndexedDbDatabase,
+  requestResult,
+  transactionDone,
+} from "./indexeddb";
+import {
   isSavedWorkflow,
   savedWorkflowMaximumRecords,
   validateSavedWorkflow,
@@ -51,24 +57,6 @@ export class MemorySavedWorkflowStore implements SavedWorkflowStore {
   }
 
   close() {}
-}
-
-function requestResult<T>(request: IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(request.error ?? new Error("IndexedDB request failed."));
-  });
-}
-
-function transactionDone(transaction: IDBTransaction) {
-  return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction failed."));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-  });
 }
 
 class IndexedDbSavedWorkflowStore implements SavedWorkflowStore {
@@ -128,17 +116,16 @@ class IndexedDbSavedWorkflowStore implements SavedWorkflowStore {
   }
 }
 
-async function openSavedWorkflowDatabase() {
-  const request = indexedDB.open(
-    savedWorkflowDatabaseName,
-    savedWorkflowDatabaseVersion,
-  );
-  request.onupgradeneeded = () => {
-    if (!request.result.objectStoreNames.contains(workflowStoreName)) {
-      request.result.createObjectStore(workflowStoreName, { keyPath: "id" });
-    }
-  };
-  return requestResult(request);
+function openSavedWorkflowDatabase() {
+  return openIndexedDbDatabase({
+    name: savedWorkflowDatabaseName,
+    version: savedWorkflowDatabaseVersion,
+    upgrade: (database) => {
+      if (!database.objectStoreNames.contains(workflowStoreName)) {
+        database.createObjectStore(workflowStoreName, { keyPath: "id" });
+      }
+    },
+  });
 }
 
 const sessionSavedWorkflowStore = new MemorySavedWorkflowStore();
@@ -148,10 +135,9 @@ export function getSessionSavedWorkflowStore() {
 }
 
 export async function createSavedWorkflowStore(): Promise<SavedWorkflowStore> {
-  if (typeof indexedDB === "undefined") return sessionSavedWorkflowStore;
-  try {
-    return new IndexedDbSavedWorkflowStore(await openSavedWorkflowDatabase());
-  } catch {
-    return sessionSavedWorkflowStore;
-  }
+  return createIndexedDbStore<SavedWorkflowStore>({
+    open: openSavedWorkflowDatabase,
+    create: (database) => new IndexedDbSavedWorkflowStore(database),
+    fallback: () => sessionSavedWorkflowStore,
+  });
 }

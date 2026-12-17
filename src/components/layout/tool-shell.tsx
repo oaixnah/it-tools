@@ -24,7 +24,7 @@ import {
   type RegisteredTool,
   type ToolSlug,
 } from "@/lib/tools/registry";
-import { useWorkspace } from "./workspace-provider";
+import { useWorkspace } from "./workspace-preference-provider";
 import { ToolIcon } from "./tool-icon";
 import { OfflineLink } from "./offline-link";
 import { ToolHistoryButton } from "./tool-history-provider";

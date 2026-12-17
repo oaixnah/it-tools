@@ -1,5 +1,12 @@
+import { utf8ByteLength } from "@/lib/shared/bytes";
 import type { ToolSlug } from "@/lib/tools/registry";
 import type { ToolSensitivity } from "@/lib/tools/types";
+import {
+  createIndexedDbStore,
+  openIndexedDbDatabase,
+  requestResult,
+  transactionDone,
+} from "./indexeddb";
 
 export const historyDatabaseName = "it-tools-history";
 export const historyDatabaseVersion = 1;
@@ -57,26 +64,8 @@ export interface HistoryStore {
   close(): void;
 }
 
-function requestResult<T>(request: IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
-      reject(request.error ?? new Error("IndexedDB request failed."));
-  });
-}
-
-function transactionDone(transaction: IDBTransaction) {
-  return new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction failed."));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-  });
-}
-
 function serializedBytes(value: unknown) {
-  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  return utf8ByteLength(JSON.stringify(value));
 }
 
 function isHistoryRecord(value: unknown): value is ToolHistoryRecord {
@@ -254,22 +243,23 @@ class IndexedDbHistoryStore implements HistoryStore {
   }
 }
 
-async function openHistoryDatabase() {
-  const request = indexedDB.open(historyDatabaseName, historyDatabaseVersion);
-  request.onupgradeneeded = () => {
-    const database = request.result;
-    if (!database.objectStoreNames.contains(recordStoreName)) {
-      const records = database.createObjectStore(recordStoreName, {
-        keyPath: "id",
-      });
-      records.createIndex("toolSlug", "toolSlug", { unique: false });
-      records.createIndex("completedAt", "completedAt", { unique: false });
-    }
-    if (!database.objectStoreNames.contains(settingsStoreName)) {
-      database.createObjectStore(settingsStoreName, { keyPath: "toolSlug" });
-    }
-  };
-  return requestResult(request);
+function openHistoryDatabase() {
+  return openIndexedDbDatabase({
+    name: historyDatabaseName,
+    version: historyDatabaseVersion,
+    upgrade: (database) => {
+      if (!database.objectStoreNames.contains(recordStoreName)) {
+        const records = database.createObjectStore(recordStoreName, {
+          keyPath: "id",
+        });
+        records.createIndex("toolSlug", "toolSlug", { unique: false });
+        records.createIndex("completedAt", "completedAt", { unique: false });
+      }
+      if (!database.objectStoreNames.contains(settingsStoreName)) {
+        database.createObjectStore(settingsStoreName, { keyPath: "toolSlug" });
+      }
+    },
+  });
 }
 
 const sessionHistoryStore = new MemoryHistoryStore();
@@ -279,10 +269,9 @@ export function getSessionHistoryStore() {
 }
 
 export async function createHistoryStore(): Promise<HistoryStore> {
-  if (typeof indexedDB === "undefined") return sessionHistoryStore;
-  try {
-    return new IndexedDbHistoryStore(await openHistoryDatabase());
-  } catch {
-    return sessionHistoryStore;
-  }
+  return createIndexedDbStore<HistoryStore>({
+    open: openHistoryDatabase,
+    create: (database) => new IndexedDbHistoryStore(database),
+    fallback: () => sessionHistoryStore,
+  });
 }
