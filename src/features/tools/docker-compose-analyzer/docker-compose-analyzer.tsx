@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  dockerComposeAnalyzerCopyFor,
+  dockerComposeAnalyzerDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/docker-compose-analyzer";
+import {
   inspectDockerCompose,
   maximumDockerComposeInputBytes,
   redactDockerComposeInspection,
@@ -67,159 +71,6 @@ const filePolicy = {
   extensions: [".yaml", ".yml"],
   mimeTypes: ["application/yaml", "text/yaml", "text/plain"],
 } as const satisfies StrictTextFilePolicy;
-
-const diagnosticCopy: Record<string, { zh: string; en: string }> = {
-  COMPOSE_VERSION_OBSOLETE: {
-    zh: "当前 Compose 规范已不再需要顶层 version 字段。",
-    en: "The current Compose Specification no longer requires a top-level version field.",
-  },
-  COMPOSE_MISSING_SERVICES: {
-    zh: "Compose 文档需要 services 映射。",
-    en: "A Compose document requires a services mapping.",
-  },
-  COMPOSE_SERVICES_NOT_MAPPING: {
-    zh: "services 必须是映射。",
-    en: "The services field must be a mapping.",
-  },
-  COMPOSE_EMPTY_SERVICES: {
-    zh: "services 至少需要定义一个服务。",
-    en: "The services mapping must define at least one service.",
-  },
-  COMPOSE_SERVICE_NOT_MAPPING: {
-    zh: "每个服务定义都必须是映射。",
-    en: "Each service definition must be a mapping.",
-  },
-  COMPOSE_RESOURCE_SECTION_NOT_MAPPING: {
-    zh: "顶层资源区必须是映射。",
-    en: "Top-level resource sections must be mappings.",
-  },
-  COMPOSE_RESOURCE_NOT_MAPPING: {
-    zh: "资源定义必须为空或使用映射。",
-    en: "Resource definitions must be empty or mappings.",
-  },
-  COMPOSE_SERVICE_MISSING_SOURCE: {
-    zh: "服务未声明 image、build、provider 或 extends 来源。",
-    en: "The service has no image, build, provider, or extends source.",
-  },
-  COMPOSE_UNTAGGED_IMAGE: {
-    zh: "镜像没有显式标签或摘要。",
-    en: "The image has no explicit tag or digest.",
-  },
-  COMPOSE_LATEST_IMAGE: {
-    zh: "镜像使用可变的 latest 标签。",
-    en: "The image uses the mutable latest tag.",
-  },
-  COMPOSE_UNPINNED_IMAGE: {
-    zh: "带标签的镜像未按摘要固定。",
-    en: "The tagged image is not pinned by digest.",
-  },
-  COMPOSE_DYNAMIC_IMAGE: {
-    zh: "镜像引用使用插值，无法静态确认。",
-    en: "The image reference uses interpolation and cannot be verified statically.",
-  },
-  COMPOSE_PRIVILEGED_SERVICE: {
-    zh: "服务请求了特权容器访问。",
-    en: "The service requests privileged container access.",
-  },
-  COMPOSE_HOST_NAMESPACE: {
-    zh: "服务与主机共享命名空间。",
-    en: "The service shares a host namespace.",
-  },
-  COMPOSE_HOST_NETWORK_PORTS: {
-    zh: "host 网络模式不能与端口映射同时使用。",
-    en: "Port mappings cannot be combined with host network mode.",
-  },
-  COMPOSE_DOCKER_SOCKET_MOUNT: {
-    zh: "服务挂载了 Docker socket，可能控制容器引擎。",
-    en: "The service mounts a Docker socket and may control the container engine.",
-  },
-  COMPOSE_UNKNOWN_DEPENDENCY: {
-    zh: "服务引用了未定义的依赖服务。",
-    en: "The service references an undefined dependency.",
-  },
-  COMPOSE_UNKNOWN_NETWORK: {
-    zh: "服务引用了未定义的网络。",
-    en: "The service references an undefined network.",
-  },
-  COMPOSE_UNKNOWN_VOLUME: {
-    zh: "服务引用了未定义的命名卷。",
-    en: "The service references an undefined named volume.",
-  },
-  COMPOSE_UNKNOWN_SECRET: {
-    zh: "服务引用了未定义的 Secret。",
-    en: "The service references an undefined secret.",
-  },
-  COMPOSE_UNKNOWN_CONFIG: {
-    zh: "服务引用了未定义的 Config。",
-    en: "The service references an undefined config.",
-  },
-  COMPOSE_SENSITIVE_ENVIRONMENT: {
-    zh: "疑似敏感的环境变量被直接赋值。",
-    en: "A possibly sensitive environment variable is assigned directly.",
-  },
-  COMPOSE_NON_STRING_ENVIRONMENT_VALUE: {
-    zh: "请为环境变量值加引号，确保其保持字符串。",
-    en: "Quote environment values so they remain strings.",
-  },
-  COMPOSE_UNQUOTED_PORT: {
-    zh: "请为端口映射加引号，避免 YAML 数字转换。",
-    en: "Quote port mappings to avoid YAML numeric coercion.",
-  },
-  COMPOSE_PUBLIC_PORT_BINDING: {
-    zh: "发布端口未限制为回环地址，可能绑定所有网络接口。",
-    en: "The published port has no loopback host IP and may bind on every interface.",
-  },
-  COMPOSE_EXTERNAL_CONTEXT_UNRESOLVED: {
-    zh: "本地静态分析不会解析插值、引用文件或远程上下文。",
-    en: "Interpolation and referenced files or remote contexts are not resolved by this local static analysis.",
-  },
-};
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    analyze: zh ? "分析" : "Analyze",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 Compose 文件" : "Upload Compose file",
-    clear: zh ? "清空" : "Clear",
-    source: zh ? "Docker Compose YAML 输入" : "Docker Compose YAML input",
-    sourcePlaceholder: zh
-      ? "粘贴 compose.yaml；内容不会上传"
-      : "Paste compose.yaml; content is never uploaded",
-    notice: zh
-      ? "静态分析仅在当前浏览器完成，不会运行 Compose、读取引用文件或拉取镜像。所有标量值默认隐藏，复制、下载、历史和工作区输出始终脱敏。"
-      : "Static analysis stays in this browser and never runs Compose, reads referenced files, or pulls images. All scalar values are hidden by default, and copy, download, history, and workspace output are always redacted.",
-    results: zh ? "分析结果" : "Analysis results",
-    services: zh ? "服务" : "Services",
-    resources: zh ? "资源" : "Resources",
-    fields: zh ? "字段" : "Fields",
-    errors: zh ? "错误" : "Errors",
-    warnings: zh ? "警告" : "Warnings",
-    info: zh ? "提示" : "Info",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现问题。" : "No diagnostics found.",
-    empty: zh
-      ? "输入或导入 Compose YAML 后运行分析。"
-      : "Enter or upload Compose YAML, then run the analysis.",
-    hidden: zh ? "已隐藏" : "hidden",
-    notRetained: zh ? "历史未保留原值" : "original value not retained",
-    reveal: zh ? "揭示字段值" : "Reveal field value",
-    hide: zh ? "隐藏字段值" : "Hide field value",
-    sensitive: zh ? "疑似敏感" : "possibly sensitive",
-    line: zh ? "行" : "line",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh ? "请输入 Compose YAML。" : "Enter Docker Compose YAML.",
-    tooLarge: zh ? "输入不能超过 512 KiB。" : "Input is limited to 512 KiB.",
-    invalidText: zh
-      ? "文件必须是有效的 UTF-8 文本。"
-      : "The file must contain valid UTF-8 text.",
-    invalidInput: zh
-      ? "Compose YAML 输入无效。"
-      : "Invalid Compose YAML input.",
-  };
-}
 
 function isRedactedInspection(
   value: unknown,
@@ -272,7 +123,7 @@ function localizeExecutionError(
   locale: Locale,
   fallback: string,
 ) {
-  const copy = copyFor(locale);
+  const copy = dockerComposeAnalyzerCopyFor(locale);
   if (code === "EMPTY_INPUT") return copy.emptyInput;
   if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
   if (code === "INVALID_INPUT") return copy.invalidInput;
@@ -282,7 +133,8 @@ function localizeExecutionError(
 type InspectionView = DockerComposeInspection | RedactedDockerComposeInspection;
 
 export function DockerComposeAnalyzer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = dockerComposeAnalyzerCopyFor(locale);
+  const diagnosticCopy = dockerComposeAnalyzerDiagnosticCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [source, setSource] = React.useState("");
   const [inspection, setInspection] = React.useState<InspectionView | null>(
@@ -592,7 +444,7 @@ export function DockerComposeAnalyzer({ locale }: { locale: Locale }) {
                           ) : null}
                         </div>
                         <p className="mt-1">
-                          {diagnosticCopy[item.code]?.[locale] ?? item.message}
+                          {diagnosticCopy[item.code] ?? item.message}
                         </p>
                       </li>
                     ))}

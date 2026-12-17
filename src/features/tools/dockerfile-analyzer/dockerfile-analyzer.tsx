@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  dockerfileAnalyzerCopyFor,
+  dockerfileAnalyzerDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/dockerfile-analyzer";
+import {
   inspectDockerfile,
   maximumDockerfileInputBytes,
   redactDockerfileInspection,
@@ -61,139 +65,6 @@ const filePolicy = {
   mimeTypes: ["text/plain"],
 } as const satisfies StrictTextFilePolicy;
 
-const diagnosticCopy: Record<string, { zh: string; en: string }> = {
-  DOCKERFILE_NO_FROM: {
-    zh: "Dockerfile 至少需要一条 FROM 指令。",
-    en: "A Dockerfile requires at least one FROM instruction.",
-  },
-  DOCKERFILE_INSTRUCTION_BEFORE_FROM: {
-    zh: "首条 FROM 之前只能出现 ARG 指令。",
-    en: "Only ARG may appear before the first FROM instruction.",
-  },
-  DOCKERFILE_EMPTY_ARGUMENT: {
-    zh: "Dockerfile 指令需要参数。",
-    en: "Dockerfile instructions require an argument.",
-  },
-  DOCKERFILE_DANGLING_CONTINUATION: {
-    zh: "最后一条指令的续行符后没有下一行。",
-    en: "The final instruction has a continuation without another line.",
-  },
-  DOCKERFILE_UNTERMINATED_HEREDOC: {
-    zh: "here-document 缺少结束分隔符。",
-    en: "A here-document is missing its closing delimiter.",
-  },
-  DOCKERFILE_INVALID_FROM: {
-    zh: "FROM 必须包含一个镜像和可选的阶段别名。",
-    en: "FROM must contain one image and an optional stage alias.",
-  },
-  DOCKERFILE_UNKNOWN_INSTRUCTION: {
-    zh: "标准分析器无法识别该指令。",
-    en: "The instruction is not recognized by the standard analyzer.",
-  },
-  DOCKERFILE_DUPLICATE_STAGE_ALIAS: {
-    zh: "构建阶段别名被重复声明。",
-    en: "A build stage alias is declared more than once.",
-  },
-  DOCKERFILE_DUPLICATE_RUNTIME_INSTRUCTION: {
-    zh: "该阶段中只有最后一条同类运行时指令会生效。",
-    en: "Only the final instruction of this type takes effect in the stage.",
-  },
-  DOCKERFILE_SECRET_IN_ARG_OR_ENV: {
-    zh: "ARG 或 ENV 可能包含密钥，报告中始终脱敏。",
-    en: "ARG or ENV may contain a secret and is always redacted from reports.",
-  },
-  DOCKERFILE_UNTAGGED_BASE_IMAGE: {
-    zh: "基础镜像没有显式标签或摘要。",
-    en: "The base image has no explicit tag or digest.",
-  },
-  DOCKERFILE_LATEST_BASE_IMAGE: {
-    zh: "基础镜像使用可变的 latest 标签。",
-    en: "The base image uses the mutable latest tag.",
-  },
-  DOCKERFILE_ROOT_USER: {
-    zh: "最终阶段显式选择了 root 用户。",
-    en: "The final stage explicitly selects the root user.",
-  },
-  DOCKERFILE_REMOTE_ADD: {
-    zh: "应审查远程 ADD 来源并验证完整性。",
-    en: "Remote ADD sources should be reviewed and integrity-checked.",
-  },
-  DOCKERFILE_APT_UPDATE_SEPARATE: {
-    zh: "请在同一条 RUN 中组合 apt-get update 与 apt-get install。",
-    en: "Combine apt-get update and apt-get install in the same RUN instruction.",
-  },
-  DOCKERFILE_UNPINNED_BASE_IMAGE: {
-    zh: "带标签的基础镜像未按摘要固定。",
-    en: "The tagged base image is not pinned by digest.",
-  },
-  DOCKERFILE_DYNAMIC_BASE_IMAGE: {
-    zh: "基础镜像由变量提供，无法静态确认。",
-    en: "The base image is dynamic and cannot be verified statically.",
-  },
-  DOCKERFILE_MISSING_FINAL_USER: {
-    zh: "最终阶段未显式选择非 root 用户。",
-    en: "The final stage does not explicitly select a non-root user.",
-  },
-  DOCKERFILE_ADD_PREFER_COPY: {
-    zh: "不需要解压或远程获取时，使用 COPY 更清晰。",
-    en: "COPY is clearer when archive extraction or remote fetching is not needed.",
-  },
-  DOCKERFILE_RELATIVE_WORKDIR: {
-    zh: "使用绝对 WORKDIR 可获得可预测的路径解析。",
-    en: "Use an absolute WORKDIR for predictable path resolution.",
-  },
-  DOCKERFILE_SHELL_FORM_RUNTIME: {
-    zh: "Exec 形式可提供更可预测的信号与参数处理。",
-    en: "Exec form provides more predictable signal and argument handling.",
-  },
-};
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    analyze: zh ? "分析" : "Analyze",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 Dockerfile" : "Upload Dockerfile",
-    clear: zh ? "清空" : "Clear",
-    source: zh ? "Dockerfile 输入" : "Dockerfile input",
-    sourcePlaceholder: zh
-      ? "粘贴 Dockerfile；内容不会上传"
-      : "Paste a Dockerfile; content is never uploaded",
-    notice: zh
-      ? "静态分析仅在当前浏览器完成，不会构建镜像。所有指令参数默认隐藏，复制、下载、历史和工作区输出不包含原始参数。"
-      : "Static analysis stays in this browser and never builds an image. All instruction arguments are hidden by default, and copy, download, history, and workspace output contain no original arguments.",
-    results: zh ? "分析结果" : "Analysis results",
-    instructions: zh ? "指令" : "Instructions",
-    stages: zh ? "阶段" : "Stages",
-    errors: zh ? "错误" : "Errors",
-    warnings: zh ? "警告" : "Warnings",
-    info: zh ? "提示" : "Info",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现问题。" : "No diagnostics found.",
-    empty: zh
-      ? "输入或导入 Dockerfile 后运行分析。"
-      : "Enter or upload a Dockerfile, then run the analysis.",
-    hidden: zh ? "已隐藏" : "hidden",
-    notRetained: zh ? "历史未保留原参数" : "original argument not retained",
-    reveal: zh ? "揭示指令参数" : "Reveal instruction argument",
-    hide: zh ? "隐藏指令参数" : "Hide instruction argument",
-    sensitive: zh ? "疑似敏感" : "possibly sensitive",
-    global: zh ? "全局" : "global",
-    stage: zh ? "阶段" : "stage",
-    line: zh ? "行" : "line",
-    lines: zh ? "行" : "lines",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh ? "请输入 Dockerfile 内容。" : "Enter Dockerfile content.",
-    tooLarge: zh ? "输入不能超过 512 KiB。" : "Input is limited to 512 KiB.",
-    invalidText: zh
-      ? "文件必须是有效的 UTF-8 文本。"
-      : "The file must contain valid UTF-8 text.",
-    invalidInput: zh ? "Dockerfile 输入无效。" : "Invalid Dockerfile input.",
-  };
-}
-
 function isRedactedInspection(
   value: unknown,
 ): value is RedactedDockerfileInspection {
@@ -228,7 +99,7 @@ function localizeExecutionError(
   locale: Locale,
   fallback: string,
 ) {
-  const copy = copyFor(locale);
+  const copy = dockerfileAnalyzerCopyFor(locale);
   if (code === "EMPTY_INPUT") return copy.emptyInput;
   if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
   if (code === "INVALID_INPUT") return copy.invalidInput;
@@ -238,7 +109,8 @@ function localizeExecutionError(
 type InspectionView = DockerfileInspection | RedactedDockerfileInspection;
 
 export function DockerfileAnalyzer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = dockerfileAnalyzerCopyFor(locale);
+  const diagnosticCopy = dockerfileAnalyzerDiagnosticCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [source, setSource] = React.useState("");
   const [inspection, setInspection] = React.useState<InspectionView | null>(
@@ -541,7 +413,7 @@ export function DockerfileAnalyzer({ locale }: { locale: Locale }) {
                           ) : null}
                         </div>
                         <p className="mt-1">
-                          {diagnosticCopy[item.code]?.[locale] ?? item.message}
+                          {diagnosticCopy[item.code] ?? item.message}
                         </p>
                       </li>
                     ))}

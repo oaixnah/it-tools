@@ -14,6 +14,10 @@ import {
   workspaceDictionaries,
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
+import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
+import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
+import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 
 const repositoryRoot = process.cwd();
 const cjkPattern = /[\u3400-\u9fff]/u;
@@ -24,10 +28,11 @@ const sourceRoots = [
   "src/features/tools",
 ];
 
-function isDictionarySource(path: string) {
+function isOwnedCopySource(path: string) {
   return (
     path === "src/lib/i18n/dictionaries.ts" ||
-    path.startsWith("src/lib/i18n/dictionaries/")
+    path.startsWith("src/lib/i18n/dictionaries/") ||
+    path.startsWith("src/lib/i18n/tool-copy/")
   );
 }
 
@@ -99,7 +104,7 @@ function flattenDictionary(
 
 function checkDictionaryBundle(
   label: string,
-  bundle: Record<Locale, unknown>,
+  bundle: Readonly<Record<Locale, unknown>>,
   problems: string[],
 ) {
   const zhLeaves = new Map<string, string>();
@@ -308,13 +313,29 @@ describe("bilingual copy consistency", () => {
     expect(problems).toEqual([]);
   });
 
+  it("keeps tool copy bundles complete and aligned", () => {
+    const problems: string[] = [];
+    const bundles = {
+      envInspector: envInspectorCopyBundle,
+      dockerfileAnalyzer: dockerfileAnalyzerCopyBundle,
+      dockerComposeAnalyzer: dockerComposeAnalyzerCopyBundle,
+      kubernetesManifestAnalyzer: kubernetesManifestAnalyzerCopyBundle,
+    };
+
+    for (const [label, bundle] of Object.entries(bundles)) {
+      checkDictionaryBundle(label, bundle, problems);
+    }
+
+    expect(problems).toEqual([]);
+  });
+
   it("keeps inline localized pairs complete", () => {
     const problems: string[] = [];
 
     for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
       for (const file of sourceFiles(root)) {
         const path = repositoryPath(file);
-        if (isDictionarySource(path)) continue;
+        if (isOwnedCopySource(path)) continue;
 
         const source = parseSource(file);
         source.forEachChild(function visit(node) {
@@ -385,7 +406,7 @@ describe("bilingual copy consistency", () => {
     for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
       for (const file of sourceFiles(root)) {
         const path = repositoryPath(file);
-        if (isDictionarySource(path)) continue;
+        if (isOwnedCopySource(path)) continue;
 
         const isFeatureTool = path.startsWith("src/features/tools/");
         const source = parseSource(file);
