@@ -30,6 +30,12 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  requestCodeGeneratorCopyFor,
+  requestCodeGeneratorErrorCopyFor,
+  type RequestCodeGeneratorCopy,
+} from "@/lib/i18n/tool-copy/request-code-generator";
 import {
   generateRequestCode,
   maximumHttpRequestBytes,
@@ -83,76 +89,6 @@ function initialState(): RequestCodeGeneratorState {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成代码" : "Generate code",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    target: zh ? "目标语言" : "Target language",
-    method: zh ? "HTTP 方法" : "HTTP method",
-    customMethod: zh ? "自定义方法" : "Custom method",
-    custom: zh ? "自定义…" : "Custom…",
-    url: zh ? "绝对 HTTP(S) URL" : "Absolute HTTP(S) URL",
-    query: zh ? "结构化查询参数" : "Structured query parameters",
-    headers: zh ? "有序 Header" : "Ordered headers",
-    name: zh ? "名称" : "Name",
-    value: zh ? "值" : "Value",
-    addQuery: zh ? "添加查询参数" : "Add query parameter",
-    addHeader: zh ? "添加 Header" : "Add header",
-    removeQuery: zh ? "删除查询参数" : "Remove query parameter",
-    removeHeader: zh ? "删除 Header" : "Remove header",
-    includeBody: zh ? "包含请求正文" : "Include request body",
-    body: zh ? "原始正文" : "Raw body",
-    privacy: zh
-      ? "代码只在当前浏览器中生成，不会执行、发送请求或访问目标地址。输入和生成代码按机密数据处理，仅可在当前会话恢复。"
-      : "Code is generated only in this browser. It is never executed, no request is sent, and the target URL is never visited. Input and generated code are secret and can be restored only in this session.",
-    results: zh ? "生成结果" : "Generated result",
-    empty: zh
-      ? "填写结构化请求并选择目标语言，以生成确定性的请求代码。"
-      : "Fill in a structured request and choose a target to generate deterministic request code.",
-    finalUrl: zh ? "最终 URL" : "Final URL",
-    code: zh ? "请求代码" : "Request code",
-    copyCode: zh ? "复制代码" : "Copy code",
-    downloadCode: zh ? "下载代码文件" : "Download code file",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyMethod: zh ? "请输入 HTTP 方法。" : "Enter an HTTP method.",
-    invalidMethod: zh
-      ? "HTTP 方法只能包含 token 字符。"
-      : "HTTP method must contain token characters only.",
-    invalidUrl: zh
-      ? "请输入有效且不含嵌入凭据的绝对 HTTP(S) URL。"
-      : "Enter a valid absolute HTTP(S) URL without embedded credentials.",
-    invalidHeaderName: zh
-      ? "Header 名称必须是非空 HTTP token。"
-      : "Header name must be a non-empty HTTP token.",
-    invalidHeaderValue: zh
-      ? "Header 值不能包含换行或控制字符（制表符除外）。"
-      : "Header value cannot contain line breaks or control characters other than tab.",
-    tooLargeUrl: zh
-      ? `URL 不得超过 ${maximumRequestUrlBytes} 字节。`
-      : `URL is limited to ${maximumRequestUrlBytes} bytes.`,
-    tooLargeRequest: zh
-      ? `完整请求不得超过 ${maximumHttpRequestBytes / 1024} KiB。`
-      : `The complete request is limited to ${maximumHttpRequestBytes / 1024} KiB.`,
-    duplicateHeader: zh
-      ? "所选目标无法无损保留重复 Header 名称。"
-      : "The selected target cannot preserve repeated header names without normalization.",
-    fetchBody: zh
-      ? "Fetch 不允许 GET 或 HEAD 请求包含正文。"
-      : "Fetch does not allow a body with GET or HEAD.",
-    unsupportedMethod: zh
-      ? "所选目标不支持该 HTTP 方法。"
-      : "The selected target does not support this HTTP method.",
-    restrictedHeader: zh
-      ? "所选目标的运行时无法由应用无损控制该 Header。"
-      : "The selected target runtime cannot preserve application control of this header.",
-    invalidTarget: zh
-      ? "请选择受支持的目标语言。"
-      : "Choose a supported target language.",
-  };
-}
-
 function isPair(value: unknown): value is OrderedRequestValue {
   if (!value || typeof value !== "object") return false;
   const pair = value as Partial<OrderedRequestValue>;
@@ -184,27 +120,33 @@ function compact(values: OrderedRequestValue[]) {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const errors = requestCodeGeneratorErrorCopyFor(locale);
   if (error.code === "LIMIT_EXCEEDED") {
-    return error.path === "url" ? copy.tooLargeUrl : copy.tooLargeRequest;
+    return error.path === "url"
+      ? formatLocalizedCopy(errors.tooLargeUrl, {
+          maximum: maximumRequestUrlBytes,
+        })
+      : formatLocalizedCopy(errors.tooLargeRequest, {
+          maximumKiB: maximumHttpRequestBytes / 1024,
+        });
   }
-  if (error.path === "target") return copy.invalidTarget;
+  if (error.path === "target") return errors.invalidTarget;
   if (error.path === "method") {
-    if (error.code === "EMPTY_INPUT") return copy.emptyMethod;
-    if (error.code === "UNSUPPORTED_VALUE") return copy.unsupportedMethod;
-    return copy.invalidMethod;
+    if (error.code === "EMPTY_INPUT") return errors.emptyMethod;
+    if (error.code === "UNSUPPORTED_VALUE") return errors.unsupportedMethod;
+    return errors.invalidMethod;
   }
-  if (error.path === "url") return copy.invalidUrl;
-  if (error.path === "body") return copy.fetchBody;
-  if (error.path?.endsWith(".value")) return copy.invalidHeaderValue;
+  if (error.path === "url") return errors.invalidUrl;
+  if (error.path === "body") return errors.fetchBody;
+  if (error.path?.endsWith(".value")) return errors.invalidHeaderValue;
   if (error.path?.startsWith("headers")) {
     return error.message.includes("repeated")
-      ? copy.duplicateHeader
+      ? errors.duplicateHeader
       : error.code === "UNSUPPORTED_VALUE"
-        ? copy.restrictedHeader
-        : copy.invalidHeaderName;
+        ? errors.restrictedHeader
+        : errors.invalidHeaderName;
   }
-  return copy.invalidUrl;
+  return errors.invalidUrl;
 }
 
 function OrderedEditor({
@@ -215,7 +157,7 @@ function OrderedEditor({
 }: {
   kind: "query" | "headers";
   values: OrderedRequestValue[];
-  copy: ReturnType<typeof copyFor>;
+  copy: RequestCodeGeneratorCopy;
   onChange: (values: OrderedRequestValue[]) => void;
 }) {
   const title = kind === "query" ? copy.query : copy.headers;
@@ -291,7 +233,7 @@ function OrderedEditor({
 }
 
 export function RequestCodeGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = requestCodeGeneratorCopyFor(locale);
   const [state, setState] =
     React.useState<RequestCodeGeneratorState>(initialState);
   const [result, setResult] =

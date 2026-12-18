@@ -28,6 +28,12 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  httpRequestBuilderCopyFor,
+  httpRequestBuilderErrorCopyFor,
+  type HttpRequestBuilderCopy,
+} from "@/lib/i18n/tool-copy/http-request-builder";
 import {
   buildHttpRequest,
   maximumHttpRequestBytes,
@@ -75,66 +81,6 @@ function initialState(): HttpRequestBuilderState {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    build: zh ? "构建请求" : "Build request",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    method: zh ? "HTTP 方法" : "HTTP method",
-    customMethod: zh ? "自定义方法" : "Custom method",
-    custom: zh ? "自定义…" : "Custom…",
-    url: zh ? "绝对 HTTP(S) URL" : "Absolute HTTP(S) URL",
-    urlPlaceholder: "https://api.example.com/v1/items?source=url",
-    query: zh ? "结构化查询参数" : "Structured query parameters",
-    headers: zh ? "有序 Header" : "Ordered headers",
-    name: zh ? "名称" : "Name",
-    value: zh ? "值" : "Value",
-    addQuery: zh ? "添加查询参数" : "Add query parameter",
-    addHeader: zh ? "添加 Header" : "Add header",
-    removeQuery: zh ? "删除查询参数" : "Remove query parameter",
-    removeHeader: zh ? "删除 Header" : "Remove header",
-    body: zh ? "原始正文（可选）" : "Raw body (optional)",
-    bodyPlaceholder: zh
-      ? "原样附加到请求文本"
-      : "Appended to request text as entered",
-    privacy: zh
-      ? "请求只在当前浏览器中构建，不会发送或访问目标地址。输入按机密数据处理，仅可在当前会话恢复。"
-      : "The request is built only in this browser. It is never sent and the target URL is never visited. Input is secret and can be restored only in this session.",
-    results: zh ? "生成结果" : "Generated request",
-    empty: zh
-      ? "填写结构化请求，然后构建确定性的 HTTP/1.1 文本。"
-      : "Fill in the structured request, then build deterministic HTTP/1.1 text.",
-    finalUrl: zh ? "最终 URL" : "Final URL",
-    requestTarget: zh ? "Request target" : "Request target",
-    requestLine: zh ? "请求行" : "Request line",
-    headerSection: zh ? "有效 Header 段" : "Effective header section",
-    requestText: zh ? "完整请求文本" : "Complete request text",
-    copyRequest: zh ? "复制完整请求" : "Copy complete request",
-    downloadRequest: zh ? "下载 .http 文件" : "Download .http file",
-    downloaded: zh ? "已开始下载" : "Download started",
-    invalidMethod: zh
-      ? "HTTP 方法只能包含 token 字符。"
-      : "HTTP method must contain token characters only.",
-    emptyMethod: zh ? "请输入 HTTP 方法。" : "Enter an HTTP method.",
-    invalidUrl: zh
-      ? "请输入有效且不含嵌入凭据的绝对 HTTP(S) URL。"
-      : "Enter a valid absolute HTTP(S) URL without embedded credentials.",
-    invalidHeaderName: zh
-      ? "Header 名称必须是非空 HTTP token。"
-      : "Header name must be a non-empty HTTP token.",
-    invalidHeaderValue: zh
-      ? "Header 值不能包含换行或控制字符（制表符除外）。"
-      : "Header value cannot contain line breaks or control characters other than tab.",
-    tooLargeUrl: zh
-      ? `URL 不得超过 ${maximumRequestUrlBytes} 字节。`
-      : `URL is limited to ${maximumRequestUrlBytes} bytes.`,
-    tooLargeRequest: zh
-      ? `完整请求不得超过 ${maximumHttpRequestBytes / 1024} KiB。`
-      : `The complete request is limited to ${maximumHttpRequestBytes / 1024} KiB.`,
-  };
-}
-
 function isPair(value: unknown): value is OrderedRequestValue {
   if (!value || typeof value !== "object") return false;
   const pair = value as Partial<OrderedRequestValue>;
@@ -160,17 +106,25 @@ function compact(values: OrderedRequestValue[]) {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const errors = httpRequestBuilderErrorCopyFor(locale);
   if (error.code === "LIMIT_EXCEEDED") {
-    return error.path === "url" ? copy.tooLargeUrl : copy.tooLargeRequest;
+    return error.path === "url"
+      ? formatLocalizedCopy(errors.tooLargeUrl, {
+          maximum: maximumRequestUrlBytes,
+        })
+      : formatLocalizedCopy(errors.tooLargeRequest, {
+          maximumKiB: maximumHttpRequestBytes / 1024,
+        });
   }
   if (error.path === "method") {
-    return error.code === "EMPTY_INPUT" ? copy.emptyMethod : copy.invalidMethod;
+    return error.code === "EMPTY_INPUT"
+      ? errors.emptyMethod
+      : errors.invalidMethod;
   }
-  if (error.path === "url") return copy.invalidUrl;
-  if (error.path?.endsWith(".name")) return copy.invalidHeaderName;
-  if (error.path?.endsWith(".value")) return copy.invalidHeaderValue;
-  return copy.invalidUrl;
+  if (error.path === "url") return errors.invalidUrl;
+  if (error.path?.endsWith(".name")) return errors.invalidHeaderName;
+  if (error.path?.endsWith(".value")) return errors.invalidHeaderValue;
+  return errors.invalidUrl;
 }
 
 function OrderedEditor({
@@ -181,7 +135,7 @@ function OrderedEditor({
 }: {
   kind: "query" | "headers";
   values: OrderedRequestValue[];
-  copy: ReturnType<typeof copyFor>;
+  copy: HttpRequestBuilderCopy;
   onChange: (values: OrderedRequestValue[]) => void;
 }) {
   const title = kind === "query" ? copy.query : copy.headers;
@@ -268,7 +222,7 @@ function ResultValue({ label, value }: { label: string; value: string }) {
 }
 
 export function HttpRequestBuilder({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = httpRequestBuilderCopyFor(locale);
   const [state, setState] =
     React.useState<HttpRequestBuilderState>(initialState);
   const [result, setResult] = React.useState<HttpRequestBuildResult | null>(

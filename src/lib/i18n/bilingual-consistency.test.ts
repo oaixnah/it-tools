@@ -35,6 +35,7 @@ import { countdownCopyBundle } from "./tool-copy/countdown";
 import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
 import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { cssGradientGeneratorCopyBundle } from "./tool-copy/css-gradient-generator";
+import { curlRequestConverterCopyBundle } from "./tool-copy/curl-request-converter";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
@@ -47,6 +48,7 @@ import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
 import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
+import { httpRequestBuilderCopyBundle } from "./tool-copy/http-request-builder";
 import { imageCompressorCopyBundle } from "./tool-copy/image-compressor";
 import { imageCropRotateCopyBundle } from "./tool-copy/image-crop-rotate";
 import { imageFormatConverterCopyBundle } from "./tool-copy/image-format-converter";
@@ -84,6 +86,7 @@ import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-te
 import { punycodeConverterCopyBundle } from "./tool-copy/punycode-converter";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
+import { requestCodeGeneratorCopyBundle } from "./tool-copy/request-code-generator";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
 import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
@@ -438,7 +441,9 @@ describe("bilingual copy consistency", () => {
       textToolShared: textToolSharedCopyBundle,
       cacheControlAnalyzer: cacheControlAnalyzerCopyBundle,
       corsAnalyzer: corsAnalyzerCopyBundle,
+      curlRequestConverter: curlRequestConverterCopyBundle,
       httpHeaderAnalyzer: httpHeaderAnalyzerCopyBundle,
+      httpRequestBuilder: httpRequestBuilderCopyBundle,
       imageCompressor: imageCompressorCopyBundle,
       imageCropRotate: imageCropRotateCopyBundle,
       imageFormatConverter: imageFormatConverterCopyBundle,
@@ -451,6 +456,7 @@ describe("bilingual copy consistency", () => {
       svgFormatterMinifier: svgFormatterMinifierCopyBundle,
       svgSanitizer: svgSanitizerCopyBundle,
       urlInspector: urlInspectorCopyBundle,
+      requestCodeGenerator: requestCodeGeneratorCopyBundle,
       jsonLdWorkbench: jsonLdWorkbenchCopyBundle,
       metaTagGenerator: metaTagGeneratorCopyBundle,
       robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,

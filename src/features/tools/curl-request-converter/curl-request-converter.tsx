@@ -9,6 +9,11 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  curlRequestConverterCopyFor,
+  curlRequestConverterErrorCopyFor,
+} from "@/lib/i18n/tool-copy/curl-request-converter";
 import {
   maximumHttpRequestBytes,
   parseCurlRequest,
@@ -27,56 +32,6 @@ interface CurlConverterState {
 
 const initialState = (): CurlConverterState => ({ source: "" });
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    convert: zh ? "转换 cURL" : "Convert cURL",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    source: zh ? "cURL 命令" : "cURL command",
-    sourcePlaceholder: zh
-      ? "粘贴以 curl 开头的受限命令"
-      : "Paste a restricted command beginning with curl",
-    privacy: zh
-      ? "命令只在当前浏览器中解析，不会执行、读取文件、发送请求或访问目标地址。输入按机密数据处理，仅可在当前会话恢复。"
-      : "The command is parsed only in this browser. It is never executed, no files are read, no request is sent, and the target URL is never visited. Input is secret and can be restored only in this session.",
-    results: zh ? "转换结果" : "Conversion result",
-    empty: zh
-      ? "粘贴受支持的 cURL 命令，以查看共享请求模型和规范化输出。"
-      : "Paste a supported cURL command to inspect the shared request model and normalized output.",
-    method: zh ? "HTTP 方法" : "HTTP method",
-    finalUrl: zh ? "最终 URL" : "Final URL",
-    headers: zh ? "有序 Header" : "Ordered headers",
-    noHeaders: zh ? "无" : "None",
-    body: zh ? "原始正文" : "Raw body",
-    emptyBody: zh ? "（空正文）" : "(empty body)",
-    noBody: zh ? "未提供" : "Not provided",
-    normalized: zh ? "规范化 cURL" : "Normalized cURL",
-    copyCurl: zh ? "复制规范化 cURL" : "Copy normalized cURL",
-    downloadCurl: zh ? "下载 .sh 文件" : "Download .sh file",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh ? "请输入 cURL 命令。" : "Enter a cURL command.",
-    tooLarge: zh
-      ? `cURL 输入不得超过 ${maximumHttpRequestBytes / 1024} KiB。`
-      : `cURL input is limited to ${maximumHttpRequestBytes / 1024} KiB.`,
-    unsafe: zh
-      ? "命令包含不受支持的选项、文件引用或 shell 语义。"
-      : "The command contains an unsupported option, file reference, or shell construct.",
-    invalidHeader: zh
-      ? "Header 必须包含冒号，名称必须是 HTTP token，值不能包含控制字符。"
-      : "Headers require a colon, an HTTP token name, and a value without control characters.",
-    invalidMethod: zh
-      ? "HTTP 方法必须是非空 token，且只能指定一次。"
-      : "The HTTP method must be a non-empty token and can be specified only once.",
-    invalidUrl: zh
-      ? "请输入一个有效且不含嵌入凭据的绝对 HTTP(S) URL。"
-      : "Enter one valid absolute HTTP(S) URL without embedded credentials.",
-    invalidSource: zh
-      ? "cURL 命令无效；请检查引号、转义和参数值。"
-      : "The cURL command is invalid. Check quotes, escapes, and option values.",
-  };
-}
-
 function isState(value: unknown): value is CurlConverterState {
   return (
     Boolean(value) &&
@@ -86,15 +41,18 @@ function isState(value: unknown): value is CurlConverterState {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
-  if (error.code === "LIMIT_EXCEEDED") return copy.tooLarge;
+  const errors = curlRequestConverterErrorCopyFor(locale);
+  if (error.code === "LIMIT_EXCEEDED")
+    return formatLocalizedCopy(errors.tooLarge, {
+      maximumKiB: maximumHttpRequestBytes / 1024,
+    });
   if (error.code === "EMPTY_INPUT" && error.path === "source")
-    return copy.emptyInput;
-  if (error.path?.startsWith("headers")) return copy.invalidHeader;
-  if (error.path === "method") return copy.invalidMethod;
-  if (error.path === "url") return copy.invalidUrl;
-  if (error.code === "UNSUPPORTED_VALUE") return copy.unsafe;
-  return copy.invalidSource;
+    return errors.emptyInput;
+  if (error.path?.startsWith("headers")) return errors.invalidHeader;
+  if (error.path === "method") return errors.invalidMethod;
+  if (error.path === "url") return errors.invalidUrl;
+  if (error.code === "UNSUPPORTED_VALUE") return errors.unsafe;
+  return errors.invalidSource;
 }
 
 function ResultValue({
@@ -115,7 +73,7 @@ function ResultValue({
 }
 
 export function CurlRequestConverter({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = curlRequestConverterCopyFor(locale);
   const [state, setState] = React.useState<CurlConverterState>(initialState);
   const [result, setResult] =
     React.useState<CurlRequestConversionResult | null>(null);
