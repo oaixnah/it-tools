@@ -27,6 +27,7 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { textEscapeCopyFor } from "@/lib/i18n/tool-copy/text-escape";
 import type {
   EncodingRequest,
   EncodingResponse,
@@ -86,7 +87,7 @@ export function TextEscape({
   locale: Locale;
   executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = textEscapeCopyFor(locale);
   const [format, setFormat] = React.useState<EscapeFormat>("html");
   const [operation, setOperation] = React.useState<"escape" | "unescape">(
     "escape",
@@ -117,7 +118,7 @@ export function TextEscape({
   const fileImport = useStrictTextFileImport({
     locale,
     value: source,
-    targetLabel: zh ? "输入" : "Input",
+    targetLabel: copy.input,
     policy: escapeTextFilePolicy,
     onImport: (value) => {
       setSource(value);
@@ -282,7 +283,7 @@ export function TextEscape({
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
-          <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+          <span className="shrink-0">{copy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => {
@@ -290,66 +291,58 @@ export function TextEscape({
               setResult(null);
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="escape">{zh ? "转义" : "Escape"}</SelectItem>
-              <SelectItem value="unescape">
-                {zh ? "反转义" : "Unescape"}
-              </SelectItem>
+              <SelectItem value="escape">{copy.escape}</SelectItem>
+              <SelectItem value="unescape">{copy.unescape}</SelectItem>
             </SelectContent>
           </Select>
         </label>
         {format === "html" && operation === "escape" ? (
           <label className={compactCheckboxLabelClasses}>
             <Checkbox
-              aria-label={zh ? "转义全部非 ASCII" : "Escape all non-ASCII"}
+              aria-label={copy.htmlAllNonAscii}
               checked={htmlAllNonAscii}
               onCheckedChange={(checked) =>
                 setHtmlAllNonAscii(checked === true)
               }
             />
-            <span>{zh ? "转义全部非 ASCII" : "Escape all non-ASCII"}</span>
+            <span>{copy.htmlAllNonAscii}</span>
           </label>
         ) : null}
         {format === "unicode" && operation === "escape" ? (
           <>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "转义全部字符" : "Escape every character"}
+                aria-label={copy.unicodeAll}
                 checked={unicodeAll}
                 onCheckedChange={(checked) => setUnicodeAll(checked === true)}
               />
-              <span>{zh ? "转义全部字符" : "Escape every character"}</span>
+              <span>{copy.unicodeAll}</span>
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "使用代理对" : "Use surrogate pairs"}
+                aria-label={copy.unicodeSurrogatePairs}
                 checked={unicodeSurrogatePairs}
                 onCheckedChange={(checked) =>
                   setUnicodeSurrogatePairs(checked === true)
                 }
               />
-              <span>{zh ? "使用代理对" : "Use surrogate pairs"}</span>
+              <span>{copy.unicodeSurrogatePairs}</span>
             </label>
           </>
         ) : null}
         {format === "javascript" ? (
           <>
             <label className="inline-flex items-center gap-2">
-              <span className="shrink-0">{zh ? "引号" : "Quote"}</span>
+              <span className="shrink-0">{copy.quote}</span>
               <Select
                 value={quote}
                 onValueChange={(value) => setQuote(value as typeof quote)}
               >
-                <SelectTrigger
-                  aria-label={zh ? "引号" : "Quote"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.quote} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -361,22 +354,22 @@ export function TextEscape({
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "包含外层引号" : "Include wrapper quotes"}
+                aria-label={copy.includeWrapperQuotes}
                 checked={wrap}
                 onCheckedChange={(checked) => setWrap(checked === true)}
               />
-              <span>{zh ? "包含外层引号" : "Include wrapper quotes"}</span>
+              <span>{copy.includeWrapperQuotes}</span>
             </label>
             {operation === "escape" ? (
               <label className={compactCheckboxLabelClasses}>
                 <Checkbox
-                  aria-label={zh ? "转义非 ASCII" : "Escape non-ASCII"}
+                  aria-label={copy.escapeNonAscii}
                   checked={javascriptEscapeNonAscii}
                   onCheckedChange={(checked) =>
                     setJavascriptEscapeNonAscii(checked === true)
                   }
                 />
-                <span>{zh ? "转义非 ASCII" : "Escape non-ASCII"}</span>
+                <span>{copy.escapeNonAscii}</span>
               </label>
             ) : null}
           </>
@@ -387,14 +380,14 @@ export function TextEscape({
           onClick={() => fileRef.current?.click()}
         >
           <FileUp />
-          {zh ? "上传" : "Upload"}
+          {copy.upload}
         </Button>
         <input
           ref={fileRef}
           type="file"
           accept={fileImport.accept}
           className="sr-only"
-          aria-label={zh ? "上传文本文件" : "Upload text file"}
+          aria-label={copy.uploadTextFile}
           onChange={(event) => void fileImport.upload(event)}
         />
         <Button
@@ -403,13 +396,7 @@ export function TextEscape({
           onClick={() => void run()}
         >
           <Play />
-          {operation === "escape"
-            ? zh
-              ? "转义"
-              : "Escape"
-            : zh
-              ? "反转义"
-              : "Unescape"}
+          {operation === "escape" ? copy.escape : copy.unescape}
         </Button>
         {running ? (
           <Button
@@ -421,7 +408,7 @@ export function TextEscape({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
         <Button
@@ -436,7 +423,7 @@ export function TextEscape({
           }}
         >
           <Trash2 />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
       </div>
       {fileImport.fileError ? (
@@ -449,7 +436,7 @@ export function TextEscape({
             id="text-escape-input-label"
             className="mb-2 text-xs font-semibold"
           >
-            {zh ? "输入" : "Input"}
+            {copy.input}
           </label>
           <CodeEditor
             ariaLabelledBy="text-escape-input-label"
@@ -473,7 +460,7 @@ export function TextEscape({
               htmlFor="text-escape-output"
               className="mr-auto text-xs font-semibold"
             >
-              {zh ? "输出" : "Output"}
+              {copy.output}
             </label>
             <Button
               size="sm"
@@ -482,7 +469,7 @@ export function TextEscape({
               onClick={() => result && void copyText(result.text, locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -491,12 +478,12 @@ export function TextEscape({
               onClick={() => result && downloadEncodingResult(result)}
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
             id="text-escape-output"
-            aria-label={zh ? "输出" : "Output"}
+            aria-label={copy.output}
             className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={result?.text ?? ""}

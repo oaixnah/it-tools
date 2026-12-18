@@ -25,6 +25,8 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { punycodeConverterCopyFor } from "@/lib/i18n/tool-copy/punycode-converter";
 import type {
   EncodingRequest,
   EncodingResponse,
@@ -61,7 +63,7 @@ export function PunycodeConverter({
   locale: Locale;
   executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = punycodeConverterCopyFor(locale);
   const [operation, setOperation] = React.useState<"encode" | "decode">(
     "encode",
   );
@@ -76,7 +78,7 @@ export function PunycodeConverter({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
-  const sourceLabel = zh ? "域名或标签" : "Domain or label";
+  const sourceLabel = copy.sourceLabel;
   const fileImport = useStrictTextFileImport({
     locale,
     value: source,
@@ -160,7 +162,7 @@ export function PunycodeConverter({
       startedAt,
       input: request,
       output: next.value,
-      detail: `${next.value.labels.length} ${zh ? "个标签" : "labels"} · ${formatBytes(next.value.stats.inputBytes)}`,
+      detail: `${formatLocalizedCopy(copy.labelCount, { count: next.value.labels.length })} · ${formatBytes(next.value.stats.inputBytes)}`,
       snapshot: {
         version: 1,
         kind: "punycode-converter",
@@ -183,7 +185,7 @@ export function PunycodeConverter({
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
-          <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+          <span className="shrink-0">{copy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => {
@@ -191,15 +193,12 @@ export function PunycodeConverter({
               resetResult();
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="encode">{zh ? "编码" : "Encode"}</SelectItem>
-              <SelectItem value="decode">{zh ? "解码" : "Decode"}</SelectItem>
+              <SelectItem value="encode">{copy.encode}</SelectItem>
+              <SelectItem value="decode">{copy.decode}</SelectItem>
             </SelectContent>
           </Select>
         </label>
@@ -209,14 +208,14 @@ export function PunycodeConverter({
           onClick={() => fileRef.current?.click()}
         >
           <FileUp />
-          {zh ? "选择文件" : "Choose file"}
+          {copy.chooseFile}
         </Button>
         <input
           ref={fileRef}
           className="sr-only"
           type="file"
           accept={fileImport.accept}
-          aria-label={zh ? "选择输入文件" : "Choose input file"}
+          aria-label={copy.chooseInputFile}
           onChange={(event) => void fileImport.upload(event)}
         />
         <Button
@@ -225,13 +224,7 @@ export function PunycodeConverter({
           onClick={() => void run()}
         >
           <Play />
-          {operation === "encode"
-            ? zh
-              ? "编码"
-              : "Encode"
-            : zh
-              ? "解码"
-              : "Decode"}
+          {operation === "encode" ? copy.encode : copy.decode}
         </Button>
         {running ? (
           <Button
@@ -243,18 +236,16 @@ export function PunycodeConverter({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={clear}>
           <Trash2 />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
       </div>
       <p className="border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-        {zh
-          ? "此工具检查 Punycode 与 DNS 基础结构，但不判断域名可注册性、同形异义风险或完整 UTS #46 策略。"
-          : "This tool checks Punycode and basic DNS structure, not registrability, confusables, or the full UTS #46 policy."}
+        {copy.notice}
       </p>
       {fileImport.fileError ? (
         <ToolErrorAlert variant="inline">{fileImport.fileError}</ToolErrorAlert>
@@ -274,7 +265,7 @@ export function PunycodeConverter({
             id="punycode-input-label"
             className="mb-2 text-xs font-semibold"
           >
-            {zh ? "域名或标签" : "Domain or label"}
+            {copy.sourceLabel}
           </label>
           <CodeEditor
             ariaLabelledBy="punycode-input-label"
@@ -298,7 +289,7 @@ export function PunycodeConverter({
               htmlFor="punycode-output"
               className="mr-auto text-xs font-semibold"
             >
-              {zh ? "输出" : "Output"}
+              {copy.output}
             </label>
             <Button
               size="sm"
@@ -307,7 +298,7 @@ export function PunycodeConverter({
               onClick={() => result && void copyText(result.text, locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -318,12 +309,12 @@ export function PunycodeConverter({
               }
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
             id="punycode-output"
-            aria-label={zh ? "输出" : "Output"}
+            aria-label={copy.output}
             className="bg-muted/20 min-h-64 flex-1 resize-none font-mono text-sm"
             readOnly
             value={result?.text ?? ""}
@@ -338,17 +329,15 @@ export function PunycodeConverter({
       </div>
       {result ? (
         <section className="border-t p-3">
-          <h2 className="mb-2 text-sm font-semibold">
-            {zh ? "标签映射" : "Label mapping"}
-          </h2>
+          <h2 className="mb-2 text-sm font-semibold">{copy.labelMapping}</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1">{zh ? "输入" : "Input"}</th>
-                  <th className="px-2 py-1">{zh ? "输出" : "Output"}</th>
+                  <th className="px-2 py-1">{copy.input}</th>
+                  <th className="px-2 py-1">{copy.output}</th>
                   <th className="px-2 py-1">ACE</th>
-                  <th className="px-2 py-1">{zh ? "字节" : "Bytes"}</th>
+                  <th className="px-2 py-1">{copy.bytes}</th>
                 </tr>
               </thead>
               <tbody>
@@ -357,7 +346,7 @@ export function PunycodeConverter({
                     <td className="px-2 py-1 font-mono">{label.input}</td>
                     <td className="px-2 py-1 font-mono">{label.output}</td>
                     <td className="px-2 py-1">
-                      {label.ace ? (zh ? "是" : "Yes") : zh ? "否" : "No"}
+                      {label.ace ? copy.yes : copy.no}
                     </td>
                     <td className="px-2 py-1">{label.asciiBytes}</td>
                   </tr>
