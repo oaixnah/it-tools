@@ -18,6 +18,8 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { mergeConflictResolverCopyFor } from "@/lib/i18n/tool-copy/merge-conflict-resolver";
 import type {
   MergeConflictBlock,
   MergeConflictDocument,
@@ -98,7 +100,7 @@ export function MergeConflictResolver({
   locale: Locale;
   executor?: ToolExecutor<MergeConflictRequest, MergeConflictResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = mergeConflictResolverCopyFor(locale);
   const [source, setSource] = React.useState(example);
   const [fileName, setFileName] = React.useState("greeting.ts");
   const [document, setDocument] = React.useState<MergeConflictDocument | null>(
@@ -185,7 +187,10 @@ export function MergeConflictResolver({
     if (!response.ok) {
       const location = response.error.location;
       setError(
-        `${response.error.message}${location ? ` (${zh ? "第" : "line "}${location.line}${zh ? " 行" : ""})` : ""}`,
+        response.error.message +
+          (location
+            ? formatLocalizedCopy(copy.errorLocation, { line: location.line })
+            : ""),
       );
       return null;
     }
@@ -208,7 +213,7 @@ export function MergeConflictResolver({
         startedAt,
         input: { text: source },
         output: { text: source, conflictCount: 0 },
-        detail: zh ? "未发现冲突" : "No conflicts found",
+        detail: copy.noConflicts,
         snapshot: {
           version: 1,
           kind: "merge-conflict-resolver",
@@ -240,9 +245,9 @@ export function MergeConflictResolver({
       startedAt,
       input: { source, resolutions },
       output: response,
-      detail: zh
-        ? `${response.conflictCount} 个冲突`
-        : `${response.conflictCount} conflicts`,
+      detail: formatLocalizedCopy(copy.resolvedConflictCount, {
+        count: response.conflictCount,
+      }),
       snapshot: {
         version: 1,
         kind: "merge-conflict-resolver",
@@ -321,7 +326,7 @@ export function MergeConflictResolver({
             updateSource(example);
           }}
         >
-          {zh ? "示例" : "Example"}
+          {copy.example}
         </Button>
         <Button
           size="sm"
@@ -329,14 +334,14 @@ export function MergeConflictResolver({
           onClick={() => fileRef.current?.click()}
         >
           <FileUp />
-          {zh ? "上传" : "Upload"}
+          {copy.upload}
         </Button>
         <input
           ref={fileRef}
           className="sr-only"
           type="file"
           accept={getStrictTextFileAccept(conflictFilePolicy)}
-          aria-label={zh ? "上传冲突文件" : "Upload conflicted file"}
+          aria-label={copy.uploadAria}
           onChange={(event) => void upload(event)}
         />
         <Button
@@ -349,10 +354,10 @@ export function MergeConflictResolver({
           }}
         >
           <Eraser />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
         <span className="text-muted-foreground mr-auto truncate">
-          {fileName || (zh ? "粘贴文本" : "Pasted text")}
+          {fileName || copy.pastedText}
         </span>
         <Button
           size="sm"
@@ -360,7 +365,7 @@ export function MergeConflictResolver({
           onClick={() => void parse()}
         >
           <Play />
-          {zh ? "解析冲突" : "Parse conflicts"}
+          {copy.parseConflicts}
         </Button>
         {running ? (
           <Button
@@ -372,7 +377,7 @@ export function MergeConflictResolver({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
       </div>
@@ -381,9 +386,9 @@ export function MergeConflictResolver({
         <div className="flex min-h-[360px] flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center border-b px-3 text-xs font-semibold">
             <span id="merge-conflict-source-label" className="sr-only">
-              {zh ? "冲突文本" : "Conflicted text"}
+              {copy.sourceLabel}
             </span>
-            {zh ? "包含冲突标记的文本" : "Text with conflict markers"}
+            {copy.sourceHeader}
           </div>
           <CodeEditor
             ariaLabelledBy="merge-conflict-source-label"
@@ -393,22 +398,20 @@ export function MergeConflictResolver({
             language={getCodeLanguage("plain-text")}
             languageName="plain-text"
             historyControls={{
-              label: zh ? "编辑历史" : "Edit history",
-              undo: zh ? "撤销" : "Undo",
-              redo: zh ? "重做" : "Redo",
+              label: copy.editHistory,
+              undo: copy.undo,
+              redo: copy.redo,
             }}
             className="min-h-[320px] flex-1"
           />
         </div>
         <div className="flex min-h-[360px] flex-col">
           <div className="bg-muted/35 flex min-h-10 items-center gap-2 border-b px-3 text-xs">
-            <span className="mr-auto font-semibold">
-              {zh ? "已校验结果" : "Validated result"}
-            </span>
+            <span className="mr-auto font-semibold">{copy.resolvedLabel}</span>
             {result !== null ? (
               <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="size-3.5" />
-                {zh ? "无冲突标记" : "Conflict-free"}
+                {copy.conflictFree}
               </span>
             ) : null}
             <Button
@@ -418,7 +421,7 @@ export function MergeConflictResolver({
               onClick={() => void copyText(result ?? "", locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -429,18 +432,14 @@ export function MergeConflictResolver({
               }
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
-            aria-label={zh ? "已解决结果" : "Resolved result"}
+            aria-label={copy.resolvedAria}
             value={result ?? ""}
             readOnly
-            placeholder={
-              zh
-                ? "解析并解决所有冲突后将在这里显示结果。"
-                : "Parse and resolve every conflict to see the result."
-            }
+            placeholder={copy.resolvedPlaceholder}
             className="min-h-[320px] flex-1 resize-none rounded-none border-0 font-mono text-xs shadow-none"
             spellCheck={false}
           />
@@ -452,16 +451,14 @@ export function MergeConflictResolver({
       ) : null}
 
       {document ? (
-        <section aria-label={zh ? "冲突块" : "Conflict blocks"}>
+        <section aria-label={copy.conflictBlocksAria}>
           <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2 text-xs">
             <span className="mr-auto font-semibold">
               {conflictCount === 0
-                ? zh
-                  ? "未发现冲突"
-                  : "No conflicts found"
-                : zh
-                  ? `${conflictCount} 个冲突块`
-                  : `${conflictCount} conflict blocks`}
+                ? copy.noConflicts
+                : formatLocalizedCopy(copy.conflictBlockCount, {
+                    count: conflictCount,
+                  })}
             </span>
             {conflictCount > 0 ? (
               <>
@@ -470,14 +467,14 @@ export function MergeConflictResolver({
                   variant="outline"
                   onClick={() => chooseAll("current")}
                 >
-                  {zh ? "全部 Current" : "All current"}
+                  {copy.allCurrent}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => chooseAll("incoming")}
                 >
-                  {zh ? "全部 Incoming" : "All incoming"}
+                  {copy.allIncoming}
                 </Button>
                 <Button
                   size="sm"
@@ -487,7 +484,7 @@ export function MergeConflictResolver({
                     setResult(null);
                   }}
                 >
-                  {zh ? "清除选择" : "Clear choices"}
+                  {copy.clearChoices}
                 </Button>
                 <Button
                   size="sm"
@@ -495,7 +492,7 @@ export function MergeConflictResolver({
                   onClick={() => void resolve()}
                 >
                   <CheckCircle2 />
-                  {zh ? "生成并校验" : "Generate & validate"}
+                  {copy.generateValidate}
                 </Button>
               </>
             ) : null}
@@ -508,32 +505,35 @@ export function MergeConflictResolver({
                 kind: MergeConflictResolutionKind;
                 label: string;
               }> = [
-                { kind: "current", label: "Current" },
+                { kind: "current", label: copy.choiceCurrent },
                 ...(conflict.base === undefined
                   ? []
-                  : [{ kind: "base" as const, label: "Base" }]),
-                { kind: "incoming", label: "Incoming" },
+                  : [{ kind: "base" as const, label: copy.choiceBase }]),
+                { kind: "incoming", label: copy.choiceIncoming },
                 {
                   kind: "both-current-first",
-                  label: zh ? "两者（Current 优先）" : "Both (current first)",
+                  label: copy.bothCurrentFirst,
                 },
                 {
                   kind: "both-incoming-first",
-                  label: zh ? "两者（Incoming 优先）" : "Both (incoming first)",
+                  label: copy.bothIncomingFirst,
                 },
-                { kind: "delete", label: zh ? "删除" : "Delete" },
-                { kind: "custom", label: zh ? "自定义" : "Custom" },
+                { kind: "delete", label: copy.delete },
+                { kind: "custom", label: copy.custom },
               ];
               return (
                 <article key={conflict.id} className="space-y-3 p-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <strong>
-                      {zh ? `冲突 ${index + 1}` : `Conflict ${index + 1}`}
+                      {formatLocalizedCopy(copy.conflictIndex, {
+                        index: index + 1,
+                      })}
                     </strong>
                     <span className="text-muted-foreground">
-                      {zh
-                        ? `第 ${conflict.startLine}–${conflict.endLine} 行`
-                        : `Lines ${conflict.startLine}–${conflict.endLine}`}
+                      {formatLocalizedCopy(copy.conflictLines, {
+                        start: conflict.startLine,
+                        end: conflict.endLine,
+                      })}
                     </span>
                     {choices.map((choice) => (
                       <Button
@@ -562,7 +562,7 @@ export function MergeConflictResolver({
                     {[
                       {
                         key: "current",
-                        label: conflict.currentLabel || "Current",
+                        label: conflict.currentLabel || copy.choiceCurrent,
                         text: conflict.current,
                       },
                       ...(conflict.base === undefined
@@ -570,13 +570,13 @@ export function MergeConflictResolver({
                         : [
                             {
                               key: "base",
-                              label: conflict.baseLabel || "Base",
+                              label: conflict.baseLabel || copy.choiceBase,
                               text: conflict.base,
                             },
                           ]),
                       {
                         key: "incoming",
-                        label: conflict.incomingLabel || "Incoming",
+                        label: conflict.incomingLabel || copy.choiceIncoming,
                         text: conflict.incoming,
                       },
                     ].map((section) => (
@@ -595,11 +595,9 @@ export function MergeConflictResolver({
                   </div>
                   {resolution?.kind === "custom" ? (
                     <Textarea
-                      aria-label={
-                        zh
-                          ? `冲突 ${index + 1} 自定义内容`
-                          : `Custom content for conflict ${index + 1}`
-                      }
+                      aria-label={formatLocalizedCopy(copy.customConflictAria, {
+                        index: index + 1,
+                      })}
                       value={resolution.text ?? ""}
                       onChange={(event) => {
                         setResolutions((current) => ({
@@ -624,7 +622,7 @@ export function MergeConflictResolver({
       <TextFileOverwriteDialog
         locale={locale}
         open={pendingImport !== null}
-        targetLabel={zh ? "冲突文本" : "Conflicted text"}
+        targetLabel={copy.sourceLabel}
         onCancel={() => setPendingImport(null)}
         onReplace={() => {
           if (pendingImport) applyImport(pendingImport);
