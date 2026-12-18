@@ -20,11 +20,15 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  colorPaletteGeneratorCopyFor,
+  colorPaletteGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/color-palette-generator";
 import { generateColorPalette } from "@/lib/tools/color-palette-generator/transform";
 import type {
   ColorPaletteRequest,
   ColorPaletteResult,
-  PaletteRole,
   PaletteScheme,
 } from "@/lib/tools/color-palette-generator/types";
 import type { ToolError } from "@/lib/tools/types";
@@ -45,59 +49,12 @@ const schemes: PaletteScheme[] = [
   "triadic",
 ];
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
+function viewCopy(ui: ReturnType<typeof colorPaletteGeneratorCopyFor>) {
   return {
-    generate: zh ? "生成调色板" : "Generate palette",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "生成设置" : "Generation settings",
-    seed: zh ? "种子 HEX（不透明）" : "Seed HEX (opaque)",
-    scheme: zh ? "配色方案" : "Palette scheme",
-    steps: zh ? "每组步数（3–12）" : "Steps per group (3–12)",
-    gamutNotice: zh
-      ? "每个和声色按 OKLCH 从浅到深生成；超出 sRGB 的颜色仅降低 chroma，并明确标记。"
-      : "Each harmony color becomes a light-to-dark OKLCH scale. Out-of-sRGB colors reduce chroma only and are marked.",
-    result: zh ? "生成结果" : "Generated palette",
-    empty: zh
-      ? "选择种子色、方案和步数后生成调色板。"
-      : "Choose a seed, scheme, and step count to generate a palette.",
+    ...ui,
     mappedSummary: (count: number) =>
-      zh
-        ? `${count} 个颜色已映射到 sRGB 色域。`
-        : `${count} colors were mapped into the sRGB gamut.`,
-    mapped: zh ? "已映射" : "Mapped",
-    copySwatch: (hex: string) => (zh ? `复制颜色 ${hex}` : `Copy color ${hex}`),
-    copyCss: zh ? "复制 CSS" : "Copy CSS",
-    copyJson: zh ? "复制 JSON" : "Copy JSON",
-    downloadCss: zh ? "下载 CSS" : "Download CSS",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    schemes: {
-      monochromatic: zh ? "单色" : "Monochromatic",
-      analogous: zh ? "类似色" : "Analogous",
-      complementary: zh ? "互补色" : "Complementary",
-      triadic: zh ? "三角色" : "Triadic",
-    } satisfies Record<PaletteScheme, string>,
-    roles: {
-      base: zh ? "基础色" : "Base",
-      left: zh ? "左侧类似色（−30°）" : "Left analogous (−30°)",
-      right: zh ? "右侧类似色（+30°）" : "Right analogous (+30°)",
-      complement: zh ? "互补色（+180°）" : "Complement (+180°)",
-      "triad-2": zh ? "三角色二（+120°）" : "Triad two (+120°)",
-      "triad-3": zh ? "三角色三（+240°）" : "Triad three (+240°)",
-    } satisfies Record<PaletteRole, string>,
-    errors: {
-      seed: zh
-        ? "请使用不透明的 #RGB 或 #RRGGBB 颜色。"
-        : "Use an opaque #RGB or #RRGGBB color.",
-      stepsEmpty: zh ? "请输入步数。" : "Enter a step count.",
-      stepsInteger: zh ? "步数必须是整数。" : "Enter a whole number of steps.",
-      stepsRange: zh
-        ? "步数必须在 3 到 12 之间。"
-        : "The step count must be between 3 and 12.",
-      scheme: zh ? "请选择支持的配色方案。" : "Choose a supported scheme.",
-    },
+      formatLocalizedCopy(ui.mappedSummary, { count }),
+    copySwatch: (hex: string) => formatLocalizedCopy(ui.copySwatch, { hex }),
   };
 }
 
@@ -113,19 +70,19 @@ function isPaletteRequest(value: unknown): value is ColorPaletteRequest {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
-  if (error.path === "seed") return copy.errors.seed;
-  if (error.path === "scheme") return copy.errors.scheme;
+  const errors = colorPaletteGeneratorErrorCopyFor(locale);
+  if (error.path === "seed") return errors.seed;
+  if (error.path === "scheme") return errors.scheme;
   if (error.path === "steps") {
-    if (error.code === "EMPTY_INPUT") return copy.errors.stepsEmpty;
-    if (error.code === "INVALID_INPUT") return copy.errors.stepsInteger;
-    return copy.errors.stepsRange;
+    if (error.code === "EMPTY_INPUT") return errors.stepsEmpty;
+    if (error.code === "INVALID_INPUT") return errors.stepsInteger;
+    return errors.stepsRange;
   }
   return error.message;
 }
 
 export function ColorPaletteGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = viewCopy(colorPaletteGeneratorCopyFor(locale));
   const [request, setRequest] =
     React.useState<ColorPaletteRequest>(sampleRequest);
   const [result, setResult] = React.useState<ColorPaletteResult | null>(null);

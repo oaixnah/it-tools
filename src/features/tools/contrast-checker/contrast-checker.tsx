@@ -21,6 +21,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  contrastCheckerCopyFor,
+  contrastCheckerErrorCopyFor,
+  type ContrastCheckerCopy,
+} from "@/lib/i18n/tool-copy/contrast-checker";
+import {
   checkContrast,
   swapContrastColors,
 } from "@/lib/tools/contrast-checker/transform";
@@ -40,55 +45,6 @@ const sampleRequest: ContrastCheckRequest = {
   background: "#FFFFFF",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    check: zh ? "检查对比度" : "Check contrast",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    swap: zh ? "交换颜色" : "Swap colors",
-    input: zh ? "颜色输入" : "Color input",
-    foreground: zh ? "前景 HEX" : "Foreground HEX",
-    alpha: zh ? "前景 Alpha（0–1）" : "Foreground Alpha (0–1)",
-    background: zh ? "背景 HEX（不透明）" : "Background HEX (opaque)",
-    alphaNotice: zh
-      ? "四位或八位前景 HEX 中的 Alpha 优先于独立字段；背景必须不透明。"
-      : "Alpha embedded in four- or eight-digit foreground HEX takes precedence. The background must be opaque.",
-    result: zh ? "WCAG 2.2 结果" : "WCAG 2.2 result",
-    empty: zh
-      ? "输入前景色和背景色并检查后，将在这里显示对比度等级。"
-      : "Enter foreground and background colors to see their contrast levels.",
-    preview: zh ? "实际文字预览" : "Rendered text preview",
-    previewNormal: zh ? "普通文本示例" : "Normal text sample",
-    previewLarge: zh ? "大文本示例" : "Large text sample",
-    ratio: zh ? "对比度" : "Contrast ratio",
-    effective: zh ? "合成前景色" : "Composited foreground",
-    normal: zh ? "普通文本" : "Normal text",
-    large: zh ? "大文本" : "Large text",
-    largeDefinition: zh
-      ? "大文本指至少 18pt 的常规文本，或至少 14pt 的粗体文本。"
-      : "Large text means at least 18pt regular or 14pt bold.",
-    pass: zh ? "通过" : "Pass",
-    fail: zh ? "未通过" : "Fail",
-    copyJson: zh ? "复制 JSON" : "Copy JSON",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    errors: {
-      foreground: zh
-        ? "请使用 #RGB、#RGBA、#RRGGBB 或 #RRGGBBAA。"
-        : "Use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA.",
-      background: zh
-        ? "背景必须使用不透明的 #RGB 或 #RRGGBB。"
-        : "Use an opaque #RGB or #RRGGBB background.",
-      empty: zh ? "请输入颜色值。" : "Enter a color value.",
-      alpha: zh
-        ? "前景 Alpha 必须在 0 到 1 之间。"
-        : "Alpha must be between 0 and 1.",
-      number: zh ? "请输入有限十进制数。" : "Enter a finite decimal number.",
-    },
-  };
-}
-
 function isContrastRequest(value: unknown): value is ContrastCheckRequest {
   if (!value || typeof value !== "object") return false;
   const request = value as Partial<ContrastCheckRequest>;
@@ -100,14 +56,12 @@ function isContrastRequest(value: unknown): value is ContrastCheckRequest {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
-  if (error.code === "EMPTY_INPUT") return copy.errors.empty;
-  if (error.path === "foreground") return copy.errors.foreground;
-  if (error.path === "background") return copy.errors.background;
+  const errors = contrastCheckerErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.empty;
+  if (error.path === "foreground") return errors.foreground;
+  if (error.path === "background") return errors.background;
   if (error.path === "foregroundAlpha") {
-    return error.code === "INVALID_INPUT"
-      ? copy.errors.number
-      : copy.errors.alpha;
+    return error.code === "INVALID_INPUT" ? errors.number : errors.alpha;
   }
   return error.message;
 }
@@ -119,7 +73,7 @@ function LevelRow({
 }: {
   label: string;
   value: ContrastLevelResult;
-  copy: ReturnType<typeof copyFor>;
+  copy: ContrastCheckerCopy;
 }) {
   const status = (passed: boolean) => (
     <span
@@ -142,7 +96,7 @@ function LevelRow({
 }
 
 export function ContrastChecker({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = contrastCheckerCopyFor(locale);
   const [request, setRequest] =
     React.useState<ContrastCheckRequest>(sampleRequest);
   const [result, setResult] = React.useState<ContrastCheckResult | null>(null);

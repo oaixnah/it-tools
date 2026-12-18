@@ -25,12 +25,16 @@ import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-q
 import { certificateInspectorCopyBundle } from "./tool-copy/certificate-inspector";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
+import { colorConverterCopyBundle } from "./tool-copy/color-converter";
+import { colorPaletteGeneratorCopyBundle } from "./tool-copy/color-palette-generator";
 import { compressionCopyBundle } from "./tool-copy/compression";
 import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
+import { contrastCheckerCopyBundle } from "./tool-copy/contrast-checker";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { countdownCopyBundle } from "./tool-copy/countdown";
 import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
 import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
+import { cssGradientGeneratorCopyBundle } from "./tool-copy/css-gradient-generator";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
@@ -436,6 +440,10 @@ describe("bilingual copy consistency", () => {
       imageCropRotate: imageCropRotateCopyBundle,
       imageFormatConverter: imageFormatConverterCopyBundle,
       imageResizer: imageResizerCopyBundle,
+      colorConverter: colorConverterCopyBundle,
+      colorPaletteGenerator: colorPaletteGeneratorCopyBundle,
+      contrastChecker: contrastCheckerCopyBundle,
+      cssGradientGenerator: cssGradientGeneratorCopyBundle,
       urlInspector: urlInspectorCopyBundle,
       jsonLdWorkbench: jsonLdWorkbenchCopyBundle,
       metaTagGenerator: metaTagGeneratorCopyBundle,
