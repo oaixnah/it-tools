@@ -25,6 +25,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  keyPairWorkbenchCopyFor,
+  keyPairWorkbenchErrorCopyFor,
+} from "@/lib/i18n/tool-copy/key-pair-workbench";
 import {
   generateKeyPair,
   importKeyMaterial,
@@ -59,95 +64,27 @@ const curves: EcCurve[] = ["P-256", "P-384", "P-521"];
 type Operation = "generate" | "import";
 type DisplayFormat = "jwk" | "pem";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    operation: zh ? "操作" : "Operation",
-    generateMode: zh ? "生成密钥对" : "Generate key pair",
-    importMode: zh ? "导入并检查" : "Import and inspect",
-    purpose: zh ? "密钥用途" : "Key purpose",
-    purposes: {
-      ecdsa: zh ? "ECDSA 签名" : "ECDSA signing",
-      ecdh: zh ? "ECDH 密钥协商" : "ECDH key agreement",
-      "rsa-pss": zh ? "RSA-PSS 签名" : "RSA-PSS signing",
-      "rsa-oaep": zh ? "RSA-OAEP 加密" : "RSA-OAEP encryption",
-      "rsa-pkcs1": zh
-        ? "RSASSA-PKCS1-v1_5 兼容签名"
-        : "RSASSA-PKCS1-v1_5 compatibility signing",
-    } satisfies Record<KeyPurpose, string>,
-    rsaSize: zh ? "RSA 模数长度" : "RSA modulus length",
-    hash: zh ? "RSA 哈希" : "RSA hash",
-    curve: zh ? "椭圆曲线" : "Elliptic curve",
-    generate: zh ? "生成密钥对" : "Generate key pair",
-    inspect: zh ? "导入并检查" : "Import and inspect",
-    clear: zh ? "清空" : "Clear",
-    source: zh ? "JWK 或 PEM 密钥" : "JWK or PEM key",
-    sourcePlaceholder: zh
-      ? "粘贴单个 JWK，或 PUBLIC KEY / PRIVATE KEY PEM 块"
-      : "Paste a single JWK or a PUBLIC KEY / PRIVATE KEY PEM block",
-    chooseFile: zh ? "选择密钥文件" : "Choose key file",
-    selectedFile: zh ? "已选择文件" : "Selected file",
-    derKind: zh ? "原始 DER 类型" : "Raw DER type",
-    publicDer: zh ? "SPKI 公钥" : "SPKI public key",
-    privateDer: zh ? "PKCS#8 私钥" : "PKCS#8 private key",
-    privacy: zh
-      ? "所有操作仅在当前浏览器中完成。私钥不会进入草稿、历史、预设或工具传递；JavaScript 内存无法保证安全擦除。"
-      : "Everything stays in this browser. Private keys never enter drafts, history, presets, or tool handoff; JavaScript memory cannot guarantee secure erasure.",
-    compatibility: zh
-      ? "PKCS#1 v1.5 仅用于需要该格式的兼容场景；新设计优先使用 RSA-PSS。"
-      : "Use PKCS#1 v1.5 only for compatibility; prefer RSA-PSS for new designs.",
-    report: zh ? "检查报告" : "Inspection report",
-    keyType: zh ? "密钥类型" : "Key type",
-    sourceFormat: zh ? "来源格式" : "Source format",
-    usage: zh ? "允许操作" : "Allowed operations",
-    fingerprint: zh ? "JWK SHA-256 指纹" : "JWK SHA-256 thumbprint",
-    publicKey: zh ? "公钥" : "Public key",
-    privateKey: zh ? "私钥" : "Private key",
-    publicOnly: zh
-      ? "该输入只包含公钥"
-      : "This input contains a public key only",
-    reveal: zh ? "显示私钥" : "Reveal private key",
-    hide: zh ? "隐藏私钥" : "Hide private key",
-    copy: zh ? "复制" : "Copy",
-    downloadJwk: zh ? "下载 JWK" : "Download JWK",
-    downloadPem: zh ? "下载 PEM" : "Download PEM",
-    downloadDer: zh ? "下载 DER" : "Download DER",
-    noResult: zh
-      ? "生成或导入密钥后将在此显示标准化结果。"
-      : "Generate or import a key to see normalized results.",
-    fileTooLarge: zh
-      ? "密钥文件不能超过 1 MiB。"
-      : "Key files are limited to 1 MiB.",
-    readFailed: zh ? "无法读取该密钥文件。" : "Could not read the key file.",
-  };
-}
-
 function localizeError(message: string, locale: Locale) {
   if (locale !== "zh") return message;
+  const errors = keyPairWorkbenchErrorCopyFor(locale);
   const translations: Array<[RegExp, string]> = [
-    [/The key input is empty/u, "密钥输入为空。"],
-    [/Key input is limited to 1 MiB/u, "密钥输入不能超过 1 MiB。"],
-    [/Browser Web Crypto is unavailable/u, "当前浏览器不支持 Web Crypto。"],
-    [/JWK Sets are not supported/u, "首版不支持 JWK Set，请输入单个 JWK。"],
-    [/The JWK JSON is invalid/u, "JWK JSON 无效。"],
-    [
-      /Only PUBLIC KEY/u,
-      "仅支持 PUBLIC KEY（SPKI）和 PRIVATE KEY（PKCS#8）PEM。",
-    ],
-    [/The PEM block is invalid/u, "PEM 块无效或包含多个块。"],
-    [
-      /cannot be imported for export/u,
-      "ext=false 的 JWK 无法按可导出密钥导入。",
-    ],
-    [/selected purpose requires a RSA key/u, "所选用途需要 RSA 密钥。"],
-    [/selected purpose requires a EC key/u, "所选用途需要 EC 密钥。"],
-    [/curve does not match/u, "JWK 曲线与当前选择不一致。"],
-    [/conflicts with the selected purpose/u, "JWK 元数据与所选用途冲突。"],
-    [/could not generate/u, "Web Crypto 无法生成密钥对。"],
+    [/The key input is empty/u, errors.emptyInput],
+    [/Key input is limited to 1 MiB/u, errors.inputTooLarge],
+    [/Browser Web Crypto is unavailable/u, errors.webCryptoUnavailable],
+    [/JWK Sets are not supported/u, errors.jwkSetUnsupported],
+    [/The JWK JSON is invalid/u, errors.invalidJwk],
+    [/Only PUBLIC KEY/u, errors.invalidPem],
+    [/The PEM block is invalid/u, errors.invalidPemBlock],
+    [/cannot be imported for export/u, errors.notExportable],
+    [/selected purpose requires a RSA key/u, errors.rsaRequired],
+    [/selected purpose requires a EC key/u, errors.ecRequired],
+    [/curve does not match/u, errors.curveMismatch],
+    [/conflicts with the selected purpose/u, errors.purposeConflict],
+    [/could not generate/u, errors.generateFailed],
   ];
   return (
     translations.find(([pattern]) => pattern.test(message))?.[1] ??
-    `无法处理密钥：${message}`
+    formatLocalizedCopy(errors.fallback, { message })
   );
 }
 
@@ -164,7 +101,7 @@ function KeyOutput({
   privateMaterial: boolean;
   visible: boolean;
 }) {
-  const copy = copyFor(locale);
+  const copy = keyPairWorkbenchCopyFor(locale);
   const [format, setFormat] = React.useState<DisplayFormat>("jwk");
   const text = format === "jwk" ? material.jwkText : material.pem;
   const prefix = privateMaterial ? "private-key" : "public-key";
@@ -262,7 +199,7 @@ export function KeyPairWorkbench({
     request: KeyImportRequest,
   ) => Promise<ToolExecutionResult<KeyPairResult>>;
 }) {
-  const copy = copyFor(locale);
+  const copy = keyPairWorkbenchCopyFor(locale);
   const [operation, setOperation] = React.useState<Operation>("generate");
   const [purpose, setPurpose] = React.useState<KeyPurpose>("ecdsa");
   const [rsaKeySize, setRsaKeySize] = React.useState<RsaKeySize>(3072);

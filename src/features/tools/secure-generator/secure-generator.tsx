@@ -18,6 +18,11 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  secureGeneratorCopyFor,
+  secureGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/secure-generator";
 import {
   calculatePassphraseEntropy,
   generateSecureValues,
@@ -58,80 +63,31 @@ const defaultCharacters: SecureCharacterOptions = {
   excludeAmbiguous: false,
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    modes: {
-      "uuid-v4": "UUID v4",
-      "uuid-v7": "UUID v7",
-      ulid: "ULID",
-      nanoid: "NanoID",
-      "random-string": zh ? "随机字符串" : "Random string",
-      password: zh ? "密码" : "Password",
-      passphrase: zh ? "助记口令" : "Passphrase",
-      token: "Token",
-      "api-secret": "API Secret",
-      "csp-nonce": "CSP Nonce",
-    } satisfies Record<SecureGeneratorKind, string>,
-    mode: zh ? "类型" : "Type",
-    count: zh ? "数量" : "Count",
-    length: zh ? "长度" : "Length",
-    bytes: zh ? "字节数" : "Bytes",
-    words: zh ? "单词数" : "Words",
-    encoding: zh ? "编码" : "Encoding",
-    separator: zh ? "分隔符" : "Separator",
-    separators: {
-      space: zh ? "空格" : "Space",
-      hyphen: zh ? "连字符" : "Hyphen",
-      underscore: zh ? "下划线" : "Underscore",
-      period: zh ? "句点" : "Period",
-    } satisfies Record<PassphraseSeparator, string>,
-    lowercase: zh ? "小写字母" : "Lowercase",
-    uppercase: zh ? "大写字母" : "Uppercase",
-    numbers: zh ? "数字" : "Numbers",
-    symbols: zh ? "符号" : "Symbols",
-    ambiguous: zh ? "排除易混淆字符" : "Exclude ambiguous characters",
-    generate: zh ? "安全生成" : "Generate securely",
-    output: zh ? "生成结果" : "Generated values",
-    empty: zh
-      ? "选择参数后安全生成结果。"
-      : "Choose settings and generate secure values.",
-    copy: zh ? "复制全部" : "Copy all",
-    download: zh ? "下载" : "Download",
-    localNotice: zh
-      ? "仅使用浏览器 Web Crypto；不会上传或回退到不安全随机数。"
-      : "Uses browser Web Crypto only; values are never uploaded or generated with an insecure fallback.",
-    entropy: (bits: number) =>
-      zh
-        ? `理论熵约 ${bits.toFixed(1)} bit`
-        : `About ${bits.toFixed(1)} bits of entropy`,
-    lowWordCount: zh
-      ? "少于 6 个词低于 EFF 推荐配置。"
-      : "Fewer than 6 words is below the EFF recommendation.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = secureGeneratorErrorCopyFor(locale);
   switch (error.path) {
     case "count":
-      return "数量必须是 1 到 100 之间的整数。";
+      return errors.count;
     case "length":
-      return "长度超出当前生成类型允许的范围。";
+      return errors.length;
     case "byteLength":
-      return "Token 字节数必须是 16 到 128 之间的整数。";
+      return errors.byteLength;
     case "wordCount":
-      return `单词数必须是 ${passphraseMinimumWordCount} 到 ${passphraseMaximumWordCount} 之间的整数。`;
+      return formatLocalizedCopy(errors.wordCount, {
+        minimum: passphraseMinimumWordCount,
+        maximum: passphraseMaximumWordCount,
+      });
     case "separator":
-      return "请选择支持的助记口令分隔符。";
+      return errors.separator;
     case "characters":
-      return "请至少选择一种字符组。";
+      return errors.characters;
     case "output":
-      return "生成结果不能超过 128 KiB。";
+      return errors.output;
     case "randomSource":
-      return "浏览器没有提供可用的安全随机源，已停止生成。";
+      return errors.randomSource;
     default:
-      return "安全生成失败，请检查参数。";
+      return errors.fallback;
   }
 }
 
@@ -157,7 +113,7 @@ export function SecureGenerator({
   locale: Locale;
   dependencies?: SecureGeneratorDependencies;
 }) {
-  const copy = copyFor(locale);
+  const copy = secureGeneratorCopyFor(locale);
   const [kind, setKind] = React.useState<SecureGeneratorKind>("uuid-v4");
   const [count, setCount] = React.useState(1);
   const [nanoidLength, setNanoidLength] = React.useState(21);
@@ -539,7 +495,9 @@ export function SecureGenerator({
       {kind === "passphrase" ? (
         <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-b px-3 py-2 text-xs">
           <span>
-            {copy.entropy(calculatePassphraseEntropy(passphraseWordCount))}
+            {formatLocalizedCopy(copy.entropy, {
+              bits: calculatePassphraseEntropy(passphraseWordCount).toFixed(1),
+            })}
           </span>
           {passphraseWordCount < passphraseRecommendedWordCount ? (
             <span className="text-amber-700 dark:text-amber-400">

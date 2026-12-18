@@ -33,6 +33,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  digitalSignatureCopyFor,
+  digitalSignatureErrorCopyFor,
+  digitalSignatureFindingCopyFor,
+} from "@/lib/i18n/tool-copy/digital-signature";
 import type { CertificateFinding } from "@/lib/tools/certificate/types";
 import {
   digitalSignatureFileByteLimit,
@@ -89,194 +95,57 @@ const hashes: KeyHash[] = ["SHA-256", "SHA-384", "SHA-512"];
 const curves: EcCurve[] = ["P-256", "P-384", "P-521"];
 const encodings: DigitalSignatureEncoding[] = ["base64", "base64url", "hex"];
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "操作" : "Operation",
-    sign: zh ? "生成签名" : "Sign",
-    verify: zh ? "校验签名" : "Verify",
-    algorithm: zh ? "签名算法" : "Signature algorithm",
-    algorithmNames: {
-      ecdsa: "ECDSA",
-      "rsa-pss": "RSA-PSS",
-      "rsa-pkcs1": zh
-        ? "RSA PKCS#1 v1.5（兼容）"
-        : "RSA PKCS#1 v1.5 (compatibility)",
-    } satisfies Record<DigitalSignatureAlgorithm, string>,
-    curve: zh ? "椭圆曲线" : "Elliptic curve",
-    hash: zh ? "摘要算法" : "Hash algorithm",
-    salt: zh ? "PSS Salt 字节数" : "PSS salt bytes",
-    inputType: zh ? "消息类型" : "Message type",
-    text: zh ? "文本" : "Text",
-    file: zh ? "文件" : "File",
-    encoding: zh ? "签名编码" : "Signature encoding",
-    ecdsaFormat: zh ? "ECDSA 签名格式" : "ECDSA signature format",
-    auto: zh ? "自动识别" : "Auto detect",
-    der: "ASN.1 DER",
-    p1363: "IEEE P1363",
-    runSign: zh ? "生成签名" : "Generate signature",
-    runVerify: zh ? "校验签名" : "Verify signature",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    message: zh ? "待签名消息" : "Message to sign",
-    messageVerify: zh ? "待校验消息" : "Message to verify",
-    messagePlaceholder: zh
-      ? "输入消息；空消息也是合法输入"
-      : "Enter a message; an empty message is valid",
-    chooseMessageFile: zh ? "选择消息文件" : "Choose message file",
-    choosePrivateKey: zh ? "选择私钥文件" : "Choose private-key file",
-    choosePublicKey: zh ? "选择公钥文件" : "Choose public-key file",
-    chooseCertificate: zh ? "选择证书文件" : "Choose certificate file",
-    privateKey: zh ? "私钥 JWK 或 PKCS#8 PEM" : "Private JWK or PKCS#8 PEM",
-    publicKey: zh ? "公钥 JWK 或 SPKI PEM" : "Public JWK or SPKI PEM",
-    certificate: zh ? "X.509 证书" : "X.509 certificate",
-    verificationKeySource: zh ? "验签密钥来源" : "Verification key source",
-    publicKeySource: zh ? "公开 JWK / SPKI" : "Public JWK / SPKI",
-    certificateSource: zh ? "X.509 证书" : "X.509 certificate",
-    privatePlaceholder: zh
-      ? "粘贴私有 JWK 或 PRIVATE KEY PEM"
-      : "Paste a private JWK or PRIVATE KEY PEM",
-    publicPlaceholder: zh
-      ? "粘贴公开 JWK 或 PUBLIC KEY PEM"
-      : "Paste a public JWK or PUBLIC KEY PEM",
-    certificatePlaceholder: zh
-      ? "粘贴单张 CERTIFICATE PEM；DER 请使用文件选择"
-      : "Paste one CERTIFICATE PEM; choose a file for DER",
-    signature: zh ? "分离签名" : "Detached signature",
-    signaturePlaceholder: zh
-      ? "粘贴与所选编码一致的签名"
-      : "Paste a signature in the selected encoding",
-    selectedFile: zh ? "已选择" : "Selected",
-    removeFile: zh ? "移除文件" : "Remove file",
-    result: zh ? "签名结果" : "Signature result",
-    valid: zh ? "签名有效" : "Signature valid",
-    invalid: zh ? "签名无效" : "Signature invalid",
-    generated: zh
-      ? "签名已生成并自验通过"
-      : "Signature generated and self-verified",
-    copySignature: zh ? "复制签名" : "Copy signature",
-    downloadText: zh ? "下载编码签名" : "Download encoded signature",
-    downloadRaw: zh ? "下载原始签名" : "Download raw signature",
-    copyReport: zh ? "复制报告" : "Copy report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    noResult: zh
-      ? "完成签名或验签后将在此显示安全摘要。"
-      : "Run a signing or verification operation to see its safe summary.",
-    bytes: zh ? "消息字节数" : "Message bytes",
-    fingerprint: zh ? "公钥 JWK SHA-256 指纹" : "Public JWK SHA-256 thumbprint",
-    certificateSubject: zh ? "证书 Subject" : "Certificate subject",
-    certificateSerial: zh ? "证书序列号" : "Certificate serial number",
-    certificateFingerprint: zh
-      ? "证书 SHA-256 指纹"
-      : "Certificate SHA-256 fingerprint",
-    certificateValidity: zh ? "证书有效期" : "Certificate validity",
-    certificateKeyUsage: "KeyUsage",
-    noKeyUsage: zh ? "未声明" : "Not declared",
-    trustNotEvaluated: zh
-      ? "未评估证书链、系统信任、主机名、吊销或身份所有权。"
-      : "Certificate chains, system trust, hostname matching, revocation, and identity ownership were not evaluated.",
-    keyUsageWarning: zh
-      ? "证书 KeyUsage 已声明但不包含 digitalSignature；下方结果仍仅表示密码学验签结果。"
-      : "The certificate KeyUsage extension does not include digitalSignature; the result below still represents cryptographic verification only.",
-    format: zh ? "签名字节格式" : "Signature byte format",
-    privacy: zh
-      ? "所有操作仅在当前浏览器完成。私钥、证书、密钥文件、消息文件和签名任务不会进入草稿、历史、预设、日志或工具传递；JavaScript 内存无法保证安全擦除。"
-      : "Everything stays in this browser. Private keys, certificates, key files, message files, and signature tasks never enter drafts, history, presets, logs, or tool handoff; JavaScript memory cannot guarantee secure erasure.",
-    boundary: zh
-      ? "证书只用于提取验签公钥，不评估信任。首版不支持 JWS、Ed25519、加密私钥、PKCS#1/SEC1 私钥或加解密。"
-      : "Certificates are used only to extract verification keys; trust is not evaluated. This version does not support JWS, Ed25519, encrypted keys, PKCS#1/SEC1 private keys, or encryption/decryption.",
-    compatibility: zh
-      ? "PKCS#1 v1.5 仅用于兼容场景；新设计优先使用 RSA-PSS。"
-      : "PKCS#1 v1.5 is for compatibility only; prefer RSA-PSS for new designs.",
-    messageTooLarge: zh
-      ? "文本不能超过 5 MiB，文件不能超过 50 MiB。"
-      : "Text is limited to 5 MiB and files to 50 MiB.",
-    keyTooLarge: zh
-      ? "密钥或证书不能超过 1 MiB。"
-      : "Keys and certificates are limited to 1 MiB.",
-    chooseMessage: zh ? "请先选择消息文件。" : "Choose a message file first.",
-    enterKey: zh ? "请输入或选择密钥。" : "Enter or choose a key.",
-    enterSignature: zh ? "请输入分离签名。" : "Enter a detached signature.",
-    readFailed: zh
-      ? "无法读取所选文件。"
-      : "The selected file could not be read.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "签名操作已取消。";
-  if (error.path === "timeout") return "签名操作超过 30 秒安全时限。";
+  const errors = digitalSignatureErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
   if (error.message.includes("certificate parser is unavailable"))
-    return "证书解析组件尚未离线缓存；请先在线打开一次证书相关功能。";
-  if (error.path === "worker") return "本地签名组件不可用。";
-  if (error.code === "LIMIT_EXCEEDED") return "输入超过允许的安全上限。";
-  if (error.path === "pssSaltLength")
-    return "PSS Salt 长度超出当前密钥允许范围。";
-  if (error.message.includes("private"))
-    return "签名需要私有 JWK 或 PKCS#8 私钥。";
-  if (error.message.includes("public"))
-    return "验签需要公开 JWK 或 SPKI 公钥。";
-  if (error.message.includes("signature"))
-    return "分离签名的编码或字节格式无效。";
-  return `签名操作失败：${error.message}`;
+    return errors.certificateParserUnavailable;
+  if (error.path === "worker") return errors.worker;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.path === "pssSaltLength") return errors.pssSaltLength;
+  if (error.message.includes("private")) return errors.privateKey;
+  if (error.message.includes("public")) return errors.publicKey;
+  if (error.message.includes("signature")) return errors.signatureInvalid;
+  return formatLocalizedCopy(errors.fallback, { message: error.message });
 }
 
 function certificateFindingText(finding: CertificateFinding, locale: Locale) {
-  const zh = locale === "zh";
+  const findings = digitalSignatureFindingCopyFor(locale);
   switch (finding.code) {
     case "EXPIRED":
-      return zh ? "证书已过期。" : "The certificate has expired.";
+      return findings.EXPIRED;
     case "NOT_YET_VALID":
-      return zh ? "证书尚未生效。" : "The certificate is not yet valid.";
+      return findings.NOT_YET_VALID;
     case "EXPIRING_SOON":
-      return zh
-        ? `证书约 ${finding.details?.days ?? 0} 天后到期。`
-        : `The certificate expires in about ${finding.details?.days ?? 0} days.`;
+      return formatLocalizedCopy(findings.EXPIRING_SOON, {
+        days: String(finding.details?.days ?? 0),
+      });
     case "WEAK_SIGNATURE_HASH":
-      return zh
-        ? "证书使用了弱签名摘要。"
-        : "The certificate uses a weak signature hash.";
+      return findings.WEAK_SIGNATURE_HASH;
     case "UNKNOWN_SIGNATURE_ALGORITHM":
-      return zh
-        ? "无法识别证书签名算法。"
-        : "The certificate signature algorithm is unknown.";
+      return findings.UNKNOWN_SIGNATURE_ALGORITHM;
     case "WEAK_RSA_KEY":
-      return zh
-        ? `证书 RSA 公钥只有 ${finding.details?.bits ?? 0} 位。`
-        : `The certificate RSA public key is only ${finding.details?.bits ?? 0} bits.`;
+      return formatLocalizedCopy(findings.WEAK_RSA_KEY, {
+        bits: String(finding.details?.bits ?? 0),
+      });
     case "UNSUPPORTED_PUBLIC_KEY":
-      return zh
-        ? "证书公钥算法不受当前验签工具支持。"
-        : "The certificate public-key algorithm is unsupported by this verifier.";
+      return findings.UNSUPPORTED_PUBLIC_KEY;
     case "UNKNOWN_CRITICAL_EXTENSION":
-      return zh
-        ? "证书包含未知的 critical 扩展。"
-        : "The certificate contains an unknown critical extension.";
+      return findings.UNKNOWN_CRITICAL_EXTENSION;
     case "DUPLICATE_EXTENSION":
-      return zh
-        ? "证书包含重复扩展。"
-        : "The certificate contains a duplicate extension.";
+      return findings.DUPLICATE_EXTENSION;
     case "KEY_USAGE_BASIC_CONSTRAINTS_MISMATCH":
-      return zh
-        ? "证书 KeyUsage 与 Basic Constraints 不一致。"
-        : "Certificate KeyUsage conflicts with Basic Constraints.";
+      return findings.KEY_USAGE_BASIC_CONSTRAINTS_MISMATCH;
     case "SELF_SIGNED":
-      return zh
-        ? "证书为已验证的自签名证书。"
-        : "The certificate is self-signed.";
+      return findings.SELF_SIGNED;
     case "SELF_ISSUED_SIGNATURE_INVALID":
-      return zh
-        ? "证书为自颁发形式，但自签名无效。"
-        : "The certificate is self-issued but its self-signature is invalid.";
+      return findings.SELF_ISSUED_SIGNATURE_INVALID;
     case "SELF_SIGNED_INDETERMINATE":
-      return zh
-        ? "无法判断自签名是否有效。"
-        : "The self-signature could not be evaluated.";
+      return findings.SELF_SIGNED_INDETERMINATE;
     case "TRUST_NOT_EVALUATED":
-      return zh
-        ? "未评估证书链、系统信任或吊销状态。"
-        : "Certificate chain, system trust, and revocation were not evaluated.";
+      return findings.TRUST_NOT_EVALUATED;
   }
 }
 
@@ -307,7 +176,7 @@ export function DigitalSignatureWorkbench({
   locale: Locale;
   executor?: ToolExecutor<DigitalSignatureRequest, DigitalSignatureResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = digitalSignatureCopyFor(locale);
   const [mode, setMode] = React.useState<DigitalSignatureMode>("sign");
   const [algorithm, setAlgorithm] =
     React.useState<DigitalSignatureAlgorithm>("ecdsa");
