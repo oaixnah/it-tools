@@ -17,6 +17,7 @@ import { workflowsDictionaries } from "./dictionaries/workflows";
 import { archiveCreatorCopyBundle } from "./tool-copy/archive-creator";
 import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extractor";
 import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
+import { baseEncoderCopyBundle } from "./tool-copy/base-encoder";
 import { businessDayCopyBundle } from "./tool-copy/business-day";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
@@ -45,6 +46,7 @@ import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-man
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
 import { llmTokenizerCopyBundle } from "./tool-copy/llm-tokenizer";
+import { mailEncodingCopyBundle } from "./tool-copy/mail-encoding";
 import { markdownWorkbenchCopyBundle } from "./tool-copy/markdown-workbench";
 import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
 import { mergeConflictResolverCopyBundle } from "./tool-copy/merge-conflict-resolver";
@@ -61,6 +63,7 @@ import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { promptDiffCopyBundle } from "./tool-copy/prompt-diff";
 import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-template";
+import { punycodeConverterCopyBundle } from "./tool-copy/punycode-converter";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
@@ -72,6 +75,7 @@ import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textDiffCopyBundle } from "./tool-copy/text-diff";
 import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspector";
+import { textEscapeCopyBundle } from "./tool-copy/text-escape";
 import { textGeneratorCopyBundle } from "./tool-copy/text-generator";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
@@ -80,6 +84,7 @@ import { timeZoneConverterCopyBundle } from "./tool-copy/time-zone-converter";
 import { tokenCostEstimatorCopyBundle } from "./tool-copy/token-cost-estimator";
 import { unicodeInspectorCopyBundle } from "./tool-copy/unicode-inspector";
 import { unixTimeConverterCopyBundle } from "./tool-copy/unix-time-converter";
+import { urlEncoderCopyBundle } from "./tool-copy/url-encoder";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
@@ -450,6 +455,11 @@ describe("bilingual copy consistency", () => {
       markdownWorkbench: markdownWorkbenchCopyBundle,
       textGenerator: textGeneratorCopyBundle,
       unicodeInspector: unicodeInspectorCopyBundle,
+      baseEncoder: baseEncoderCopyBundle,
+      mailEncoding: mailEncodingCopyBundle,
+      urlEncoder: urlEncoderCopyBundle,
+      punycodeConverter: punycodeConverterCopyBundle,
+      textEscape: textEscapeCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

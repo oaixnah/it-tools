@@ -30,6 +30,8 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { urlEncoderCopyFor } from "@/lib/i18n/tool-copy/url-encoder";
 import type {
   EncodingRequest,
   EncodingResponse,
@@ -78,7 +80,7 @@ export function UrlEncoder({
   locale: Locale;
   executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = urlEncoderCopyFor(locale);
   const [tab, setTab] = React.useState<"url" | "query">("url");
   const [operation, setOperation] = React.useState<"encode" | "decode">(
     "encode",
@@ -98,14 +100,7 @@ export function UrlEncoder({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
-  const sourceLabel =
-    tab === "query"
-      ? zh
-        ? "URL 或查询字符串"
-        : "URL or query string"
-      : zh
-        ? "输入"
-        : "Input";
+  const sourceLabel = tab === "query" ? copy.urlOrQueryString : copy.input;
   const fileImport = useStrictTextFileImport({
     locale,
     value: source,
@@ -241,7 +236,7 @@ export function UrlEncoder({
             setResult(null);
           }}
         >
-          {zh ? "URL 编解码" : "URL encode/decode"}
+          {copy.urlEncodeDecode}
         </Button>
         <Button
           size="sm"
@@ -251,14 +246,14 @@ export function UrlEncoder({
             setResult(null);
           }}
         >
-          {zh ? "查询字符串" : "Query string"}
+          {copy.queryString}
         </Button>
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         {tab === "url" ? (
           <>
             <label className="inline-flex items-center gap-2">
-              <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+              <span className="shrink-0">{copy.operation}</span>
               <Select
                 value={operation}
                 onValueChange={(value) => {
@@ -266,24 +261,17 @@ export function UrlEncoder({
                   setResult(null);
                 }}
               >
-                <SelectTrigger
-                  aria-label={zh ? "操作" : "Operation"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.operation} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="encode">
-                    {zh ? "编码" : "Encode"}
-                  </SelectItem>
-                  <SelectItem value="decode">
-                    {zh ? "解码" : "Decode"}
-                  </SelectItem>
+                  <SelectItem value="encode">{copy.encode}</SelectItem>
+                  <SelectItem value="decode">{copy.decode}</SelectItem>
                 </SelectContent>
               </Select>
             </label>
             <label className="inline-flex items-center gap-2">
-              <span className="shrink-0">{zh ? "范围" : "Scope"}</span>
+              <span className="shrink-0">{copy.scope}</span>
               <Select
                 value={urlMode}
                 onValueChange={(value) => {
@@ -291,34 +279,23 @@ export function UrlEncoder({
                   setResult(null);
                 }}
               >
-                <SelectTrigger
-                  aria-label={zh ? "范围" : "Scope"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.scope} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="component">
-                    {zh ? "URL 组件" : "URL component"}
-                  </SelectItem>
-                  <SelectItem value="uri">
-                    {zh ? "完整 URI" : "Full URI"}
-                  </SelectItem>
+                  <SelectItem value="component">{copy.urlComponent}</SelectItem>
+                  <SelectItem value="uri">{copy.fullUri}</SelectItem>
                 </SelectContent>
               </Select>
             </label>
             {operation === "decode" ? (
               <label className={compactCheckboxLabelClasses}>
                 <Checkbox
-                  aria-label={
-                    zh ? "保留非法百分号" : "Preserve malformed percent signs"
-                  }
+                  aria-label={copy.preserveMalformedPercentSigns}
                   checked={compatible}
                   onCheckedChange={(checked) => setCompatible(checked === true)}
                 />
-                <span>
-                  {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
-                </span>
+                <span>{copy.preserveMalformedPercentSigns}</span>
               </label>
             ) : null}
             <Button
@@ -327,14 +304,14 @@ export function UrlEncoder({
               onClick={() => fileRef.current?.click()}
             >
               <FileUp />
-              {zh ? "上传" : "Upload"}
+              {copy.upload}
             </Button>
             <input
               ref={fileRef}
               type="file"
               accept={fileImport.accept}
               className="sr-only"
-              aria-label={zh ? "上传文本文件" : "Upload text file"}
+              aria-label={copy.uploadTextFile}
               onChange={(event) => void fileImport.upload(event)}
             />
             <Button
@@ -354,13 +331,7 @@ export function UrlEncoder({
               }
             >
               <Play />
-              {operation === "encode"
-                ? zh
-                  ? "编码"
-                  : "Encode"
-                : zh
-                  ? "解码"
-                  : "Decode"}
+              {operation === "encode" ? copy.encode : copy.decode}
             </Button>
           </>
         ) : (
@@ -376,7 +347,7 @@ export function UrlEncoder({
               }
             >
               <Play />
-              {zh ? "解析" : "Parse"}
+              {copy.parse}
             </Button>
             <Button
               size="sm"
@@ -389,29 +360,25 @@ export function UrlEncoder({
                 )
               }
             >
-              {zh ? "构建" : "Build"}
+              {copy.build}
             </Button>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "包含 ? 前缀" : "Include ? prefix"}
+                aria-label={copy.includeQuestionPrefix}
                 checked={includeQuestionMark}
                 onCheckedChange={(checked) =>
                   setIncludeQuestionMark(checked === true)
                 }
               />
-              <span>{zh ? "包含 ? 前缀" : "Include ? prefix"}</span>
+              <span>{copy.includeQuestionPrefix}</span>
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={
-                  zh ? "保留非法百分号" : "Preserve malformed percent signs"
-                }
+                aria-label={copy.preserveMalformedPercentSigns}
                 checked={compatible}
                 onCheckedChange={(checked) => setCompatible(checked === true)}
               />
-              <span>
-                {zh ? "保留非法百分号" : "Preserve malformed percent signs"}
-              </span>
+              <span>{copy.preserveMalformedPercentSigns}</span>
             </label>
           </>
         )}
@@ -425,7 +392,7 @@ export function UrlEncoder({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
         <Button
@@ -442,7 +409,7 @@ export function UrlEncoder({
           }}
         >
           <Trash2 />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
       </div>
       {fileImport.fileError ? (
@@ -463,13 +430,7 @@ export function UrlEncoder({
             id="url-encoder-input-label"
             className="mb-2 text-xs font-semibold"
           >
-            {tab === "query"
-              ? zh
-                ? "URL 或查询字符串"
-                : "URL or query string"
-              : zh
-                ? "输入"
-                : "Input"}
+            {sourceLabel}
           </label>
           <CodeEditor
             ariaLabelledBy="url-encoder-input-label"
@@ -487,14 +448,13 @@ export function UrlEncoder({
             historyControls={getEditorHistoryControls(locale)}
           />
           {tab === "query" ? (
-            <div
-              className="mt-3 space-y-2"
-              aria-label={zh ? "查询参数" : "Query parameters"}
-            >
+            <div className="mt-3 space-y-2" aria-label={copy.queryParameters}>
               {entries.map((entry, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
-                    aria-label={`${zh ? "键" : "Key"} ${index + 1}`}
+                    aria-label={formatLocalizedCopy(copy.keyLabel, {
+                      index: index + 1,
+                    })}
                     className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.key}
                     onChange={(event) => {
@@ -509,7 +469,9 @@ export function UrlEncoder({
                     }}
                   />
                   <Input
-                    aria-label={`${zh ? "值" : "Value"} ${index + 1}`}
+                    aria-label={formatLocalizedCopy(copy.valueLabel, {
+                      index: index + 1,
+                    })}
                     className="min-w-0 flex-1 font-mono text-sm"
                     value={entry.value}
                     onChange={(event) => {
@@ -526,7 +488,7 @@ export function UrlEncoder({
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label={zh ? "删除参数" : "Remove parameter"}
+                    aria-label={copy.removeParameter}
                     onClick={() => {
                       setEntriesWereImported(false);
                       setEntries((current) =>
@@ -547,7 +509,7 @@ export function UrlEncoder({
                 }}
               >
                 <Plus />
-                {zh ? "添加参数" : "Add parameter"}
+                {copy.addParameter}
               </Button>
             </div>
           ) : null}
@@ -558,7 +520,7 @@ export function UrlEncoder({
               htmlFor="url-encoder-output"
               className="mr-auto text-xs font-semibold"
             >
-              {zh ? "输出" : "Output"}
+              {copy.output}
             </label>
             <Button
               size="sm"
@@ -567,7 +529,7 @@ export function UrlEncoder({
               onClick={() => void copyText(outputText, locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -578,12 +540,12 @@ export function UrlEncoder({
               }
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
             id="url-encoder-output"
-            aria-label={zh ? "输出" : "Output"}
+            aria-label={copy.output}
             className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={outputText}

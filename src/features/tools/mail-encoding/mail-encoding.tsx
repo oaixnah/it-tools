@@ -28,6 +28,7 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { mailEncodingCopyFor } from "@/lib/i18n/tool-copy/mail-encoding";
 import {
   bytesFromSnapshot,
   bytesToSnapshot,
@@ -60,7 +61,7 @@ export function MailEncoding({
   locale: Locale;
   executor?: ToolExecutor<EncodingRequest, EncodingResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = mailEncodingCopyFor(locale);
   const [format, setFormat] =
     React.useState<MailEncodingFormat>("quoted-printable");
   const [operation, setOperation] = React.useState<"encode" | "decode">(
@@ -219,7 +220,7 @@ export function MailEncoding({
       }
       resetResult();
     } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
+      toast.error(copy.fileReadError);
     }
   }
 
@@ -255,7 +256,7 @@ export function MailEncoding({
       </div>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
-          <span className="shrink-0">{zh ? "操作" : "Operation"}</span>
+          <span className="shrink-0">{copy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => {
@@ -265,23 +266,18 @@ export function MailEncoding({
               resetResult();
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="encode">{zh ? "编码" : "Encode"}</SelectItem>
-              <SelectItem value="decode">{zh ? "解码" : "Decode"}</SelectItem>
+              <SelectItem value="encode">{copy.encode}</SelectItem>
+              <SelectItem value="decode">{copy.decode}</SelectItem>
             </SelectContent>
           </Select>
         </label>
         {format === "mime-header" && operation === "encode" ? (
           <label className="inline-flex items-center gap-2">
-            <span className="shrink-0">
-              {zh ? "传输编码" : "Transfer encoding"}
-            </span>
+            <span className="shrink-0">{copy.transferEncoding}</span>
             <Select
               value={mimeEncoding}
               onValueChange={(value) => {
@@ -290,7 +286,7 @@ export function MailEncoding({
               }}
             >
               <SelectTrigger
-                aria-label={zh ? "传输编码" : "Transfer encoding"}
+                aria-label={copy.transferEncoding}
                 controlSize="sm"
               >
                 <SelectValue />
@@ -305,15 +301,11 @@ export function MailEncoding({
         {operation === "decode" ? (
           <label className={compactCheckboxLabelClasses}>
             <Checkbox
-              aria-label={
-                zh ? "兼容常见非规范输入" : "Accept common non-canonical input"
-              }
+              aria-label={copy.compatible}
               checked={compatible}
               onCheckedChange={(checked) => setCompatible(checked === true)}
             />
-            <span>
-              {zh ? "兼容常见非规范输入" : "Accept common non-canonical input"}
-            </span>
+            <span>{copy.compatible}</span>
           </label>
         ) : null}
         <Button
@@ -322,13 +314,13 @@ export function MailEncoding({
           onClick={() => fileRef.current?.click()}
         >
           <FileUp />
-          {zh ? "选择文件" : "Choose file"}
+          {copy.chooseFile}
         </Button>
         <input
           ref={fileRef}
           className="sr-only"
           type="file"
-          aria-label={zh ? "选择输入文件" : "Choose input file"}
+          aria-label={copy.chooseInputFile}
           onChange={(event) => void upload(event)}
         />
         <Button
@@ -337,13 +329,7 @@ export function MailEncoding({
           onClick={() => void run()}
         >
           <Play />
-          {operation === "encode"
-            ? zh
-              ? "编码"
-              : "Encode"
-            : zh
-              ? "解码"
-              : "Decode"}
+          {operation === "encode" ? copy.encode : copy.decode}
         </Button>
         {running ? (
           <Button
@@ -355,12 +341,12 @@ export function MailEncoding({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={clear}>
           <Trash2 />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
       </div>
       {fileBytes ? (
@@ -384,12 +370,12 @@ export function MailEncoding({
             htmlFor={fileBytes ? "mail-encoding-input" : undefined}
             className="mb-2 text-xs font-semibold"
           >
-            {zh ? "输入" : "Input"}
+            {copy.input}
           </label>
           {fileBytes ? (
             <Textarea
               id="mail-encoding-input"
-              aria-label={zh ? "输入" : "Input"}
+              aria-label={copy.input}
               className="min-h-72 flex-1 resize-none font-mono text-sm"
               value={source}
               disabled
@@ -399,7 +385,7 @@ export function MailEncoding({
                 setFileName("");
                 resetResult();
               }}
-              placeholder={zh ? "已选择二进制文件" : "Binary file selected"}
+              placeholder={copy.binaryFileSelected}
             />
           ) : (
             <CodeEditor
@@ -424,13 +410,7 @@ export function MailEncoding({
               htmlFor="mail-encoding-output"
               className="mr-auto text-xs font-semibold"
             >
-              {result?.binary
-                ? zh
-                  ? "Hex 预览"
-                  : "Hex preview"
-                : zh
-                  ? "输出"
-                  : "Output"}
+              {result?.binary ? copy.hexPreview : copy.output}
             </label>
             <Button
               size="sm"
@@ -439,7 +419,7 @@ export function MailEncoding({
               onClick={() => result && void copyText(result.text, locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -448,20 +428,12 @@ export function MailEncoding({
               onClick={() => result && downloadEncodingResult(result)}
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
             id="mail-encoding-output"
-            aria-label={
-              result?.binary
-                ? zh
-                  ? "Hex 预览"
-                  : "Hex preview"
-                : zh
-                  ? "输出"
-                  : "Output"
-            }
+            aria-label={result?.binary ? copy.hexPreview : copy.output}
             className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             readOnly
             value={result?.text ?? ""}
