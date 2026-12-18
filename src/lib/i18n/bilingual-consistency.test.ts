@@ -34,6 +34,7 @@ import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
+import { digitalSignatureCopyBundle } from "./tool-copy/digital-signature";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
@@ -45,6 +46,7 @@ import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { joseInspectorCopyBundle } from "./tool-copy/jose-inspector";
+import { keyPairWorkbenchCopyBundle } from "./tool-copy/key-pair-workbench";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
@@ -58,6 +60,8 @@ import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
 import { networkCalculatorCopyBundle } from "./tool-copy/network-calculator";
 import { numberBaseConverterCopyBundle } from "./tool-copy/number-base-converter";
 import { openAiDefinitionCopyBundle } from "./tool-copy/openai-definition";
+import { otpWorkbenchCopyBundle } from "./tool-copy/otp-workbench";
+import { passwordStrengthCopyBundle } from "./tool-copy/password-strength";
 import { pdfMergerCopyBundle } from "./tool-copy/pdf-merger";
 import { pdfMetadataInspectorCopyBundle } from "./tool-copy/pdf-metadata-inspector";
 import { pdfMetadataRemoverCopyBundle } from "./tool-copy/pdf-metadata-remover";
@@ -75,6 +79,7 @@ import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
 import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
+import { secureGeneratorCopyBundle } from "./tool-copy/secure-generator";
 import { selfSignedCertificateGeneratorCopyBundle } from "./tool-copy/self-signed-certificate-generator";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
@@ -413,6 +418,7 @@ describe("bilingual copy consistency", () => {
       codeFormatter: codeFormatterCopyBundle,
       dataToSql: dataToSqlCopyBundle,
       delimitedData: delimitedDataCopyBundle,
+      digitalSignature: digitalSignatureCopyBundle,
       sqlDdlGenerator: sqlDdlGeneratorCopyBundle,
       lineProcessor: lineProcessorCopyBundle,
       regexTester: regexTesterCopyBundle,
@@ -448,11 +454,15 @@ describe("bilingual copy consistency", () => {
       promptVariableTemplate: promptVariableTemplateCopyBundle,
       openAiDefinition: openAiDefinitionCopyBundle,
       tokenCostEstimator: tokenCostEstimatorCopyBundle,
+      keyPairWorkbench: keyPairWorkbenchCopyBundle,
+      otpWorkbench: otpWorkbenchCopyBundle,
+      passwordStrength: passwordStrengthCopyBundle,
       certificateInspector: certificateInspectorCopyBundle,
       csrInspector: csrInspectorCopyBundle,
       csrGenerator: csrGeneratorCopyBundle,
       pemDerConverter: pemDerConverterCopyBundle,
       selfSignedCertificateGenerator: selfSignedCertificateGeneratorCopyBundle,
+      secureGenerator: secureGeneratorCopyBundle,
       businessDay: businessDayCopyBundle,
       countdown: countdownCopyBundle,
       dateDifference: dateDifferenceCopyBundle,

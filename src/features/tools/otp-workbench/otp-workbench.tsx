@@ -30,6 +30,12 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  otpWorkbenchCopyFor,
+  otpWorkbenchErrorCopyFor,
+  otpWorkbenchWarningCopyFor,
+} from "@/lib/i18n/tool-copy/otp-workbench";
 import {
   buildOtpAuthUri,
   decodeBase32,
@@ -64,104 +70,48 @@ interface SafeSettings {
   window: number;
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "模式" : "Mode",
-    modes: { totp: "TOTP", hotp: "HOTP" } satisfies Record<OtpMode, string>,
-    algorithm: zh ? "算法" : "Algorithm",
-    digits: zh ? "位数" : "Digits",
-    period: zh ? "周期（秒）" : "Period (seconds)",
-    counter: zh ? "计数器" : "Counter",
-    window: zh ? "校验窗口" : "Verification window",
-    import: zh ? "Base32 密钥或 otpauth URI" : "Base32 secret or otpauth URI",
-    importPlaceholder: zh
-      ? "粘贴 Base32 密钥或 otpauth:// URI，然后导入"
-      : "Paste a Base32 secret or otpauth:// URI, then import it",
-    importAction: zh ? "导入" : "Import",
-    issuer: zh ? "服务方（Issuer）" : "Issuer",
-    issuerPlaceholder: zh ? "例如 Example" : "For example, Example",
-    account: zh ? "账户标签" : "Account label",
-    accountPlaceholder: "alice@example.com",
-    secret: zh ? "Base32 共享密钥" : "Base32 shared secret",
-    secretPlaceholder: zh
-      ? "输入或生成安全密钥"
-      : "Enter or generate a secure secret",
-    generateSecret: zh ? "生成密钥" : "Generate secret",
-    showSecret: zh ? "显示密钥" : "Show secret",
-    hideSecret: zh ? "隐藏密钥" : "Hide secret",
-    copySecret: zh ? "复制密钥" : "Copy secret",
-    currentCode: zh ? "当前验证码" : "Current code",
-    waiting: zh
-      ? "输入有效密钥后生成"
-      : "Enter a valid secret to generate a code",
-    remaining: zh ? "剩余秒数" : "Seconds remaining",
-    copyCode: zh ? "复制验证码" : "Copy code",
-    verifyCode: zh ? "待校验验证码" : "Code to verify",
-    verifyPlaceholder: zh ? "输入验证码" : "Enter a code",
-    verify: zh ? "校验" : "Verify",
-    matched: zh ? "验证码匹配" : "Code matches",
-    mismatched: zh ? "验证码不匹配" : "Code does not match",
-    matchedCounter: zh ? "命中计数器" : "Matched counter",
-    advance: zh ? "使用下一个计数器" : "Use next counter",
-    uri: "otpauth URI",
-    copyUri: zh ? "复制 URI" : "Copy URI",
-    showQr: zh ? "显示配置二维码" : "Show setup QR code",
-    hideQr: zh ? "隐藏二维码" : "Hide QR code",
-    downloadQr: zh ? "下载 SVG" : "Download SVG",
-    qrAlt: zh ? "包含 OTP 配置的二维码" : "QR code containing the OTP setup",
-    qrWarning: zh
-      ? "二维码包含共享密钥。仅向你信任的验证器展示。"
-      : "This QR code contains the shared secret. Show it only to an authenticator you trust.",
-    localNotice: zh
-      ? "共享密钥、验证码和二维码仅在当前浏览器中由 Web Crypto 处理，不会上传。"
-      : "Secrets, codes, and QR data are processed only in this browser with Web Crypto and are never uploaded.",
-    sha1Notice: zh
-      ? "SHA-1 在此仅用于 OTP 兼容；新的非 OTP 安全设计应使用更强算法。"
-      : "SHA-1 is offered here only for OTP compatibility, not for new non-OTP security designs.",
-    importSuccess: zh ? "配置已导入。" : "Configuration imported.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = otpWorkbenchErrorCopyFor(locale);
   switch (error.path) {
     case "secret":
       return error.code === "LIMIT_EXCEEDED"
-        ? "共享密钥不能超过 128 字节。"
-        : "Base32 共享密钥无效。";
+        ? errors.secretLimit
+        : errors.secretInvalid;
     case "uri":
-      return "otpauth URI 无效。";
+      return errors.uri;
     case "account":
-      return "账户标签不能为空且不能超过 128 个字符。";
+      return errors.account;
     case "issuer":
-      return "服务方不能超过 128 个字符。";
+      return errors.issuer;
     case "algorithm":
-      return "不支持该 OTP 算法。";
+      return errors.algorithm;
     case "digits":
-      return "验证码只能为 6 位或 8 位。";
+      return errors.digits;
     case "period":
-      return "TOTP 周期必须为 1–300 秒的整数。";
+      return errors.period;
     case "counter":
-      return "HOTP 计数器必须为无符号 64 位整数。";
+      return errors.counter;
     case "code":
-      return "验证码位数或格式无效。";
+      return errors.code;
     case "window":
-      return "校验窗口超出允许范围。";
+      return errors.window;
     case "crypto":
-      return "浏览器 Web Crypto 或安全随机源不可用。";
+      return errors.crypto;
     default:
-      return "无法完成 OTP 操作。";
+      return errors.fallback;
   }
 }
 
 function localizedWarning(warning: string, locale: Locale) {
   if (locale === "en") return warning;
+  const warnings = otpWorkbenchWarningCopyFor(locale);
   if (warning.includes("label issuer")) {
-    return "标签中的 Issuer 与查询参数不同，已采用查询参数。";
+    return warnings.issuerMismatch;
   }
   if (warning.includes("Unsupported parameters")) {
-    return `已忽略不支持的参数：${warning.split(": ")[1]?.replace(/\.$/u, "") ?? ""}。`;
+    const parameters = warning.split(": ")[1]?.replace(/\.$/u, "") ?? "";
+    return formatLocalizedCopy(warnings.unsupportedParameters, { parameters });
   }
   return warning;
 }
@@ -204,7 +154,7 @@ function SelectControl({
 }
 
 export function OtpWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = otpWorkbenchCopyFor(locale);
   const [mode, setMode] = React.useState<OtpMode>("totp");
   const [algorithm, setAlgorithm] = React.useState<OtpAlgorithm>("SHA-1");
   const [digits, setDigits] = React.useState<OtpDigits>(6);
@@ -415,11 +365,7 @@ export function OtpWorkbench({ locale }: { locale: Locale }) {
         return { url, svg };
       });
     } catch {
-      setError(
-        locale === "zh"
-          ? "无法生成二维码。"
-          : "Could not generate the QR code.",
-      );
+      setError(copy.qrGenerationFailed);
     }
   }
 
