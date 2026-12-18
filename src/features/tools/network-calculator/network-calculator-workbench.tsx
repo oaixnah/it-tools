@@ -19,7 +19,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  networkCalculatorCopyFor,
+  networkCalculatorErrorCopyFor,
+  networkCalculatorUnitNamesFor,
+  type NetworkCalculatorCopy,
+  type NetworkCalculatorUnitNames,
+} from "@/lib/i18n/tool-copy/network-calculator";
 import {
   calculateNetwork,
   maximumNetworkInputLength,
@@ -112,87 +120,8 @@ function createEmptyInputs(): NetworkInputs {
   };
 }
 
-const zhUnitNames: Record<UnitId, string> = {
-  bit: "比特",
-  byte: "字节",
-  kilobyte: "千字节",
-  megabyte: "兆字节",
-  gigabyte: "吉字节",
-  terabyte: "太字节",
-  kibibyte: "千二进制字节",
-  mebibyte: "兆二进制字节",
-  gibibyte: "吉二进制字节",
-  tebibyte: "太二进制字节",
-  "bit-per-second": "比特每秒",
-  "kilobit-per-second": "千比特每秒",
-  "megabit-per-second": "兆比特每秒",
-  "gigabit-per-second": "吉比特每秒",
-  "terabit-per-second": "太比特每秒",
-  millisecond: "毫秒",
-  second: "秒",
-  minute: "分钟",
-  hour: "小时",
-  day: "天",
-  week: "周",
-};
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "计算类别" : "Calculation category",
-    calculate: zh ? "计算" : "Calculate",
-    clear: zh ? "清空" : "Clear",
-    inputs: zh ? "输入" : "Inputs",
-    result: zh ? "计算结果" : "Calculation result",
-    emptyResult: zh
-      ? "填写数值并点击计算后，将在这里显示结果。"
-      : "Enter values and choose Calculate to see the result.",
-    precisionNotice: zh
-      ? `计算完全在本地进行，使用精确 SI/IEC 换算并最多显示 ${networkResultSignificantDigits} 位有效数字；结果不包含协议开销或链路利用率修正。`
-      : `Calculations stay local, use exact SI/IEC conversions, and display up to ${networkResultSignificantDigits} significant digits. Results do not adjust for protocol overhead or link utilization.`,
-    copyResult: zh ? "复制结果" : "Copy result",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    modes: {
-      bandwidth: zh ? "所需带宽" : "Required bandwidth",
-      "download-time": zh ? "下载时间" : "Download time",
-      storage: zh ? "存储容量" : "Storage capacity",
-      sla: zh ? "SLA 可用性" : "SLA availability",
-    } satisfies Record<NetworkMode, string>,
-    labels: {
-      dataSize: zh ? "数据量" : "Data size",
-      bandwidth: zh ? "带宽" : "Bandwidth",
-      duration: zh ? "持续时间" : "Duration",
-      availabilityPercentage: zh ? "可用率" : "Availability percentage",
-      period: zh ? "统计周期" : "Period",
-      dataSizeUnit: zh ? "容量单位" : "Data-size unit",
-      bandwidthUnit: zh ? "带宽单位" : "Bandwidth unit",
-      durationUnit: zh ? "时间单位" : "Duration unit",
-      periodUnit: zh ? "周期单位" : "Period unit",
-      requiredBandwidth: zh ? "所需带宽" : "Required bandwidth",
-      downloadDuration: zh ? "下载时间" : "Download duration",
-      storageCapacity: zh ? "存储容量" : "Storage capacity",
-      requiredUptime: zh ? "要求正常运行时间" : "Required uptime",
-      allowedDowntime: zh ? "允许停机时间" : "Allowed downtime",
-    },
-    placeholders: {
-      nonnegative: zh ? "例如 1.5 或 2e3" : "For example, 1.5 or 2e3",
-      positive: zh ? "输入大于 0 的数值" : "Enter a value greater than 0",
-      percentage: zh ? "输入 0 到 100" : "Enter a value from 0 to 100",
-    },
-  };
-}
-
-function englishUnitName(id: UnitId) {
-  return id
-    .split("-")
-    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-    .join(" ");
-}
-
-function unitName(id: UnitId, locale: Locale) {
-  return locale === "zh" ? zhUnitNames[id] : englishUnitName(id);
+function unitName(id: UnitId, unitNames: NetworkCalculatorUnitNames) {
+  return unitNames[id];
 }
 
 function unitDefinition(id: UnitId) {
@@ -205,8 +134,8 @@ function unitSymbol(id: UnitId) {
   return unitDefinition(id)?.symbol ?? id;
 }
 
-function unitLabel(id: UnitId, locale: Locale) {
-  return `${unitName(id, locale)} (${unitSymbol(id)})`;
+function unitLabel(id: UnitId, unitNames: NetworkCalculatorUnitNames) {
+  return `${unitName(id, unitNames)} (${unitSymbol(id)})`;
 }
 
 function isSettings(value: unknown): value is NetworkSettings {
@@ -280,9 +209,8 @@ function requestFor({
 
 function inputDefinitions(
   settings: NetworkSettings,
-  locale: Locale,
+  copy: NetworkCalculatorCopy,
 ): InputDefinition[] {
-  const copy = copyFor(locale);
   switch (settings.mode) {
     case "bandwidth":
       return [
@@ -455,8 +383,11 @@ function resultLines(result: NetworkCalculatorResult) {
   }
 }
 
-function resultRows(result: NetworkCalculatorResult, locale: Locale) {
-  const labels = copyFor(locale).labels;
+function resultRows(
+  result: NetworkCalculatorResult,
+  copy: NetworkCalculatorCopy,
+) {
+  const labels = copy.labels;
   switch (result.mode) {
     case "bandwidth":
       return [
@@ -495,26 +426,30 @@ function resultRows(result: NetworkCalculatorResult, locale: Locale) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请填写所有必需的数值。";
+  const errors = networkCalculatorErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
   if (error.code === "LIMIT_EXCEEDED") {
-    return `输入超出允许范围，单个数值最多 ${maximumNetworkInputLength} 个字符。`;
+    return formatLocalizedCopy(errors.limitExceeded, {
+      maximum: maximumNetworkInputLength,
+    });
   }
   if (error.path === "availabilityPercentage") {
-    return "可用率必须是 0 到 100 之间的数值。";
+    return errors.invalidAvailabilityPercentage;
   }
   if (
     error.path === "duration" ||
     error.path === "period" ||
     error.path === "bandwidth"
   ) {
-    return "作为除数的时间或带宽必须大于零，其他输入不能为负数。";
+    return errors.invalidDivisor;
   }
-  if (error.code === "UNSUPPORTED_VALUE") return "所选单位或计算类别不受支持。";
-  return "输入格式无效，数值不能为负数。";
+  if (error.code === "UNSUPPORTED_VALUE") return errors.unsupportedValue;
+  return errors.invalidInput;
 }
 
 export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = networkCalculatorCopyFor(locale);
+  const unitNames = networkCalculatorUnitNamesFor(locale);
   const [settings, setSettings] = React.useState<NetworkSettings>(
     defaultSettings.bandwidth,
   );
@@ -645,7 +580,7 @@ export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
     toast.success(copy.downloaded);
   }
 
-  const definitions = inputDefinitions(settings, locale);
+  const definitions = inputDefinitions(settings, copy);
   const editableDefinitions = definitions.filter(
     (definition) => definition.placeholder,
   );
@@ -691,7 +626,9 @@ export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
 
       <p className="flex items-start gap-2 border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-        {copy.precisionNotice}
+        {formatLocalizedCopy(copy.precisionNotice, {
+          digits: networkResultSignificantDigits,
+        })}
       </p>
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
@@ -748,7 +685,7 @@ export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
                     <SelectContent>
                       {networkUnitCatalog[definition.unitKind].map((unit) => (
                         <SelectItem key={unit.id} value={unit.id}>
-                          {unitLabel(unit.id, locale)}
+                          {unitLabel(unit.id, unitNames)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -806,7 +743,7 @@ export function NetworkCalculatorWorkbench({ locale }: { locale: Locale }) {
             </p>
           ) : (
             <div className="grid gap-3">
-              {resultRows(result, locale).map((row) => (
+              {resultRows(result, copy).map((row) => (
                 <label key={row.label} className="flex flex-col gap-2">
                   <span className="text-xs font-semibold">{row.label}</span>
                   <Input
