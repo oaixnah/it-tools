@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { textDiffCopyFor } from "@/lib/i18n/tool-copy/text-diff";
 import type {
   TextDiffGranularity,
   TextDiffRequest,
@@ -70,7 +72,7 @@ export function TextDiffTool({
   locale: Locale;
   executor?: ToolExecutor<TextDiffRequest, TextDiffResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = textDiffCopyFor(locale);
   const [left, setLeft] = React.useState(leftExample);
   const [right, setRight] = React.useState(rightExample);
   const [leftFileName, setLeftFileName] = React.useState("old.js");
@@ -254,44 +256,41 @@ export function TextDiffTool({
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
       <div className="bg-card flex flex-wrap items-center gap-3 border-b p-2 text-xs">
         <label className="inline-flex items-center gap-1">
-          <span className="shrink-0">{zh ? "差异粒度" : "Granularity"}</span>
+          <span className="shrink-0">{copy.granularity}</span>
           <Select
             value={granularity}
             onValueChange={(value) =>
               setGranularity(value as TextDiffGranularity)
             }
           >
-            <SelectTrigger
-              aria-label={zh ? "差异粒度" : "Granularity"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.granularity} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="line">{zh ? "行级" : "Lines"}</SelectItem>
-              <SelectItem value="word">{zh ? "词级" : "Words"}</SelectItem>
+              <SelectItem value="line">{copy.lines}</SelectItem>
+              <SelectItem value="word">{copy.words}</SelectItem>
             </SelectContent>
           </Select>
         </label>
         <label className={compactCheckboxLabelClasses}>
           <Checkbox
-            aria-label={zh ? "忽略空白" : "Ignore whitespace"}
+            aria-label={copy.ignoreWhitespace}
             checked={ignoreWhitespace}
             onCheckedChange={(checked) => setIgnoreWhitespace(checked === true)}
           />
-          <span>{zh ? "忽略空白" : "Ignore whitespace"}</span>
+          <span>{copy.ignoreWhitespace}</span>
         </label>
         <label className={compactCheckboxLabelClasses}>
           <Checkbox
-            aria-label={zh ? "忽略大小写" : "Ignore case"}
+            aria-label={copy.ignoreCase}
             checked={ignoreCase}
             onCheckedChange={(checked) => setIgnoreCase(checked === true)}
           />
-          <span>{zh ? "忽略大小写" : "Ignore case"}</span>
+          <span>{copy.ignoreCase}</span>
         </label>
         <Button size="sm" variant="outline" onClick={swap}>
           <ArrowLeftRight />
-          {zh ? "交换" : "Swap"}
+          {copy.swap}
         </Button>
         <Button
           size="sm"
@@ -299,7 +298,7 @@ export function TextDiffTool({
           onClick={() => void compare()}
         >
           <Play />
-          {zh ? "比较" : "Compare"}
+          {copy.compare}
         </Button>
         {running ? (
           <Button
@@ -311,7 +310,7 @@ export function TextDiffTool({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
       </div>
@@ -321,13 +320,7 @@ export function TextDiffTool({
           const fileName = side === "left" ? leftFileName : rightFileName;
           const fileRef = side === "left" ? leftFileRef : rightFileRef;
           const label =
-            side === "left"
-              ? zh
-                ? "原始文本"
-                : "Original"
-              : zh
-                ? "新文本"
-                : "Changed";
+            side === "left" ? copy.originalLabel : copy.changedLabel;
           return (
             <section key={side} className="flex min-h-[300px] flex-col">
               <div className="bg-muted/35 flex min-h-10 items-center border-b px-3">
@@ -343,14 +336,14 @@ export function TextDiffTool({
                   onClick={() => fileRef.current?.click()}
                 >
                   <FileUp />
-                  {zh ? "上传" : "Upload"}
+                  {copy.upload}
                 </Button>
                 <input
                   ref={fileRef}
                   className="sr-only"
                   type="file"
                   accept={getStrictTextFileAccept(diffFilePolicy)}
-                  aria-label={`${side} ${zh ? "上传" : "upload"}`}
+                  aria-label={formatLocalizedCopy(copy.uploadSide, { side })}
                   onChange={(event) => void upload(side, event)}
                 />
               </div>
@@ -388,9 +381,7 @@ export function TextDiffTool({
       {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
       <section className="min-h-[300px] flex-1">
         <div className="bg-muted/35 flex min-h-10 flex-wrap items-center gap-3 border-b px-3 text-xs">
-          <span className="font-semibold">
-            {zh ? "差异结果" : "Diff result"}
-          </span>
+          <span className="font-semibold">{copy.diffResult}</span>
           {result ? (
             <>
               <span className="text-emerald-700 dark:text-emerald-300">
@@ -412,7 +403,7 @@ export function TextDiffTool({
                   onClick={() => void copyText(result.patch, locale)}
                 >
                   <Clipboard />
-                  {zh ? "复制补丁" : "Copy patch"}
+                  {copy.copyPatch}
                 </Button>
                 <Button
                   size="sm"
@@ -422,7 +413,7 @@ export function TextDiffTool({
                   }
                 >
                   <Download />
-                  {zh ? "下载补丁" : "Download patch"}
+                  {copy.downloadPatch}
                 </Button>
               </span>
             </>
@@ -430,7 +421,7 @@ export function TextDiffTool({
         </div>
         <pre
           role="region"
-          aria-label={zh ? "差异结果" : "Diff result"}
+          aria-label={copy.diffResult}
           className="max-h-[480px] overflow-auto p-3 font-mono text-xs leading-5 whitespace-pre-wrap"
         >
           {result?.segments.map((segment, index) => (
@@ -452,13 +443,7 @@ export function TextDiffTool({
         locale={locale}
         open={pendingImport !== null}
         targetLabel={
-          pendingImport?.side === "right"
-            ? zh
-              ? "新文本"
-              : "Changed text"
-            : zh
-              ? "原始文本"
-              : "Original text"
+          pendingImport?.side === "right" ? copy.changedText : copy.originalText
         }
         onCancel={() => setPendingImport(null)}
         onReplace={() => {

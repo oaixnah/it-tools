@@ -16,6 +16,10 @@ import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provide
 import { Button } from "@/components/ui/button";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  markdownWorkbenchCopyFor,
+  type MarkdownWorkbenchCopy,
+} from "@/lib/i18n/tool-copy/markdown-workbench";
 import type {
   MarkdownRequest,
   MarkdownResponse,
@@ -81,56 +85,7 @@ const htmlFilePolicy = {
   mimeTypes: ["text/html", "text/plain"],
 } as const satisfies StrictTextFilePolicy;
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    preview: zh ? "预览" : "Preview",
-    convert: zh ? "转换" : "Convert",
-    rendered: zh ? "渲染结果" : "Rendered",
-    outline: zh ? "目录" : "Outline",
-    markdown: "Markdown",
-    html: "HTML",
-    markdownToHtml: "Markdown → HTML",
-    htmlToMarkdown: "HTML → Markdown",
-    example: zh ? "示例" : "Example",
-    upload: zh ? "上传" : "Upload",
-    clear: zh ? "清空" : "Clear",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载" : "Download",
-    editHistory: zh ? "编辑历史" : "Edit history",
-    undo: zh ? "撤销" : "Undo",
-    redo: zh ? "重做" : "Redo",
-    run: zh ? "转换为 Markdown" : "Convert to Markdown",
-    cancel: zh ? "取消" : "Cancel",
-    updating: zh ? "正在更新安全预览…" : "Updating safe preview…",
-    emptyPreview: zh
-      ? "输入 Markdown 后将在这里显示安全预览。"
-      : "Enter Markdown to see a safe preview.",
-    emptyOutline: zh ? "文档中还没有标题。" : "No headings in this document.",
-    emptyHtml: zh
-      ? "生成的 HTML 源码将在这里显示。"
-      : "Generated HTML source appears here.",
-    emptyMarkdown: zh
-      ? "转换后的 Markdown 将在这里显示。"
-      : "Converted Markdown appears here.",
-    fileError: zh ? "无法读取该文本文件。" : "Could not read the text file.",
-    conversionError: zh
-      ? "转换文档时发生错误。"
-      : "Could not convert the document.",
-    blockedHtml: zh
-      ? "原始 HTML 已从渲染结果中移除。"
-      : "Raw HTML was removed from the rendered output.",
-    blockedMedia: zh
-      ? "图片在私密预览中显示为占位符，不会自动联网加载。"
-      : "Images are placeholders in the private preview and are not fetched.",
-    blockedElements: zh
-      ? "不安全或不支持的 HTML 元素已移除。"
-      : "Unsafe or unsupported HTML elements were removed.",
-  };
-}
-
-function warningText(warning: ToolWarning, locale: Locale) {
-  const copy = copyFor(locale);
+function warningText(warning: ToolWarning, copy: MarkdownWorkbenchCopy) {
   if (warning.code === "RAW_HTML_REMOVED") return copy.blockedHtml;
   if (warning.code === "REMOTE_MEDIA_BLOCKED") return copy.blockedMedia;
   if (warning.code === "UNSUPPORTED_HTML_REMOVED") return copy.blockedElements;
@@ -161,7 +116,7 @@ export function MarkdownWorkbench({
   locale: Locale;
   executor?: ToolExecutor<MarkdownRequest, MarkdownResponse>;
 }) {
-  const copy = copyFor(locale);
+  const copy = markdownWorkbenchCopyFor(locale);
   const [mainTab, setMainTab] = React.useState<MainTab>("preview");
   const [previewView, setPreviewView] = React.useState<PreviewView>("rendered");
   const [direction, setDirection] =
@@ -483,7 +438,7 @@ export function MarkdownWorkbench({
           role="status"
         >
           {allWarnings.map((warning) => (
-            <p key={warning.code}>{warningText(warning, locale)}</p>
+            <p key={warning.code}>{warningText(warning, copy)}</p>
           ))}
         </div>
       ) : null}
@@ -525,11 +480,7 @@ export function MarkdownWorkbench({
                 type="file"
                 className="sr-only"
                 accept={getStrictTextFileAccept(markdownFilePolicy)}
-                aria-label={
-                  locale === "zh"
-                    ? "上传 Markdown 文件"
-                    : "Upload Markdown file"
-                }
+                aria-label={copy.uploadMarkdownAria}
                 onChange={(event) => void uploadMarkdown(event)}
               />
               <Button
@@ -811,9 +762,7 @@ export function MarkdownWorkbench({
                     type="file"
                     className="sr-only"
                     accept={getStrictTextFileAccept(htmlFilePolicy)}
-                    aria-label={
-                      locale === "zh" ? "上传 HTML 文件" : "Upload HTML file"
-                    }
+                    aria-label={copy.uploadHtmlAria}
                     onChange={(event) => void uploadHtml(event)}
                   />
                   <Button
@@ -924,12 +873,8 @@ export function MarkdownWorkbench({
         open={pendingImport !== null}
         targetLabel={
           pendingImport?.target === "html"
-            ? locale === "zh"
-              ? "HTML 输入"
-              : "HTML input"
-            : locale === "zh"
-              ? "Markdown 输入"
-              : "Markdown input"
+            ? copy.htmlInputTarget
+            : copy.markdownInputTarget
         }
         onCancel={() => setPendingImport(null)}
         onReplace={() => {

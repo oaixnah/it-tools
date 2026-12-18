@@ -15,6 +15,11 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  unicodeInspectorCopyFor,
+  unicodeInspectorModeLabelsFor,
+} from "@/lib/i18n/tool-copy/unicode-inspector";
 import type {
   UnicodeToolRequest,
   UnicodeToolResponse,
@@ -35,7 +40,8 @@ export function UnicodeInspector({
   locale: Locale;
   executor?: ToolExecutor<UnicodeToolRequest, UnicodeToolResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = unicodeInspectorCopyFor(locale);
+  const modeLabels = unicodeInspectorModeLabelsFor(locale);
   const [mode, setMode] = React.useState<Mode>("lookup");
   const [query, setQuery] = React.useState("U+0041");
   const [text, setText] = React.useState("safe\u00A0text\u202Ehidden");
@@ -105,7 +111,7 @@ export function UnicodeInspector({
     else if (mode === "inspect") request = { kind: mode, text };
     else {
       if (!fileBytes) {
-        setError(zh ? "请选择一个文件。" : "Choose a file first.");
+        setError(copy.fileRequired);
         return;
       }
       request = { kind: mode, bytes: new Uint8Array(fileBytes), fileName };
@@ -162,7 +168,7 @@ export function UnicodeInspector({
       setResult(null);
       setError(null);
     } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
+      toast.error(copy.fileReadError);
     }
   }
 
@@ -173,9 +179,9 @@ export function UnicodeInspector({
       <div className="bg-card flex flex-wrap items-center gap-2 border-b p-2">
         {(
           [
-            ["lookup", zh ? "字符查询" : "Character lookup"],
-            ["inspect", zh ? "不可见字符" : "Invisible characters"],
-            ["detect-encoding", zh ? "编码检测" : "Encoding detection"],
+            ["lookup", modeLabels.lookup],
+            ["inspect", modeLabels.inspect],
+            ["detect-encoding", modeLabels["detect-encoding"]],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -192,9 +198,7 @@ export function UnicodeInspector({
       <div className="bg-muted/20 flex flex-wrap items-center gap-2 border-b p-3">
         {mode === "lookup" ? (
           <Input
-            aria-label={
-              zh ? "字符、码点或名称" : "Character, code point, or name"
-            }
+            aria-label={copy.queryAria}
             className="min-w-64 flex-1 px-3 text-sm"
             controlSize="sm"
             value={query}
@@ -202,11 +206,7 @@ export function UnicodeInspector({
               setQuery(event.target.value);
               setResult(null);
             }}
-            placeholder={
-              zh
-                ? "例如 A、U+0041、65 或 LATIN CAPITAL"
-                : "For example A, U+0041, 65, or LATIN CAPITAL"
-            }
+            placeholder={copy.queryPlaceholder}
           />
         ) : null}
         {mode === "detect-encoding" ? (
@@ -217,17 +217,17 @@ export function UnicodeInspector({
               onClick={() => fileRef.current?.click()}
             >
               <FileUp />
-              {zh ? "选择文件" : "Choose file"}
+              {copy.chooseFile}
             </Button>
             <input
               ref={fileRef}
               type="file"
               className="sr-only"
-              aria-label={zh ? "上传待检测文件" : "Upload file to detect"}
+              aria-label={copy.uploadAria}
               onChange={(event) => void upload(event)}
             />
             <span className="text-muted-foreground text-xs">
-              {fileName || (zh ? "尚未选择文件" : "No file selected")}
+              {fileName || copy.noFileSelected}
               {fileBytes
                 ? ` · ${fileBytes.byteLength.toLocaleString()} bytes`
                 : ""}
@@ -240,13 +240,7 @@ export function UnicodeInspector({
           onClick={() => void run()}
         >
           <Play />
-          {mode === "lookup"
-            ? zh
-              ? "查询"
-              : "Lookup"
-            : zh
-              ? "分析"
-              : "Analyze"}
+          {mode === "lookup" ? copy.lookupAction : copy.analyzeAction}
         </Button>
         {running ? (
           <Button
@@ -258,7 +252,7 @@ export function UnicodeInspector({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
         <Button
@@ -268,7 +262,7 @@ export function UnicodeInspector({
           onClick={() => void copyText(report, locale)}
         >
           <Clipboard />
-          {zh ? "复制报告" : "Copy report"}
+          {copy.copyReport}
         </Button>
         <Button
           size="sm"
@@ -279,7 +273,7 @@ export function UnicodeInspector({
           }
         >
           <Download />
-          {zh ? "下载报告" : "Download report"}
+          {copy.downloadReport}
         </Button>
       </div>
       {error ? <ToolErrorAlert variant="inline">{error}</ToolErrorAlert> : null}
@@ -289,7 +283,7 @@ export function UnicodeInspector({
             id="unicode-inspect-input-label"
             className="mb-2 block text-xs font-semibold"
           >
-            {zh ? "待检查文本" : "Text to inspect"}
+            {copy.textToInspect}
           </span>
           <CodeEditor
             ariaLabelledBy="unicode-inspect-input-label"
@@ -306,24 +300,22 @@ export function UnicodeInspector({
         </section>
       ) : null}
       <section
-        aria-label={zh ? "Unicode 结果" : "Unicode results"}
+        aria-label={copy.resultsAria}
         className="flex-1 overflow-auto p-3"
       >
         {!result ? (
-          <p className="text-muted-foreground text-sm">
-            {zh ? "结果将在这里显示。" : "Results appear here."}
-          </p>
+          <p className="text-muted-foreground text-sm">{copy.resultsEmpty}</p>
         ) : null}
         {result?.kind === "lookup" ? (
           <div className="space-y-3">
             <p className="text-muted-foreground text-xs">
-              Unicode {result.unicodeVersion} · {result.results.length}{" "}
-              {zh ? "项" : "results"}
+              {formatLocalizedCopy(copy.lookupCount, {
+                version: result.unicodeVersion,
+                count: result.results.length,
+              })}
             </p>
             {result.results.length === 0 ? (
-              <p className="text-sm">
-                {zh ? "没有匹配结果。" : "No matching characters."}
-              </p>
+              <p className="text-sm">{copy.noMatches}</p>
             ) : null}
             <div className="grid gap-3 xl:grid-cols-2">
               {result.results.map((item) => (
@@ -344,7 +336,7 @@ export function UnicodeInspector({
                     {item.category} · {item.script} · {item.block}
                   </p>
                   <p>
-                    {zh ? "双向" : "Bidi"}: {item.bidiClass}
+                    {copy.bidi}: {item.bidiClass}
                   </p>
                   <p>
                     UTF-8: {item.utf8 || "—"} · UTF-16: {item.utf16}
@@ -355,7 +347,7 @@ export function UnicodeInspector({
                   </p>
                   {item.aliases.length ? (
                     <p>
-                      {zh ? "别名" : "Aliases"}: {item.aliases.join(", ")}
+                      {copy.aliases}: {item.aliases.join(", ")}
                     </p>
                   ) : null}
                 </article>
@@ -366,32 +358,30 @@ export function UnicodeInspector({
         {result?.kind === "inspect" ? (
           <div className="space-y-3">
             <p className="text-sm">
-              {zh ? "发现" : "Found"} {result.totalFindings.toLocaleString()} ·{" "}
+              {copy.found} {result.totalFindings.toLocaleString()} ·{" "}
               <span className="text-red-600">
-                {zh ? "高风险" : "high"} {result.counts.high}
+                {copy.highRisk} {result.counts.high}
               </span>{" "}
               ·{" "}
               <span className="text-amber-600">
-                {zh ? "中等" : "medium"} {result.counts.medium}
+                {copy.mediumRisk} {result.counts.medium}
               </span>{" "}
-              · {zh ? "提示" : "info"} {result.counts.info}
+              · {copy.infoRisk} {result.counts.info}
             </p>
             {result.truncated ? (
               <p role="status" className="text-xs text-amber-700">
-                {zh
-                  ? "明细仅显示前 10,000 项，统计仍为完整结果。"
-                  : "Only the first 10,000 findings are listed; totals remain complete."}
+                {copy.truncated}
               </p>
             ) : null}
             <label
               className="block text-xs font-semibold"
               htmlFor="unicode-escaped-text"
             >
-              {zh ? "可视化转义文本" : "Visible escaped text"}
+              {copy.visibleEscapedText}
             </label>
             <Textarea
               id="unicode-escaped-text"
-              aria-label={zh ? "可视化转义文本" : "Visible escaped text"}
+              aria-label={copy.visibleEscapedText}
               className="bg-muted/20 min-h-28 w-full font-mono text-sm"
               value={result.escapedText}
               readOnly
@@ -400,10 +390,10 @@ export function UnicodeInspector({
               <table className="w-full min-w-[720px] text-left text-xs">
                 <thead>
                   <tr className="border-b">
-                    <th className="p-2">{zh ? "位置" : "Position"}</th>
-                    <th className="p-2">{zh ? "字符" : "Character"}</th>
-                    <th className="p-2">{zh ? "风险" : "Risk"}</th>
-                    <th className="p-2">{zh ? "原因" : "Reason"}</th>
+                    <th className="p-2">{copy.position}</th>
+                    <th className="p-2">{copy.character}</th>
+                    <th className="p-2">{copy.risk}</th>
+                    <th className="p-2">{copy.reason}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -434,20 +424,14 @@ export function UnicodeInspector({
               <h2 className="font-semibold">{result.fileName}</h2>
               <p>
                 {result.byteLength.toLocaleString()} bytes · BOM:{" "}
-                {result.bom ?? (zh ? "无" : "none")} · UTF-8:{" "}
+                {result.bom ?? copy.bomNone} · UTF-8:{" "}
                 {result.strictUtf8
-                  ? zh
-                    ? "严格有效"
-                    : "strictly valid"
-                  : zh
-                    ? "无效"
-                    : "invalid"}
+                  ? copy.strictUtf8Valid
+                  : copy.strictUtf8Invalid}
               </p>
             </div>
             <div>
-              <h2 className="mb-2 font-semibold">
-                {zh ? "候选编码" : "Encoding candidates"}
-              </h2>
+              <h2 className="mb-2 font-semibold">{copy.candidates}</h2>
               <ol className="space-y-1">
                 {result.candidates.map((candidate) => (
                   <li
@@ -471,9 +455,7 @@ export function UnicodeInspector({
               </div>
             ) : null}
             <div>
-              <h2 className="mb-2 font-semibold">
-                {zh ? "十六进制预览" : "Hex preview"}
-              </h2>
+              <h2 className="mb-2 font-semibold">{copy.hexPreview}</h2>
               <pre className="bg-muted/30 overflow-wrap-anywhere rounded border p-3 text-xs whitespace-pre-wrap">
                 {result.hexPreview}
               </pre>

@@ -20,6 +20,10 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  textGeneratorCopyFor,
+  textGeneratorKindLabelsFor,
+} from "@/lib/i18n/tool-copy/text-generator";
 import type {
   TextGeneratorKind,
   TextGeneratorRequest,
@@ -93,16 +97,6 @@ const generatorSourceFilePolicy = {
   mimePrefixes: ["text/"],
 } as const satisfies StrictTextFilePolicy;
 
-function labels(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    slug: zh ? "Slug" : "Slug",
-    lorem: "Lorem Ipsum",
-    "ascii-art": "ASCII Art",
-    snippet: zh ? "编辑器片段" : "Editor snippet",
-  } satisfies Record<TextGeneratorKind, string>;
-}
-
 export function TextGenerator({
   locale,
   executor = textGeneratorWorkerExecutor,
@@ -110,7 +104,8 @@ export function TextGenerator({
   locale: Locale;
   executor?: ToolExecutor<TextGeneratorRequest, TextGeneratorResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = textGeneratorCopyFor(locale);
+  const kindLabels = textGeneratorKindLabelsFor(locale);
   const [kind, setKind] = React.useState<TextGeneratorKind>("slug");
   const [source, setSource] = React.useState("Privacy First IT Tools");
   const [sourceWasImported, setSourceWasImported] = React.useState(false);
@@ -143,8 +138,7 @@ export function TextGenerator({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const { recordSuccess, registerRestore } = useToolExecutionHistory();
-  const sourceLabel =
-    kind === "snippet" ? (zh ? "代码" : "Code") : zh ? "输入" : "Input";
+  const sourceLabel = kind === "snippet" ? copy.code : copy.input;
   const fileImport = useStrictTextFileImport({
     locale,
     value: source,
@@ -296,7 +290,7 @@ export function TextGenerator({
       startedAt,
       input: effectiveRequest,
       output: next.value,
-      detail: labels(locale)[kind],
+      detail: kindLabels[kind],
       snapshot: {
         version: 1,
         kind: "text-generator",
@@ -315,28 +309,23 @@ export function TextGenerator({
             variant={kind === item ? "default" : "outline"}
             onClick={() => selectKind(item)}
           >
-            {labels(locale)[item]}
+            {kindLabels[item]}
           </Button>
         ))}
       </div>
       <p className="text-muted-foreground border-b px-3 py-2 text-xs">
-        {zh
-          ? "生成引擎会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
-          : "The generation engine downloads on first online use and is then cached for offline use."}
+        {copy.offlineNotice}
       </p>
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-xs">
         {kind === "slug" ? (
           <>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "分隔符" : "Separator"}</span>
+              <span className="shrink-0">{copy.separator}</span>
               <Select
                 value={separator}
                 onValueChange={(value) => setSeparator(value as "-" | "_")}
               >
-                <SelectTrigger
-                  aria-label={zh ? "分隔符" : "Separator"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.separator} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -347,26 +336,24 @@ export function TextGenerator({
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "小写" : "Lowercase"}
+                aria-label={copy.lowercase}
                 checked={lowercase}
                 onCheckedChange={(checked) => setLowercase(checked === true)}
               />
-              <span>{zh ? "小写" : "Lowercase"}</span>
+              <span>{copy.lowercase}</span>
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "仅 ASCII" : "ASCII only"}
+                aria-label={copy.asciiOnly}
                 checked={asciiOnly}
                 onCheckedChange={(checked) => setAsciiOnly(checked === true)}
               />
-              <span>{zh ? "仅 ASCII" : "ASCII only"}</span>
+              <span>{copy.asciiOnly}</span>
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">
-                {zh ? "最大长度" : "Maximum length"}
-              </span>
+              <span className="shrink-0">{copy.maxLength}</span>
               <Input
-                aria-label={zh ? "最大长度" : "Maximum length"}
+                aria-label={copy.maxLength}
                 className="w-20"
                 controlSize="sm"
                 type="number"
@@ -381,34 +368,27 @@ export function TextGenerator({
         {kind === "lorem" ? (
           <>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "单位" : "Unit"}</span>
+              <span className="shrink-0">{copy.unit}</span>
               <Select
                 value={loremUnit}
                 onValueChange={(value) =>
                   setLoremUnit(value as typeof loremUnit)
                 }
               >
-                <SelectTrigger
-                  aria-label={zh ? "单位" : "Unit"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.unit} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="words">{zh ? "词" : "Words"}</SelectItem>
-                  <SelectItem value="sentences">
-                    {zh ? "句" : "Sentences"}
-                  </SelectItem>
-                  <SelectItem value="paragraphs">
-                    {zh ? "段" : "Paragraphs"}
-                  </SelectItem>
+                  <SelectItem value="words">{copy.words}</SelectItem>
+                  <SelectItem value="sentences">{copy.sentences}</SelectItem>
+                  <SelectItem value="paragraphs">{copy.paragraphs}</SelectItem>
                 </SelectContent>
               </Select>
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "数量" : "Count"}</span>
+              <span className="shrink-0">{copy.count}</span>
               <Input
-                aria-label={zh ? "数量" : "Count"}
+                aria-label={copy.count}
                 className="w-20"
                 controlSize="sm"
                 type="number"
@@ -418,9 +398,9 @@ export function TextGenerator({
               />
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "种子" : "Seed"}</span>
+              <span className="shrink-0">{copy.seed}</span>
               <Input
-                aria-label={zh ? "种子" : "Seed"}
+                aria-label={copy.seed}
                 className="w-auto"
                 controlSize="sm"
                 value={seed}
@@ -429,26 +409,23 @@ export function TextGenerator({
             </label>
             <label className={compactCheckboxLabelClasses}>
               <Checkbox
-                aria-label={zh ? "经典开头" : "Classic opening"}
+                aria-label={copy.classicStart}
                 checked={classicStart}
                 onCheckedChange={(checked) => setClassicStart(checked === true)}
               />
-              <span>{zh ? "经典开头" : "Classic opening"}</span>
+              <span>{copy.classicStart}</span>
             </label>
           </>
         ) : null}
         {kind === "ascii-art" ? (
           <>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "字体" : "Font"}</span>
+              <span className="shrink-0">{copy.font}</span>
               <Select
                 value={font}
                 onValueChange={(value) => setFont(value as typeof font)}
               >
-                <SelectTrigger
-                  aria-label={zh ? "字体" : "Font"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.font} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -461,9 +438,9 @@ export function TextGenerator({
               </Select>
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "宽度" : "Width"}</span>
+              <span className="shrink-0">{copy.width}</span>
               <Input
-                aria-label={zh ? "宽度" : "Width"}
+                aria-label={copy.width}
                 className="w-20"
                 controlSize="sm"
                 type="number"
@@ -478,15 +455,12 @@ export function TextGenerator({
         {kind === "snippet" ? (
           <>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "目标" : "Target"}</span>
+              <span className="shrink-0">{copy.target}</span>
               <Select
                 value={target}
                 onValueChange={(value) => setTarget(value as typeof target)}
               >
-                <SelectTrigger
-                  aria-label={zh ? "目标" : "Target"}
-                  controlSize="sm"
-                >
+                <SelectTrigger aria-label={copy.target} controlSize="sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -497,9 +471,9 @@ export function TextGenerator({
               </Select>
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "名称" : "Name"}</span>
+              <span className="shrink-0">{copy.name}</span>
               <Input
-                aria-label={zh ? "名称" : "Name"}
+                aria-label={copy.name}
                 className="w-auto"
                 controlSize="sm"
                 value={name}
@@ -507,9 +481,9 @@ export function TextGenerator({
               />
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "触发词" : "Trigger"}</span>
+              <span className="shrink-0">{copy.trigger}</span>
               <Input
-                aria-label={zh ? "触发词" : "Trigger"}
+                aria-label={copy.trigger}
                 className="w-auto"
                 controlSize="sm"
                 value={prefix}
@@ -517,9 +491,9 @@ export function TextGenerator({
               />
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "作用域" : "Scope"}</span>
+              <span className="shrink-0">{copy.scope}</span>
               <Input
-                aria-label={zh ? "作用域" : "Scope"}
+                aria-label={copy.scope}
                 className="w-auto"
                 controlSize="sm"
                 value={scope}
@@ -527,9 +501,9 @@ export function TextGenerator({
               />
             </label>
             <label className="inline-flex items-center gap-1">
-              <span className="shrink-0">{zh ? "描述" : "Description"}</span>
+              <span className="shrink-0">{copy.description}</span>
               <Input
-                aria-label={zh ? "描述" : "Description"}
+                aria-label={copy.description}
                 className="w-auto"
                 controlSize="sm"
                 value={description}
@@ -546,21 +520,21 @@ export function TextGenerator({
               onClick={() => fileRef.current?.click()}
             >
               <FileUp />
-              {zh ? "上传" : "Upload"}
+              {copy.upload}
             </Button>
             <input
               ref={fileRef}
               type="file"
               className="sr-only"
               accept={fileImport.accept}
-              aria-label={zh ? "上传文本文件" : "Upload text file"}
+              aria-label={copy.uploadAria}
               onChange={(event) => void fileImport.upload(event)}
             />
           </>
         ) : null}
         <Button size="sm" disabled={running} onClick={() => void generate()}>
           <Play />
-          {zh ? "生成" : "Generate"}
+          {copy.generate}
         </Button>
         {running ? (
           <Button
@@ -572,7 +546,7 @@ export function TextGenerator({
             }}
           >
             <Square />
-            {zh ? "取消" : "Cancel"}
+            {copy.cancel}
           </Button>
         ) : null}
       </div>
@@ -586,20 +560,10 @@ export function TextGenerator({
             className="mb-2 text-xs font-semibold"
             id="text-generator-input-label"
           >
-            {kind === "snippet"
-              ? zh
-                ? "代码"
-                : "Code"
-              : zh
-                ? "输入"
-                : "Input"}
+            {kind === "snippet" ? copy.code : copy.input}
           </label>
           {kind === "lorem" ? (
-            <p className="text-muted-foreground text-sm">
-              {zh
-                ? "设置参数后生成确定性的占位文本。"
-                : "Choose parameters to generate deterministic placeholder text."}
-            </p>
+            <p className="text-muted-foreground text-sm">{copy.loremHint}</p>
           ) : (
             <CodeEditor
               ariaLabelledBy="text-generator-input-label"
@@ -624,7 +588,7 @@ export function TextGenerator({
               className="mr-auto text-xs font-semibold"
               htmlFor="text-generator-output"
             >
-              {zh ? "生成结果" : "Generated output"}
+              {copy.generatedOutput}
             </label>
             <Button
               size="sm"
@@ -633,7 +597,7 @@ export function TextGenerator({
               onClick={() => void copyText(result?.text ?? "", locale)}
             >
               <Clipboard />
-              {zh ? "复制" : "Copy"}
+              {copy.copy}
             </Button>
             <Button
               size="sm"
@@ -645,16 +609,16 @@ export function TextGenerator({
               }
             >
               <Download />
-              {zh ? "下载" : "Download"}
+              {copy.download}
             </Button>
           </div>
           <Textarea
             id="text-generator-output"
-            aria-label={zh ? "生成结果" : "Generated output"}
+            aria-label={copy.generatedOutput}
             className="bg-muted/20 min-h-72 flex-1 resize-none font-mono text-sm"
             value={result?.text ?? ""}
             readOnly
-            placeholder={zh ? "结果将在这里显示" : "Output appears here"}
+            placeholder={copy.outputPlaceholder}
           />
         </section>
       </div>

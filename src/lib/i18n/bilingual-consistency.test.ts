@@ -45,7 +45,9 @@ import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-man
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
 import { llmTokenizerCopyBundle } from "./tool-copy/llm-tokenizer";
+import { markdownWorkbenchCopyBundle } from "./tool-copy/markdown-workbench";
 import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
+import { mergeConflictResolverCopyBundle } from "./tool-copy/merge-conflict-resolver";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
 import { openAiDefinitionCopyBundle } from "./tool-copy/openai-definition";
 import { pdfMergerCopyBundle } from "./tool-copy/pdf-merger";
@@ -68,12 +70,15 @@ import { selfSignedCertificateGeneratorCopyBundle } from "./tool-copy/self-signe
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
+import { textDiffCopyBundle } from "./tool-copy/text-diff";
 import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspector";
+import { textGeneratorCopyBundle } from "./tool-copy/text-generator";
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
 import { timeZoneConverterCopyBundle } from "./tool-copy/time-zone-converter";
 import { tokenCostEstimatorCopyBundle } from "./tool-copy/token-cost-estimator";
+import { unicodeInspectorCopyBundle } from "./tool-copy/unicode-inspector";
 import { unixTimeConverterCopyBundle } from "./tool-copy/unix-time-converter";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
@@ -440,6 +445,11 @@ describe("bilingual copy consistency", () => {
       dateDifference: dateDifferenceCopyBundle,
       timeZoneConverter: timeZoneConverterCopyBundle,
       unixTimeConverter: unixTimeConverterCopyBundle,
+      textDiff: textDiffCopyBundle,
+      mergeConflictResolver: mergeConflictResolverCopyBundle,
+      markdownWorkbench: markdownWorkbenchCopyBundle,
+      textGenerator: textGeneratorCopyBundle,
+      unicodeInspector: unicodeInspectorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {
