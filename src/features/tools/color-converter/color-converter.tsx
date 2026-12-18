@@ -27,6 +27,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  colorConverterCopyFor,
+  colorConverterErrorCopyFor,
+  type ColorConverterCopy,
+} from "@/lib/i18n/tool-copy/color-converter";
 import { convertColor } from "@/lib/tools/color-converter/transform";
 import type {
   ColorConversionRequest,
@@ -68,62 +73,6 @@ function initialState(): ColorState {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    model: zh ? "输入颜色模型" : "Input color model",
-    convert: zh ? "转换" : "Convert",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "结构化输入" : "Structured input",
-    result: zh ? "转换结果" : "Conversion result",
-    preview: zh ? "颜色预览" : "Color preview",
-    empty: zh
-      ? "输入颜色并点击转换后，将在这里显示六种颜色表示。"
-      : "Enter a color and choose Convert to see all six representations.",
-    alpha: zh ? "Alpha（0–1）" : "Alpha (0–1)",
-    hex: "HEX",
-    embeddedAlpha: zh
-      ? "四位或八位 HEX 中的 Alpha 优先于单独的 Alpha 字段。"
-      : "Alpha embedded in four- or eight-digit HEX takes precedence.",
-    cmykNotice: zh
-      ? "CMYK 是无 ICC 配置的通用数学近似；超出 sRGB 色域的 OKLCH 会被阻止，不会静默裁剪。"
-      : "CMYK is a generic mathematical approximation without an ICC profile. Out-of-sRGB OKLCH input is blocked instead of silently clipped.",
-    copy: zh ? "复制" : "Copy",
-    copyCss: zh ? "复制 CSS" : "Copy CSS",
-    copyJson: zh ? "复制 JSON" : "Copy JSON",
-    downloadCss: zh ? "下载 CSS" : "Download CSS",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    fields: {
-      r: "R (0–255)",
-      g: "G (0–255)",
-      b: "B (0–255)",
-      h: zh ? "H（0–360°）" : "H (0–360°)",
-      s: "S (0–100%)",
-      l: "L (0–100%)",
-      v: "V (0–100%)",
-      c: "C (0–100%)",
-      m: "M (0–100%)",
-      y: "Y (0–100%)",
-      k: "K (0–100%)",
-      oklchL: "L (0–1)",
-      oklchC: zh ? "C（≥ 0）" : "C (≥ 0)",
-    },
-    errors: {
-      empty: zh ? "请输入值。" : "Enter a value.",
-      number: zh ? "请输入有限十进制数。" : "Enter a finite decimal number.",
-      range: zh ? "输入值超出允许范围。" : "The value is outside its range.",
-      hex: zh
-        ? "请使用 #RGB、#RGBA、#RRGGBB 或 #RRGGBBAA。"
-        : "Use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA.",
-      gamut: zh
-        ? "此 OKLCH 颜色超出 sRGB 色域；未进行裁剪。"
-        : "This OKLCH color is outside the sRGB gamut; no clipping was applied.",
-    },
-  };
-}
-
 function fieldNames(request: ColorConversionRequest) {
   switch (request.model) {
     case "hex":
@@ -141,11 +90,7 @@ function fieldNames(request: ColorConversionRequest) {
   }
 }
 
-function labelFor(
-  model: ColorModel,
-  field: string,
-  copy: ReturnType<typeof copyFor>,
-) {
+function labelFor(model: ColorModel, field: string, copy: ColorConverterCopy) {
   if (model === "hex") return copy.hex;
   if (model === "oklch" && field === "l") return copy.fields.oklchL;
   if (model === "oklch" && field === "c") return copy.fields.oklchC;
@@ -231,19 +176,19 @@ function outputRows(result: ColorConversionResult) {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
+  const errors = colorConverterErrorCopyFor(locale);
   if (error.path === "hex.hex" && error.code === "INVALID_INPUT")
-    return copy.errors.hex;
+    return errors.hex;
   if (error.path === "oklch.c" && error.code === "UNSUPPORTED_VALUE")
-    return copy.errors.gamut;
-  if (error.code === "EMPTY_INPUT") return copy.errors.empty;
-  if (error.code === "INVALID_INPUT") return copy.errors.number;
-  if (error.code === "UNSUPPORTED_VALUE") return copy.errors.range;
+    return errors.gamut;
+  if (error.code === "EMPTY_INPUT") return errors.empty;
+  if (error.code === "INVALID_INPUT") return errors.number;
+  if (error.code === "UNSUPPORTED_VALUE") return errors.range;
   return error.message;
 }
 
 export function ColorConverter({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = colorConverterCopyFor(locale);
   const [model, setModel] = React.useState<ColorModel>("hex");
   const [state, setState] = React.useState<ColorState>(initialState);
   const [result, setResult] = React.useState<ColorConversionResult | null>(

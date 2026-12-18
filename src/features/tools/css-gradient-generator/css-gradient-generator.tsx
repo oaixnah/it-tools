@@ -28,6 +28,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  cssGradientGeneratorCopyFor,
+  cssGradientGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/css-gradient-generator";
 import { generateCssGradient } from "@/lib/tools/css-gradient-generator/transform";
 import type {
   CssGradientRequest,
@@ -64,80 +69,12 @@ const radialPositions: RadialGradientPosition[] = [
   "top-left",
 ];
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
+function viewCopy(ui: ReturnType<typeof cssGradientGeneratorCopyFor>) {
   return {
-    generate: zh ? "生成渐变" : "Generate gradient",
-    sample: zh ? "载入示例" : "Load sample",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "渐变设置" : "Gradient settings",
-    type: zh ? "渐变类型" : "Gradient type",
-    linear: zh ? "线性" : "Linear",
-    radial: zh ? "径向" : "Radial",
-    angle: zh ? "角度（0–360°）" : "Angle (0–360°)",
-    shape: zh ? "径向形状" : "Radial shape",
-    circle: zh ? "圆形" : "Circle",
-    ellipse: zh ? "椭圆" : "Ellipse",
-    position: zh ? "径向位置" : "Radial position",
-    stops: zh ? "色标（2–12）" : "Color stops (2–12)",
-    stop: (index: number) => (zh ? `色标 ${index}` : `Stop ${index}`),
-    color: zh ? "HEX 颜色" : "HEX color",
-    stopPosition: zh ? "位置（%）" : "Position (%)",
-    removeStop: zh ? "移除色标" : "Remove stop",
-    addStop: zh ? "添加色标" : "Add stop",
-    sortingNotice: zh
-      ? "生成时按位置稳定排序；同位置色标保留输入顺序，可生成硬边。"
-      : "Stops are stably sorted by position. Equal positions preserve input order for hard edges.",
-    result: zh ? "生成结果" : "Generated gradient",
-    empty: zh
-      ? "设置渐变类型和至少两个色标后生成预览。"
-      : "Set a gradient type and at least two stops to generate a preview.",
-    preview: zh ? "渐变预览" : "Gradient preview",
-    normalizedStops: zh ? "规范化色标顺序" : "Normalized stop order",
+    ...ui,
+    stop: (index: number) => formatLocalizedCopy(ui.stop, { index }),
     sourceStop: (index: number) =>
-      zh ? `原色标 ${index}` : `Source stop ${index}`,
-    copyCss: zh ? "复制 CSS" : "Copy CSS",
-    copyJson: zh ? "复制 JSON" : "Copy JSON",
-    downloadCss: zh ? "下载 CSS" : "Download CSS",
-    downloadJson: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    positions: {
-      center: zh ? "居中" : "Center",
-      top: zh ? "顶部" : "Top",
-      "top-right": zh ? "右上" : "Top right",
-      right: zh ? "右侧" : "Right",
-      "bottom-right": zh ? "右下" : "Bottom right",
-      bottom: zh ? "底部" : "Bottom",
-      "bottom-left": zh ? "左下" : "Bottom left",
-      left: zh ? "左侧" : "Left",
-      "top-left": zh ? "左上" : "Top left",
-    } satisfies Record<RadialGradientPosition, string>,
-    errors: {
-      type: zh ? "请选择支持的渐变类型。" : "Choose a supported gradient type.",
-      angleEmpty: zh ? "请输入角度。" : "Enter an angle.",
-      angleInvalid: zh
-        ? "角度必须是有限十进制数。"
-        : "Enter a finite decimal angle.",
-      angleRange: zh
-        ? "角度必须在 0 到 360 之间。"
-        : "The angle must be between 0 and 360.",
-      shape: zh ? "请选择支持的径向形状。" : "Choose a supported radial shape.",
-      radialPosition: zh
-        ? "请选择支持的径向位置。"
-        : "Choose a supported radial position.",
-      stopCount: zh ? "请使用 2 到 12 个色标。" : "Use between 2 and 12 stops.",
-      colorEmpty: zh ? "请输入色标颜色。" : "Enter a stop color.",
-      colorInvalid: zh
-        ? "请使用 #RGB、#RGBA、#RRGGBB 或 #RRGGBBAA。"
-        : "Use #RGB, #RGBA, #RRGGBB, or #RRGGBBAA.",
-      positionEmpty: zh ? "请输入色标位置。" : "Enter a stop position.",
-      positionInvalid: zh
-        ? "色标位置必须是有限十进制数。"
-        : "Enter a finite decimal stop position.",
-      positionRange: zh
-        ? "色标位置必须在 0 到 100 之间。"
-        : "The stop position must be between 0 and 100.",
-    },
+      formatLocalizedCopy(ui.sourceStop, { index }),
   };
 }
 
@@ -168,25 +105,25 @@ function isGradientRequest(value: unknown): value is CssGradientRequest {
 }
 
 function localizedError(error: ToolError, locale: Locale) {
-  const copy = copyFor(locale);
-  if (error.path === "kind") return copy.errors.type;
-  if (error.path === "shape") return copy.errors.shape;
-  if (error.path === "position") return copy.errors.radialPosition;
-  if (error.path === "stops") return copy.errors.stopCount;
+  const errors = cssGradientGeneratorErrorCopyFor(locale);
+  if (error.path === "kind") return errors.type;
+  if (error.path === "shape") return errors.shape;
+  if (error.path === "position") return errors.radialPosition;
+  if (error.path === "stops") return errors.stopCount;
   if (error.path === "angle") {
-    if (error.code === "EMPTY_INPUT") return copy.errors.angleEmpty;
-    if (error.code === "INVALID_INPUT") return copy.errors.angleInvalid;
-    return copy.errors.angleRange;
+    if (error.code === "EMPTY_INPUT") return errors.angleEmpty;
+    if (error.code === "INVALID_INPUT") return errors.angleInvalid;
+    return errors.angleRange;
   }
   if (error.path?.endsWith(".color")) {
     return error.code === "EMPTY_INPUT"
-      ? copy.errors.colorEmpty
-      : copy.errors.colorInvalid;
+      ? errors.colorEmpty
+      : errors.colorInvalid;
   }
   if (error.path?.endsWith(".position")) {
-    if (error.code === "EMPTY_INPUT") return copy.errors.positionEmpty;
-    if (error.code === "INVALID_INPUT") return copy.errors.positionInvalid;
-    return copy.errors.positionRange;
+    if (error.code === "EMPTY_INPUT") return errors.positionEmpty;
+    if (error.code === "INVALID_INPUT") return errors.positionInvalid;
+    return errors.positionRange;
   }
   return error.message;
 }
@@ -203,7 +140,7 @@ function clearedRequest(): CssGradientRequest {
 }
 
 export function CssGradientGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = viewCopy(cssGradientGeneratorCopyFor(locale));
   const [request, setRequest] =
     React.useState<CssGradientRequest>(sampleRequest);
   const [result, setResult] = React.useState<CssGradientResult | null>(null);
