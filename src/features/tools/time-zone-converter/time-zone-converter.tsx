@@ -43,6 +43,12 @@ import {
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import { TimeZonePicker } from "@/features/tools/time-zone-picker";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  timeZoneConverterCopyFor,
+  timeZoneConverterErrorCopyFor,
+  type TimeZoneConverterCopy,
+} from "@/lib/i18n/tool-copy/time-zone-converter";
 import {
   convertTimeZone,
   listSupportedTimeZones,
@@ -67,65 +73,6 @@ interface SafeSettings {
   sourceTimeZone: string;
   targetTimeZones: string[];
   disambiguation: TimeZoneDisambiguation;
-}
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    sourceTimeZone: zh ? "来源时区" : "Source time zone",
-    targetTimeZones: zh ? "目标时区" : "Target time zones",
-    targetCount: (count: number) =>
-      zh
-        ? `选择目标时区（${count}/${timeZoneTargetLimit}）`
-        : `Select target time zones (${count}/${timeZoneTargetLimit})`,
-    searchTimeZones: zh ? "搜索 IANA 时区…" : "Search IANA time zones…",
-    noTimeZone: zh ? "没有匹配的时区。" : "No matching time zone.",
-    removeTimeZone: (timeZone: string) =>
-      zh ? `移除 ${timeZone}` : `Remove ${timeZone}`,
-    disambiguation: zh ? "重复时间策略" : "Repeated-time policy",
-    reject: zh ? "拒绝并显示候选" : "Reject and show candidates",
-    earlier: zh ? "使用较早时刻" : "Use earlier instant",
-    later: zh ? "使用较晚时刻" : "Use later instant",
-    localDateTime: zh ? "当地日期时间" : "Local date and time",
-    localDateTimePlaceholder: "YYYY-MM-DDTHH:mm[:ss[.SSS]]",
-    convert: zh ? "转换" : "Convert",
-    clear: zh ? "清空" : "Clear",
-    explicitNotice: zh
-      ? "来源与目标均为显式 IANA 时区；重复或不存在的当地时间不会被静默调整。"
-      : "Source and targets are explicit IANA time zones. Repeated or nonexistent local times are never adjusted silently.",
-    result: zh ? "转换结果" : "Conversion result",
-    emptyResult: zh
-      ? "输入当地日期时间并转换后，将在这里显示绝对时刻和各时区结果。"
-      : "Enter a local date and time to see the absolute instant and zoned results.",
-    absoluteInstant: zh ? "绝对时刻" : "Absolute instant",
-    epochMilliseconds: zh ? "Epoch 毫秒" : "Epoch milliseconds",
-    source: zh ? "来源" : "Source",
-    targets: zh ? "目标" : "Targets",
-    localTime: zh ? "当地时间" : "Local time",
-    utcOffset: zh ? "UTC offset" : "UTC offset",
-    offsetDateTime: zh ? "带 offset 时间" : "Offset date-time",
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    ambiguousTitle: zh ? "当地时间重复" : "Repeated local time",
-    ambiguousDescription: zh
-      ? "该当地时间对应两个绝对时刻。请选择较早或较晚候选，或更改策略后再次转换。"
-      : "This local time maps to two absolute instants. Choose the earlier or later candidate, or change the policy and convert again.",
-    candidate: (index: number) => (zh ? `候选 ${index}` : `Candidate ${index}`),
-    useEarlier: zh ? "使用较早候选" : "Use earlier candidate",
-    useLater: zh ? "使用较晚候选" : "Use later candidate",
-    nonexistentTitle: zh ? "当地时间不存在" : "Local time does not exist",
-    nonexistentDescription: zh
-      ? "该时间处于时区规则跳跃区间，未进行自动偏移。请选择另一个当地时间。"
-      : "This time falls inside a time-zone rule gap. It was not shifted automatically; choose another local time.",
-    resolvedEarlier: zh
-      ? "重复时间已显式解析为较早时刻。"
-      : "The repeated time was explicitly resolved to the earlier instant.",
-    resolvedLater: zh
-      ? "重复时间已显式解析为较晚时刻。"
-      : "The repeated time was explicitly resolved to the later instant.",
-  };
 }
 
 function formatReport(result: TimeZoneConversionResult) {
@@ -195,17 +142,20 @@ function requestFor(
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = timeZoneConverterErrorCopyFor(locale);
   if (error.path === "localDateTime") {
-    if (error.code === "EMPTY_INPUT") return "请输入当地日期时间。";
+    if (error.code === "EMPTY_INPUT") return errors.emptyLocalDateTime;
     if (error.code === "LIMIT_EXCEEDED")
-      return `当地日期时间不能超过 ${timeZoneInputCharacterLimit} 个字符。`;
-    return "当地日期时间无效。请使用 YYYY-MM-DDTHH:mm[:ss[.SSS]]，年份范围为 1970–9999。";
+      return formatLocalizedCopy(errors.limitLocalDateTime, {
+        limit: timeZoneInputCharacterLimit,
+      });
+    return errors.invalidLocalDateTime;
   }
-  if (error.path === "targetTimeZones") return "请至少选择一个目标时区。";
-  if (error.path === "sourceTimeZone") return "来源时区不受当前浏览器支持。";
+  if (error.path === "targetTimeZones") return errors.targetTimeZonesEmpty;
+  if (error.path === "sourceTimeZone") return errors.unsupportedSourceTimeZone;
   if (error.path?.startsWith("targetTimeZones"))
-    return "一个或多个目标时区不受当前浏览器支持。";
-  return "时区转换请求无效。";
+    return errors.unsupportedTargetTimeZone;
+  return errors.invalidRequest;
 }
 
 function TargetTimeZonePicker({
@@ -216,7 +166,7 @@ function TargetTimeZonePicker({
 }: {
   values: readonly string[];
   options: readonly string[];
-  copy: ReturnType<typeof copyFor>;
+  copy: TimeZoneConverterCopy;
   onChange: (value: string[]) => void;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -233,7 +183,10 @@ function TargetTimeZonePicker({
             aria-label={copy.targetTimeZones}
             aria-expanded={open}
           >
-            {copy.targetCount(values.length)}
+            {formatLocalizedCopy(copy.targetCount, {
+              count: values.length,
+              limit: timeZoneTargetLimit,
+            })}
             <ChevronsUpDown className="opacity-50" />
           </Button>
         </PopoverTrigger>
@@ -280,7 +233,9 @@ function TargetTimeZonePicker({
             {timeZone}
             <button
               type="button"
-              aria-label={copy.removeTimeZone(timeZone)}
+              aria-label={formatLocalizedCopy(copy.removeTimeZone, {
+                timeZone,
+              })}
               className="rounded-sm"
               onClick={() =>
                 onChange(values.filter((value) => value !== timeZone))
@@ -337,7 +292,7 @@ function TimeZoneValueCard({
 }: {
   heading: string;
   value: TimeZoneValue;
-  copy: ReturnType<typeof copyFor>;
+  copy: TimeZoneConverterCopy;
   onCopy: (value: string) => void;
 }) {
   return (
@@ -375,7 +330,7 @@ function ConvertedResultView({
   onCopy,
 }: {
   result: ConvertedTimeZoneResult;
-  copy: ReturnType<typeof copyFor>;
+  copy: TimeZoneConverterCopy;
   onCopy: (value: string) => void;
 }) {
   return (
@@ -428,7 +383,7 @@ function ConvertedResultView({
 }
 
 export function TimeZoneConverter({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = timeZoneConverterCopyFor(locale);
   const baseOptions = React.useMemo(() => listSupportedTimeZones(), []);
   const [sourceTimeZone, setSourceTimeZone] = React.useState("UTC");
   const [targetTimeZones, setTargetTimeZones] = React.useState<string[]>([
@@ -724,7 +679,9 @@ export function TimeZoneConverter({ locale }: { locale: Locale }) {
                   className="rounded-md border p-3"
                 >
                   <h3 className="mb-2 text-xs font-semibold">
-                    {copy.candidate(index + 1)} · {candidate.source.offset}
+                    {`${formatLocalizedCopy(copy.candidate, {
+                      index: index + 1,
+                    })} · ${candidate.source.offset}`}
                   </h3>
                   <ValueField
                     label={`${copy.absoluteInstant} (ISO 8601)`}

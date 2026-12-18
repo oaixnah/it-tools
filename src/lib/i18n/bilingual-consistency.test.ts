@@ -17,6 +17,7 @@ import { workflowsDictionaries } from "./dictionaries/workflows";
 import { archiveCreatorCopyBundle } from "./tool-copy/archive-creator";
 import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extractor";
 import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
+import { businessDayCopyBundle } from "./tool-copy/business-day";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
 import { certificateInspectorCopyBundle } from "./tool-copy/certificate-inspector";
@@ -24,9 +25,11 @@ import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
 import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
+import { countdownCopyBundle } from "./tool-copy/countdown";
 import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
 import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
+import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
@@ -69,7 +72,9 @@ import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspe
 import { textRedactorCopyBundle } from "./tool-copy/text-redactor";
 import { textStatisticsCopyBundle } from "./tool-copy/text-statistics";
 import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
+import { timeZoneConverterCopyBundle } from "./tool-copy/time-zone-converter";
 import { tokenCostEstimatorCopyBundle } from "./tool-copy/token-cost-estimator";
+import { unixTimeConverterCopyBundle } from "./tool-copy/unix-time-converter";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
@@ -430,6 +435,11 @@ describe("bilingual copy consistency", () => {
       csrGenerator: csrGeneratorCopyBundle,
       pemDerConverter: pemDerConverterCopyBundle,
       selfSignedCertificateGenerator: selfSignedCertificateGeneratorCopyBundle,
+      businessDay: businessDayCopyBundle,
+      countdown: countdownCopyBundle,
+      dateDifference: dateDifferenceCopyBundle,
+      timeZoneConverter: timeZoneConverterCopyBundle,
+      unixTimeConverter: unixTimeConverterCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

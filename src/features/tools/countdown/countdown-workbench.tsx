@@ -41,6 +41,12 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  countdownCopyFor,
+  countdownErrorCopyFor,
+  type CountdownCopy,
+} from "@/lib/i18n/tool-copy/countdown";
 import { calculateCountdown } from "@/lib/tools/countdown/transform";
 import type {
   CountdownRequest,
@@ -64,65 +70,6 @@ import { ToolErrorAlert } from "../tool-feedback-shared";
 interface SafeSettings {
   targetTimeZone: string;
   disambiguation: TimeZoneDisambiguation;
-}
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    targetTimeZone: zh ? "目标时区" : "Target time zone",
-    searchTimeZones: zh ? "搜索 IANA 时区…" : "Search IANA time zones…",
-    noTimeZone: zh ? "没有匹配的时区。" : "No matching time zone.",
-    disambiguation: zh ? "重复时间策略" : "Repeated-time policy",
-    reject: zh ? "拒绝并显示候选" : "Reject and show candidates",
-    earlier: zh ? "使用较早时刻" : "Use earlier instant",
-    later: zh ? "使用较晚时刻" : "Use later instant",
-    targetLocalDateTime: zh ? "目标当地日期时间" : "Target local date and time",
-    targetPlaceholder: "YYYY-MM-DDTHH:mm[:ss[.SSS]]",
-    start: zh ? "开始" : "Start",
-    clear: zh ? "清空" : "Clear",
-    ruleNotice: zh
-      ? "目标使用显式 IANA 时区；重复或不存在的当地时间不会被静默调整。一天固定为 24 小时。"
-      : "The target uses an explicit IANA time zone. Repeated or nonexistent local times are never adjusted silently. A day is fixed at 24 hours.",
-    result: zh ? "倒计时结果" : "Countdown result",
-    emptyResult: zh
-      ? "输入目标当地时间并开始后，将在这里显示实时倒计时。"
-      : "Enter a target local time and start to see the live countdown.",
-    future: zh ? "距离目标" : "Until target",
-    past: zh ? "目标已过去" : "Since target",
-    now: zh ? "目标时刻" : "Target time",
-    days: zh ? "天" : "Days",
-    hours: zh ? "小时" : "Hours",
-    minutes: zh ? "分钟" : "Minutes",
-    seconds: zh ? "秒" : "Seconds",
-    milliseconds: zh ? "毫秒" : "Milliseconds",
-    targetInstant: zh ? "目标绝对时刻" : "Target instant",
-    targetZonedTime: zh ? "目标带 offset 时间" : "Target offset date-time",
-    signedDifference: zh ? "有符号毫秒差" : "Signed difference milliseconds",
-    absoluteDifference: zh ? "绝对毫秒差" : "Absolute difference milliseconds",
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    ambiguousTitle: zh ? "目标当地时间重复" : "Repeated target local time",
-    ambiguousDescription: zh
-      ? "该当地时间对应两个绝对时刻。请选择较早或较晚候选。"
-      : "This local time maps to two absolute instants. Choose the earlier or later candidate.",
-    candidate: (index: number) => (zh ? `候选 ${index}` : `Candidate ${index}`),
-    useEarlier: zh ? "使用较早候选" : "Use earlier candidate",
-    useLater: zh ? "使用较晚候选" : "Use later candidate",
-    nonexistentTitle: zh
-      ? "目标当地时间不存在"
-      : "Target local time does not exist",
-    nonexistentDescription: zh
-      ? "该时间处于时区规则跳跃区间，未进行自动偏移。请选择另一个当地时间。"
-      : "This time falls inside a time-zone rule gap. It was not shifted automatically; choose another local time.",
-    resolvedEarlier: zh
-      ? "重复时间已显式解析为较早时刻。"
-      : "The repeated time was explicitly resolved to the earlier instant.",
-    resolvedLater: zh
-      ? "重复时间已显式解析为较晚时刻。"
-      : "The repeated time was explicitly resolved to the later instant.",
-  };
 }
 
 function formatReport(result: CountdownResult) {
@@ -177,14 +124,17 @@ function isSettings(
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = countdownErrorCopyFor(locale);
   if (error.path === "targetLocalDateTime") {
-    if (error.code === "EMPTY_INPUT") return "请输入目标当地日期时间。";
+    if (error.code === "EMPTY_INPUT") return errors.emptyTargetLocalDateTime;
     if (error.code === "LIMIT_EXCEEDED")
-      return `目标当地日期时间不能超过 ${timeZoneInputCharacterLimit} 个字符。`;
-    return "目标当地日期时间无效。请使用 YYYY-MM-DDTHH:mm[:ss[.SSS]]，年份范围为 1970–9999。";
+      return formatLocalizedCopy(errors.limitTargetLocalDateTime, {
+        limit: timeZoneInputCharacterLimit,
+      });
+    return errors.invalidTargetLocalDateTime;
   }
-  if (error.path === "targetTimeZone") return "目标时区不受当前浏览器支持。";
-  return "倒计时请求无效。";
+  if (error.path === "targetTimeZone") return errors.unsupportedTargetTimeZone;
+  return errors.invalidRequest;
 }
 
 function TimeZonePicker({
@@ -197,7 +147,7 @@ function TimeZonePicker({
   label: string;
   value: string;
   options: readonly string[];
-  copy: ReturnType<typeof copyFor>;
+  copy: CountdownCopy;
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -293,7 +243,7 @@ function ResolvedResultView({
   onCopy,
 }: {
   result: ResolvedCountdownResult;
-  copy: ReturnType<typeof copyFor>;
+  copy: CountdownCopy;
   onCopy: (value: string) => void;
 }) {
   const direction =
@@ -364,7 +314,7 @@ function ResolvedResultView({
 }
 
 export function CountdownWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = countdownCopyFor(locale);
   const baseOptions = React.useMemo(() => listSupportedTimeZones(), []);
   const [targetTimeZone, setTargetTimeZone] = React.useState("UTC");
   const [disambiguation, setDisambiguation] =
@@ -680,7 +630,9 @@ export function CountdownWorkbench({ locale }: { locale: Locale }) {
                     className="rounded-md border p-3"
                   >
                     <h3 className="text-xs font-semibold">
-                      {copy.candidate(index + 1)}
+                      {formatLocalizedCopy(copy.candidate, {
+                        index: index + 1,
+                      })}
                     </h3>
                     <p className="mt-2 font-mono text-xs">
                       {candidate.source.offsetDateTime}

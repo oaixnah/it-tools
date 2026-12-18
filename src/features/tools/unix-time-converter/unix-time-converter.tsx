@@ -20,6 +20,12 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  unixTimeConverterCopyFor,
+  unixTimeConverterErrorCopyFor,
+  unixTimeConverterSourceFormatCopyFor,
+} from "@/lib/i18n/tool-copy/unix-time-converter";
 import {
   convertUnixTime,
   unixTimeInputCharacterLimit,
@@ -39,56 +45,6 @@ type InputMode = UnixTimeRequest["mode"];
 interface SafeSettings {
   mode: InputMode;
   unit: UnixTimeUnit;
-}
-
-const sourceFormatLabels = {
-  "unix-seconds": { zh: "Unix 秒", en: "Unix seconds" },
-  "unix-milliseconds": { zh: "Unix 毫秒", en: "Unix milliseconds" },
-  rfc3339: { zh: "RFC 3339", en: "RFC 3339" },
-  "http-date": { zh: "HTTP-date", en: "HTTP-date" },
-} as const;
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inputFormat: zh ? "输入格式" : "Input format",
-    unixMode: zh ? "Unix 时间戳" : "Unix timestamp",
-    dateTimeMode: zh ? "日期时间" : "Date and time",
-    unit: zh ? "Unix 单位" : "Unix unit",
-    seconds: zh ? "秒" : "Seconds",
-    milliseconds: zh ? "毫秒" : "Milliseconds",
-    input: zh ? "时间值" : "Time value",
-    unixPlaceholder: zh
-      ? "例如 1704067200 或 -0.001"
-      : "For example, 1704067200 or -0.001",
-    dateTimePlaceholder: zh
-      ? "例如 2024-01-01T08:00:00+08:00"
-      : "For example, 2024-01-01T08:00:00+08:00",
-    convert: zh ? "转换" : "Convert",
-    clear: zh ? "清空" : "Clear",
-    result: zh ? "规范化结果" : "Normalized result",
-    emptyResult: zh
-      ? "输入时间值并点击转换后，将在这里显示 UTC 规范化结果。"
-      : "Enter a time value and choose Convert to see normalized UTC results.",
-    unixSeconds: zh ? "Unix 秒" : "Unix seconds",
-    unixMilliseconds: zh ? "Unix 毫秒" : "Unix milliseconds",
-    iso8601: "ISO 8601 (UTC)",
-    httpDate: "HTTP-date",
-    source: zh ? "识别格式" : "Detected format",
-    precision: zh ? "源精度" : "Source precision",
-    precisionSeconds: zh ? "秒" : "Seconds",
-    precisionMilliseconds: zh ? "毫秒" : "Milliseconds",
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    precisionWarning: zh
-      ? "HTTP-date 只能表示整秒；该输出已舍弃毫秒精度。"
-      : "HTTP-date represents whole seconds only; milliseconds are omitted from that output.",
-    explicitNotice: zh
-      ? "只接受显式单位和时区；不会猜测 Unix 单位，也不会使用浏览器本地时区。"
-      : "Units and time zones must be explicit. This tool never guesses Unix units or uses the browser's local time zone.",
-  };
 }
 
 function formatReport(result: UnixTimeResult) {
@@ -117,10 +73,13 @@ function requestFor(settings: SafeSettings, input: string): UnixTimeRequest {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入要转换的时间值。";
+  const errors = unixTimeConverterErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
   if (error.code === "LIMIT_EXCEEDED")
-    return `时间值不能超过 ${unixTimeInputCharacterLimit} 个字符，且必须位于 JavaScript Date 范围内。`;
-  return "时间值格式无效。请检查所选 Unix 单位，或输入带明确 offset 的 RFC 3339 / HTTP-date。";
+    return formatLocalizedCopy(errors.limitExceeded, {
+      limit: unixTimeInputCharacterLimit,
+    });
+  return errors.invalidInput;
 }
 
 function ResultField({
@@ -164,7 +123,8 @@ function ResultField({
 }
 
 export function UnixTimeConverter({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = unixTimeConverterCopyFor(locale);
+  const sourceFormats = unixTimeConverterSourceFormatCopyFor(locale);
   const [mode, setMode] = React.useState<InputMode>("unix");
   const [unit, setUnit] = React.useState<UnixTimeUnit>("seconds");
   const [input, setInput] = React.useState("");
@@ -242,7 +202,7 @@ export function UnixTimeConverter({ locale }: { locale: Locale }) {
       startedAt,
       input: request,
       output: next.value,
-      detail: `${sourceFormatLabels[next.value.sourceFormat][locale]} · ${
+      detail: `${sourceFormats[next.value.sourceFormat]} · ${
         next.value.sourcePrecision === "seconds"
           ? copy.precisionSeconds
           : copy.precisionMilliseconds
@@ -396,7 +356,7 @@ export function UnixTimeConverter({ locale }: { locale: Locale }) {
               <dl className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                 <div className="flex gap-1">
                   <dt className="text-muted-foreground">{copy.source}:</dt>
-                  <dd>{sourceFormatLabels[result.sourceFormat][locale]}</dd>
+                  <dd>{sourceFormats[result.sourceFormat]}</dd>
                 </div>
                 <div className="flex gap-1">
                   <dt className="text-muted-foreground">{copy.precision}:</dt>
