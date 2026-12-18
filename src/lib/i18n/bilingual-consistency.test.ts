@@ -91,6 +91,9 @@ import { secureGeneratorCopyBundle } from "./tool-copy/secure-generator";
 import { selfSignedCertificateGeneratorCopyBundle } from "./tool-copy/self-signed-certificate-generator";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
+import { svgConverterCopyBundle } from "./tool-copy/svg-converter";
+import { svgFormatterMinifierCopyBundle } from "./tool-copy/svg-formatter-minifier";
+import { svgSanitizerCopyBundle } from "./tool-copy/svg-sanitizer";
 import { textCaseConverterCopyBundle } from "./tool-copy/text-case-converter";
 import { textDiffCopyBundle } from "./tool-copy/text-diff";
 import { textEncodingInspectorCopyBundle } from "./tool-copy/text-encoding-inspector";
@@ -444,6 +447,9 @@ describe("bilingual copy consistency", () => {
       colorPaletteGenerator: colorPaletteGeneratorCopyBundle,
       contrastChecker: contrastCheckerCopyBundle,
       cssGradientGenerator: cssGradientGeneratorCopyBundle,
+      svgConverter: svgConverterCopyBundle,
+      svgFormatterMinifier: svgFormatterMinifierCopyBundle,
+      svgSanitizer: svgSanitizerCopyBundle,
       urlInspector: urlInspectorCopyBundle,
       jsonLdWorkbench: jsonLdWorkbenchCopyBundle,
       metaTagGenerator: metaTagGeneratorCopyBundle,

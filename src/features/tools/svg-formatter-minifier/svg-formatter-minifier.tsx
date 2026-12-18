@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  svgFormatterMinifierCopyFor,
+  svgFormatterMinifierErrorCopyFor,
+} from "@/lib/i18n/tool-copy/svg-formatter-minifier";
 import { svgTextFilePolicy } from "@/lib/tools/svg-safety/file-import";
 import { formatSvg } from "@/lib/tools/svg-safety/format";
 import {
@@ -42,58 +46,18 @@ const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" wi
   <text x="60" y="67" text-anchor="middle" fill="#ffffff" font-size="22">SVG</text>
 </svg>`;
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    run: zh ? "处理 SVG" : "Process SVG",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 SVG 文件" : "Upload SVG file",
-    reset: zh ? "重置" : "Reset",
-    mode: zh ? "输出模式" : "Output mode",
-    pretty: zh ? "格式化" : "Pretty",
-    minified: zh ? "压缩" : "Minified",
-    source: zh ? "SVG 原文" : "SVG source",
-    placeholder: zh
-      ? "粘贴 SVG；输出一定先经过安全净化"
-      : "Paste SVG; output is always sanitized first",
-    privacy: zh
-      ? "解析、净化和格式转换完全在当前浏览器进行。原文、文件名、文本节点、URL 和结果不进入历史、预设或工作区。"
-      : "Parsing, sanitization, and formatting stay in this browser. Source, file names, text nodes, URLs, and results are excluded from history, presets, and the workspace.",
-    boundary: zh
-      ? "两种模式只消费严格 allowlist 净化结果。格式化在元素型分支增加两个空格缩进；压缩只删除元素间空白，文本分支逐字保留。"
-      : "Both modes consume only the strict allowlist result. Pretty mode adds two-space indentation to element-only branches; minified mode removes only inter-element whitespace and preserves text branches verbatim.",
-    limits: zh
-      ? "最多 2 MiB、50,000 个元素、200,000 个属性、256 层嵌套和 4 MiB 输出。"
-      : "Up to 2 MiB, 50,000 elements, 200,000 attributes, 256 levels of nesting, and 4 MiB output.",
-    result: zh ? "处理结果" : "Processed result",
-    output: zh ? "输出 SVG" : "Output SVG",
-    sanitized: zh ? "输出已先净化" : "Output was sanitized first",
-    unchanged: zh ? "源内容符合 allowlist" : "Source matched the allowlist",
-    removed: zh ? "已移除不允许内容" : "Disallowed content was removed",
-    elements: zh ? "移除元素" : "elements removed",
-    attributes: zh ? "移除属性" : "attributes removed",
-    diagnostics: zh ? "净化诊断" : "Sanitization diagnostics",
-    copy: zh ? "复制 SVG" : "Copy SVG",
-    download: zh ? "下载 SVG" : "Download SVG",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh ? "输入 SVG 后运行处理。" : "Enter SVG, then process it.",
-    invalidFile: zh
-      ? "文件必须是 2 MiB 内的有效 UTF-8 SVG 文本。"
-      : "The file must be valid UTF-8 SVG text within 2 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入 SVG 原文。";
-  if (error.code === "LIMIT_EXCEEDED") return "SVG 超过首版资源上限。";
-  if (error.path === "mode") return "请选择格式化或压缩模式。";
-  if (error.path === "root") return "XML 根元素必须是 SVG。";
-  return "SVG 必须是无 NUL、DOCTYPE、ENTITY、处理指令且结构良好的 XML。";
+  const errors = svgFormatterMinifierErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.empty;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.path === "mode") return errors.mode;
+  if (error.path === "root") return errors.root;
+  return errors.fallback;
 }
 
 export function SvgFormatterMinifier({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = svgFormatterMinifierCopyFor(locale);
   const [source, setSource] = React.useState("");
   const [mode, setMode] = React.useState<SvgFormattingMode>("pretty");
   const [result, setResult] = React.useState<FormattedSvg | null>(null);
