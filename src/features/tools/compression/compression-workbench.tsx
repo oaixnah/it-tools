@@ -28,6 +28,11 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  compressionCopyFor,
+  type CompressionCopy,
+} from "@/lib/i18n/tool-copy/compression";
 import { base64ToBytes, bytesToBase64 } from "@/lib/tools/binary";
 import type {
   CompressionBinaryEncoding,
@@ -90,12 +95,14 @@ function download(result: CompressionResponse) {
   downloadBlob(blob, result.fileName);
 }
 
-function ratioLabel(result: CompressionResponse, zh: boolean) {
+function ratioLabel(result: CompressionResponse, copy: CompressionCopy) {
   if (result.operation !== "compress" || result.stats.ratio === null) {
     return null;
   }
   const savings = (1 - result.stats.ratio) * 100;
-  return `${zh ? "节省" : "Saved"} ${savings.toFixed(1)}%`;
+  return formatLocalizedCopy(copy.saved, {
+    percent: savings.toFixed(1),
+  });
 }
 
 export function CompressionWorkbench({
@@ -105,7 +112,7 @@ export function CompressionWorkbench({
   locale: Locale;
   executor?: ToolExecutor<CompressionRequest, CompressionResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = compressionCopyFor(locale);
   const [format, setFormat] = React.useState<CompressionFormat>("gzip");
   const [operation, setOperation] =
     React.useState<CompressionOperation>("compress");
@@ -307,7 +314,7 @@ export function CompressionWorkbench({
       else setEncoding("file");
       resetResult();
     } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
+      toast.error(copy.fileReadError);
     }
   }
 
@@ -340,7 +347,7 @@ export function CompressionWorkbench({
       : outputMode === "hex"
         ? result.hex
         : result.base64;
-  const rate = result ? ratioLabel(result, zh) : null;
+  const rate = result ? ratioLabel(result, copy) : null;
 
   return (
     <div className="flex min-h-[calc(100svh-6rem)] flex-col border-b">
@@ -363,14 +370,12 @@ export function CompressionWorkbench({
       </div>
 
       <p className="text-muted-foreground border-b px-3 py-2 text-xs">
-        {zh
-          ? "压缩引擎会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
-          : "The compression engine downloads on first online use and is then cached for offline use."}
+        {copy.engineNotice}
       </p>
 
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
-          <span>{zh ? "操作" : "Operation"}</span>
+          <span>{copy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => {
@@ -378,25 +383,18 @@ export function CompressionWorkbench({
               resetResult();
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="compress">
-                {zh ? "压缩" : "Compress"}
-              </SelectItem>
-              <SelectItem value="decompress">
-                {zh ? "解压" : "Decompress"}
-              </SelectItem>
+              <SelectItem value="compress">{copy.compress}</SelectItem>
+              <SelectItem value="decompress">{copy.decompress}</SelectItem>
             </SelectContent>
           </Select>
         </label>
 
         <label className="inline-flex items-center gap-2">
-          <span>{zh ? "输入" : "Input"}</span>
+          <span>{copy.input}</span>
           <Select
             value={operation === "compress" ? inputMode : encoding}
             onValueChange={(value) => {
@@ -408,23 +406,20 @@ export function CompressionWorkbench({
               resetResult();
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "输入模式" : "Input mode"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.inputMode} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {operation === "compress" ? (
                 <>
-                  <SelectItem value="text">{zh ? "文本" : "Text"}</SelectItem>
-                  <SelectItem value="file">{zh ? "文件" : "File"}</SelectItem>
+                  <SelectItem value="text">{copy.text}</SelectItem>
+                  <SelectItem value="file">{copy.file}</SelectItem>
                 </>
               ) : (
                 <>
                   <SelectItem value="hex">Hex</SelectItem>
                   <SelectItem value="base64">Base64</SelectItem>
-                  <SelectItem value="file">{zh ? "文件" : "File"}</SelectItem>
+                  <SelectItem value="file">{copy.file}</SelectItem>
                 </>
               )}
             </SelectContent>
@@ -433,15 +428,7 @@ export function CompressionWorkbench({
 
         {operation === "compress" ? (
           <label className="inline-flex items-center gap-2">
-            <span>
-              {format === "brotli"
-                ? zh
-                  ? "质量"
-                  : "Quality"
-                : zh
-                  ? "等级"
-                  : "Level"}
-            </span>
+            <span>{format === "brotli" ? copy.quality : copy.level}</span>
             <Input
               className="w-20"
               type="number"
@@ -450,13 +437,7 @@ export function CompressionWorkbench({
               max={maximum}
               step={1}
               aria-label={
-                format === "brotli"
-                  ? zh
-                    ? "Brotli 质量"
-                    : "Brotli quality"
-                  : zh
-                    ? "压缩等级"
-                    : "Compression level"
+                format === "brotli" ? copy.brotliQuality : copy.compressionLevel
               }
               value={Number.isNaN(level) ? "" : level}
               onChange={(event) => {
@@ -476,13 +457,7 @@ export function CompressionWorkbench({
 
         <Button size="sm" disabled={!canRun} onClick={() => void run()}>
           <Play />
-          {operation === "compress"
-            ? zh
-              ? "压缩"
-              : "Compress"
-            : zh
-              ? "解压"
-              : "Decompress"}
+          {operation === "compress" ? copy.compress : copy.decompress}
         </Button>
         {running ? (
           <Button
@@ -493,11 +468,11 @@ export function CompressionWorkbench({
               setRunning(false);
             }}
           >
-            <Square /> {zh ? "取消" : "Cancel"}
+            <Square /> {copy.cancel}
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={clear}>
-          <Trash2 /> {zh ? "清空" : "Clear"}
+          <Trash2 /> {copy.clear}
         </Button>
       </div>
 
@@ -508,21 +483,19 @@ export function CompressionWorkbench({
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold">
               {operation === "compress" && inputMode === "text"
-                ? zh
-                  ? "UTF-8 文本输入"
-                  : "UTF-8 text input"
+                ? copy.utf8TextInput
                 : operation === "decompress" && encoding !== "file"
-                  ? `${encoding.toUpperCase()} ${zh ? "输入" : "input"}`
-                  : zh
-                    ? "文件输入"
-                    : "File input"}
+                  ? formatLocalizedCopy(copy.encodedInput, {
+                      encoding: encoding.toUpperCase(),
+                    })
+                  : copy.fileInput}
             </h2>
             <span id="compression-editor-label" className="sr-only">
               {operation === "compress"
-                ? zh
-                  ? "待压缩文本"
-                  : "Text to compress"
-                : `${encoding.toUpperCase()} ${zh ? "压缩数据" : "compressed input"}`}
+                ? copy.textToCompress
+                : formatLocalizedCopy(copy.compressedInput, {
+                    encoding: encoding.toUpperCase(),
+                  })}
             </span>
             <>
               <Button
@@ -530,13 +503,13 @@ export function CompressionWorkbench({
                 variant="outline"
                 onClick={() => fileRef.current?.click()}
               >
-                <FileUp /> {zh ? "选择文件" : "Choose file"}
+                <FileUp /> {copy.chooseFile}
               </Button>
               <input
                 ref={fileRef}
                 className="sr-only"
                 type="file"
-                aria-label={zh ? "选择输入文件" : "Choose input file"}
+                aria-label={copy.chooseInputFile}
                 onChange={(event) => void upload(event)}
               />
             </>
@@ -550,11 +523,7 @@ export function CompressionWorkbench({
               language={getCodeLanguage("plain-text")}
               languageName="plain-text"
               historyControls={getEditorHistoryControls(locale)}
-              placeholder={
-                zh
-                  ? "输入文本；空文本也是有效输入"
-                  : "Enter text; an empty stream is also valid"
-              }
+              placeholder={copy.emptyStreamPlaceholder}
               onChange={(value) => {
                 setText(value);
                 resetResult();
@@ -572,7 +541,7 @@ export function CompressionWorkbench({
                 </div>
               ) : (
                 <p className="text-muted-foreground">
-                  {zh ? "选择任意本地文件" : "Choose any local file"}
+                  {copy.chooseAnyLocalFile}
                 </p>
               )}
             </div>
@@ -595,9 +564,7 @@ export function CompressionWorkbench({
 
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <div className="mb-2 flex flex-wrap items-center gap-1">
-            <h2 className="mr-auto text-xs font-semibold">
-              {zh ? "输出" : "Output"}
-            </h2>
+            <h2 className="mr-auto text-xs font-semibold">{copy.output}</h2>
             {result?.operation === "decompress" && result.isUtf8 ? (
               <Button
                 size="sm"
@@ -622,7 +589,7 @@ export function CompressionWorkbench({
             <Button
               size="icon"
               variant="ghost"
-              aria-label={zh ? "复制输出" : "Copy output"}
+              aria-label={copy.copyOutput}
               disabled={!result}
               onClick={() => result && void copyText(output, locale)}
             >
@@ -631,7 +598,7 @@ export function CompressionWorkbench({
             <Button
               size="icon"
               variant="ghost"
-              aria-label={zh ? "下载输出" : "Download output"}
+              aria-label={copy.downloadOutput}
               disabled={!result}
               onClick={() => result && download(result)}
             >
@@ -648,9 +615,7 @@ export function CompressionWorkbench({
               {rate ? <Badge variant="outline">{rate}</Badge> : null}
               {!result.isUtf8 && result.operation === "decompress" ? (
                 <span className="text-muted-foreground">
-                  {zh
-                    ? "结果不是有效 UTF-8，已保留原始字节。"
-                    : "The result is not valid UTF-8; raw bytes were preserved."}
+                  {copy.notUtf8Notice}
                 </span>
               ) : null}
               {result.warnings.map((warning) => (
@@ -658,22 +623,19 @@ export function CompressionWorkbench({
                   key={warning}
                   className="text-amber-700 dark:text-amber-300"
                 >
-                  {zh &&
-                  warning === "Compressed output is larger than the input."
-                    ? "压缩结果大于原始输入。"
+                  {warning === "Compressed output is larger than the input."
+                    ? copy.compressedLarger
                     : warning}
                 </span>
               ))}
             </div>
           ) : null}
           <Textarea
-            aria-label={zh ? "压缩输出" : "Compression output"}
+            aria-label={copy.compressionOutput}
             className="min-h-80 flex-1 resize-none font-mono text-sm break-all"
             value={output}
             readOnly
-            placeholder={
-              zh ? "运行后在此显示结果" : "Run the tool to see output"
-            }
+            placeholder={copy.runPlaceholder}
           />
         </section>
       </div>

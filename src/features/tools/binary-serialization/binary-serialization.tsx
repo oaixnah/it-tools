@@ -32,6 +32,8 @@ import {
   WorkspaceTextarea as Textarea,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { binarySerializationCopyFor } from "@/lib/i18n/tool-copy/binary-serialization";
 import {
   serializationBytesFromSnapshot,
   serializationBytesToSnapshot,
@@ -142,7 +144,7 @@ export function BinarySerialization({
   locale: Locale;
   executor?: ToolExecutor<SerializationRequest, SerializationResponse>;
 }) {
-  const zh = locale === "zh";
+  const copy = binarySerializationCopyFor(locale);
   const [format, setFormat] = React.useState<SerializationFormat>("protobuf");
   const [operation, setOperation] =
     React.useState<SerializationOperation>("encode");
@@ -353,7 +355,7 @@ export function BinarySerialization({
       setEncoding("file");
       resetResult();
     } catch {
-      toast.error(zh ? "无法读取该文件" : "Could not read the file");
+      toast.error(copy.fileReadError);
     }
   }
 
@@ -374,9 +376,7 @@ export function BinarySerialization({
       if (suggested) setMessageType(suggested);
       resetResult();
     } catch {
-      toast.error(
-        zh ? "无法读取 Protobuf schema" : "Could not read Protobuf schemas",
-      );
+      toast.error(copy.schemaReadError);
     }
   }
 
@@ -436,7 +436,7 @@ export function BinarySerialization({
 
       <div className="bg-muted/20 flex flex-wrap items-center gap-3 border-b p-3 text-sm">
         <label className="inline-flex items-center gap-2">
-          <span>{zh ? "操作" : "Operation"}</span>
+          <span>{copy.operation}</span>
           <Select
             value={operation}
             onValueChange={(value) => {
@@ -444,10 +444,7 @@ export function BinarySerialization({
               resetResult();
             }}
           >
-            <SelectTrigger
-              aria-label={zh ? "操作" : "Operation"}
-              controlSize="sm"
-            >
+            <SelectTrigger aria-label={copy.operation} controlSize="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -461,7 +458,7 @@ export function BinarySerialization({
         </label>
         {operation !== "encode" ? (
           <label className="inline-flex items-center gap-2">
-            <span>{zh ? "二进制输入" : "Binary input"}</span>
+            <span>{copy.binaryInput}</span>
             <Select
               value={encoding}
               onValueChange={(value) => {
@@ -469,16 +466,13 @@ export function BinarySerialization({
                 resetResult();
               }}
             >
-              <SelectTrigger
-                aria-label={zh ? "二进制输入" : "Binary input"}
-                controlSize="sm"
-              >
+              <SelectTrigger aria-label={copy.binaryInput} controlSize="sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="hex">Hex</SelectItem>
                 <SelectItem value="base64">Base64</SelectItem>
-                <SelectItem value="file">{zh ? "文件" : "File"}</SelectItem>
+                <SelectItem value="file">{copy.file}</SelectItem>
               </SelectContent>
             </Select>
           </label>
@@ -486,29 +480,23 @@ export function BinarySerialization({
         {format === "protobuf" && operation !== "inspect-wire" ? (
           <label className={compactCheckboxLabelClasses}>
             <Checkbox
-              aria-label={zh ? "长度前缀消息" : "Length-delimited message"}
+              aria-label={copy.lengthDelimitedMessage}
               checked={delimited}
               onCheckedChange={(value) => {
                 setDelimited(value === true);
                 resetResult();
               }}
             />
-            {zh ? "长度前缀" : "Length-delimited"}
+            {copy.lengthDelimited}
           </label>
         ) : null}
         <Button size="sm" disabled={!canRun} onClick={() => void run()}>
           <Play />
           {operation === "encode"
-            ? zh
-              ? "编码"
-              : "Encode"
+            ? copy.encode
             : operation === "decode"
-              ? zh
-                ? "解码"
-                : "Decode"
-              : zh
-                ? "检查"
-                : "Inspect"}
+              ? copy.decode
+              : copy.inspect}
         </Button>
         {running ? (
           <Button
@@ -519,17 +507,17 @@ export function BinarySerialization({
               setRunning(false);
             }}
           >
-            <Square /> {zh ? "取消" : "Cancel"}
+            <Square /> {copy.cancel}
           </Button>
         ) : null}
         <Button size="sm" variant="ghost" onClick={clear}>
-          <Trash2 /> {zh ? "清空" : "Clear"}
+          <Trash2 /> {copy.clear}
         </Button>
       </div>
 
       {format === "protobuf" && operation !== "inspect-wire" ? (
         <section
-          aria-label={zh ? "Protobuf Schema" : "Protobuf schema"}
+          aria-label={copy.protobufSchema}
           className="space-y-3 border-b p-3"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -538,7 +526,7 @@ export function BinarySerialization({
               variant="outline"
               onClick={() => schemaFileRef.current?.click()}
             >
-              <FilePlus2 /> {zh ? "选择 .proto 文件" : "Choose .proto files"}
+              <FilePlus2 /> {copy.chooseProtoFiles}
             </Button>
             <input
               ref={schemaFileRef}
@@ -546,21 +534,17 @@ export function BinarySerialization({
               type="file"
               accept=".proto,text/plain"
               multiple
-              aria-label={
-                zh
-                  ? "选择 Protobuf schema 文件"
-                  : "Choose Protobuf schema files"
-              }
+              aria-label={copy.chooseProtobufSchemaFiles}
               onChange={(event) => void uploadSchemas(event)}
             />
             <label className="flex min-w-52 items-center gap-2 text-xs">
-              <span className="shrink-0">{zh ? "主文件" : "Root file"}</span>
+              <span className="shrink-0">{copy.rootFile}</span>
               <Select
                 value={rootPath}
                 onValueChange={(value) => setRootPath(value)}
               >
                 <SelectTrigger
-                  aria-label={zh ? "主 Schema 文件" : "Root schema file"}
+                  aria-label={copy.rootSchemaFile}
                   controlSize="sm"
                   className="min-w-40"
                 >
@@ -579,11 +563,9 @@ export function BinarySerialization({
               </Select>
             </label>
             <label className="flex min-w-64 flex-1 items-center gap-2 text-xs">
-              <span className="shrink-0">
-                {zh ? "消息类型" : "Message type"}
-              </span>
+              <span className="shrink-0">{copy.messageType}</span>
               <Input
-                aria-label={zh ? "Protobuf 消息类型" : "Protobuf message type"}
+                aria-label={copy.protobufMessageType}
                 list="protobuf-message-types"
                 controlSize="sm"
                 value={messageType}
@@ -601,7 +583,9 @@ export function BinarySerialization({
               <div key={index} className="overflow-hidden rounded-md border">
                 <div className="bg-muted/30 flex items-center gap-2 border-b p-2">
                   <Input
-                    aria-label={`${zh ? "虚拟路径" : "Virtual path"} ${index + 1}`}
+                    aria-label={formatLocalizedCopy(copy.virtualPath, {
+                      index: index + 1,
+                    })}
                     controlSize="sm"
                     value={schema.path}
                     onChange={(event) => {
@@ -619,7 +603,7 @@ export function BinarySerialization({
                     <Button
                       size="icon"
                       variant="ghost"
-                      aria-label={zh ? "移除 Schema" : "Remove schema"}
+                      aria-label={copy.removeSchema}
                       onClick={() =>
                         setSchemas((items) =>
                           items.filter((_, itemIndex) => itemIndex !== index),
@@ -634,7 +618,7 @@ export function BinarySerialization({
                   id={`protobuf-schema-source-label-${index}`}
                   className="sr-only"
                 >
-                  {`${zh ? "Schema 内容" : "Schema source"} ${index + 1}`}
+                  {formatLocalizedCopy(copy.schemaSource, { index: index + 1 })}
                 </span>
                 <CodeEditor
                   ariaLabelledBy={`protobuf-schema-source-label-${index}`}
@@ -655,9 +639,7 @@ export function BinarySerialization({
             ))}
           </div>
           <p className="text-muted-foreground text-xs">
-            {zh
-              ? "import 仅从上方虚拟路径或内置 google/protobuf 类型解析，不会访问网络。"
-              : "Imports resolve only from the virtual paths above or bundled google/protobuf types; no network access is used."}
+            {copy.protobufImportNotice}
           </p>
         </section>
       ) : null}
@@ -669,21 +651,19 @@ export function BinarySerialization({
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold">
               {operation === "encode"
-                ? zh
-                  ? "扩展 JSON 输入"
-                  : "Extended JSON input"
+                ? copy.extendedJsonInput
                 : encoding === "file"
-                  ? zh
-                    ? "二进制文件"
-                    : "Binary file"
-                  : `${encoding.toUpperCase()} ${zh ? "输入" : "input"}`}
+                  ? copy.binaryFile
+                  : formatLocalizedCopy(copy.encodedInput, {
+                      encoding: encoding.toUpperCase(),
+                    })}
             </h2>
             <span id="serialization-editor-label" className="sr-only">
               {operation === "encode"
-                ? zh
-                  ? "扩展 JSON 输入"
-                  : "Extended JSON input"
-                : `${encoding.toUpperCase()} ${zh ? "输入" : "input"}`}
+                ? copy.extendedJsonInput
+                : formatLocalizedCopy(copy.encodedInput, {
+                    encoding: encoding.toUpperCase(),
+                  })}
             </span>
             {operation !== "encode" ? (
               <>
@@ -692,15 +672,13 @@ export function BinarySerialization({
                   variant="outline"
                   onClick={() => binaryFileRef.current?.click()}
                 >
-                  <FileUp /> {zh ? "选择二进制文件" : "Choose binary file"}
+                  <FileUp /> {copy.chooseBinaryFile}
                 </Button>
                 <input
                   ref={binaryFileRef}
                   className="sr-only"
                   type="file"
-                  aria-label={
-                    zh ? "选择二进制输入文件" : "Choose binary input file"
-                  }
+                  aria-label={copy.chooseBinaryInputFile}
                   onChange={(event) => void uploadBinary(event)}
                 />
               </>
@@ -724,9 +702,7 @@ export function BinarySerialization({
             <div className="bg-muted/20 flex min-h-80 flex-1 items-center justify-center rounded-md border p-6 text-center text-sm">
               {fileBytes
                 ? `${fileName} · ${formatBytes(fileBytes.byteLength)}`
-                : zh
-                  ? "请选择本地二进制文件"
-                  : "Choose a local binary file"}
+                : copy.chooseLocalBinaryFile}
             </div>
           ) : (
             <CodeEditor
@@ -747,9 +723,7 @@ export function BinarySerialization({
 
         <section className="flex min-h-96 min-w-0 flex-col p-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-xs font-semibold">
-              {zh ? "输出" : "Output"}
-            </h2>
+            <h2 className="mr-auto text-xs font-semibold">{copy.output}</h2>
             {(["json", "hex", "base64"] as const).map((mode) => (
               <Button
                 key={mode}
@@ -760,9 +734,7 @@ export function BinarySerialization({
               >
                 {mode === "json"
                   ? result?.kind === "protobuf-wire"
-                    ? zh
-                      ? "报告"
-                      : "Report"
+                    ? copy.report
                     : "JSON"
                   : mode === "hex"
                     ? "Hex"
@@ -772,7 +744,7 @@ export function BinarySerialization({
             <Button
               size="icon"
               variant="ghost"
-              aria-label={zh ? "复制输出" : "Copy output"}
+              aria-label={copy.copyOutput}
               disabled={!result}
               onClick={() => result && void copyText(output, locale)}
             >
@@ -781,7 +753,7 @@ export function BinarySerialization({
             <Button
               size="icon"
               variant="ghost"
-              aria-label={zh ? "下载输出" : "Download output"}
+              aria-label={copy.downloadOutput}
               disabled={!result}
               onClick={() => result && download(result)}
             >
@@ -806,13 +778,11 @@ export function BinarySerialization({
             </div>
           ) : null}
           <Textarea
-            aria-label={zh ? "序列化输出" : "Serialization output"}
+            aria-label={copy.serializationOutput}
             className="min-h-80 flex-1 resize-none font-mono text-sm break-all"
             value={output}
             readOnly
-            placeholder={
-              zh ? "运行后在此显示结果" : "Run the tool to see output"
-            }
+            placeholder={copy.runPlaceholder}
           />
         </section>
       </div>
