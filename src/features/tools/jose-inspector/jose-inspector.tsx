@@ -29,6 +29,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  joseInspectorCopyFor,
+  type JoseInspectorCopy,
+} from "@/lib/i18n/tool-copy/jose-inspector";
 import type {
   EncodingRequest,
   EncodingResponse,
@@ -135,15 +140,14 @@ function downloadReport(result: Extract<EncodingResponse, { kind: "jose" }>) {
   );
 }
 
-function payloadText(payload: JosePayload, zh: boolean) {
+function payloadText(payload: JosePayload, copy: JoseInspectorCopy) {
   if (payload.kind === "json") return JSON.stringify(payload.json, null, 2);
   if (payload.kind === "text") return payload.text ?? "";
   if (payload.kind === "binary") return payload.hexPreview ?? "";
-  if (payload.kind === "detached")
-    return zh ? "载荷已分离" : "Detached payload";
-  return zh
-    ? `加密内容 · ${payload.byteLength ?? 0} 字节`
-    : `Encrypted content · ${payload.byteLength ?? 0} bytes`;
+  if (payload.kind === "detached") return copy.payloadDetachedSummary;
+  return formatLocalizedCopy(copy.encryptedContent, {
+    bytes: payload.byteLength ?? 0,
+  });
 }
 
 export function JoseInspector({
@@ -160,7 +164,7 @@ export function JoseInspector({
   >;
   signingExecutor?: ToolExecutor<JoseSigningRequest, JoseSigningResult>;
 }) {
-  const zh = locale === "zh";
+  const copy = joseInspectorCopyFor(locale);
   const [mode, setMode] = React.useState<JoseMode>("inspect");
   const [source, setSource] = React.useState(exampleToken);
   const [sourceWasImported, setSourceWasImported] = React.useState(false);
@@ -298,9 +302,7 @@ export function JoseInspector({
       setError(
         executionError instanceof Error
           ? executionError.message
-          : zh
-            ? "检查失败。"
-            : "Inspection failed.",
+          : copy.inspectionFailed,
       );
       return;
     }
@@ -332,15 +334,11 @@ export function JoseInspector({
   async function verifySignatures() {
     if (!result || result.family !== "jws" || verifying) return;
     if (!keyFile && !keySource.trim()) {
-      setVerificationError(
-        zh ? "请提供验签密钥或 JWKS。" : "Provide a verification key or JWKS.",
-      );
+      setVerificationError(copy.provideVerificationKey);
       return;
     }
     if (keyFile && keyFile.size > joseVerificationKeyByteLimit) {
-      setVerificationError(
-        zh ? "密钥输入上限为 1 MiB。" : "Key input is limited to 1 MiB.",
-      );
+      setVerificationError(copy.keyInputLimit);
       return;
     }
     if (
@@ -348,17 +346,11 @@ export function JoseInspector({
       detachedKind === "file" &&
       !detachedFile
     ) {
-      setVerificationError(
-        zh ? "请选择分离载荷文件。" : "Choose the detached payload file.",
-      );
+      setVerificationError(copy.detachedPayloadFileRequired);
       return;
     }
     if (detachedFile && detachedFile.size > joseDetachedFileByteLimit) {
-      setVerificationError(
-        zh
-          ? "分离载荷文件上限为 50 MiB。"
-          : "Detached payload files are limited to 50 MiB.",
-      );
+      setVerificationError(copy.detachedPayloadLimit);
       return;
     }
 
@@ -407,37 +399,29 @@ export function JoseInspector({
       setLastSuccess("inspect");
     } catch {
       setVerifying(false);
-      setVerificationError(
-        zh ? "无法读取验签输入。" : "Could not read the verification input.",
-      );
+      setVerificationError(copy.readVerificationInputFailed);
     }
   }
 
   async function generateJws() {
     if (signing) return;
     if (!signingKeyFile && !signingKeySource.trim()) {
-      setSigningError(
-        zh ? "请提供本地签名密钥。" : "Provide a local signing key.",
-      );
+      setSigningError(copy.provideSigningKey);
       return;
     }
     if (signingKeyFile && signingKeyFile.size > joseSigningKeyByteLimit) {
-      setSigningError(
-        zh ? "密钥输入上限为 1 MiB。" : "Key input is limited to 1 MiB.",
-      );
+      setSigningError(copy.keyInputLimit);
       return;
     }
     if (signingPayloadKind === "file" && !signingPayloadFile) {
-      setSigningError(zh ? "请选择载荷文件。" : "Choose a payload file.");
+      setSigningError(copy.payloadFileRequired);
       return;
     }
     if (
       signingPayloadFile &&
       signingPayloadFile.size > joseSigningFileByteLimit
     ) {
-      setSigningError(
-        zh ? "载荷文件上限为 50 MiB。" : "Payload files are limited to 50 MiB.",
-      );
+      setSigningError(copy.payloadFileLimit);
       return;
     }
 
@@ -518,9 +502,7 @@ export function JoseInspector({
       });
     } catch {
       setSigning(false);
-      setSigningError(
-        zh ? "无法读取签名输入。" : "Could not read the signing input.",
-      );
+      setSigningError(copy.readSigningInputFailed);
     }
   }
 
@@ -576,19 +558,12 @@ export function JoseInspector({
             setMode(value as JoseMode);
           }}
         >
-          <SelectTrigger
-            aria-label={zh ? "JOSE 操作" : "JOSE operation"}
-            controlSize="sm"
-          >
+          <SelectTrigger aria-label={copy.joseOperation} controlSize="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="inspect">
-              {zh ? "检查 / 验签" : "Inspect / verify"}
-            </SelectItem>
-            <SelectItem value="generate">
-              {zh ? "生成 JWS" : "Generate JWS"}
-            </SelectItem>
+            <SelectItem value="inspect">{copy.inspectVerify}</SelectItem>
+            <SelectItem value="generate">{copy.generateJws}</SelectItem>
           </SelectContent>
         </Select>
         {mode === "inspect" ? (
@@ -599,14 +574,14 @@ export function JoseInspector({
               onClick={() => fileRef.current?.click()}
             >
               <FileUp />
-              {zh ? "选择文件" : "Choose file"}
+              {copy.chooseFile}
             </Button>
             <input
               ref={fileRef}
               className="sr-only"
               type="file"
               accept={fileImport.accept}
-              aria-label={zh ? "选择令牌文件" : "Choose token file"}
+              aria-label={copy.chooseTokenFile}
               onChange={(event) => void fileImport.upload(event)}
             />
             <Button
@@ -615,7 +590,7 @@ export function JoseInspector({
               onClick={() => void inspect()}
             >
               <Play />
-              {zh ? "检查" : "Inspect"}
+              {copy.inspect}
             </Button>
             {running ? (
               <Button
@@ -627,7 +602,7 @@ export function JoseInspector({
                 }}
               >
                 <Square />
-                {zh ? "取消" : "Cancel"}
+                {copy.cancel}
               </Button>
             ) : null}
           </>
@@ -639,7 +614,7 @@ export function JoseInspector({
               onClick={() => void generateJws()}
             >
               <PenLine />
-              {zh ? "生成并自验" : "Generate and self-verify"}
+              {copy.generateAndSelfVerify}
             </Button>
             {signing ? (
               <Button
@@ -651,14 +626,14 @@ export function JoseInspector({
                 }}
               >
                 <Square />
-                {zh ? "取消签名" : "Cancel signing"}
+                {copy.cancelSigning}
               </Button>
             ) : null}
           </>
         )}
         <Button size="sm" variant="ghost" onClick={clear}>
           <Trash2 />
-          {zh ? "清空" : "Clear"}
+          {copy.clear}
         </Button>
         <div className="ml-auto flex items-center gap-1">
           <Button
@@ -670,13 +645,7 @@ export function JoseInspector({
             }
           >
             <Clipboard />
-            {lastSuccess === "generate"
-              ? zh
-                ? "复制 JWS"
-                : "Copy JWS"
-              : zh
-                ? "复制报告"
-                : "Copy report"}
+            {lastSuccess === "generate" ? copy.copyJws : copy.copyReport}
           </Button>
           <Button
             size="sm"
@@ -698,12 +667,8 @@ export function JoseInspector({
           >
             <Download />
             {lastSuccess === "generate"
-              ? zh
-                ? "下载 JWS"
-                : "Download JWS"
-              : zh
-                ? "下载报告"
-                : "Download report"}
+              ? copy.downloadJws
+              : copy.downloadReport}
           </Button>
         </div>
       </div>
@@ -712,18 +677,14 @@ export function JoseInspector({
       ) : null}
       {mode === "generate" ? (
         <section
-          aria-label={zh ? "JWS 生成" : "JWS generation"}
+          aria-label={copy.jwsGeneration}
           className="grid flex-1 gap-0 lg:grid-cols-2 lg:divide-x"
         >
           <div className="space-y-4 p-3">
             <div>
-              <h2 className="text-sm font-semibold">
-                {zh ? "载荷" : "Payload"}
-              </h2>
+              <h2 className="text-sm font-semibold">{copy.payload}</h2>
               <p className="text-muted-foreground mt-1 text-xs">
-                {zh
-                  ? "文本上限 5 MiB，原始文件上限 50 MiB；大文件请使用分离载荷。"
-                  : "Text is limited to 5 MiB and raw files to 50 MiB; use a detached payload for large files."}
+                {copy.payloadLimits}
               </p>
             </div>
             <Select
@@ -741,21 +702,19 @@ export function JoseInspector({
               }}
             >
               <SelectTrigger
-                aria-label={zh ? "签名载荷类型" : "Signing payload type"}
+                aria-label={copy.signingPayloadType}
                 controlSize="sm"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="text">UTF-8 text</SelectItem>
-                <SelectItem value="file">
-                  {zh ? "原始文件" : "Raw file"}
-                </SelectItem>
+                <SelectItem value="file">{copy.rawFile}</SelectItem>
               </SelectContent>
             </Select>
             {signingPayloadKind === "text" ? (
               <Textarea
-                aria-label={zh ? "签名载荷文本" : "Signing payload text"}
+                aria-label={copy.signingPayloadText}
                 className="min-h-72 font-mono text-sm"
                 value={signingPayloadText}
                 spellCheck={false}
@@ -772,15 +731,13 @@ export function JoseInspector({
                   onClick={() => signingPayloadFileRef.current?.click()}
                 >
                   <FileUp />
-                  {zh ? "选择载荷文件" : "Choose payload file"}
+                  {copy.choosePayloadFile}
                 </Button>
                 <input
                   ref={signingPayloadFileRef}
                   type="file"
                   className="sr-only"
-                  aria-label={
-                    zh ? "选择签名载荷文件" : "Choose signing payload file"
-                  }
+                  aria-label={copy.chooseSigningPayloadFile}
                   onChange={(event) => {
                     setSigningPayloadFile(event.target.files?.[0] ?? null);
                     setSigningError(null);
@@ -789,9 +746,7 @@ export function JoseInspector({
                 <span className="text-muted-foreground text-xs">
                   {signingPayloadFile
                     ? `${signingPayloadFile.name} · ${formatBytes(signingPayloadFile.size)}`
-                    : zh
-                      ? "尚未选择文件"
-                      : "No file selected"}
+                    : copy.noFileSelected}
                 </span>
               </div>
             )}
@@ -799,18 +754,14 @@ export function JoseInspector({
 
           <div className="space-y-4 p-3">
             <div>
-              <h2 className="text-sm font-semibold">
-                {zh ? "签名设置" : "Signing settings"}
-              </h2>
+              <h2 className="text-sm font-semibold">{copy.signingSettings}</h2>
               <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                {zh
-                  ? "密钥只在当前组件和 Worker 任务内存在，不进入草稿、历史、报告或传递载荷。"
-                  : "Keys exist only in this component and Worker task; they never enter drafts, history, reports, or handoff payloads."}
+                {copy.signingKeyPrivacy}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs font-semibold">
-                <span>{zh ? "算法" : "Algorithm"}</span>
+                <span>{copy.algorithm}</span>
                 <Select
                   value={signingAlgorithm}
                   onValueChange={(value) => {
@@ -823,7 +774,7 @@ export function JoseInspector({
                   }}
                 >
                   <SelectTrigger
-                    aria-label={zh ? "JWS 签名算法" : "JWS signing algorithm"}
+                    aria-label={copy.jwsSigningAlgorithm}
                     controlSize="sm"
                   >
                     <SelectValue />
@@ -838,7 +789,7 @@ export function JoseInspector({
                 </Select>
               </label>
               <label className="block space-y-1 text-xs font-semibold">
-                <span>{zh ? "序列化" : "Serialization"}</span>
+                <span>{copy.serialization}</span>
                 <Select
                   value={signingSerialization}
                   onValueChange={(value) => {
@@ -851,7 +802,7 @@ export function JoseInspector({
                   }}
                 >
                   <SelectTrigger
-                    aria-label={zh ? "JWS 序列化" : "JWS serialization"}
+                    aria-label={copy.jwsSerialization}
                     controlSize="sm"
                   >
                     <SelectValue />
@@ -869,7 +820,7 @@ export function JoseInspector({
             <div className="flex flex-wrap gap-4 text-xs">
               <label className={compactCheckboxLabelClasses}>
                 <Checkbox
-                  aria-label={zh ? "使用分离载荷" : "Use detached payload"}
+                  aria-label={copy.useDetachedPayload}
                   checked={signingDetached}
                   disabled={
                     signingUnencoded &&
@@ -881,11 +832,11 @@ export function JoseInspector({
                     setSigningError(null);
                   }}
                 />
-                {zh ? "分离载荷" : "Detached payload"}
+                {copy.detachedPayload}
               </label>
               <label className={compactCheckboxLabelClasses}>
                 <Checkbox
-                  aria-label={zh ? "使用 b64=false" : "Use b64=false"}
+                  aria-label={copy.useB64False}
                   checked={signingUnencoded}
                   onCheckedChange={(checked) => {
                     const enabled = checked === true;
@@ -934,17 +885,9 @@ export function JoseInspector({
               </label>
             </div>
             <label className="block space-y-1 text-xs font-semibold">
-              <span>
-                {zh
-                  ? "高级受保护 Header JSON"
-                  : "Advanced protected Header JSON"}
-              </span>
+              <span>{copy.advancedProtectedHeader}</span>
               <Textarea
-                aria-label={
-                  zh
-                    ? "高级受保护 Header JSON"
-                    : "Advanced protected Header JSON"
-                }
+                aria-label={copy.advancedProtectedHeader}
                 className="min-h-20 font-mono text-xs"
                 value={signingAdvancedHeader}
                 placeholder='{"tenant":"example"}'
@@ -964,15 +907,13 @@ export function JoseInspector({
                   onClick={() => signingKeyFileRef.current?.click()}
                 >
                   <FileUp />
-                  {zh ? "选择签名密钥文件" : "Choose signing key file"}
+                  {copy.chooseSigningKeyFile}
                 </Button>
                 <input
                   ref={signingKeyFileRef}
                   type="file"
                   className="sr-only"
-                  aria-label={
-                    zh ? "选择签名密钥文件" : "Choose signing key file"
-                  }
+                  aria-label={copy.chooseSigningKeyFile}
                   accept=".json,.jwk,.pem,.der,application/json"
                   onChange={(event) => {
                     const file = event.target.files?.[0] ?? null;
@@ -986,14 +927,12 @@ export function JoseInspector({
                     ? `${signingKeyFile.name} · ${formatBytes(signingKeyFile.size)}`
                     : signingAlgorithm.startsWith("HS")
                       ? "oct JWK"
-                      : zh
-                        ? "私有 JWK 或 PKCS#8"
-                        : "Private JWK or PKCS#8"}
+                      : copy.privateJwkOrPkcs8}
                 </span>
               </div>
               {!signingKeyFile ? (
                 <Textarea
-                  aria-label={zh ? "签名密钥" : "Signing key"}
+                  aria-label={copy.signingKey}
                   className="min-h-32 font-mono text-xs"
                   value={signingKeySource}
                   spellCheck={false}
@@ -1018,27 +957,23 @@ export function JoseInspector({
       ) : (
         <>
           <p className="border-b px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300">
-            {zh
-              ? "检查默认只解析结构；JWS 只有在你显式提供密钥后才会验签，JWE 不会解密。签名有效不等于令牌、证书或 Claims 值得信任。"
-              : "Inspection parses structure only. JWS verification runs only with a key you explicitly provide, and JWE is not decrypted. A valid signature does not establish token, certificate, or claim trust."}
+            {copy.inspectNotice}
           </p>
           {error ? (
             <ToolErrorAlert variant="inline">{error}</ToolErrorAlert>
           ) : null}
           {result?.family === "jws" ? (
             <section
-              aria-label={zh ? "JWS 验签" : "JWS verification"}
+              aria-label={copy.jwsVerification}
               className="bg-muted/10 space-y-3 border-b p-3"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="flex items-center gap-1.5 text-sm font-semibold">
                   <KeyRound className="size-4" />
-                  {zh
-                    ? "可选的本地 JWS 验签"
-                    : "Optional local JWS verification"}
+                  {copy.optionalLocalJwsVerification}
                 </h2>
                 <label className="inline-flex items-center gap-1.5 text-xs">
-                  <span>{zh ? "密钥来源" : "Key source"}</span>
+                  <span>{copy.keySource}</span>
                   <Select
                     value={keyKind}
                     onValueChange={(value) => {
@@ -1050,9 +985,7 @@ export function JoseInspector({
                     }}
                   >
                     <SelectTrigger
-                      aria-label={
-                        zh ? "验签密钥来源" : "Verification key source"
-                      }
+                      aria-label={copy.verificationKeySource}
                       controlSize="sm"
                     >
                       <SelectValue />
@@ -1060,10 +993,10 @@ export function JoseInspector({
                     <SelectContent>
                       <SelectItem value="jwk-or-jwks">JWK / JWKS</SelectItem>
                       <SelectItem value="public-key">
-                        {zh ? "SPKI 公钥" : "SPKI public key"}
+                        {copy.spkiPublicKey}
                       </SelectItem>
                       <SelectItem value="x509-certificate">
-                        {zh ? "X.509 证书" : "X.509 certificate"}
+                        {copy.x509Certificate}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1074,15 +1007,13 @@ export function JoseInspector({
                   onClick={() => keyFileRef.current?.click()}
                 >
                   <FileUp />
-                  {zh ? "选择密钥文件" : "Choose key file"}
+                  {copy.chooseKeyFile}
                 </Button>
                 <input
                   ref={keyFileRef}
                   type="file"
                   className="sr-only"
-                  aria-label={
-                    zh ? "选择验签密钥文件" : "Choose verification key file"
-                  }
+                  aria-label={copy.chooseVerificationKeyFile}
                   accept=".json,.jwk,.jwks,.pem,.der,.cer,.crt,application/json"
                   onChange={(event) => {
                     const file = event.target.files?.[0] ?? null;
@@ -1106,16 +1037,12 @@ export function JoseInspector({
                     {keyKind === "jwk-or-jwks"
                       ? "JWK / JWKS"
                       : keyKind === "public-key"
-                        ? zh
-                          ? "PUBLIC KEY PEM"
-                          : "PUBLIC KEY PEM"
-                        : zh
-                          ? "X.509 证书 PEM"
-                          : "X.509 certificate PEM"}
+                        ? "PUBLIC KEY PEM"
+                        : copy.x509CertificatePem}
                   </label>
                   <Textarea
                     id="jose-verification-key"
-                    aria-label={zh ? "验签密钥" : "Verification key"}
+                    aria-label={copy.verificationKey}
                     className="font-mono text-xs"
                     value={keySource}
                     spellCheck={false}
@@ -1131,7 +1058,7 @@ export function JoseInspector({
                 <div className="space-y-2 rounded-md border p-2">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-xs font-semibold">
-                      {zh ? "分离载荷" : "Detached payload"}
+                      {copy.detachedPayload}
                     </span>
                     <Select
                       value={detachedKind}
@@ -1144,24 +1071,20 @@ export function JoseInspector({
                       }}
                     >
                       <SelectTrigger
-                        aria-label={
-                          zh ? "分离载荷类型" : "Detached payload type"
-                        }
+                        aria-label={copy.detachedPayloadType}
                         controlSize="sm"
                       >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="text">UTF-8 text</SelectItem>
-                        <SelectItem value="file">
-                          {zh ? "原始文件" : "Raw file"}
-                        </SelectItem>
+                        <SelectItem value="file">{copy.rawFile}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   {detachedKind === "text" ? (
                     <Textarea
-                      aria-label={zh ? "分离载荷文本" : "Detached payload text"}
+                      aria-label={copy.detachedPayloadText}
                       className="min-h-20 font-mono text-xs"
                       value={detachedText}
                       onChange={(event) => {
@@ -1177,17 +1100,13 @@ export function JoseInspector({
                         onClick={() => detachedFileRef.current?.click()}
                       >
                         <FileUp />
-                        {zh ? "选择载荷文件" : "Choose payload file"}
+                        {copy.choosePayloadFile}
                       </Button>
                       <input
                         ref={detachedFileRef}
                         type="file"
                         className="sr-only"
-                        aria-label={
-                          zh
-                            ? "选择分离载荷文件"
-                            : "Choose detached payload file"
-                        }
+                        aria-label={copy.chooseDetachedPayloadFile}
                         onChange={(event) => {
                           setDetachedFile(event.target.files?.[0] ?? null);
                           setVerificationError(null);
@@ -1210,7 +1129,7 @@ export function JoseInspector({
                   onClick={() => void verifySignatures()}
                 >
                   <KeyRound />
-                  {zh ? "验证签名" : "Verify signatures"}
+                  {copy.verifySignatures}
                 </Button>
                 {verifying ? (
                   <Button
@@ -1222,13 +1141,11 @@ export function JoseInspector({
                     }}
                   >
                     <Square />
-                    {zh ? "取消验签" : "Cancel verification"}
+                    {copy.cancelVerification}
                   </Button>
                 ) : null}
                 <span className="text-muted-foreground text-xs">
-                  {zh
-                    ? "不会使用 Header 内嵌密钥或访问远程 JWKS。"
-                    : "Embedded header keys and remote JWKS URLs are never used."}
+                  {copy.noEmbeddedKeysNotice}
                 </span>
               </div>
               {verificationError ? (
@@ -1262,14 +1179,12 @@ export function JoseInspector({
               />
             </section>
             <section
-              aria-label={zh ? "检查报告" : "Inspection report"}
+              aria-label={copy.inspectionReport}
               className="min-h-96 min-w-0 p-3"
             >
               {!result ? (
                 <p className="text-muted-foreground text-sm">
-                  {zh
-                    ? "提交令牌后将在此显示结构报告。"
-                    : "Submit a token to see its structure report."}
+                  {copy.submitTokenPlaceholder}
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -1283,12 +1198,8 @@ export function JoseInspector({
                       }
                     >
                       {result.validStructure
-                        ? zh
-                          ? "结构通过"
-                          : "Structure passed"
-                        : zh
-                          ? "结构问题"
-                          : "Structure issues"}
+                        ? copy.structurePassed
+                        : copy.structureIssues}
                     </Badge>
                     <Badge variant="outline">
                       {result.family.toUpperCase()}
@@ -1306,9 +1217,8 @@ export function JoseInspector({
                               : "border-amber-500 text-amber-700 dark:text-amber-300"
                         }
                       >
-                        {zh ? "验签" : "Verification"} ·{" "}
-                        {result.verification.valid}/{result.signatures.length}{" "}
-                        {zh ? "有效" : "valid"}
+                        {copy.verification} · {result.verification.valid}/
+                        {result.signatures.length} {copy.valid}
                       </Badge>
                     ) : null}
                     <span className="text-muted-foreground text-xs">
@@ -1319,19 +1229,17 @@ export function JoseInspector({
                   {result.verification.status !== "not-requested" ? (
                     <div className="rounded-md border p-2 text-xs">
                       <div className="font-semibold">
-                        {zh
-                          ? "密码学验签汇总"
-                          : "Cryptographic verification summary"}
+                        {copy.cryptographicVerificationSummary}
                       </div>
                       <div className="text-muted-foreground mt-1">
-                        {zh
-                          ? `${result.verification.valid} 有效 · ${result.verification.invalid} 无效 · ${result.verification.unresolved} 未决`
-                          : `${result.verification.valid} valid · ${result.verification.invalid} invalid · ${result.verification.unresolved} unresolved`}
+                        {formatLocalizedCopy(copy.verificationCounts, {
+                          valid: result.verification.valid,
+                          invalid: result.verification.invalid,
+                          unresolved: result.verification.unresolved,
+                        })}
                       </div>
                       <p className="mt-1 text-amber-700 dark:text-amber-300">
-                        {zh
-                          ? "此结果只证明所提供密钥对应的签名，不评价签发者、权限、Claims 或证书信任。"
-                          : "This proves only the signature for the supplied key; it does not evaluate issuer, authorization, claims, or certificate trust."}
+                        {copy.verificationTrustNotice}
                       </p>
                     </div>
                   ) : null}
@@ -1339,7 +1247,7 @@ export function JoseInspector({
                   {result.issues.length > 0 ? (
                     <div>
                       <h2 className="mb-2 text-sm font-semibold">
-                        {zh ? "检查结果" : "Findings"}
+                        {copy.findings}
                       </h2>
                       <ul className="space-y-1 text-xs">
                         {result.issues.map((item, index) => (
@@ -1376,12 +1284,8 @@ export function JoseInspector({
                           <div className="text-muted-foreground mb-1 text-xs">
                             {header.location} ·{" "}
                             {header.protected
-                              ? zh
-                                ? "受保护"
-                                : "protected"
-                              : zh
-                                ? "未保护"
-                                : "unprotected"}
+                              ? copy.protected
+                              : copy.unprotected}
                           </div>
                           <pre className="overflow-x-auto text-xs">
                             {JSON.stringify(header.value, null, 2)}
@@ -1393,10 +1297,10 @@ export function JoseInspector({
 
                   <div>
                     <h2 className="mb-2 text-sm font-semibold">
-                      {zh ? "载荷" : "Payload"}
+                      {copy.payload}
                     </h2>
                     <pre className="bg-muted/30 max-h-80 overflow-auto rounded-md border p-2 text-xs break-all whitespace-pre-wrap">
-                      {payloadText(result.payload, zh)}
+                      {payloadText(result.payload, copy)}
                     </pre>
                   </div>
 
@@ -1407,15 +1311,9 @@ export function JoseInspector({
                         <table className="w-full text-left text-xs">
                           <thead className="text-muted-foreground">
                             <tr>
-                              <th className="px-2 py-1">
-                                {zh ? "声明" : "Claim"}
-                              </th>
-                              <th className="px-2 py-1">
-                                {zh ? "值" : "Value"}
-                              </th>
-                              <th className="px-2 py-1">
-                                {zh ? "时间/状态" : "Time/status"}
-                              </th>
+                              <th className="px-2 py-1">{copy.claim}</th>
+                              <th className="px-2 py-1">{copy.value}</th>
+                              <th className="px-2 py-1">{copy.timeStatus}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1443,12 +1341,8 @@ export function JoseInspector({
                     <div>
                       <h2 className="mb-2 text-sm font-semibold">
                         {result.family === "jws"
-                          ? zh
-                            ? "签名摘要"
-                            : "Signature summary"
-                          : zh
-                            ? "接收者摘要"
-                            : "Recipient summary"}
+                          ? copy.signatureSummary
+                          : copy.recipientSummary}
                       </h2>
                       <ul className="space-y-1 text-xs">
                         {result.signatures.map((signature) => (
@@ -1457,10 +1351,8 @@ export function JoseInspector({
                             className="rounded-md border px-2 py-1.5"
                           >
                             #{signature.index + 1} · {signature.signatureBytes}{" "}
-                            {zh ? "字节" : "bytes"}
-                            {signature.empty
-                              ? ` · ${zh ? "空签名" : "empty"}`
-                              : ""}
+                            {copy.bytes}
+                            {signature.empty ? ` · ${copy.emptySignature}` : ""}
                             {signature.algorithm
                               ? ` · ${signature.algorithm}`
                               : ""}
@@ -1488,7 +1380,7 @@ export function JoseInspector({
                           <li key={recipient.index}>
                             #{recipient.index + 1} ·{" "}
                             {recipient.encryptedKeyBytes}{" "}
-                            {zh ? "字节加密密钥" : "encrypted-key bytes"}
+                            {copy.encryptedKeyBytes}
                           </li>
                         ))}
                       </ul>
@@ -1498,16 +1390,14 @@ export function JoseInspector({
                   {result.verification.certificate ? (
                     <div>
                       <h2 className="mb-2 text-sm font-semibold">
-                        {zh ? "证书公开摘要" : "Public certificate summary"}
+                        {copy.publicCertificateSummary}
                       </h2>
                       <dl className="grid gap-1 rounded-md border p-2 text-xs sm:grid-cols-[auto_1fr]">
                         <dt className="font-semibold">Subject</dt>
                         <dd className="break-all">
                           {result.verification.certificate.subject}
                         </dd>
-                        <dt className="font-semibold">
-                          {zh ? "有效期状态" : "Validity"}
-                        </dt>
+                        <dt className="font-semibold">{copy.validity}</dt>
                         <dd>
                           {result.verification.certificate.validity.status}
                         </dd>
@@ -1522,7 +1412,7 @@ export function JoseInspector({
                           {result.verification.certificate.fingerprintSha256}
                         </dd>
                         <dt className="font-semibold">
-                          {zh ? "信任评价" : "Trust evaluation"}
+                          {copy.trustEvaluation}
                         </dt>
                         <dd>
                           {result.verification.certificate.trustEvaluation}

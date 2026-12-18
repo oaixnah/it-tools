@@ -18,12 +18,14 @@ import { archiveCreatorCopyBundle } from "./tool-copy/archive-creator";
 import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extractor";
 import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
 import { baseEncoderCopyBundle } from "./tool-copy/base-encoder";
+import { binarySerializationCopyBundle } from "./tool-copy/binary-serialization";
 import { businessDayCopyBundle } from "./tool-copy/business-day";
 import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyzer";
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
 import { certificateInspectorCopyBundle } from "./tool-copy/certificate-inspector";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
+import { compressionCopyBundle } from "./tool-copy/compression";
 import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { countdownCopyBundle } from "./tool-copy/countdown";
@@ -42,6 +44,7 @@ import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
+import { joseInspectorCopyBundle } from "./tool-copy/jose-inspector";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
 import { lineProcessorCopyBundle } from "./tool-copy/line-processor";
 import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-generator";
@@ -460,6 +463,9 @@ describe("bilingual copy consistency", () => {
       urlEncoder: urlEncoderCopyBundle,
       punycodeConverter: punycodeConverterCopyBundle,
       textEscape: textEscapeCopyBundle,
+      binarySerialization: binarySerializationCopyBundle,
+      compression: compressionCopyBundle,
+      joseInspector: joseInspectorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {
