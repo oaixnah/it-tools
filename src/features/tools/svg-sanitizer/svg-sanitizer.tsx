@@ -17,6 +17,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  svgSanitizerCopyFor,
+  svgSanitizerErrorCopyFor,
+  type SvgSanitizerCopy,
+} from "@/lib/i18n/tool-copy/svg-sanitizer";
 import { sanitizeSvg } from "@/lib/tools/svg-safety/sanitize";
 import { svgTextFilePolicy } from "@/lib/tools/svg-safety/file-import";
 import {
@@ -45,58 +51,23 @@ const sample = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" wi
   <path d="M48 82L70 104L114 56" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
 </svg>`;
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    sanitize: zh ? "净化 SVG" : "Sanitize SVG",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 SVG 文件" : "Upload SVG file",
-    reset: zh ? "重置" : "Reset",
-    source: zh ? "SVG 原文" : "SVG source",
-    placeholder: zh
-      ? "粘贴 SVG；只有净化结果会被预览"
-      : "Paste SVG; only the sanitized result will be previewed",
-    privacy: zh
-      ? "解析和净化完全在当前浏览器进行。原文、文件名、文本节点、URL 和结果不进入历史、预设或工作区。"
-      : "Parsing and sanitization stay in this browser. Source, file names, text nodes, URLs, and results are excluded from history, presets, and the workspace.",
-    boundary: zh
-      ? "预览只加载重新构建的 allowlist SVG。首版移除 CSS/style、脚本、foreignObject、事件、外部或 data 引用、动画、滤镜和未知内容；这不等同于证明原文件可信。"
-      : "Preview loads only the rebuilt allowlist SVG. Version one removes CSS/style, scripts, foreignObject, events, external or data references, animation, filters, and unknown content. This does not prove the original file is trustworthy.",
-    limits: zh
-      ? "最多 2 MiB、50,000 个元素、200,000 个属性和 256 层嵌套。"
-      : "Up to 2 MiB, 50,000 elements, 200,000 attributes, and 256 levels of nesting.",
-    result: zh ? "净化结果" : "Sanitized result",
-    preview: zh ? "安全预览" : "Safe preview",
-    output: zh ? "净化 SVG" : "Sanitized SVG",
-    safe: zh ? "已按首版策略净化" : "Sanitized by the version-one policy",
-    unchanged: zh ? "未发现需移除内容" : "No removals were required",
-    changed: zh ? "已移除不允许内容" : "Disallowed content was removed",
-    elements: zh ? "移除元素" : "elements removed",
-    attributes: zh ? "移除属性" : "attributes removed",
-    comments: zh ? "移除注释" : "comments removed",
-    diagnostics: zh ? "移除诊断" : "Removal diagnostics",
-    noDiagnostics: zh ? "没有移除诊断。" : "No removal diagnostics.",
-    showing: zh
-      ? `界面最多显示前 ${maximumVisibleDiagnostics} 项；报告最多保留 ${maximumSvgDiagnostics} 项。`
-      : `The UI shows the first ${maximumVisibleDiagnostics} items; the report retains up to ${maximumSvgDiagnostics}.`,
-    copySvg: zh ? "复制 SVG" : "Copy SVG",
-    downloadSvg: zh ? "下载 SVG" : "Download SVG",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh ? "输入 SVG 后运行净化。" : "Enter SVG, then run sanitization.",
-    invalidFile: zh
-      ? "文件必须是 2 MiB 内的有效 UTF-8 SVG 文本。"
-      : "The file must be valid UTF-8 SVG text within 2 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入 SVG 原文。";
-  if (error.code === "LIMIT_EXCEEDED")
-    return "SVG 超过 2 MiB、50,000 个元素、200,000 个属性、256 层嵌套或 4 MiB 输出限制。";
-  if (error.path === "root") return "XML 根元素必须是 SVG。";
-  return "SVG 必须是无 NUL、DOCTYPE、ENTITY、处理指令且结构良好的 XML。";
+  const errors = svgSanitizerErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.empty;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  if (error.path === "root") return errors.root;
+  return errors.fallback;
+}
+
+function viewCopy(ui: SvgSanitizerCopy) {
+  return {
+    ...ui,
+    showing: formatLocalizedCopy(ui.showing, {
+      visible: maximumVisibleDiagnostics,
+      maximum: maximumSvgDiagnostics,
+    }),
+  };
 }
 
 function usePreviewUrl(result: SanitizedSvg | null) {
@@ -116,7 +87,7 @@ function usePreviewUrl(result: SanitizedSvg | null) {
 }
 
 export function SvgSanitizer({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = viewCopy(svgSanitizerCopyFor(locale));
   const [source, setSource] = React.useState("");
   const [result, setResult] = React.useState<SanitizedSvg | null>(null);
   const [error, setError] = React.useState<ToolError | null>(null);

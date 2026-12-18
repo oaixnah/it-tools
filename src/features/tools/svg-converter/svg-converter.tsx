@@ -17,6 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  svgConverterCopyFor,
+  svgConverterErrorCopyFor,
+} from "@/lib/i18n/tool-copy/svg-converter";
 import type {
   SvgPngResult,
   SvgPngWorkerRequest,
@@ -62,59 +66,18 @@ type ConversionResult =
   | { kind: "data-uri"; value: SvgDataUriResult }
   | { kind: "png"; value: SvgPngResult; plan: SvgPngPlan };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    run: zh ? "转换 SVG" : "Convert SVG",
-    cancel: zh ? "取消" : "Cancel",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入 SVG 文件" : "Upload SVG file",
-    reset: zh ? "重置" : "Reset",
-    mode: zh ? "转换模式" : "Conversion mode",
-    dataUri: "Data URI",
-    png: "PNG",
-    width: zh ? "PNG 宽度" : "PNG width",
-    height: zh ? "PNG 高度" : "PNG height",
-    source: zh ? "SVG 原文" : "SVG source",
-    placeholder: zh
-      ? "粘贴 SVG；转换只消费安全净化结果"
-      : "Paste SVG; conversion consumes only the sanitized result",
-    privacy: zh
-      ? "解析、净化和转换完全在当前浏览器进行。原文、文件名、文本节点、URL、Data URI 与 PNG 不进入历史、预设或工作区。"
-      : "Parsing, sanitization, and conversion stay in this browser. Source, file names, text nodes, URLs, Data URIs, and PNG bytes are excluded from history, presets, and the workspace.",
-    boundary: zh
-      ? "Data URI 使用净化 SVG 的 UTF-8 Base64；PNG 只把净化 SVG 解码出的 ImageBitmap 转移到现有可取消图片 Worker。"
-      : "Data URI uses UTF-8 Base64 of the sanitized SVG. PNG transfers only an ImageBitmap decoded from the sanitized SVG to the existing cancellable image Worker.",
-    limits: zh
-      ? "SVG 最多 2 MiB；PNG 每边 1–8192、最多 40 MP、25 MiB 输出和 30 秒；Data URI 最多 4 MiB。"
-      : "SVG up to 2 MiB; PNG sides 1–8192, 40 MP, 25 MiB output, and 30 seconds; Data URI up to 4 MiB.",
-    result: zh ? "转换结果" : "Conversion result",
-    sanitized: zh ? "输出已先净化" : "Output was sanitized first",
-    unchanged: zh ? "源内容符合 allowlist" : "Source matched the allowlist",
-    removed: zh ? "已移除不允许内容" : "Disallowed content was removed",
-    preview: zh ? "结果预览" : "Result preview",
-    dataOutput: zh ? "Data URI 输出" : "Data URI output",
-    copy: zh ? "复制 Data URI" : "Copy Data URI",
-    download: zh ? "下载结果" : "Download result",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh ? "输入 SVG 后运行转换。" : "Enter SVG, then convert it.",
-    invalidFile: zh
-      ? "文件必须是 2 MiB 内的有效 UTF-8 SVG 文本。"
-      : "The file must be valid UTF-8 SVG text within 2 MiB.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入 SVG 原文。";
-  if (error.code === "CANCELLED") return "转换已取消。";
-  if (error.path === "width") return "PNG 宽度必须是 1–8192 的整数。";
-  if (error.path === "height") return "PNG 高度必须是 1–8192 的整数。";
-  if (error.path === "dimensions") return "PNG 总像素不能超过 40 MP。";
-  if (error.path === "timeout") return "PNG 转换超过 30 秒。";
-  if (error.path === "output") return "转换结果超过输出上限。";
-  if (error.path === "root") return "XML 根元素必须是 SVG。";
-  return "SVG 必须结构良好并满足首版安全策略与资源上限。";
+  const errors = svgConverterErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.empty;
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "width") return errors.width;
+  if (error.path === "height") return errors.height;
+  if (error.path === "dimensions") return errors.dimensions;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "output") return errors.output;
+  if (error.path === "root") return errors.root;
+  return errors.fallback;
 }
 
 export function SvgConverter({
@@ -126,7 +89,7 @@ export function SvgConverter({
   executor?: ToolExecutor<SvgPngWorkerRequest, SvgPngResult>;
   decodeBitmap?: (svg: string) => Promise<ImageBitmap>;
 }) {
-  const copy = copyFor(locale);
+  const copy = svgConverterCopyFor(locale);
   const [source, setSource] = React.useState("");
   const [mode, setMode] = React.useState<SvgConversionMode>("data-uri");
   const [width, setWidth] = React.useState("512");
