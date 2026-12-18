@@ -43,6 +43,10 @@ import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
 import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
+import { imageCompressorCopyBundle } from "./tool-copy/image-compressor";
+import { imageCropRotateCopyBundle } from "./tool-copy/image-crop-rotate";
+import { imageFormatConverterCopyBundle } from "./tool-copy/image-format-converter";
+import { imageResizerCopyBundle } from "./tool-copy/image-resizer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { joseInspectorCopyBundle } from "./tool-copy/jose-inspector";
@@ -428,6 +432,10 @@ describe("bilingual copy consistency", () => {
       cacheControlAnalyzer: cacheControlAnalyzerCopyBundle,
       corsAnalyzer: corsAnalyzerCopyBundle,
       httpHeaderAnalyzer: httpHeaderAnalyzerCopyBundle,
+      imageCompressor: imageCompressorCopyBundle,
+      imageCropRotate: imageCropRotateCopyBundle,
+      imageFormatConverter: imageFormatConverterCopyBundle,
+      imageResizer: imageResizerCopyBundle,
       urlInspector: urlInspectorCopyBundle,
       jsonLdWorkbench: jsonLdWorkbenchCopyBundle,
       metaTagGenerator: metaTagGeneratorCopyBundle,
