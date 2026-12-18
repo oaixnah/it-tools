@@ -15,6 +15,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  imageCompressorCopyFor,
+  imageCompressorErrorCopyFor,
+  type ImageCompressorCopy,
+} from "@/lib/i18n/tool-copy/image-compressor";
 import type { FileBatchSnapshot } from "@/lib/tools/file-batch/types";
 import {
   type ImageCompressionBatchArchiveResult,
@@ -39,102 +45,41 @@ import {
 import { downloadImageBlob } from "../image-workbench-shared";
 import { ToolErrorAlert, ToolResultCard } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
+function viewCopy(ui: ImageCompressorCopy) {
   return {
-    choose: zh ? "选择图片" : "Choose image",
-    chooseButton: zh ? "选择一张或多张图片" : "Choose one or more images",
-    replace: zh ? "更换所选图片" : "Replace selected images",
-    compress: zh ? "压缩图片" : "Compress image",
+    ...ui,
     compressMany: (count: number) =>
-      zh ? `压缩 ${count} 张图片` : `Compress ${count} images`,
-    cancelAll: zh ? "全部取消" : "Cancel all",
-    cancel: zh ? "取消" : "Cancel",
-    cancelItem: (name: string) => (zh ? `取消 ${name}` : `Cancel ${name}`),
-    clear: zh ? "清空" : "Clear",
-    remove: (name: string) => (zh ? `移除 ${name}` : `Remove ${name}`),
-    download: zh ? "下载压缩图片" : "Download compressed image",
+      formatLocalizedCopy(ui.compressMany, { count }),
+    cancelItem: (name: string) => formatLocalizedCopy(ui.cancelItem, { name }),
+    remove: (name: string) => formatLocalizedCopy(ui.remove, { name }),
     downloadItem: (name: string) =>
-      zh ? `下载 ${name} 的结果` : `Download result for ${name}`,
-    release: (name: string) =>
-      zh ? `释放 ${name} 的结果` : `Release result for ${name}`,
-    releaseAction: zh ? "释放结果" : "Release result",
+      formatLocalizedCopy(ui.downloadItem, { name }),
     downloadAll: (count: number) =>
-      zh
-        ? `下载 ${count} 个成功结果（ZIP）`
-        : `Download ${count} successful results (ZIP)`,
-    packaging: zh ? "正在创建 ZIP…" : "Creating ZIP…",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "原始图片" : "Source images",
-    inputDescription: zh
-      ? "支持 PNG、JPEG 和 WebP；最多 100 张，单张 25 MiB、总计 100 MiB，保持各自尺寸与格式。"
-      : "Supports up to 100 PNG, JPEG, or WebP images, 25 MiB each and 100 MiB total, while preserving each image's dimensions and format.",
-    outputTitle: zh ? "压缩队列" : "Compression queue",
-    singleResultAlt: zh ? "压缩结果" : "Compressed result",
-    outputDescription: zh
-      ? "并发处理 2 张；失败不会丢弃其他结果。PNG 无损重新编码不保证体积变小。"
-      : "Processes two images concurrently. Failures do not discard other results, and lossless PNG re-encoding is not guaranteed to reduce size.",
-    quality: zh ? "JPEG / WebP 质量" : "JPEG / WebP quality",
-    qualityHint: zh ? "1–100；PNG 会忽略此设置。" : "1–100; ignored for PNG.",
-    empty: zh
-      ? "选择一张图片可使用原有预览流程；选择多张即可批量处理。"
-      : "Choose one image for the familiar preview flow, or select multiple images for batch processing.",
-    noResult: zh
-      ? "运行压缩后在此查看逐项进度和结果。"
-      : "Run compression to see per-item progress and results here.",
-    privacy: zh
-      ? "图片仅在此浏览器的可取消 Worker 中处理，不上传、不记录，也不写入草稿、预设、历史或本地存储。"
-      : "Images are processed only in cancellable browser Workers. They are never uploaded, logged, or written to drafts, presets, history, or local storage.",
-    fileTooLarge: zh
-      ? "每张图片不能超过 25 MiB。"
-      : "Each image must not exceed 25 MiB.",
-    batchTooLarge: zh
-      ? "所选图片总计不能超过 100 MiB。"
-      : "Selected images must not exceed 100 MiB in total.",
-    tooMany: zh ? "一次最多选择 100 张图片。" : "Select at most 100 images.",
-    invalidQuality: zh
-      ? "质量必须为 1–100 的整数。"
-      : "Quality must be an integer from 1 to 100.",
-    archiveFailed: zh
-      ? "无法创建批量 ZIP，请释放部分结果后重试。"
-      : "The batch ZIP could not be created. Release some results and try again.",
+      formatLocalizedCopy(ui.downloadAll, { count }),
+    release: (name: string) => formatLocalizedCopy(ui.release, { name }),
     selected: (count: number, bytes: string) =>
-      zh
-        ? `已选 ${count} 张，共 ${bytes} 字节`
-        : `${count} selected · ${bytes} bytes`,
+      formatLocalizedCopy(ui.selected, { count, bytes }),
     concurrency: (count: number) =>
-      zh ? `并发 ${count}` : `${count} concurrent`,
+      formatLocalizedCopy(ui.concurrency, { count }),
     queueSummary: (succeeded: number, failed: number, cancelled: number) =>
-      zh
-        ? `${succeeded} 成功 · ${failed} 失败 · ${cancelled} 已取消`
-        : `${succeeded} succeeded · ${failed} failed · ${cancelled} cancelled`,
-    progress: zh ? "整体进度" : "Overall progress",
-    inputBytes: zh ? "输入" : "Input",
-    outputBytes: zh ? "输出" : "Output",
-    saved: zh ? "减少" : "Reduced",
-    increased: zh ? "增加" : "Increased",
-    unchanged: zh ? "大小未变" : "Size unchanged",
-    released: zh ? "结果已释放" : "Result released",
-    statuses: {
-      queued: zh ? "排队中" : "Queued",
-      running: zh ? "处理中" : "Running",
-      succeeded: zh ? "成功" : "Succeeded",
-      failed: zh ? "失败" : "Failed",
-      cancelled: zh ? "已取消" : "Cancelled",
-    },
+      formatLocalizedCopy(ui.queueSummary, {
+        succeeded,
+        failed,
+        cancelled,
+      }),
   };
 }
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "图片压缩已取消。";
-  if (error.path === "timeout") return "图片压缩超过 30 秒安全时限。";
-  if (error.path === "quality") return "质量必须为 1–100 的整数。";
+  const errors = imageCompressorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "quality") return errors.invalidQuality;
   if (error.path === "output" || error.path === "output.blob")
-    return "浏览器无法保留源格式，或结果超过资源上限。";
-  if (error.path === "file")
-    return "请选择有效且在资源上限内的 PNG、JPEG 或 WebP 图片。";
-  return "当前浏览器无法完成图片压缩。";
+    return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function ImageCompressor({
@@ -152,11 +97,12 @@ export function ImageCompressor({
     ImageCompressionBatchArchiveResult
   >;
 }) {
-  const copy = copyFor(locale);
+  const copy = viewCopy(imageCompressorCopyFor(locale));
+  const errors = imageCompressorErrorCopyFor(locale);
   const [quality, setQuality] = React.useState("80");
   const workbench = useRasterImageBatchWorkbench<ImageCompressionResult>({
     locale,
-    validationCopy: copy,
+    validationCopy: errors,
   });
   const {
     changeOption,
@@ -196,7 +142,7 @@ export function ImageCompressor({
       numericQuality < 1 ||
       numericQuality > 100
     ) {
-      setError(copy.invalidQuality);
+      setError(errors.invalidQuality);
       return;
     }
     start(
@@ -233,7 +179,7 @@ export function ImageCompressor({
     await downloadArchive(
       archiveExecutor,
       (outputs) => ({ task: "compression-batch-archive", outputs }),
-      copy.archiveFailed,
+      errors.archiveFailed,
       copy.downloaded,
     );
   }
@@ -395,7 +341,7 @@ export function ImageCompressor({
 
 function formatChange(
   result: ImageCompressionResult,
-  copy: ReturnType<typeof copyFor>,
+  copy: ReturnType<typeof viewCopy>,
   number: Intl.NumberFormat,
 ) {
   return result.sizeChangeBytes < 0
@@ -414,7 +360,7 @@ function SingleResult({
   number,
   onRelease,
 }: {
-  copy: ReturnType<typeof copyFor>;
+  copy: ReturnType<typeof viewCopy>;
   file: File | undefined;
   item: FileBatchSnapshot["items"][number];
   result: ImageCompressionResult | undefined;
