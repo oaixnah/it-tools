@@ -19,7 +19,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  unixPermissionsCopyFor,
+  unixPermissionsErrorCopyFor,
+} from "@/lib/i18n/tool-copy/unix-permissions";
 import {
   calculateUnixPermissions,
   maximumUnixModeLength,
@@ -56,41 +61,6 @@ const defaultSettings: UnixPermissionSettings = { mode: "convert" };
 
 function emptyInputs(): UnixPermissionInputs {
   return { input: "", base: "", expression: "" };
-}
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "操作模式" : "Operation mode",
-    modes: {
-      convert: zh ? "转换权限模式" : "Convert permission mode",
-      apply: zh ? "应用 chmod 表达式" : "Apply chmod expression",
-    } satisfies Record<UnixPermissionMode, string>,
-    run: zh ? "计算" : "Calculate",
-    clear: zh ? "清空" : "Clear",
-    inputs: zh ? "权限输入" : "Permission input",
-    result: zh ? "规范结果" : "Normalized result",
-    input: zh ? "权限模式" : "Permission mode",
-    base: zh ? "基础权限模式" : "Base permission mode",
-    expression: zh ? "chmod 表达式" : "chmod expression",
-    inputPlaceholder: zh
-      ? "例如 755、4755 或 rwxr-xr-x"
-      : "For example, 755, 4755, or rwxr-xr-x",
-    expressionPlaceholder: zh ? "例如 u+x,g-w,o=r" : "For example, u+x,g-w,o=r",
-    octal: zh ? "四位八进制" : "Four-digit octal",
-    symbolic: zh ? "符号权限" : "Symbolic permissions",
-    command: zh ? "chmod 命令" : "chmod command",
-    emptyResult: zh
-      ? "输入权限并点击计算后，将在这里显示规范结果。"
-      : "Enter permissions and choose Calculate to see normalized results.",
-    notice: zh
-      ? "所有转换都在本地完成。表达式必须显式指定 u、g、o 或 a；支持 +、-、= 与 rwxst，不支持省略主体、X、权限复制或其他 GNU 扩展。"
-      : "All conversion stays local. Expressions require an explicit u, g, o, or a target and support +, -, =, and rwxst. Omitted targets, X, permission copying, and other GNU extensions are not supported.",
-    copy: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
 }
 
 function isSettings(value: unknown): value is UnixPermissionSettings {
@@ -142,23 +112,28 @@ function formatReport(
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = unixPermissionsErrorCopyFor(locale);
   const field =
     error.path === "base"
-      ? "基础权限"
+      ? errors.fieldBase
       : error.path?.startsWith("expression")
-        ? "chmod 表达式"
-        : "权限模式";
-  if (error.code === "EMPTY_INPUT") return `请输入${field}。`;
+        ? errors.fieldExpression
+        : errors.fieldMode;
+  if (error.code === "EMPTY_INPUT") {
+    return formatLocalizedCopy(errors.emptyInput, { field });
+  }
   if (error.code === "LIMIT_EXCEEDED") {
     return error.path?.startsWith("expression")
-      ? `chmod 表达式最多 ${maximumUnixPermissionExpressionLength} 个字符。`
-      : `权限模式最多 ${maximumUnixModeLength} 个字符。`;
+      ? formatLocalizedCopy(errors.limitExpression, {
+          maximum: maximumUnixPermissionExpressionLength,
+        })
+      : formatLocalizedCopy(errors.limitMode, {
+          maximum: maximumUnixModeLength,
+        });
   }
-  if (error.code === "INVALID_EXPRESSION") {
-    return "chmod 表达式无效；请显式指定 u、g、o 或 a，并仅使用 +、-、= 与 rwxst。";
-  }
-  if (error.code === "UNSUPPORTED_VALUE") return "所选操作模式不受支持。";
-  return "权限模式无效；请输入三/四位八进制或 9 字符符号权限。";
+  if (error.code === "INVALID_EXPRESSION") return errors.invalidExpression;
+  if (error.code === "UNSUPPORTED_VALUE") return errors.unsupportedValue;
+  return errors.invalidMode;
 }
 
 function ResultField({
@@ -202,7 +177,7 @@ function ResultField({
 }
 
 export function UnixPermissionsWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = unixPermissionsCopyFor(locale);
   const [settings, setSettings] =
     React.useState<UnixPermissionSettings>(defaultSettings);
   const [inputs, setInputs] = React.useState<UnixPermissionInputs>(emptyInputs);

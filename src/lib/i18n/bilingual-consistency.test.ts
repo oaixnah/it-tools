@@ -51,9 +51,12 @@ import { linearBarcodeGeneratorCopyBundle } from "./tool-copy/linear-barcode-gen
 import { llmTokenizerCopyBundle } from "./tool-copy/llm-tokenizer";
 import { mailEncodingCopyBundle } from "./tool-copy/mail-encoding";
 import { markdownWorkbenchCopyBundle } from "./tool-copy/markdown-workbench";
+import { mathCalculatorCopyBundle } from "./tool-copy/math-calculator";
 import { matrixBarcodeGeneratorCopyBundle } from "./tool-copy/matrix-barcode-generator";
 import { mergeConflictResolverCopyBundle } from "./tool-copy/merge-conflict-resolver";
 import { metaTagGeneratorCopyBundle } from "./tool-copy/meta-tag-generator";
+import { networkCalculatorCopyBundle } from "./tool-copy/network-calculator";
+import { numberBaseConverterCopyBundle } from "./tool-copy/number-base-converter";
 import { openAiDefinitionCopyBundle } from "./tool-copy/openai-definition";
 import { pdfMergerCopyBundle } from "./tool-copy/pdf-merger";
 import { pdfMetadataInspectorCopyBundle } from "./tool-copy/pdf-metadata-inspector";
@@ -86,6 +89,8 @@ import { textToolSharedCopyBundle } from "./tool-copy/text-tool-shared";
 import { timeZoneConverterCopyBundle } from "./tool-copy/time-zone-converter";
 import { tokenCostEstimatorCopyBundle } from "./tool-copy/token-cost-estimator";
 import { unicodeInspectorCopyBundle } from "./tool-copy/unicode-inspector";
+import { unitConverterCopyBundle } from "./tool-copy/unit-converter";
+import { unixPermissionsCopyBundle } from "./tool-copy/unix-permissions";
 import { unixTimeConverterCopyBundle } from "./tool-copy/unix-time-converter";
 import { urlEncoderCopyBundle } from "./tool-copy/url-encoder";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
@@ -466,6 +471,11 @@ describe("bilingual copy consistency", () => {
       binarySerialization: binarySerializationCopyBundle,
       compression: compressionCopyBundle,
       joseInspector: joseInspectorCopyBundle,
+      mathCalculator: mathCalculatorCopyBundle,
+      networkCalculator: networkCalculatorCopyBundle,
+      numberBaseConverter: numberBaseConverterCopyBundle,
+      unitConverter: unitConverterCopyBundle,
+      unixPermissions: unixPermissionsCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

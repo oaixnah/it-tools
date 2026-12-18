@@ -19,7 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  numberBaseConverterCopyFor,
+  numberBaseConverterErrorCopyFor,
+  type NumberBaseConverterCopy,
+} from "@/lib/i18n/tool-copy/number-base-converter";
 import {
   convertNumberBase,
   maximumIntegerBitLength,
@@ -77,74 +83,9 @@ const defaultSettings: SafeSettings = {
   ieeeFormat: "binary64",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "转换模式" : "Conversion mode",
-    integer: zh ? "整数进制" : "Integer bases",
-    twosComplement: zh ? "二进制补码" : "Two's complement",
-    bitwise: zh ? "位运算" : "Bitwise",
-    ieee754: "IEEE-754",
-    inputRadix: zh ? "输入基数" : "Input base",
-    outputRadices: zh ? "输出基数" : "Output bases",
-    outputRadicesPlaceholder: zh
-      ? "以逗号分隔，例如 2, 8, 10, 16"
-      : "Comma separated, for example 2, 8, 10, 16",
-    bitWidth: zh ? "位宽" : "Bit width",
-    operation: zh ? "运算" : "Operation",
-    direction: zh ? "方向" : "Direction",
-    encode: zh ? "十进制编码" : "Encode decimal",
-    decode: zh ? "位模式解码" : "Decode bit pattern",
-    format: zh ? "浮点格式" : "Floating-point format",
-    input: zh ? "输入值" : "Input value",
-    left: zh ? "左操作数" : "Left operand",
-    right: zh ? "右操作数" : "Right operand",
-    shiftAmount: zh ? "移位量" : "Shift amount",
-    integerPlaceholder: zh ? "例如 255" : "For example, 255",
-    ieeeEncodePlaceholder: zh
-      ? "例如 -0、1.5、Infinity 或 NaN"
-      : "For example, -0, 1.5, Infinity, or NaN",
-    ieeeDecodePlaceholder: zh
-      ? "十六进制位模式，例如 3FF0000000000000"
-      : "Hex bit pattern, for example 3FF0000000000000",
-    hexadecimalBitPattern: zh ? "十六进制位模式" : "Hexadecimal bit pattern",
-    convert: zh ? "转换" : "Convert",
-    clear: zh ? "清空" : "Clear",
-    result: zh ? "转换结果" : "Conversion result",
-    emptyResult: zh
-      ? "输入数值并点击转换后，将在这里显示规范化结果。"
-      : "Enter a value and choose Convert to see normalized results.",
-    explicitNotice: zh
-      ? `整数基数必须显式指定，最多 ${maximumIntegerBitLength} 位；固定位宽运算会按所选位宽截断。`
-      : `Integer bases are explicit and limited to ${maximumIntegerBitLength} bits. Fixed-width operations truncate to the selected width.`,
-    copyValue: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    decimal: zh ? "十进制" : "Decimal",
-    bitPattern: zh ? "位模式" : "Bit pattern",
-    hexadecimal: zh ? "十六进制" : "Hexadecimal",
-    unsignedDecimal: zh ? "无符号十进制" : "Unsigned decimal",
-    signedDecimal: zh ? "有符号十进制" : "Signed decimal",
-    value: zh ? "表示值" : "Represented value",
-    classification: zh ? "分类" : "Classification",
-    signBit: zh ? "符号位" : "Sign bit",
-    exponentBits: zh ? "指数位" : "Exponent bits",
-    fractionBits: zh ? "小数位" : "Fraction bits",
-    unbiasedExponent: zh ? "无偏指数" : "Unbiased exponent",
-    and: "AND",
-    or: "OR",
-    xor: "XOR",
-    not: "NOT",
-    leftShift: zh ? "左移" : "Left shift",
-    logicalRightShift: zh ? "逻辑右移" : "Logical right shift",
-    arithmeticRightShift: zh ? "算术右移" : "Arithmetic right shift",
-  };
-}
-
 function operationLabel(
   operation: BitwiseOperation,
-  copy: ReturnType<typeof copyFor>,
+  copy: NumberBaseConverterCopy,
 ) {
   const labels: Record<BitwiseOperation, string> = {
     and: copy.and,
@@ -158,7 +99,7 @@ function operationLabel(
   return labels[operation];
 }
 
-function modeLabel(mode: Mode, copy: ReturnType<typeof copyFor>) {
+function modeLabel(mode: Mode, copy: NumberBaseConverterCopy) {
   return {
     integer: copy.integer,
     "twos-complement": copy.twosComplement,
@@ -299,26 +240,33 @@ function formatReport(result: NumberBaseConverterResult) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = numberBaseConverterErrorCopyFor(locale);
   const field =
     error.path === "right"
-      ? "右操作数"
+      ? errors.fieldRight
       : error.path === "shiftAmount"
-        ? "移位量"
+        ? errors.fieldShiftAmount
         : error.path?.startsWith("outputRadices")
-          ? "输出基数"
+          ? errors.fieldOutputRadices
           : error.path === "bits"
-            ? "十六进制位模式"
+            ? errors.fieldBits
             : error.path === "value"
-              ? "十进制浮点值"
-              : "输入值";
-  if (error.code === "EMPTY_INPUT") return `请输入${field}。`;
+              ? errors.fieldValue
+              : errors.fieldInput;
+  if (error.code === "EMPTY_INPUT") {
+    return formatLocalizedCopy(errors.emptyInput, { field });
+  }
   if (error.code === "LIMIT_EXCEEDED") {
     return error.path === "input"
-      ? `输入值超出所选范围，整数最多为 ${maximumIntegerBitLength} 位。`
-      : `${field}超出允许范围。`;
+      ? formatLocalizedCopy(errors.limitInput, {
+          maximum: maximumIntegerBitLength,
+        })
+      : formatLocalizedCopy(errors.limitField, { field });
   }
-  if (error.code === "UNSUPPORTED_VALUE") return `${field}不受支持。`;
-  return `${field}格式无效，请检查当前模式、基数和位宽。`;
+  if (error.code === "UNSUPPORTED_VALUE") {
+    return formatLocalizedCopy(errors.unsupportedField, { field });
+  }
+  return formatLocalizedCopy(errors.invalidField, { field });
 }
 
 function ResultField({
@@ -362,7 +310,7 @@ function ResultField({
 }
 
 export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = numberBaseConverterCopyFor(locale);
   const [settings, setSettings] = React.useState<SafeSettings>(defaultSettings);
   const [input, setInput] = React.useState("");
   const [right, setRight] = React.useState("");
@@ -520,9 +468,9 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
           ...result.conversions.map(
             (conversion) =>
               [
-                locale === "zh"
-                  ? `${conversion.radix} 进制`
-                  : `Base ${conversion.radix}`,
+                formatLocalizedCopy(copy.radixLabel, {
+                  radix: conversion.radix,
+                }),
                 conversion.value,
               ] as [string, string],
           ),
@@ -730,7 +678,9 @@ export function NumberBaseConverterWorkbench({ locale }: { locale: Locale }) {
 
       <p className="flex items-start gap-2 border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-        {copy.explicitNotice}
+        {formatLocalizedCopy(copy.explicitNotice, {
+          maximum: maximumIntegerBitLength,
+        })}
       </p>
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">

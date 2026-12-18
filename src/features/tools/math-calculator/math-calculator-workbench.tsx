@@ -22,7 +22,13 @@ import {
   WorkspaceCodeEditor as CodeEditor,
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  mathCalculatorCopyFor,
+  mathCalculatorErrorCopyFor,
+  type MathCalculatorCopy,
+} from "@/lib/i18n/tool-copy/math-calculator";
 import {
   calculateMath,
   mathResultSignificantDigits,
@@ -111,72 +117,6 @@ function createEmptyInputs(): CalculatorInputs {
     values: "",
     n: "",
     r: "",
-  };
-}
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "计算类别" : "Calculation category",
-    operation: zh ? "计算方式" : "Operation",
-    calculate: zh ? "计算" : "Calculate",
-    clear: zh ? "清空" : "Clear",
-    inputs: zh ? "输入" : "Inputs",
-    result: zh ? "计算结果" : "Calculation result",
-    emptyResult: zh
-      ? "填写数值并点击计算后，将在这里显示结果。"
-      : "Enter values and choose Calculate to see the result.",
-    precisionNotice: zh
-      ? `有限数值在本地使用 IEEE-754 计算并最多显示 ${mathResultSignificantDigits} 位有效数字；排列组合使用精确整数，n 最大为 ${maximumCombinatoricsN.toLocaleString("en-US")}。`
-      : `Finite values use local IEEE-754 arithmetic and up to ${mathResultSignificantDigits} significant digits. Combinatorics use exact integers with n up to ${maximumCombinatoricsN.toLocaleString("en-US")}.`,
-    copyResult: zh ? "复制结果" : "Copy result",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    modes: {
-      percentage: zh ? "百分比" : "Percentage",
-      ratio: zh ? "比例" : "Ratio",
-      average: zh ? "平均数" : "Average",
-      combinatorics: zh ? "排列组合" : "Combinatorics",
-    } satisfies Record<CalculatorMode, string>,
-    operations: {
-      "percentage-of": zh ? "求某数的百分比" : "Percentage of a value",
-      "what-percentage": zh ? "求占比" : "What percentage",
-      "percentage-change": zh ? "求变化率" : "Percentage change",
-      simplify: zh ? "化简比例" : "Simplify ratio",
-      solve: zh ? "按比例求未知数" : "Solve proportion",
-      "arithmetic-mean": zh ? "算术平均数" : "Arithmetic mean",
-      factorial: zh ? "阶乘" : "Factorial",
-      permutation: zh ? "排列" : "Permutation",
-      combination: zh ? "组合" : "Combination",
-    } satisfies Record<CalculatorOperation, string>,
-    labels: {
-      percentage: zh ? "百分比" : "Percentage",
-      value: zh ? "数值" : "Value",
-      part: zh ? "部分" : "Part",
-      whole: zh ? "总体" : "Whole",
-      original: zh ? "原始值" : "Original value",
-      current: zh ? "当前值" : "Current value",
-      left: zh ? "比例左项" : "Left ratio term",
-      right: zh ? "比例右项" : "Right ratio term",
-      targetLeft: zh ? "目标左项" : "Target left term",
-      values: zh ? "数值列表" : "Value list",
-      n: "n",
-      r: "r",
-      primaryResult: zh ? "结果" : "Result",
-      simplifiedRatio: zh ? "最简比例" : "Simplified ratio",
-      count: zh ? "数量" : "Count",
-      sum: zh ? "总和" : "Sum",
-      mean: zh ? "平均数" : "Mean",
-    },
-    placeholders: {
-      decimal: zh ? "例如 12.5 或 2e3" : "For example, 12.5 or 2e3",
-      positive: zh ? "输入大于 0 的数值" : "Enter a value greater than 0",
-      integer: zh ? "输入非负整数" : "Enter a non-negative integer",
-      values: zh
-        ? `使用空格、逗号或换行分隔，最多 ${maximumAverageValueCount} 项`
-        : `Separate up to ${maximumAverageValueCount} values with spaces, commas, or new lines`,
-    },
   };
 }
 
@@ -348,35 +288,41 @@ function resultText(result: MathCalculatorResult) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请填写所有必需的数值。";
+  const errors = mathCalculatorErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return errors.emptyInput;
   if (error.code === "LIMIT_EXCEEDED") {
     if (error.path === "values") {
-      return `平均数最多接受 ${maximumAverageValueCount} 项。`;
+      return formatLocalizedCopy(errors.averageLimit, {
+        maximum: maximumAverageValueCount,
+      });
     }
     if (error.path === "n" || error.path === "r") {
-      return `排列组合参数不能超过 ${maximumCombinatoricsN.toLocaleString("en-US")}。`;
+      return formatLocalizedCopy(errors.combinatoricsLimit, {
+        maximum: maximumCombinatoricsN.toLocaleString("en-US"),
+      });
     }
-    return `输入或结果超出允许范围；单个数值最多 ${maximumMathDecimalInputLength} 个字符。`;
+    return formatLocalizedCopy(errors.inputOrResultLimit, {
+      maximum: maximumMathDecimalInputLength,
+    });
   }
   if (error.path === "whole" || error.path === "original") {
-    return "除数不能为零。";
+    return errors.divisorZero;
   }
-  if (error.path === "r") return "r 必须是小于或等于 n 的非负整数。";
+  if (error.path === "r") return errors.invalidR;
   if (
     error.path === "left" ||
     error.path === "right" ||
     error.path === "targetLeft"
   ) {
-    return "比例项必须是大于零的有效数值。";
+    return errors.invalidRatio;
   }
-  return "输入格式无效，请检查数值与所选计算方式。";
+  return errors.invalidInput;
 }
 
 function inputDefinitions(
   settings: CalculatorSettings,
-  locale: Locale,
+  copy: MathCalculatorCopy,
 ): InputDefinition[] {
-  const copy = copyFor(locale);
   const decimal = copy.placeholders.decimal;
   const positive = copy.placeholders.positive;
   if (settings.mode === "percentage") {
@@ -421,7 +367,9 @@ function inputDefinitions(
       {
         key: "values",
         label: copy.labels.values,
-        placeholder: copy.placeholders.values,
+        placeholder: formatLocalizedCopy(copy.placeholders.values, {
+          maximum: maximumAverageValueCount,
+        }),
         multiline: true,
       },
     ];
@@ -444,8 +392,8 @@ function inputDefinitions(
   ];
 }
 
-function resultRows(result: MathCalculatorResult, locale: Locale) {
-  const labels = copyFor(locale).labels;
+function resultRows(result: MathCalculatorResult, copy: MathCalculatorCopy) {
+  const labels = copy.labels;
   if (result.mode === "ratio" && result.operation === "simplify") {
     return [{ label: labels.simplifiedRatio, value: resultText(result) }];
   }
@@ -460,7 +408,7 @@ function resultRows(result: MathCalculatorResult, locale: Locale) {
 }
 
 export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = mathCalculatorCopyFor(locale);
   const [settings, setSettings] = React.useState<CalculatorSettings>(
     defaultSettings.percentage,
   );
@@ -585,7 +533,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
     toast.success(copy.downloaded);
   }
 
-  const definitions = inputDefinitions(settings, locale);
+  const definitions = inputDefinitions(settings, copy);
   const hasInput = definitions.some(({ key }) => inputs[key].trim());
 
   return (
@@ -658,7 +606,10 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
 
       <p className="flex items-start gap-2 border-b px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-        {copy.precisionNotice}
+        {formatLocalizedCopy(copy.precisionNotice, {
+          digits: mathResultSignificantDigits,
+          maximum: maximumCombinatoricsN.toLocaleString("en-US"),
+        })}
       </p>
 
       <div className="grid flex-1 lg:grid-cols-2 lg:divide-x">
@@ -752,7 +703,7 @@ export function MathCalculatorWorkbench({ locale }: { locale: Locale }) {
             </p>
           ) : (
             <div className="grid gap-3">
-              {resultRows(result, locale).map((row) => (
+              {resultRows(result, copy).map((row) => (
                 <label key={row.label} className="flex flex-col gap-2">
                   <span className="text-xs font-semibold">{row.label}</span>
                   <Input
