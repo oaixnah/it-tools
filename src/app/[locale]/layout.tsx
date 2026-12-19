@@ -10,7 +10,7 @@ import { ToolHandoffProvider } from "@/components/layout/tool-workspace-provider
 import { SavedWorkflowRunProvider } from "@/components/layout/saved-workflow-run-provider";
 import { PwaProvider } from "@/components/layout/pwa-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { isLocale, locales } from "@/lib/i18n/config";
+import { isLocale, localeRoutePaths, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { pwaThemeColor } from "@/lib/pwa/offline-config";
 import "../globals.css";
@@ -56,10 +56,7 @@ export async function generateMetadata({
       ],
     },
     alternates: {
-      languages: {
-        zh: "/zh",
-        en: "/en",
-      },
+      languages: localeRoutePaths,
     },
   };
 }
