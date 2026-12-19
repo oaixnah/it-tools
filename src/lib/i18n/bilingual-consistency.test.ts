@@ -42,6 +42,7 @@ import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { cssGradientGeneratorCopyBundle } from "./tool-copy/css-gradient-generator";
 import { curlRequestConverterCopyBundle } from "./tool-copy/curl-request-converter";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
+import { databaseConnectionInspectorCopyBundle } from "./tool-copy/database-connection-inspector";
 import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
 import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { digitalSignatureCopyBundle } from "./tool-copy/digital-signature";
@@ -50,6 +51,7 @@ import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { editorConfigGeneratorCopyBundle } from "./tool-copy/editorconfig-generator";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { eslintConfigGeneratorCopyBundle } from "./tool-copy/eslint-config-generator";
 import { faviconPackageGeneratorCopyBundle } from "./tool-copy/favicon-package-generator";
 import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
@@ -92,6 +94,7 @@ import { pdfTextWatermarkCopyBundle } from "./tool-copy/pdf-text-watermark";
 import { pemDerConverterCopyBundle } from "./tool-copy/pem-der-converter";
 import { personalDataScannerCopyBundle } from "./tool-copy/personal-data-scanner";
 import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
+import { prettierConfigGeneratorCopyBundle } from "./tool-copy/prettier-config-generator";
 import { promptDiffCopyBundle } from "./tool-copy/prompt-diff";
 import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-template";
 import { punycodeConverterCopyBundle } from "./tool-copy/punycode-converter";
@@ -542,6 +545,9 @@ describe("bilingual copy consistency", () => {
       editorConfigGenerator: editorConfigGeneratorCopyBundle,
       gitCommandBuilder: gitCommandBuilderCopyBundle,
       gitignoreGenerator: gitignoreGeneratorCopyBundle,
+      databaseConnectionInspector: databaseConnectionInspectorCopyBundle,
+      eslintConfigGenerator: eslintConfigGeneratorCopyBundle,
+      prettierConfigGenerator: prettierConfigGeneratorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

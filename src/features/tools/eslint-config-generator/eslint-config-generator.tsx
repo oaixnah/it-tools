@@ -26,12 +26,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import { eslintConfigGeneratorCopyFor } from "@/lib/i18n/tool-copy/eslint-config-generator";
 import {
   eslintIgnoreIds,
   generateEslintConfig,
   type EslintConfigRequest,
   type EslintEnvironment,
-  type EslintIgnoreId,
   type EslintLanguage,
   type EslintReactRuntime,
   type EslintRuleProfile,
@@ -64,42 +64,8 @@ function valid(value: unknown): value is State {
   );
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 ESLint 配置" : "Generate ESLint config",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    settings: zh ? "Flat Config 选项" : "Flat Config options",
-    output: zh ? "生成的 ESLint 配置" : "Generated ESLint config",
-    language: zh ? "项目语言" : "Project language",
-    environment: zh ? "运行环境" : "Runtime environment",
-    profile: zh ? "规则策略" : "Rule profile",
-    react: zh ? "启用 React" : "Enable React",
-    reactRuntime: zh ? "React JSX Runtime" : "React JSX runtime",
-    ignores: zh ? "忽略组" : "Ignore groups",
-    packages: zh ? "需要的开发依赖" : "Required development packages",
-    install: zh ? "复制安装命令" : "Copy install command",
-    privacy: zh
-      ? "只生成 Flat Config 与安装提示；不扫描依赖、不下载包，也不执行 lint。"
-      : "Generates a Flat Config and install hint only. Dependencies are not scanned, packages are not downloaded, and lint is not executed.",
-    empty: zh
-      ? "调整选项并生成配置。"
-      : "Adjust options and generate a config.",
-    copy: zh ? "复制配置" : "Copy config",
-    download: zh ? "下载" : "Download",
-    downloaded: zh ? "已开始下载" : "Download started",
-    labels: {
-      dependencies: zh ? "依赖目录" : "Dependencies",
-      build: zh ? "构建输出" : "Build outputs",
-      coverage: zh ? "覆盖率输出" : "Coverage output",
-      generated: zh ? "生成文件" : "Generated files",
-    } as Record<EslintIgnoreId, string>,
-  };
-}
-
 export function EslintConfigGenerator({ locale }: { locale: Locale }) {
-  const c = copyFor(locale);
+  const c = eslintConfigGeneratorCopyFor(locale);
   const [state, setState] = React.useState<State>(defaults);
   const [result, setResult] = React.useState<GeneratedEslintConfig | null>(
     null,

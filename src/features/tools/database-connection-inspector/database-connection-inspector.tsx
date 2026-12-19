@@ -26,9 +26,10 @@ import {
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
-  databaseDialectLabels,
-  databaseDialects,
-} from "@/lib/tools/database/types";
+  databaseConnectionInspectorCopyFor,
+  databaseConnectionInspectorDiagnosticCopyFor,
+} from "@/lib/i18n/tool-copy/database-connection-inspector";
+import { databaseDialects } from "@/lib/tools/database/types";
 import {
   inspectConnectionString,
   maximumConnectionStringInputBytes,
@@ -66,136 +67,6 @@ const filePolicy = {
   mimeTypes: ["text/plain"],
 } as const satisfies StrictTextFilePolicy;
 
-const diagnosticCopy: Record<string, { zh: string; en: string }> = {
-  CONNECTION_DUPLICATE_KEY: {
-    zh: "连接参数重复出现。",
-    en: "A connection parameter is specified more than once.",
-  },
-  CONNECTION_EMBEDDED_PASSWORD: {
-    zh: "连接串包含内嵌密码。",
-    en: "The connection string contains an embedded password.",
-  },
-  CONNECTION_IGNORED_CREDENTIALS: {
-    zh: "集成安全优先于内嵌的 SQL 用户名和密码。",
-    en: "Integrated security takes precedence over embedded SQL credentials.",
-  },
-  CONNECTION_IGNORED_FRAGMENT: {
-    zh: "SQLite 会忽略 URI 片段。",
-    en: "SQLite ignores URI fragments.",
-  },
-  CONNECTION_INVALID_FRAGMENT: {
-    zh: "连接 URI 不能包含片段。",
-    en: "Connection URIs cannot contain a fragment.",
-  },
-  CONNECTION_INVALID_PERCENT_ENCODING: {
-    zh: "百分号转义必须包含两个十六进制数字。",
-    en: "Percent escapes must contain exactly two hexadecimal digits.",
-  },
-  CONNECTION_INVALID_PORT: {
-    zh: "端口必须是 1 到 65535 之间的整数。",
-    en: "A port must be an integer from 1 through 65535.",
-  },
-  CONNECTION_INVALID_SYNTAX: {
-    zh: "连接串语法无效。",
-    en: "The connection string syntax is invalid.",
-  },
-  CONNECTION_MISSING_ENDPOINT: {
-    zh: "首版契约要求一个网络主机。",
-    en: "The version 1 contract requires one network host.",
-  },
-  CONNECTION_PERSIST_SECURITY_INFO: {
-    zh: "配置允许安全敏感的连接信息在连接后继续可用。",
-    en: "Security-sensitive connection information is configured to remain available.",
-  },
-  CONNECTION_TLS_DISABLED: {
-    zh: "传输加密被显式关闭或设为可选。",
-    en: "Transport encryption is explicitly disabled or optional.",
-  },
-  CONNECTION_TRUST_BYPASS: {
-    zh: "服务器证书信任校验被显式绕过。",
-    en: "Server certificate trust validation is explicitly bypassed.",
-  },
-  CONNECTION_UNCLOSED_QUOTE: {
-    zh: "引号或花括号值没有正确闭合。",
-    en: "A quoted or braced value is not closed correctly.",
-  },
-  CONNECTION_UNKNOWN_OPTION: {
-    zh: "该参数结构有效，但未检查其驱动专用语义。",
-    en: "The option is structurally valid, but its driver-specific semantics were not evaluated.",
-  },
-  CONNECTION_UNSUPPORTED_AUTHORITY: {
-    zh: "SQLite file URI 的 authority 只能为空或 localhost。",
-    en: "SQLite file URI authority must be empty or localhost.",
-  },
-  CONNECTION_UNSUPPORTED_MULTI_HOST: {
-    zh: "首版不支持多主机、故障转移或负载均衡连接串。",
-    en: "Multi-host, failover, and load-balanced connection strings are outside version 1.",
-  },
-  CONNECTION_UNSUPPORTED_STYLE: {
-    zh: "连接串样式不属于所选数据库的首版契约。",
-    en: "The connection string style is outside the selected database's version 1 contract.",
-  },
-};
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    inspect: zh ? "检查" : "Inspect",
-    sample: zh ? "载入示例" : "Load sample",
-    upload: zh ? "导入连接串文件" : "Upload connection string file",
-    clear: zh ? "清空" : "Clear",
-    dialect: zh ? "数据库方言" : "Database dialect",
-    source: zh ? "数据库连接串" : "Database connection string",
-    sourcePlaceholder: zh
-      ? "粘贴连接串；所有值默认隐藏且不会上传"
-      : "Paste a connection string; all values stay hidden and are never uploaded",
-    notice: zh
-      ? "所有解析均在当前浏览器完成。组件值默认隐藏；复制、下载、历史和工作区输出只包含脱敏结构。工具不会连接数据库或验证凭据。"
-      : "Parsing stays in this browser. Component values are hidden by default; copy, download, history, and workspace output contain only redacted structure. The tool never connects to a database or validates credentials.",
-    results: zh ? "检查结果" : "Inspection results",
-    components: zh ? "组件" : "Components",
-    errors: zh ? "错误" : "Errors",
-    warnings: zh ? "警告" : "Warnings",
-    info: zh ? "提示" : "Info",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "未发现问题。" : "No diagnostics found.",
-    empty: zh
-      ? "选择数据库方言、输入或导入连接串后运行检查。"
-      : "Choose a database dialect, enter or upload a connection string, then run the inspection.",
-    hidden: zh ? "已隐藏" : "hidden",
-    notRetained: zh ? "原始值未保留" : "original value not retained",
-    reveal: zh ? "揭示组件值" : "Reveal component value",
-    hide: zh ? "隐藏组件值" : "Hide component value",
-    sensitive: zh ? "敏感" : "sensitive",
-    copyReport: zh ? "复制脱敏报告" : "Copy redacted report",
-    downloadReport: zh ? "下载脱敏报告" : "Download redacted report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请输入数据库连接串。"
-      : "Enter a database connection string.",
-    tooLarge: zh ? "输入不能超过 512 KiB。" : "Input is limited to 512 KiB.",
-    invalidText: zh
-      ? "文件必须是有效的 UTF-8 文本。"
-      : "The file must contain valid UTF-8 text.",
-    invalidInput: zh
-      ? "数据库连接串输入无效。"
-      : "Invalid database connection input.",
-    dialectNames: databaseDialectLabels,
-    categoryNames: {
-      endpoint: zh ? "端点" : "endpoint",
-      database: zh ? "数据库" : "database",
-      authentication: zh ? "认证" : "authentication",
-      option: zh ? "选项" : "option",
-      file: zh ? "文件" : "file",
-    },
-    severityNames: {
-      error: zh ? "错误" : "error",
-      warning: zh ? "警告" : "warning",
-      info: zh ? "提示" : "info",
-    },
-  };
-}
-
 function isRedactedInspection(
   value: unknown,
 ): value is RedactedConnectionStringInspection {
@@ -228,7 +99,8 @@ type InspectionView =
   ConnectionStringInspection | RedactedConnectionStringInspection;
 
 export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = databaseConnectionInspectorCopyFor(locale);
+  const diagnosticCopy = databaseConnectionInspectorDiagnosticCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [dialect, setDialect] = React.useState<DatabaseDialect>("postgresql");
   const [source, setSource] = React.useState("");
@@ -549,7 +421,7 @@ export function DatabaseConnectionInspector({ locale }: { locale: Locale }) {
                           <code>{item.code}</code>
                         </div>
                         <p className="mt-1">
-                          {diagnosticCopy[item.code]?.[locale] ?? item.message}
+                          {diagnosticCopy[item.code] ?? item.message}
                         </p>
                       </li>
                     ))}
