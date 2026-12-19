@@ -25,6 +25,10 @@ import {
 import { Input } from "@/components/ui/input";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  pwaIconPackageGeneratorCopyFor,
+  pwaIconPackageGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/pwa-icon-package-generator";
+import {
   maximumRasterImageInputBytes,
   type PwaIconPackageResult,
   type PwaIconPackageWorkerRequest,
@@ -41,60 +45,15 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择图片" : "Choose image",
-    replace: zh ? "更换图片" : "Replace image",
-    generate: zh ? "生成 PWA 图标包" : "Generate PWA icon package",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    download: zh ? "下载 PWA 图标 ZIP" : "Download PWA icon ZIP",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源应用图标" : "Source app icon",
-    inputDescription: zh
-      ? "支持 PNG、JPEG 和 WebP；单文件不超过 25 MiB。any 图标等比居中并保留透明边距。"
-      : "Supports PNG, JPEG, and WebP files up to 25 MiB. Any-purpose icons are centered proportionally with transparent padding.",
-    background: zh ? "Maskable 背景颜色" : "Maskable background color",
-    backgroundHelp: zh
-      ? "必须为六位不透明 HEX；背景填满画布。"
-      : "Use an opaque six-digit HEX color; it fills the canvas.",
-    outputTitle: zh ? "PWA 图标包" : "PWA icon package",
-    outputDescription: zh
-      ? "固定 ZIP 对应 Manifest 生成器的 192/512 any 与 512 maskable 路径。"
-      : "The fixed ZIP matches the Manifest Generator's 192/512 any and 512 maskable paths.",
-    empty: zh
-      ? "选择图片后生成 PWA 图标包。"
-      : "Choose an image to generate the PWA icon package.",
-    noResult: zh
-      ? "生成后在这里预览 maskable 图标和文件清单。"
-      : "Generate to preview the maskable icon and file list here.",
-    privacy: zh
-      ? "图片只在此浏览器的可取消 Worker 中处理，不上传、不记录，也不写入草稿、预设、历史或工作区。"
-      : "The image is processed only in a cancellable browser Worker. It is never uploaded, logged, or written to drafts, presets, history, or the workspace.",
-    fileTooLarge: zh
-      ? "图片不能超过 25 MiB。"
-      : "The image must not exceed 25 MiB.",
-    files: zh ? "包内文件" : "Package files",
-    safeZone: zh ? "80% 中心安全圆" : "80% centered safe circle",
-    artworkBox: zh ? "图形边界" : "Artwork box",
-    purposes: {
-      any: zh ? "any 用途" : "any purpose",
-      maskable: zh ? "maskable 用途" : "maskable purpose",
-    },
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "PWA 图标生成已取消。";
-  if (error.path === "timeout") return "PWA 图标生成超过 30 秒安全时限。";
-  if (error.path === "backgroundColor")
-    return "Maskable 背景必须是六位不透明 HEX 颜色。";
-  if (error.path === "output") return "PWA 图标 ZIP 超过 32 MiB 输出上限。";
-  if (error.path === "file")
-    return "请选择有效且在资源上限内的 PNG、JPEG 或 WebP 图片。";
-  return "当前浏览器无法生成 PWA 图标包。";
+  const errors = pwaIconPackageGeneratorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "backgroundColor") return errors.backgroundColor;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function PwaIconPackageGenerator({
@@ -104,7 +63,7 @@ export function PwaIconPackageGenerator({
   locale: Locale;
   executor?: ToolExecutor<PwaIconPackageWorkerRequest, PwaIconPackageResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = pwaIconPackageGeneratorCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);

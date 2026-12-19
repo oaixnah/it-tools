@@ -9,6 +9,11 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  cidrSubnetCalculatorCopyFor,
+  cidrSubnetCalculatorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/cidr-subnet-calculator";
 import {
   calculateCidrSubnet,
   maximumIpCidrInputBytes,
@@ -22,49 +27,6 @@ interface CalculatorState {
   cidr: string;
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    calculate: zh ? "计算" : "Calculate",
-    ipv4Sample: zh ? "IPv4 示例" : "IPv4 sample",
-    ipv6Sample: zh ? "IPv6 示例" : "IPv6 sample",
-    clear: zh ? "清空" : "Clear",
-    cidr: zh ? "CIDR 网段" : "CIDR network",
-    placeholder: zh ? "例如 192.0.2.129/24" : "For example, 192.0.2.129/24",
-    notice: zh
-      ? "CIDR 仅在当前浏览器中计算。IPv4 /31 的两个地址与 /32 的单个地址均按可用主机处理；IPv6 不使用广播或 IPv4 式可用主机语义。"
-      : "CIDR is calculated only in this browser. Both addresses in IPv4 /31 and the single /32 address are treated as usable; IPv6 has no broadcast or IPv4-style usable-host semantics.",
-    results: zh ? "子网结果" : "Subnet results",
-    empty: zh
-      ? "输入一个带前缀长度的 IPv4 或 IPv6 CIDR 网段并运行计算。"
-      : "Enter one IPv4 or IPv6 CIDR with a prefix length, then calculate.",
-    canonicalCidr: zh ? "规范 CIDR" : "Canonical CIDR",
-    version: zh ? "版本" : "Version",
-    prefixLength: zh ? "前缀长度" : "Prefix length",
-    subnetMask: zh ? "子网掩码" : "Subnet mask",
-    wildcardMask: zh ? "通配符掩码" : "Wildcard mask",
-    networkFirst: zh ? "网络首地址" : "Network first",
-    networkLast: zh ? "网络尾地址" : "Network last",
-    addressCount: zh ? "地址总数" : "Address count",
-    usableHostFirst: zh ? "可用主机首地址" : "Usable host first",
-    usableHostLast: zh ? "可用主机尾地址" : "Usable host last",
-    usableHostCount: zh ? "可用主机数" : "Usable host count",
-    copyValue: zh ? "复制值" : "Copy value",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载完整报告" : "Download full report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请输入带前缀长度的 IPv4 或 IPv6 CIDR。"
-      : "Enter an IPv4 or IPv6 CIDR with a prefix length.",
-    tooLarge: zh
-      ? `CIDR 输入不能超过 ${maximumIpCidrInputBytes} 字节。`
-      : `CIDR input is limited to ${maximumIpCidrInputBytes} bytes.`,
-    invalid: zh
-      ? "CIDR 无效；请使用规范地址和十进制前缀，且不要包含空格、zone ID、URL 或主机名。"
-      : "Invalid CIDR; use a canonical address and decimal prefix without whitespace, zone IDs, URLs, or hostnames.",
-  };
-}
-
 function isCalculatorState(value: unknown): value is CalculatorState {
   return (
     Boolean(value) &&
@@ -74,14 +36,17 @@ function isCalculatorState(value: unknown): value is CalculatorState {
 }
 
 function localizedError(code: string, locale: Locale) {
-  const copy = copyFor(locale);
-  if (code === "EMPTY_INPUT") return copy.emptyInput;
-  if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
-  return copy.invalid;
+  const errors = cidrSubnetCalculatorErrorCopyFor(locale);
+  if (code === "EMPTY_INPUT") return errors.emptyInput;
+  if (code === "LIMIT_EXCEEDED")
+    return formatLocalizedCopy(errors.tooLarge, {
+      maximum: maximumIpCidrInputBytes,
+    });
+  return errors.invalid;
 }
 
 export function CidrSubnetCalculator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = cidrSubnetCalculatorCopyFor(locale);
   const [cidr, setCidr] = React.useState("");
   const [calculation, setCalculation] =
     React.useState<CidrSubnetCalculation | null>(null);
