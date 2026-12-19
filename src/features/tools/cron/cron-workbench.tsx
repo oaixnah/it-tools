@@ -28,6 +28,8 @@ import {
 import { TimeZonePicker } from "@/features/tools/time-zone-picker";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { cronCopyFor, cronErrorCopyFor } from "@/lib/i18n/tool-copy/cron";
 import {
   buildCronExpression,
   maximumCronExpressionLength,
@@ -87,70 +89,6 @@ function emptyInputs(): CronInputs {
   };
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "输入模式" : "Input mode",
-    modes: {
-      expression: zh ? "完整表达式" : "Full expression",
-      builder: zh ? "五字段生成器" : "Five-field builder",
-    } satisfies Record<CronMode, string>,
-    timeZone: zh ? "IANA 时区" : "IANA time zone",
-    searchTimeZones: zh ? "搜索 IANA 时区…" : "Search IANA time zones…",
-    noTimeZone: zh ? "没有匹配的时区。" : "No matching time zone.",
-    count: zh ? "预览数量" : "Preview count",
-    run: zh ? "解析并预览" : "Parse and preview",
-    buildRun: zh ? "生成并预览" : "Generate and preview",
-    clear: zh ? "清空" : "Clear",
-    input: zh ? "Cron 输入" : "Cron input",
-    result: zh ? "解析与执行预览" : "Parse and execution preview",
-    expression: zh ? "Cron 表达式" : "Cron expression",
-    expressionPlaceholder: "*/15 9-17 * * MON-FRI",
-    referenceInstant: zh ? "参考绝对时刻" : "Reference instant",
-    useNow: zh ? "使用当前时刻" : "Use current time",
-    fields: {
-      minute: zh ? "分钟" : "Minute",
-      hour: zh ? "小时" : "Hour",
-      dayOfMonth: zh ? "月中日期" : "Day of month",
-      month: zh ? "月份" : "Month",
-      dayOfWeek: zh ? "星期" : "Day of week",
-    } satisfies Record<(typeof fieldNames)[number], string>,
-    normalized: zh ? "规范表达式" : "Normalized expression",
-    dayMatching: zh ? "日期匹配规则" : "Day matching rule",
-    dayRules: {
-      any: zh ? "每天" : "Every day",
-      "day-of-month": zh ? "仅月中日期" : "Day of month only",
-      "day-of-week": zh ? "仅星期" : "Day of week only",
-      or: zh
-        ? "月中日期或星期（Vixie OR）"
-        : "Day of month or weekday (Vixie OR)",
-    },
-    parsedFields: zh ? "展开字段" : "Expanded fields",
-    executions: zh ? "后续执行时刻" : "Next executions",
-    execution: (index: number) =>
-      zh ? `执行时刻 ${index}` : `Execution ${index}`,
-    isoInstant: zh ? "ISO 绝对时刻" : "ISO instant",
-    localTime: zh ? "当地时间" : "Local time",
-    utcOffset: "UTC offset",
-    noExecutions: zh
-      ? "未来五年内没有匹配的执行时刻。"
-      : "No matching execution was found within five years.",
-    exhausted: zh
-      ? "已达到五年搜索边界，返回的结果少于请求数量。"
-      : "The five-year search boundary was reached with fewer results than requested.",
-    emptyResult: zh
-      ? "输入或生成五字段 Cron 表达式后，将在这里显示解析结果和指定时区的执行预览。"
-      : "Enter or build a five-field Cron expression to see its parsed fields and zoned execution preview.",
-    notice: zh
-      ? "所有计算均在本地完成。仅支持五字段 Cron；不支持秒、年份、宏或 L/W/#/? 扩展。重复 DST 时刻会分别返回，不存在的当地时间会跳过。"
-      : "All calculation stays local. Only five-field Cron is supported; seconds, years, macros, and L/W/#/? extensions are rejected. Repeated DST instants are returned separately and nonexistent local times are skipped.",
-    copy: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function isInputs(value: unknown): value is CronInputs {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<CronInputs>;
@@ -203,23 +141,37 @@ function formatReport(result: CronPreviewResult) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = cronErrorCopyFor(locale);
   if (error.path === "expression") {
-    if (error.code === "EMPTY_INPUT") return "请输入五字段 Cron 表达式。";
+    if (error.code === "EMPTY_INPUT") return errors.expressionEmptyInput;
     if (error.code === "LIMIT_EXCEEDED")
-      return `Cron 表达式最多 ${maximumCronExpressionLength} 个字符。`;
-    if (error.code === "UNSUPPORTED_VALUE")
-      return "不支持 Cron 宏或 L/W/#/? 扩展。";
-    return "Cron 表达式无效；请严格输入分钟、小时、月中日期、月份和星期五个字段。";
+      return formatLocalizedCopy(errors.expressionLimit, {
+        maximum: maximumCronExpressionLength,
+      });
+    if (error.code === "UNSUPPORTED_VALUE") return errors.expressionUnsupported;
+    return errors.expressionInvalid;
   }
   if (fieldNames.includes(error.path as (typeof fieldNames)[number])) {
-    return `${copyFor("zh").fields[error.path as (typeof fieldNames)[number]]}字段无效。`;
+    const field =
+      error.path === "minute"
+        ? errors.minuteLabel
+        : error.path === "hour"
+          ? errors.hourLabel
+          : error.path === "dayOfMonth"
+            ? errors.dayOfMonthLabel
+            : error.path === "month"
+              ? errors.monthLabel
+              : errors.dayOfWeekLabel;
+    return formatLocalizedCopy(errors.fieldInvalid, { field });
   }
-  if (error.path === "referenceInstant")
-    return "请输入带 Z 或显式 UTC offset 的 ISO 8601 参考时刻。";
-  if (error.path === "timeZone") return "请选择当前浏览器支持的 IANA 时区。";
+  if (error.path === "referenceInstant") return errors.referenceInstantInvalid;
+  if (error.path === "timeZone") return errors.timeZoneInvalid;
   if (error.path === "count")
-    return `预览数量必须是 ${minimumCronPreviewCount}–${maximumCronPreviewCount} 的整数。`;
-  return "无法计算 Cron 执行预览。";
+    return formatLocalizedCopy(errors.countInvalid, {
+      minimum: minimumCronPreviewCount,
+      maximum: maximumCronPreviewCount,
+    });
+  return errors.fallback;
 }
 
 function ResultField({
@@ -263,7 +215,7 @@ function ResultField({
 }
 
 export function CronWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = cronCopyFor(locale);
   const baseOptions = React.useMemo(() => listSupportedTimeZones(), []);
   const supportedTimeZones = React.useMemo(
     () => new Set(baseOptions),
@@ -627,13 +579,18 @@ export function CronWorkbench({ locale }: { locale: Locale }) {
                     >
                       <div className="mb-2 flex items-center gap-2">
                         <h4 className="mr-auto font-semibold">
-                          {copy.execution(index + 1)}
+                          {formatLocalizedCopy(copy.execution, {
+                            index: index + 1,
+                          })}
                         </h4>
                         <Button
                           type="button"
                           size="sm"
                           variant="ghost"
-                          aria-label={`${copy.copy} ${copy.execution(index + 1)}`}
+                          aria-label={`${copy.copy} ${formatLocalizedCopy(
+                            copy.execution,
+                            { index: index + 1 },
+                          )}`}
                           onClick={() => void copyValue(execution.iso8601)}
                         >
                           <Clipboard />

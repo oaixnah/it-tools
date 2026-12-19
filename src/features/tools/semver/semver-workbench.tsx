@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import { semverCopyFor, semverErrorCopyFor } from "@/lib/i18n/tool-copy/semver";
 import {
   evaluateSemVer,
   maximumSemVerInputLength,
@@ -54,51 +56,6 @@ const defaultSettings: SemVerSettings = { mode: "compare" };
 
 function emptyInputs(): SemVerInputs {
   return { left: "", right: "", version: "", range: "" };
-}
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "操作模式" : "Operation mode",
-    modes: {
-      compare: zh ? "比较版本" : "Compare versions",
-      range: zh ? "测试版本范围" : "Test version range",
-    } satisfies Record<SemVerMode, string>,
-    run: zh ? "运行" : "Run",
-    clear: zh ? "清空" : "Clear",
-    inputs: zh ? "SemVer 输入" : "SemVer input",
-    result: zh ? "求值结果" : "Evaluation result",
-    left: zh ? "左侧版本" : "Left version",
-    right: zh ? "右侧版本" : "Right version",
-    version: zh ? "待测试版本" : "Version to test",
-    range: zh ? "版本范围" : "Version range",
-    versionPlaceholder: zh
-      ? "例如 1.2.3-beta.1+build.5"
-      : "For example, 1.2.3-beta.1+build.5",
-    rangePlaceholder: zh
-      ? "例如 ^1.2.3 || ~2.0.0"
-      : "For example, ^1.2.3 || ~2.0.0",
-    normalizedLeft: zh ? "规范左侧版本" : "Normalized left version",
-    normalizedRight: zh ? "规范右侧版本" : "Normalized right version",
-    relationship: zh ? "优先级关系" : "Precedence relationship",
-    comparison: zh ? "比较值" : "Comparison value",
-    normalizedVersion: zh ? "规范版本" : "Normalized version",
-    satisfies: zh ? "是否满足范围" : "Satisfies range",
-    matchedAlternative: zh ? "匹配分支" : "Matched alternative",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    none: zh ? "无" : "None",
-    emptyResult: zh
-      ? "输入严格 SemVer 并运行后，将在这里显示比较或范围结果。"
-      : "Enter strict SemVer values and choose Run to see comparison or range results.",
-    notice: zh
-      ? "所有求值都在本地完成。版本必须符合 SemVer 2.0 严格格式；范围支持比较符、AND、||、连字符、~、^、部分版本和通配符。预发布版本仅匹配同核心版本的显式预发布比较符。"
-      : "All evaluation stays local. Versions must use strict SemVer 2.0 syntax. Ranges support comparators, AND, ||, hyphens, ~, ^, partial versions, and wildcards. Prereleases only match explicit prerelease comparators with the same core version.",
-    copy: zh ? "复制" : "Copy",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloaded: zh ? "已开始下载" : "Download started",
-  };
 }
 
 function isSettings(value: unknown): value is SemVerSettings {
@@ -165,28 +122,32 @@ function formatReport(request: SemVerRequest, result: SemVerResult) {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = semverErrorCopyFor(locale);
   const field =
     error.path === "left"
-      ? "左侧版本"
+      ? errors.leftLabel
       : error.path === "right"
-        ? "右侧版本"
+        ? errors.rightLabel
         : error.path === "version"
-          ? "待测试版本"
+          ? errors.versionLabel
           : error.path === "range"
-            ? "版本范围"
-            : "操作模式";
+            ? errors.rangeLabel
+            : errors.modeLabel;
 
-  if (error.code === "EMPTY_INPUT") return `请输入${field}。`;
+  if (error.code === "EMPTY_INPUT")
+    return formatLocalizedCopy(errors.emptyInput, { field });
   if (error.code === "LIMIT_EXCEEDED") {
     return error.path === "range"
-      ? `版本范围最多 ${maximumSemVerRangeLength} 个字符。`
-      : `语义化版本最多 ${maximumSemVerInputLength} 个字符。`;
+      ? formatLocalizedCopy(errors.rangeLimit, {
+          maximum: maximumSemVerRangeLength,
+        })
+      : formatLocalizedCopy(errors.versionLimit, {
+          maximum: maximumSemVerInputLength,
+        });
   }
-  if (error.code === "UNSUPPORTED_VALUE") return "所选操作模式不受支持。";
-  if (error.path === "range") {
-    return "版本范围无效；请使用受支持的比较符、AND、||、连字符、~、^、部分版本或通配符。";
-  }
-  return `${field}无效；请输入包含主版本、次版本和修订号的严格 SemVer 2.0 版本。`;
+  if (error.code === "UNSUPPORTED_VALUE") return errors.unsupportedMode;
+  if (error.path === "range") return errors.invalidRange;
+  return formatLocalizedCopy(errors.invalidVersion, { field });
 }
 
 function ResultField({
@@ -230,7 +191,7 @@ function ResultField({
 }
 
 export function SemVerWorkbench({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = semverCopyFor(locale);
   const [settings, setSettings] =
     React.useState<SemVerSettings>(defaultSettings);
   const [inputs, setInputs] = React.useState<SemVerInputs>(emptyInputs);
