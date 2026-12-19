@@ -9,6 +9,11 @@ import { useToolTextOutput } from "@/components/layout/tool-workspace-provider";
 import { Button } from "@/components/ui/button";
 import { WorkspaceInput } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  ipRangeConverterCopyFor,
+  ipRangeConverterErrorCopyFor,
+} from "@/lib/i18n/tool-copy/ip-range-converter";
 import {
   convertCidrToIpRange,
   convertIpRangeToCidrs,
@@ -29,61 +34,6 @@ interface ConverterState {
   cidr: string;
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    rangeMode: zh ? "地址范围 → CIDR" : "Address range → CIDRs",
-    cidrMode: zh ? "CIDR → 地址范围" : "CIDR → address range",
-    modeLabel: zh ? "转换模式" : "Conversion mode",
-    convert: zh ? "转换" : "Convert",
-    ipv4Sample: zh ? "IPv4 示例" : "IPv4 sample",
-    ipv6Sample: zh ? "IPv6 示例" : "IPv6 sample",
-    clear: zh ? "清空" : "Clear",
-    first: zh ? "起始地址" : "First address",
-    last: zh ? "结束地址" : "Last address",
-    cidr: zh ? "CIDR 网段" : "CIDR network",
-    firstPlaceholder: zh ? "例如 192.0.2.5" : "For example, 192.0.2.5",
-    lastPlaceholder: zh ? "例如 192.0.2.14" : "For example, 192.0.2.14",
-    cidrPlaceholder: zh ? "例如 192.0.2.129/24" : "For example, 192.0.2.129/24",
-    notice: zh
-      ? "所有地址都只在当前浏览器中使用 BigInt 计算。范围端点必须采用相同 IP 版本并按升序排列。"
-      : "All addresses are calculated with BigInt only in this browser. Range endpoints must use the same IP version and be in ascending order.",
-    results: zh ? "转换结果" : "Conversion result",
-    emptyRange: zh
-      ? "输入同版本、升序的 IPv4 或 IPv6 起止地址，以生成最小 CIDR 集。"
-      : "Enter ascending IPv4 or IPv6 endpoints of the same version to generate the minimal CIDR set.",
-    emptyCidr: zh
-      ? "输入一个 IPv4 或 IPv6 CIDR，以计算其规范网段和精确地址范围。"
-      : "Enter one IPv4 or IPv6 CIDR to calculate its canonical network and exact address range.",
-    version: zh ? "版本" : "Version",
-    canonicalCidr: zh ? "规范 CIDR" : "Canonical CIDR",
-    normalizedFirst: zh ? "规范起始地址" : "Canonical first address",
-    normalizedLast: zh ? "规范结束地址" : "Canonical last address",
-    addressCount: zh ? "地址总数" : "Address count",
-    cidrCount: zh ? "CIDR 块数量" : "CIDR count",
-    cidrList: zh ? "最小 CIDR 集" : "Minimal CIDR set",
-    copyValue: zh ? "复制值" : "Copy value",
-    copyReport: zh ? "复制完整报告" : "Copy full report",
-    downloadReport: zh ? "下载完整报告" : "Download full report",
-    downloaded: zh ? "已开始下载" : "Download started",
-    emptyInput: zh
-      ? "请填写当前模式的全部输入。"
-      : "Complete every input in the current mode.",
-    tooLarge: zh
-      ? `地址不能超过 ${maximumIpAddressInputBytes} 字节，CIDR 不能超过 ${maximumIpCidrInputBytes} 字节。`
-      : `Addresses are limited to ${maximumIpAddressInputBytes} bytes and CIDR input to ${maximumIpCidrInputBytes} bytes.`,
-    mixed: zh
-      ? "起止地址必须使用相同的 IP 版本。"
-      : "The first and last addresses must use the same IP version.",
-    reversed: zh
-      ? "起始地址不能大于结束地址。"
-      : "The first address must not be greater than the last address.",
-    invalid: zh
-      ? "输入无效；请使用严格 IPv4、IPv6 或 CIDR，不要包含主机名、URL、zone ID 或内部空格。"
-      : "Invalid input; use strict IPv4, IPv6, or CIDR without hostnames, URLs, zone IDs, or internal whitespace.",
-  };
-}
-
 function isConverterState(value: unknown): value is ConverterState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<ConverterState>;
@@ -96,16 +46,20 @@ function isConverterState(value: unknown): value is ConverterState {
 }
 
 function localizedError(code: string, message: string, locale: Locale): string {
-  const copy = copyFor(locale);
-  if (code === "EMPTY_INPUT") return copy.emptyInput;
-  if (code === "LIMIT_EXCEEDED") return copy.tooLarge;
-  if (message.includes("same IP version")) return copy.mixed;
-  if (message.includes("must not be greater")) return copy.reversed;
-  return copy.invalid;
+  const errors = ipRangeConverterErrorCopyFor(locale);
+  if (code === "EMPTY_INPUT") return errors.emptyInput;
+  if (code === "LIMIT_EXCEEDED")
+    return formatLocalizedCopy(errors.tooLarge, {
+      maximumAddress: maximumIpAddressInputBytes,
+      maximumCidr: maximumIpCidrInputBytes,
+    });
+  if (message.includes("same IP version")) return errors.mixed;
+  if (message.includes("must not be greater")) return errors.reversed;
+  return errors.invalid;
 }
 
 export function IpRangeConverter({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = ipRangeConverterCopyFor(locale);
   const [mode, setMode] = React.useState<ConversionMode>("range-to-cidrs");
   const [first, setFirst] = React.useState("");
   const [last, setLast] = React.useState("");

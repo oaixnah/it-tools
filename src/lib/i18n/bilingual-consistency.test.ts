@@ -24,6 +24,7 @@ import { cacheControlAnalyzerCopyBundle } from "./tool-copy/cache-control-analyz
 import { calendarEventQrGeneratorCopyBundle } from "./tool-copy/calendar-event-qr-generator";
 import { certificateInspectorCopyBundle } from "./tool-copy/certificate-inspector";
 import { cidrMatcherCopyBundle } from "./tool-copy/cidr-matcher";
+import { cidrSubnetCalculatorCopyBundle } from "./tool-copy/cidr-subnet-calculator";
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
 import { colorConverterCopyBundle } from "./tool-copy/color-converter";
 import { colorPaletteGeneratorCopyBundle } from "./tool-copy/color-palette-generator";
@@ -44,6 +45,7 @@ import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-anal
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
+import { faviconPackageGeneratorCopyBundle } from "./tool-copy/favicon-package-generator";
 import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
 import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
@@ -54,6 +56,7 @@ import { imageCropRotateCopyBundle } from "./tool-copy/image-crop-rotate";
 import { imageFormatConverterCopyBundle } from "./tool-copy/image-format-converter";
 import { imageResizerCopyBundle } from "./tool-copy/image-resizer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
+import { ipRangeConverterCopyBundle } from "./tool-copy/ip-range-converter";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
 import { joseInspectorCopyBundle } from "./tool-copy/jose-inspector";
 import { keyPairWorkbenchCopyBundle } from "./tool-copy/key-pair-workbench";
@@ -84,6 +87,7 @@ import { phoneQrGeneratorCopyBundle } from "./tool-copy/phone-qr-generator";
 import { promptDiffCopyBundle } from "./tool-copy/prompt-diff";
 import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-template";
 import { punycodeConverterCopyBundle } from "./tool-copy/punycode-converter";
+import { pwaIconPackageGeneratorCopyBundle } from "./tool-copy/pwa-icon-package-generator";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { requestCodeGeneratorCopyBundle } from "./tool-copy/request-code-generator";
@@ -428,7 +432,9 @@ describe("bilingual copy consistency", () => {
       personalDataScanner: personalDataScannerCopyBundle,
       textRedactor: textRedactorCopyBundle,
       ipAddressInspector: ipAddressInspectorCopyBundle,
+      ipRangeConverter: ipRangeConverterCopyBundle,
       cidrMatcher: cidrMatcherCopyBundle,
+      cidrSubnetCalculator: cidrSubnetCalculatorCopyBundle,
       codeFormatter: codeFormatterCopyBundle,
       dataToSql: dataToSqlCopyBundle,
       delimitedData: delimitedDataCopyBundle,
@@ -462,6 +468,8 @@ describe("bilingual copy consistency", () => {
       robotsTxtWorkbench: robotsTxtWorkbenchCopyBundle,
       sitemapWorkbench: sitemapWorkbenchCopyBundle,
       webAppManifestGenerator: webAppManifestGeneratorCopyBundle,
+      faviconPackageGenerator: faviconPackageGeneratorCopyBundle,
+      pwaIconPackageGenerator: pwaIconPackageGeneratorCopyBundle,
       pdfMerger: pdfMergerCopyBundle,
       pdfMetadataInspector: pdfMetadataInspectorCopyBundle,
       pdfMetadataRemover: pdfMetadataRemoverCopyBundle,

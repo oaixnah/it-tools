@@ -24,6 +24,10 @@ import {
 } from "@/components/ui/card";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  faviconPackageGeneratorCopyFor,
+  faviconPackageGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/favicon-package-generator";
+import {
   maximumRasterImageInputBytes,
   type FaviconPackageResult,
   type FaviconPackageWorkerRequest,
@@ -40,49 +44,14 @@ import {
   ToolResultEmpty,
 } from "../tool-feedback-shared";
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    choose: zh ? "选择图片" : "Choose image",
-    replace: zh ? "更换图片" : "Replace image",
-    generate: zh ? "生成 Favicon 包" : "Generate favicon package",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    download: zh ? "下载 Favicon ZIP" : "Download favicon ZIP",
-    downloaded: zh ? "已开始下载" : "Download started",
-    inputTitle: zh ? "源图标" : "Source icon",
-    inputDescription: zh
-      ? "支持 PNG、JPEG 和 WebP；单文件不超过 25 MiB。非正方形图片会等比居中并保留透明边距。"
-      : "Supports PNG, JPEG, and WebP files up to 25 MiB. Non-square images are centered proportionally with transparent padding.",
-    outputTitle: zh ? "Favicon 包" : "Favicon package",
-    outputDescription: zh
-      ? "固定 ZIP 包含多尺寸 PNG 压缩 ICO、16/32 PNG 和 180 Apple Touch 图标。"
-      : "The fixed ZIP contains a PNG-compressed multi-size ICO, 16/32 PNGs, and a 180px Apple Touch icon.",
-    empty: zh
-      ? "选择图片后生成图标包。"
-      : "Choose an image to generate the icon package.",
-    noResult: zh
-      ? "生成后在这里预览 180px 图标和文件清单。"
-      : "Generate to preview the 180px icon and file list here.",
-    privacy: zh
-      ? "图片只在此浏览器的可取消 Worker 中处理，不上传、不记录，也不写入草稿、预设、历史或工作区。"
-      : "The image is processed only in a cancellable browser Worker. It is never uploaded, logged, or written to drafts, presets, history, or the workspace.",
-    fileTooLarge: zh
-      ? "图片不能超过 25 MiB。"
-      : "The image must not exceed 25 MiB.",
-    files: zh ? "包内文件" : "Package files",
-    icoSizes: zh ? "包含 16、32、48px" : "Contains 16, 32, and 48px",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "Favicon 生成已取消。";
-  if (error.path === "timeout") return "Favicon 生成超过 30 秒安全时限。";
-  if (error.path === "output") return "Favicon ZIP 超过 32 MiB 输出上限。";
-  if (error.path === "file")
-    return "请选择有效且在资源上限内的 PNG、JPEG 或 WebP 图片。";
-  return "当前浏览器无法生成 Favicon 包。";
+  const errors = faviconPackageGeneratorErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "output") return errors.output;
+  if (error.path === "file") return errors.file;
+  return errors.fallback;
 }
 
 export function FaviconPackageGenerator({
@@ -92,7 +61,7 @@ export function FaviconPackageGenerator({
   locale: Locale;
   executor?: ToolExecutor<FaviconPackageWorkerRequest, FaviconPackageResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = faviconPackageGeneratorCopyFor(locale);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const controllerRef = React.useRef<AbortController | null>(null);
   const [file, setFile] = React.useState<File | null>(null);
