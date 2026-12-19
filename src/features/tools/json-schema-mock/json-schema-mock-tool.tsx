@@ -19,6 +19,7 @@ import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provide
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { jsonSchemaMockCopyFor } from "@/lib/i18n/tool-copy/json-schema-mock";
 import type {
   SchemaMode,
   SchemaToolInput,
@@ -35,53 +36,6 @@ const examples = {
   sample: `{"name":"Ada","active":true,"tags":["tools","data"]}`,
 };
 
-const copy = {
-  zh: {
-    validate: "校验",
-    generate: "生成 Schema",
-    mock: "生成 Mock",
-    schema: "JSON Schema",
-    data: "JSON 数据",
-    sample: "JSON 样例",
-    run: "运行",
-    example: "示例",
-    output: "输出",
-    copy: "复制",
-    download: "下载",
-    count: "数量",
-    seed: "随机种子",
-    cancel: "取消",
-    processing: "处理中…",
-    valid: "数据符合 Schema",
-    invalid: "数据不符合 Schema",
-    editHistory: "编辑历史",
-    undo: "撤销",
-    redo: "重做",
-  },
-  en: {
-    validate: "Validate",
-    generate: "Generate schema",
-    mock: "Generate mock",
-    schema: "JSON Schema",
-    data: "JSON data",
-    sample: "JSON sample",
-    run: "Run",
-    example: "Example",
-    output: "Output",
-    copy: "Copy",
-    download: "Download",
-    count: "Count",
-    seed: "Seed",
-    cancel: "Cancel",
-    processing: "Processing…",
-    valid: "Data matches the schema",
-    invalid: "Data does not match the schema",
-    editHistory: "Edit history",
-    undo: "Undo",
-    redo: "Redo",
-  },
-} as const;
-
 export function JsonSchemaMockTool({
   locale,
   executor = schemaWorkerExecutor,
@@ -89,7 +43,7 @@ export function JsonSchemaMockTool({
   locale: Locale;
   executor?: ToolExecutor<SchemaToolInput, SchemaToolOutput>;
 }) {
-  const t = copy[locale];
+  const t = jsonSchemaMockCopyFor(locale);
   const [mode, setMode] = React.useState<SchemaMode>("validate");
   const [schemaText, setSchemaText] = React.useState("");
   const [dataText, setDataText] = React.useState("");

@@ -43,6 +43,7 @@ import { useToolExecutionHistory } from "@/components/layout/tool-history-provid
 import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provider";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { dataFormatSharedCopyFor } from "@/lib/i18n/tool-copy/data-format-shared";
 import type {
   DataFormatterDictionary,
   JsonExplorerDictionary,
@@ -114,6 +115,7 @@ export function DataFormatter({
   jsonExplorerCopy?: JsonExplorerDictionary;
   executor?: ToolExecutor<DataTransformInput, DataTransformOutput>;
 }) {
+  const sharedCopy = dataFormatSharedCopyFor(locale);
   const targets = conversionTargets[sourceFormat];
   const [targetFormat, setTargetFormat] = React.useState<DataFormat>(
     targets[0],
@@ -905,10 +907,7 @@ export function DataFormatter({
           if (!open) setPendingFileText(null);
         }}
       >
-        <DialogContent
-          closeLabel={locale === "zh" ? "关闭" : "Close"}
-          className="p-5"
-        >
+        <DialogContent closeLabel={sharedCopy.close} className="p-5">
           <DialogTitle>{copy.overwriteFileTitle}</DialogTitle>
           <DialogDescription className="mt-2">
             {copy.overwriteFileDescription}

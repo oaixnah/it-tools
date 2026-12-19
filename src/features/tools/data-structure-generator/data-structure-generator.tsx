@@ -20,6 +20,7 @@ import {
 } from "@/features/tools/data-format/editor-language";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { dataStructureGeneratorCopyFor } from "@/lib/i18n/tool-copy/data-structure-generator";
 import type {
   CodegenInput,
   CodegenLanguage,
@@ -45,38 +46,6 @@ const examples: Record<CodegenSourceFormat, string> = {
   yaml: "id: 1\nname: Ada\nactive: true\ntags:\n  - data\n",
   xml: '<person id="1"><name>Ada</name><active>true</active></person>',
 };
-const labels = {
-  zh: {
-    input: "输入",
-    output: "模型代码",
-    source: "源格式",
-    language: "目标语言",
-    root: "根类型",
-    generate: "生成",
-    processing: "生成中…",
-    cancel: "取消",
-    copy: "复制",
-    download: "下载",
-    editHistory: "编辑历史",
-    undo: "撤销",
-    redo: "重做",
-  },
-  en: {
-    input: "Input",
-    output: "Model code",
-    source: "Source format",
-    language: "Target language",
-    root: "Root type",
-    generate: "Generate",
-    processing: "Generating…",
-    cancel: "Cancel",
-    copy: "Copy",
-    download: "Download",
-    editHistory: "Edit history",
-    undo: "Undo",
-    redo: "Redo",
-  },
-} as const;
 
 export function DataStructureGenerator({
   locale,
@@ -85,7 +54,7 @@ export function DataStructureGenerator({
   locale: Locale;
   executor?: ToolExecutor<CodegenInput, CodegenOutput>;
 }) {
-  const t = labels[locale];
+  const t = dataStructureGeneratorCopyFor(locale);
   const [sourceFormat, setSourceFormat] =
     React.useState<CodegenSourceFormat>("json");
   const [language, setLanguage] = React.useState<CodegenLanguage>("typescript");
