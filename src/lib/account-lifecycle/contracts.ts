@@ -1,13 +1,19 @@
+import { accountConfirmationsCopyFor } from "@/lib/i18n/ui-copy/account-confirmations";
 import { isUuid } from "@/lib/pro/contracts";
+
+const confirmationCopy = {
+  en: accountConfirmationsCopyFor("en"),
+  zh: accountConfirmationsCopyFor("zh"),
+};
 
 export const accountLifecycleSchemaVersion = 1 as const;
 export const resetSyncKeyConfirmation = {
-  en: "RESET ENCRYPTED SYNC",
-  zh: "重置加密同步",
+  en: confirmationCopy.en.resetSyncKey,
+  zh: confirmationCopy.zh.resetSyncKey,
 } as const;
 export const deleteAccountConfirmation = {
-  en: "DELETE MY ACCOUNT",
-  zh: "删除我的账号",
+  en: confirmationCopy.en.deleteAccount,
+  zh: confirmationCopy.zh.deleteAccount,
 } as const;
 
 export type AccountLifecycleOperation = "reset-sync-key" | "delete-account";

@@ -45,6 +45,19 @@ A note[^1].
     );
   });
 
+  it("uses localized footnote labels for Chinese renders", async () => {
+    const result = await executeMarkdown({
+      operation: "render",
+      locale: "zh",
+      source: "A note[^1].\n\n[^1]: Local only.",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.value.operation !== "render") return;
+    expect(result.value.html).toContain("脚注");
+    expect(result.value.html).toContain("返回正文");
+  });
+
   it("sanitizes raw HTML and dangerous protocols", async () => {
     const result = await executeMarkdown({
       operation: "render",

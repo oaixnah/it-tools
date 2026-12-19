@@ -38,6 +38,7 @@ export interface UrlInspectorCopy {
   copyReport: string;
   downloadReport: string;
   downloaded: string;
+  errorSeparator: string;
   emptyInput: string;
   invalid: string;
   unsupported: string;
@@ -87,6 +88,7 @@ const zh: UrlInspectorCopyBundle = {
     copyReport: "复制完整报告",
     downloadReport: "下载完整报告",
     downloaded: "已开始下载",
+    errorSeparator: "：",
     emptyInput: "请输入一个绝对 HTTP 或 HTTPS URL。",
     invalid: "请输入有效的绝对 HTTP 或 HTTPS URL。",
     unsupported: "仅支持不含嵌入式用户名或密码的绝对 HTTP(S) URL。",
@@ -133,6 +135,7 @@ const en: UrlInspectorCopyBundle = {
     copyReport: "Copy full report",
     downloadReport: "Download full report",
     downloaded: "Download started",
+    errorSeparator: ": ",
     emptyInput: "Enter an absolute HTTP or HTTPS URL.",
     invalid: "Enter a valid absolute HTTP or HTTPS URL.",
     unsupported:
