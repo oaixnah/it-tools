@@ -31,6 +31,10 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  gitCommandBuilderCopyFor,
+  gitCommandBuilderErrorCopyFor,
+} from "@/lib/i18n/tool-copy/git-command-builder";
 import { buildGitCommands } from "@/lib/tools/git-workflow/git-command-builder";
 import {
   gitCommandWorkflows,
@@ -77,47 +81,6 @@ const sampleState: CommandState = {
     "src/lib/tools/git-workflow.ts\nsrc/features/tools/git-command-builder.tsx",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    build: zh ? "生成 Git 命令" : "Build Git commands",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    workflow: zh ? "工作流" : "Workflow",
-    workflows: {
-      "create-branch": zh ? "新建分支" : "Create branch",
-      "stage-and-commit": zh ? "暂存并提交" : "Stage and commit",
-      "update-from-remote": zh
-        ? "从远端基线更新"
-        : "Update from remote baseline",
-      "publish-branch": zh ? "发布分支" : "Publish branch",
-    } satisfies Record<GitCommandWorkflow, string>,
-    branch: zh ? "分支名" : "Branch name",
-    startPoint: zh ? "起点（可选）" : "Start point (optional)",
-    remote: zh ? "远端别名" : "Remote alias",
-    baseBranch: zh ? "基线分支" : "Base branch",
-    message: zh ? "Conventional Commit 消息" : "Conventional Commit message",
-    pathspecs: zh ? "路径（每行一项）" : "Pathspecs (one per line)",
-    pathCount: zh ? "路径" : "paths",
-    output: zh ? "POSIX Shell 命令" : "POSIX shell commands",
-    copy: zh ? "复制命令" : "Copy commands",
-    download: zh ? "下载脚本" : "Download script",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh
-      ? "选择工作流并填写必填字段后生成命令。"
-      : "Choose a workflow and complete its required fields to build commands.",
-    privacy: zh
-      ? "只在当前浏览器生成文本；不读取仓库或 .git，不调用 Git，也不连接远端。历史仅在你启用后保存；安全预设不含分支、远端、路径或消息文本。"
-      : "This browser only generates text. It does not read a repository or .git, invoke Git, or contact a remote. History is saved only if enabled; safe presets exclude branch, remote, path, and message text.",
-    caution: zh
-      ? "工具没有执行这些命令。请在真实仓库中逐行核对后再运行；结果不会包含 reset、clean、强制推送、凭据或内嵌远端 URL。"
-      : "These commands have not been run. Review every line before using it in a real repository. Output never includes reset, clean, force pushes, credentials, or inline remote URLs.",
-    limits: zh
-      ? "输入最多 64 KiB、1,000 行、每行 512 字节和 100 个路径；固定下载名为 git-commands.sh。"
-      : "Inputs are limited to 64 KiB, 1,000 lines, 512 bytes per line, and 100 paths. The fixed download name is git-commands.sh.",
-  };
-}
-
 function validState(value: unknown): value is CommandState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<CommandState>;
@@ -134,14 +97,12 @@ function validState(value: unknown): value is CommandState {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "LIMIT_EXCEEDED")
-    return "输入超过 64 KiB、1,000 行、每行 512 字节或 100 个路径的限制。";
-  if (error.path === "remote") return "请输入远端别名，不能使用 URL。";
-  if (error.path === "message")
-    return "提交消息必须是有效的 Conventional Commit。";
-  if (error.path?.startsWith("pathspecs"))
-    return "路径必须位于仓库内，不能为空或包含父级跳转。";
-  return "Git ref 格式无效；请检查分支名、起点或基线分支。";
+  const copy = gitCommandBuilderErrorCopyFor(locale);
+  if (error.code === "LIMIT_EXCEEDED") return copy.limitExceeded;
+  if (error.path === "remote") return copy.invalidRemote;
+  if (error.path === "message") return copy.invalidMessage;
+  if (error.path?.startsWith("pathspecs")) return copy.invalidPathspec;
+  return copy.invalidRef;
 }
 
 function toRequest(state: CommandState): GitCommandBuilderRequest {
@@ -161,7 +122,7 @@ function toRequest(state: CommandState): GitCommandBuilderRequest {
 }
 
 export function GitCommandBuilder({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = gitCommandBuilderCopyFor(locale);
   const [state, setState] = React.useState<CommandState>(defaultState);
   const [result, setResult] = React.useState<GeneratedGitCommands | null>(null);
   const [error, setError] = React.useState<ToolError | null>(null);
