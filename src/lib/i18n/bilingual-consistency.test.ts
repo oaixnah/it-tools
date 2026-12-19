@@ -171,6 +171,14 @@ function isOwnedCopySource(path: string) {
   );
 }
 
+// Catalog declarations and locale route paths are structured data, not UI copy.
+function isApprovedInlineLocalizedDataSource(path: string) {
+  return (
+    path.startsWith("src/lib/tools/catalog/") ||
+    path === "src/lib/i18n/config.ts"
+  );
+}
+
 function repositoryPath(path: string) {
   return relative(repositoryRoot, path).replaceAll("\\", "/");
 }
@@ -190,6 +198,16 @@ function parseSource(path: string) {
   return ts.createSourceFile(
     path,
     readFileSync(path, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+}
+
+function parseSourceText(path: string, source: string) {
+  return ts.createSourceFile(
+    path,
+    source,
     ts.ScriptTarget.Latest,
     true,
     path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
@@ -270,6 +288,89 @@ function checkDictionaryBundle(
 
 function literalText(node: ts.Node) {
   return ts.isStringLiteralLike(node) ? node.text : undefined;
+}
+
+function inlineLocalizedPairProblems(path: string, source: ts.SourceFile) {
+  const problems: string[] = [];
+  const approved = isApprovedInlineLocalizedDataSource(path);
+
+  source.forEachChild(function visit(node) {
+    if (ts.isObjectLiteralExpression(node)) {
+      const properties = new Map<string, ts.Expression>();
+      for (const property of node.properties) {
+        if (!ts.isPropertyAssignment(property)) continue;
+        const name =
+          ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)
+            ? property.name.text
+            : undefined;
+        if (name) properties.set(name, property.initializer);
+      }
+
+      const zh = properties.get("zh");
+      const en = properties.get("en");
+      if (zh && en) {
+        if (!approved) {
+          const hasLiteralValue =
+            literalText(zh) !== undefined ||
+            literalText(en) !== undefined ||
+            (ts.isArrayLiteralExpression(zh) &&
+              zh.elements.some(
+                (element) => literalText(element) !== undefined,
+              )) ||
+            (ts.isArrayLiteralExpression(en) &&
+              en.elements.some(
+                (element) => literalText(element) !== undefined,
+              ));
+
+          if (hasLiteralValue) {
+            problems.push(
+              `${path} contains inline localized copy outside owned bundles.`,
+            );
+          }
+        } else {
+          const zhText = literalText(zh);
+          const enText = literalText(en);
+
+          if (zhText !== undefined && enText !== undefined) {
+            if (zhText.trim().length === 0) {
+              problems.push(`${path} has an empty inline zh value.`);
+            }
+            if (enText.trim().length === 0) {
+              problems.push(`${path} has an empty inline en value.`);
+            }
+            if (cjkPattern.test(enText)) {
+              problems.push(
+                `${path} has Chinese copy in an inline en value: ${enText}`,
+              );
+            }
+          }
+
+          if (
+            ts.isArrayLiteralExpression(zh) &&
+            ts.isArrayLiteralExpression(en)
+          ) {
+            const zhElements = [...zh.elements];
+            const enElements = [...en.elements];
+            if (zhElements.length === 0 || enElements.length === 0) {
+              problems.push(`${path} has an empty inline locale list.`);
+            }
+            enElements.forEach((element) => {
+              const text = literalText(element);
+              if (text !== undefined && cjkPattern.test(text)) {
+                problems.push(
+                  `${path} has Chinese copy in an inline en list: ${text}`,
+                );
+              }
+            });
+          }
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  });
+
+  return problems;
 }
 
 function isLocaleGuarded(node: ts.Node) {
@@ -610,7 +711,7 @@ describe("bilingual copy consistency", () => {
     expect(problems).toEqual([]);
   });
 
-  it("keeps inline localized pairs complete", () => {
+  it("keeps approved inline declarations complete and blocks inline copy elsewhere", () => {
     const problems: string[] = [];
 
     for (const root of sourceRoots.map((path) => join(repositoryRoot, path))) {
@@ -618,68 +719,63 @@ describe("bilingual copy consistency", () => {
         const path = repositoryPath(file);
         if (isOwnedCopySource(path)) continue;
 
-        const source = parseSource(file);
-        source.forEachChild(function visit(node) {
-          if (ts.isObjectLiteralExpression(node)) {
-            const properties = new Map<string, ts.Expression>();
-            for (const property of node.properties) {
-              if (!ts.isPropertyAssignment(property)) continue;
-              const name =
-                ts.isIdentifier(property.name) ||
-                ts.isStringLiteral(property.name)
-                  ? property.name.text
-                  : undefined;
-              if (name) properties.set(name, property.initializer);
-            }
-
-            const zh = properties.get("zh");
-            const en = properties.get("en");
-            if (zh && en) {
-              const zhText = literalText(zh);
-              const enText = literalText(en);
-
-              if (zhText !== undefined && enText !== undefined) {
-                if (zhText.trim().length === 0) {
-                  problems.push(`${path} has an empty inline zh value.`);
-                }
-                if (enText.trim().length === 0) {
-                  problems.push(`${path} has an empty inline en value.`);
-                }
-                if (cjkPattern.test(enText)) {
-                  problems.push(
-                    `${path} has Chinese copy in an inline en value: ${enText}`,
-                  );
-                }
-              }
-
-              if (
-                ts.isArrayLiteralExpression(zh) &&
-                ts.isArrayLiteralExpression(en)
-              ) {
-                const zhElements = [...zh.elements];
-                const enElements = [...en.elements];
-                if (zhElements.length === 0 || enElements.length === 0) {
-                  problems.push(`${path} has an empty inline locale list.`);
-                }
-                enElements.forEach((element) => {
-                  const text = literalText(element);
-                  if (text !== undefined && cjkPattern.test(text)) {
-                    problems.push(
-                      `${path} has Chinese copy in an inline en list: ${text}`,
-                    );
-                  }
-                });
-              }
-            }
-          }
-
-          ts.forEachChild(node, visit);
-        });
+        problems.push(...inlineLocalizedPairProblems(path, parseSource(file)));
       }
     }
 
     expect(problems).toEqual([]);
   }, 30_000);
+
+  it("rejects inline localized copy outside approved declarations", () => {
+    const rejectedPath = "src/features/demo/copy.ts";
+    const rejectedSource = parseSourceText(
+      rejectedPath,
+      'export const copy = { zh: "你好", en: "Hello" };',
+    );
+    expect(inlineLocalizedPairProblems(rejectedPath, rejectedSource)).toEqual([
+      `${rejectedPath} contains inline localized copy outside owned bundles.`,
+    ]);
+
+    const dynamicPath = "src/lib/clipboard.ts";
+    const dynamicSource = parseSourceText(
+      dynamicPath,
+      "export const labels = { zh: zhCopy.ui, en: enCopy.ui };",
+    );
+    expect(inlineLocalizedPairProblems(dynamicPath, dynamicSource)).toEqual([]);
+
+    const approvedPath = "src/lib/i18n/config.ts";
+    const approvedSource = parseSourceText(
+      approvedPath,
+      'export const localeRoutePaths = { zh: "/zh", en: "/en" };',
+    );
+    expect(inlineLocalizedPairProblems(approvedPath, approvedSource)).toEqual(
+      [],
+    );
+  });
+
+  it("reports malformed approved inline localized declarations", () => {
+    const invalidPath = "src/lib/tools/catalog/demo.ts";
+    const invalidSource = parseSourceText(
+      invalidPath,
+      'export const copy = { zh: "", en: "中文" };',
+    );
+    expect(inlineLocalizedPairProblems(invalidPath, invalidSource)).toEqual([
+      `${invalidPath} has an empty inline zh value.`,
+      `${invalidPath} has Chinese copy in an inline en value: 中文`,
+    ]);
+
+    const emptyListPath = "src/lib/tools/catalog/lists.ts";
+    const emptyListSource = parseSourceText(
+      emptyListPath,
+      'export const copy = { zh: [], en: ["中文"] };',
+    );
+    expect(inlineLocalizedPairProblems(emptyListPath, emptyListSource)).toEqual(
+      [
+        `${emptyListPath} has an empty inline locale list.`,
+        `${emptyListPath} has Chinese copy in an inline en list: 中文`,
+      ],
+    );
+  });
 
   it("rejects Chinese-only UI copy outside locale guards", () => {
     const problems: string[] = [];
