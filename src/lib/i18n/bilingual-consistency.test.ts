@@ -41,6 +41,8 @@ import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
 import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { cssGradientGeneratorCopyBundle } from "./tool-copy/css-gradient-generator";
 import { curlRequestConverterCopyBundle } from "./tool-copy/curl-request-converter";
+import { dataFormatSharedCopyBundle } from "./tool-copy/data-format-shared";
+import { dataStructureGeneratorCopyBundle } from "./tool-copy/data-structure-generator";
 import { dataToSqlCopyBundle } from "./tool-copy/data-to-sql";
 import { databaseConnectionInspectorCopyBundle } from "./tool-copy/database-connection-inspector";
 import { dateDifferenceCopyBundle } from "./tool-copy/date-difference";
@@ -48,6 +50,7 @@ import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { digitalSignatureCopyBundle } from "./tool-copy/digital-signature";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
+import { editorHistoryCopyBundle } from "./tool-copy/editor-history";
 import { editorConfigGeneratorCopyBundle } from "./tool-copy/editorconfig-generator";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
@@ -68,6 +71,7 @@ import { imageResizerCopyBundle } from "./tool-copy/image-resizer";
 import { ipAddressInspectorCopyBundle } from "./tool-copy/ip-address-inspector";
 import { ipRangeConverterCopyBundle } from "./tool-copy/ip-range-converter";
 import { jsonLdWorkbenchCopyBundle } from "./tool-copy/json-ld-workbench";
+import { jsonSchemaMockCopyBundle } from "./tool-copy/json-schema-mock";
 import { joseInspectorCopyBundle } from "./tool-copy/jose-inspector";
 import { keyPairWorkbenchCopyBundle } from "./tool-copy/key-pair-workbench";
 import { kubernetesManifestAnalyzerCopyBundle } from "./tool-copy/kubernetes-manifest-analyzer";
@@ -100,6 +104,7 @@ import { promptVariableTemplateCopyBundle } from "./tool-copy/prompt-variable-te
 import { punycodeConverterCopyBundle } from "./tool-copy/punycode-converter";
 import { pwaIconPackageGeneratorCopyBundle } from "./tool-copy/pwa-icon-package-generator";
 import { qrCodeGeneratorCopyBundle } from "./tool-copy/qr-code-generator";
+import { queryTransformLabCopyBundle } from "./tool-copy/query-transform-lab";
 import { regexTesterCopyBundle } from "./tool-copy/regex-tester";
 import { requestCodeGeneratorCopyBundle } from "./tool-copy/request-code-generator";
 import { retailBarcodeGeneratorCopyBundle } from "./tool-copy/retail-barcode-generator";
@@ -111,6 +116,7 @@ import { semverCopyBundle } from "./tool-copy/semver";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
 import { sriIntegrityCopyBundle } from "./tool-copy/sri-integrity";
+import { strictTextFileImportCopyBundle } from "./tool-copy/strict-text-file-import";
 import { svgConverterCopyBundle } from "./tool-copy/svg-converter";
 import { svgFormatterMinifierCopyBundle } from "./tool-copy/svg-formatter-minifier";
 import { svgSanitizerCopyBundle } from "./tool-copy/svg-sanitizer";
@@ -548,6 +554,12 @@ describe("bilingual copy consistency", () => {
       databaseConnectionInspector: databaseConnectionInspectorCopyBundle,
       eslintConfigGenerator: eslintConfigGeneratorCopyBundle,
       prettierConfigGenerator: prettierConfigGeneratorCopyBundle,
+      dataFormatShared: dataFormatSharedCopyBundle,
+      dataStructureGenerator: dataStructureGeneratorCopyBundle,
+      editorHistory: editorHistoryCopyBundle,
+      jsonSchemaMock: jsonSchemaMockCopyBundle,
+      queryTransformLab: queryTransformLabCopyBundle,
+      strictTextFileImport: strictTextFileImportCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

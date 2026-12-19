@@ -11,6 +11,7 @@ import { useToolPresetAdapter } from "@/components/layout/tool-workspace-provide
 import { getDataFormatLanguage } from "@/features/tools/data-format/editor-language";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { queryTransformLabCopyFor } from "@/lib/i18n/tool-copy/query-transform-lab";
 import type {
   ExpressionEngine,
   ExpressionInput,
@@ -45,39 +46,6 @@ const defaults: Record<
   },
 };
 
-const labels = {
-  zh: {
-    run: "运行",
-    input: "输入",
-    expression: "表达式 / 样式表",
-    output: "输出",
-    namespaces: "命名空间 JSON",
-    parameters: "参数 JSON",
-    copy: "复制",
-    download: "下载",
-    cancel: "取消",
-    processing: "处理中…",
-    editHistory: "编辑历史",
-    undo: "撤销",
-    redo: "重做",
-  },
-  en: {
-    run: "Run",
-    input: "Input",
-    expression: "Expression / stylesheet",
-    output: "Output",
-    namespaces: "Namespace JSON",
-    parameters: "Parameter JSON",
-    copy: "Copy",
-    download: "Download",
-    cancel: "Cancel",
-    processing: "Processing…",
-    editHistory: "Edit history",
-    undo: "Undo",
-    redo: "Redo",
-  },
-} as const;
-
 export function QueryTransformLab({
   locale,
   executor = expressionWorkerExecutor,
@@ -85,7 +53,7 @@ export function QueryTransformLab({
   locale: Locale;
   executor?: ToolExecutor<ExpressionInput, ExpressionOutput>;
 }) {
-  const t = labels[locale];
+  const t = queryTransformLabCopyFor(locale);
   const [engine, setEngine] = React.useState<ExpressionEngine>("jsonpath");
   const [source, setSource] = React.useState(defaults.jsonpath.source);
   const [expression, setExpression] = React.useState(

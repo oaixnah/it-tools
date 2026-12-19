@@ -11,6 +11,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  strictTextFileImportCopyFor,
+  strictTextFileImportErrorCopyFor,
+} from "@/lib/i18n/tool-copy/strict-text-file-import";
 import {
   getStrictTextFileAccept,
   readStrictTextFile,
@@ -22,26 +27,13 @@ export function strictTextFileErrorMessage(
   error: StrictTextFileReadError,
   locale: Locale,
 ) {
-  const zh = locale === "zh";
-  if (error === "TOO_MANY_FILES")
-    return zh ? "一次只能导入一个文件。" : "Import one file at a time.";
-  if (error === "UNSUPPORTED_FILE")
-    return zh
-      ? "请选择此输入支持的文件类型。"
-      : "Choose a file type supported by this input.";
-  if (error === "FILE_TOO_LARGE")
-    return zh
-      ? "文本文件不能超过 5 MiB。"
-      : "The text file must not exceed 5 MiB.";
-  if (error === "INVALID_UTF8")
-    return zh
-      ? "文件不是有效的 UTF-8 文本。"
-      : "The file is not valid UTF-8 text.";
-  if (error === "BINARY_TEXT")
-    return zh
-      ? "文件疑似包含二进制数据。"
-      : "The file appears to contain binary data.";
-  return zh ? "无法读取该文本文件。" : "The text file could not be read.";
+  const copy = strictTextFileImportErrorCopyFor(locale);
+  if (error === "TOO_MANY_FILES") return copy.tooManyFiles;
+  if (error === "UNSUPPORTED_FILE") return copy.unsupportedFile;
+  if (error === "FILE_TOO_LARGE") return copy.fileTooLarge;
+  if (error === "INVALID_UTF8") return copy.invalidUtf8;
+  if (error === "BINARY_TEXT") return copy.binaryText;
+  return copy.readFailed;
 }
 
 export function TextFileOverwriteDialog({
@@ -57,25 +49,21 @@ export function TextFileOverwriteDialog({
   onCancel: () => void;
   onReplace: () => void;
 }) {
-  const zh = locale === "zh";
+  const copy = strictTextFileImportCopyFor(locale);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent closeLabel={zh ? "关闭" : "Close"} className="p-5">
+      <DialogContent closeLabel={copy.close} className="p-5">
         <DialogTitle>
-          {zh ? `覆盖“${targetLabel}”？` : `Replace “${targetLabel}”?`}
+          {formatLocalizedCopy(copy.overwriteTitle, { target: targetLabel })}
         </DialogTitle>
         <DialogDescription className="mt-2">
-          {zh
-            ? "导入会替换此字段当前的非空内容。其他输入不会改变。"
-            : "Importing replaces the current non-empty content in this field. Other inputs stay unchanged."}
+          {copy.overwriteDescription}
         </DialogDescription>
         <div className="mt-5 flex justify-end gap-2">
           <DialogClose asChild>
-            <Button variant="outline">{zh ? "取消" : "Cancel"}</Button>
+            <Button variant="outline">{copy.cancel}</Button>
           </DialogClose>
-          <Button onClick={onReplace}>
-            {zh ? "覆盖字段" : "Replace field"}
-          </Button>
+          <Button onClick={onReplace}>{copy.replaceField}</Button>
         </div>
       </DialogContent>
     </Dialog>
