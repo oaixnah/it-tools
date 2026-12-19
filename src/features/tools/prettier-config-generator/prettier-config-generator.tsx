@@ -25,13 +25,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import { prettierConfigGeneratorCopyFor } from "@/lib/i18n/tool-copy/prettier-config-generator";
 import {
   generatePrettierConfig,
   prettierOverrideIds,
   type GeneratedPrettierConfig,
   type PrettierConfigFormat,
   type PrettierConfigRequest,
-  type PrettierOverrideId,
 } from "@/lib/tools/project-config/prettier";
 import type { ToolHistorySnapshot } from "@/lib/workspace/history-storage";
 import { copyText, downloadText } from "../text/text-tool-shared";
@@ -67,44 +67,8 @@ function valid(value: unknown): value is State {
     state.overrides.every((id) => prettierOverrideIds.includes(id))
   );
 }
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 Prettier 配置" : "Generate Prettier config",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    settings: zh ? "核心选项" : "Core options",
-    output: zh ? "生成的 Prettier 配置" : "Generated Prettier config",
-    format: zh ? "输出格式" : "Output format",
-    printWidth: zh ? "打印宽度" : "Print width",
-    tabWidth: zh ? "Tab 宽度" : "Tab width",
-    trailing: zh ? "尾随逗号" : "Trailing comma",
-    arrow: zh ? "箭头函数括号" : "Arrow parentheses",
-    eol: zh ? "换行符" : "End of line",
-    useTabs: zh ? "使用 Tab 缩进" : "Use tabs",
-    semi: zh ? "添加分号" : "Semicolons",
-    quote: zh ? "优先单引号" : "Prefer single quotes",
-    spacing: zh ? "对象括号空格" : "Bracket spacing",
-    overrides: zh ? "文件覆盖" : "File overrides",
-    privacy: zh
-      ? "只生成 Prettier 核心配置；不读取依赖、不下载插件，也不执行格式化。"
-      : "Generates core Prettier configuration only. Dependencies are not read, plugins are not downloaded, and formatting is not executed.",
-    empty: zh
-      ? "调整选项并生成配置。"
-      : "Adjust options and generate a config.",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载" : "Download",
-    downloaded: zh ? "已开始下载" : "Download started",
-    labels: {
-      markdown: "Markdown",
-      json: "JSON/JSONC",
-      yaml: "YAML",
-    } as Record<PrettierOverrideId, string>,
-  };
-}
-
 export function PrettierConfigGenerator({ locale }: { locale: Locale }) {
-  const c = copyFor(locale);
+  const c = prettierConfigGeneratorCopyFor(locale);
   const [state, setState] = React.useState<State>(defaults);
   const [result, setResult] = React.useState<GeneratedPrettierConfig | null>(
     null,
