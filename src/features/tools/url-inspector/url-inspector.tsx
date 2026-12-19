@@ -53,8 +53,8 @@ function localizedError(error: ToolError, locale: Locale) {
   const copy = urlInspectorCopyFor(locale);
   const prefix =
     error.path === "comparisonUrl"
-      ? `${copy.comparison}${locale === "zh" ? "：" : ": "}`
-      : `${copy.primary}${locale === "zh" ? "：" : ": "}`;
+      ? `${copy.comparison}${copy.errorSeparator}`
+      : `${copy.primary}${copy.errorSeparator}`;
   if (error.code === "EMPTY_INPUT") return `${prefix}${copy.emptyInput}`;
   if (error.code === "LIMIT_EXCEEDED")
     return `${prefix}${formatLocalizedCopy(copy.tooLarge, {

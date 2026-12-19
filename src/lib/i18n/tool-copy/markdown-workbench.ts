@@ -36,8 +36,14 @@ export interface MarkdownWorkbenchCopy {
   markdownInputTarget: string;
 }
 
+export interface MarkdownWorkbenchOutputCopy {
+  footnoteLabel: string;
+  footnoteBackLabel: string;
+}
+
 type MarkdownWorkbenchCopyBundle = {
   ui: MarkdownWorkbenchCopy;
+  output: MarkdownWorkbenchOutputCopy;
 };
 
 const zh: MarkdownWorkbenchCopyBundle = {
@@ -74,6 +80,10 @@ const zh: MarkdownWorkbenchCopyBundle = {
     uploadHtmlAria: "上传 HTML 文件",
     htmlInputTarget: "HTML 输入",
     markdownInputTarget: "Markdown 输入",
+  },
+  output: {
+    footnoteLabel: "脚注",
+    footnoteBackLabel: "返回正文",
   },
 };
 
@@ -113,6 +123,10 @@ const en: MarkdownWorkbenchCopyBundle = {
     htmlInputTarget: "HTML input",
     markdownInputTarget: "Markdown input",
   },
+  output: {
+    footnoteLabel: "Footnotes",
+    footnoteBackLabel: "Back to content",
+  },
 };
 
 export const markdownWorkbenchCopyBundle: LocalizedCopy<MarkdownWorkbenchCopyBundle> =
@@ -125,4 +139,10 @@ export function markdownWorkbenchCopyFor(
   locale: Locale,
 ): MarkdownWorkbenchCopy {
   return localizedCopy(locale, markdownWorkbenchCopyBundle).ui;
+}
+
+export function markdownWorkbenchOutputCopyFor(
+  locale: Locale,
+): MarkdownWorkbenchOutputCopy {
+  return localizedCopy(locale, markdownWorkbenchCopyBundle).output;
 }

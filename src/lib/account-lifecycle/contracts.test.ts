@@ -45,6 +45,17 @@ describe("account lifecycle contracts", () => {
     ).toBeNull();
   });
 
+  it("keeps exact localized confirmation phrases", () => {
+    expect(resetSyncKeyConfirmation).toEqual({
+      en: "RESET ENCRYPTED SYNC",
+      zh: "重置加密同步",
+    });
+    expect(deleteAccountConfirmation).toEqual({
+      en: "DELETE MY ACCOUNT",
+      zh: "删除我的账号",
+    });
+  });
+
   it("validates strict public responses", () => {
     expect(
       isAccountLifecycleResponse({

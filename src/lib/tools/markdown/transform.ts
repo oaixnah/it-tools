@@ -12,6 +12,7 @@ import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 
+import { markdownWorkbenchOutputCopyFor } from "@/lib/i18n/tool-copy/markdown-workbench";
 import { validateTextInput } from "@/lib/tools/text/transform";
 import type { ToolExecutionResult, ToolWarning } from "@/lib/tools/types";
 
@@ -142,13 +143,14 @@ function renderProcessor(
   locale: MarkdownRequest["locale"],
   preview: boolean,
 ) {
+  const outputCopy = markdownWorkbenchOutputCopyFor(locale);
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm, { singleTilde: false })
     .use(applyHeadingIds(headings))
     .use(remarkRehype, {
-      footnoteLabel: locale === "zh" ? "脚注" : "Footnotes",
-      footnoteBackLabel: locale === "zh" ? "返回正文" : "Back to content",
+      footnoteLabel: outputCopy.footnoteLabel,
+      footnoteBackLabel: outputCopy.footnoteBackLabel,
     })
     .use(rehypeSanitize, sanitizeSchema)
     .use(secureExternalLinks);

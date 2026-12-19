@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/config";
+import { textStatisticsReportCopyFor } from "@/lib/i18n/tool-copy/text-statistics";
 import type { ToolExecutionResult } from "@/lib/tools/types";
 import {
   maxTextInputBytes,
@@ -248,36 +249,21 @@ export function analyzeText(
 }
 
 export function formatTextAnalysis(statistics: TextStatistics, locale: Locale) {
-  const labels =
-    locale === "zh"
-      ? ["字符数", "非空白字符", "词数", "行数", "UTF-8 字节", "预计阅读时间"]
-      : [
-          "Characters",
-          "Non-whitespace characters",
-          "Words",
-          "Lines",
-          "UTF-8 bytes",
-          "Estimated reading time",
-        ];
-  const duration =
-    locale === "zh"
-      ? `${statistics.readingTimeSeconds} 秒`
-      : `${statistics.readingTimeSeconds} seconds`;
+  const report = textStatisticsReportCopyFor(locale);
   const summary = [
     statistics.characters,
     statistics.charactersWithoutWhitespace,
     statistics.words,
     statistics.lines,
     statistics.bytes,
-    duration,
+    report.duration(statistics.readingTimeSeconds),
   ]
-    .map((value, index) => `${labels[index]}: ${value}`)
+    .map((value, index) => `${report.labels[index]}: ${value}`)
     .join("\n");
-  const frequencyTitle = locale === "zh" ? "字符频率" : "Character frequency";
   const frequencyLines = statistics.frequency.map(
     ({ character, count }) => `${JSON.stringify(character)}: ${count}`,
   );
-  return `${summary}\n\n${frequencyTitle}\n${frequencyLines.join("\n")}`.trimEnd();
+  return `${summary}\n\n${report.frequencyTitle}\n${frequencyLines.join("\n")}`.trimEnd();
 }
 
 export function validateTextInput(text: string): ToolExecutionResult<string> {

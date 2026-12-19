@@ -122,6 +122,25 @@ describe("text statistics", () => {
     expect(formatTextAnalysis(stats, "en")).toContain("Character frequency");
   });
 
+  it("formats reports with localized labels and reading-time units", () => {
+    const stats = analyzeText("hello 世界", "zh");
+    const en = formatTextAnalysis(stats, "en");
+    const zh = formatTextAnalysis(stats, "zh");
+
+    expect(en).toContain(`Characters: ${stats.characters}`);
+    expect(en).toContain("Non-whitespace characters: ");
+    expect(en).toContain("Estimated reading time: ");
+    expect(en).toContain(`${stats.readingTimeSeconds} seconds`);
+    expect(en).toContain(`Character frequency\n`);
+    expect(zh).toContain(`字符数: ${stats.characters}`);
+    expect(zh).toContain("非空白字符: ");
+    expect(zh).toContain(`词数: ${stats.words}`);
+    expect(zh).toContain(`行数: ${stats.lines}`);
+    expect(zh).toContain(`UTF-8 字节: ${stats.bytes}`);
+    expect(zh).toContain(`预计阅读时间: ${stats.readingTimeSeconds} 秒`);
+    expect(zh).toContain("字符频率\n");
+  });
+
   it("returns zeroes for empty text", () => {
     expect(analyzeText("", "en")).toMatchObject({
       characters: 0,

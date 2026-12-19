@@ -138,12 +138,14 @@ import { urlEncoderCopyBundle } from "./tool-copy/url-encoder";
 import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
+import { accountConfirmationsCopyBundle } from "./ui-copy/account-confirmations";
 import { accountPageCopyBundle } from "./ui-copy/account-page";
 import { accountWorkbenchCopyBundle } from "./ui-copy/account-workbench";
 import { automationApiKeysCopyBundle } from "./ui-copy/automation-api-keys";
 import { clipboardCopyBundle } from "./ui-copy/clipboard";
 import { feedbackFormCopyBundle } from "./ui-copy/feedback-form";
 import { helpPageCopyBundle } from "./ui-copy/help-page";
+import { launcherGroupsCopyBundle } from "./ui-copy/launcher-groups";
 import { proPageCopyBundle } from "./ui-copy/pro-page";
 import { savedWorkflowsWorkbenchCopyBundle } from "./ui-copy/saved-workflows-workbench";
 import { teamSpacesCopyBundle } from "./ui-copy/team-spaces";
@@ -582,15 +584,17 @@ describe("bilingual copy consistency", () => {
     expect(problems).toEqual([]);
   });
 
-  it("keeps page and shared UI copy bundles complete and aligned", () => {
+  it("keeps UI copy bundles complete and aligned", () => {
     const problems: string[] = [];
     const bundles = {
+      accountConfirmations: accountConfirmationsCopyBundle,
       accountPage: accountPageCopyBundle,
       accountWorkbench: accountWorkbenchCopyBundle,
       automationApiKeys: automationApiKeysCopyBundle,
       clipboard: clipboardCopyBundle,
       feedbackForm: feedbackFormCopyBundle,
       helpPage: helpPageCopyBundle,
+      launcherGroups: launcherGroupsCopyBundle,
       proPage: proPageCopyBundle,
       savedWorkflowsWorkbench: savedWorkflowsWorkbenchCopyBundle,
       teamSpaces: teamSpacesCopyBundle,
