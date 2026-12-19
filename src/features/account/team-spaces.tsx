@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { teamSpacesCopyFor } from "@/lib/i18n/ui-copy/team-spaces";
 import {
   createTeamInviteToken,
   deleteTeamConfirmation,
@@ -45,84 +46,6 @@ type TeamListResponse =
       teams: TeamSpaceSnapshot[];
     }
   | { ok: false; error: string };
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    title: zh ? "团队空间" : "Team spaces",
-    description: zh
-      ? "管理同一区域内的成员、角色和一次性邀请。此版本不共享工具输入、文件或工作流内容。"
-      : "Manage members, roles, and one-time invites in one region. This version does not share tool input, files, or workflow content.",
-    team: "Team",
-    regional: zh ? "区域内" : "Regional",
-    loading: zh ? "正在读取团队空间…" : "Loading Team spaces…",
-    unavailable: zh
-      ? "团队空间尚未在当前部署开放。"
-      : "Team spaces are not enabled in this deployment yet.",
-    loadFailed: zh ? "无法读取团队空间。" : "Could not load Team spaces.",
-    teamRequired: zh
-      ? "创建团队空间需要有效的 Team 权益；受邀的免费账号仍可加入。"
-      : "Creating a space requires active Team access. Invited Free accounts can still join.",
-    createTitle: zh ? "创建团队空间" : "Create a Team space",
-    name: zh ? "团队名称" : "Team name",
-    create: zh ? "创建空间" : "Create space",
-    reauth: zh
-      ? "创建、加入或变更权限需要最近十分钟内完成登录验证。"
-      : "Creating, joining, or changing access requires sign-in verification within the last ten minutes.",
-    joinTitle: zh ? "使用邀请加入" : "Join with an invite",
-    inviteToken: zh ? "一次性邀请令牌" : "One-time invite token",
-    join: zh ? "加入团队" : "Join team",
-    fragmentLoaded: zh
-      ? "邀请已从链接载入，地址栏中的令牌已清除。确认后才会提交。"
-      : "The invite was loaded and removed from the address bar. It is submitted only after you confirm.",
-    empty: zh
-      ? "尚未加入任何团队空间。"
-      : "You have not joined a Team space yet.",
-    members: zh ? "成员" : "Members",
-    pending: zh ? "待使用邀请" : "Pending invites",
-    audit: zh ? "近期权限事件" : "Recent access events",
-    noAudit: zh ? "暂无权限事件。" : "No access events yet.",
-    current: zh ? "当前账号" : "Current account",
-    access: zh ? "空间访问" : "Space access",
-    readOnly: zh ? "只读宽限" : "Read-only grace",
-    active: zh ? "可管理" : "Manageable",
-    ended: zh ? "权益已结束" : "Access ended",
-    inviteRole: zh ? "邀请角色" : "Invite role",
-    createInvite: zh ? "创建一次性邀请" : "Create one-time invite",
-    inviteOnce: zh ? "仅在本页显示一次" : "Shown once on this page",
-    inviteOnceBody: zh
-      ? "服务器仅保存 HMAC。立即复制链接；刷新后无法找回，令牌不会写入本地存储。"
-      : "The server stores only an HMAC. Copy the link now; it cannot be recovered after refresh and is never written to local storage.",
-    copy: zh ? "复制邀请链接" : "Copy invite link",
-    dismiss: zh ? "我已保存" : "I saved it",
-    expires: zh ? "到期" : "Expires",
-    revoke: zh ? "撤销" : "Revoke",
-    remove: zh ? "移除" : "Remove",
-    leave: zh ? "离开团队" : "Leave team",
-    delete: zh ? "删除团队" : "Delete team",
-    deletePhrase: zh
-      ? `完整输入 ${deleteTeamConfirmation}`
-      : `Type exactly ${deleteTeamConfirmation}`,
-    failed: zh
-      ? "操作未完成，请重试。"
-      : "The operation did not complete. Try again.",
-    success: zh ? "团队空间已更新。" : "Team space updated.",
-    role: {
-      owner: zh ? "所有者" : "Owner",
-      admin: zh ? "管理员" : "Admin",
-      member: zh ? "成员" : "Member",
-      viewer: zh ? "查看者" : "Viewer",
-    },
-    event: {
-      "team-created": zh ? "创建团队" : "Team created",
-      "invite-created": zh ? "创建邀请" : "Invite created",
-      "invite-revoked": zh ? "撤销邀请" : "Invite revoked",
-      "member-joined": zh ? "成员加入" : "Member joined",
-      "member-role-changed": zh ? "成员角色变更" : "Member role changed",
-      "member-removed": zh ? "成员移除" : "Member removed",
-    },
-  };
-}
 
 function generateSecret() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -150,7 +73,7 @@ export function TeamSpaces({
   online: boolean;
   fetcher?: Fetcher;
 }) {
-  const text = copyFor(locale);
+  const text = teamSpacesCopyFor(locale, deleteTeamConfirmation);
   const [response, setResponse] = React.useState<TeamListResponse | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [name, setName] = React.useState("");

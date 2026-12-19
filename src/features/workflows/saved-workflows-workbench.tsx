@@ -58,6 +58,10 @@ import {
 } from "@/components/ui/popover";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  savedWorkflowsWorkbenchCopyFor,
+  type SavedWorkflowsWorkbenchCopy,
+} from "@/lib/i18n/ui-copy/saved-workflows-workbench";
+import {
   getTool,
   getToolHref,
   toolCategories,
@@ -83,91 +87,6 @@ import {
   type SavedWorkflow,
 } from "@/lib/workspace/saved-workflows";
 import { WorkflowSyncPanel } from "./workflow-sync-panel";
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    title: zh ? "已保存工作流" : "Saved workflows",
-    description: zh
-      ? "在本地保存兼容工具的处理顺序；符合权益时可主动开启端到端加密同步。不会保存或自动运行任何工具内容。"
-      : "Save an ordered path through compatible tools locally, with optional end-to-end encrypted sync when eligible. Tool content is never saved or run automatically.",
-    back: zh ? "返回首页" : "Back to home",
-    local: zh ? "本地优先" : "Local-first",
-    session: zh ? "仅当前会话" : "Current session only",
-    privacy: zh
-      ? "工作流只包含名称、工具标识和端口连接。输入、结果、文件、密钥、草稿、预设和历史不会被读取或写入工作流。"
-      : "A workflow contains only its name, tool identifiers, and port connections. Inputs, results, files, keys, drafts, presets, and history are never read or written into it.",
-    builderTitle: zh ? "创建线性工作流" : "Create a linear workflow",
-    editTitle: zh ? "编辑工作流" : "Edit workflow",
-    builderDescription: zh
-      ? `选择 ${savedWorkflowMinimumSteps}–${savedWorkflowMaximumSteps} 个工具；每一步必须能把主文本输出发送给下一步。`
-      : `Choose ${savedWorkflowMinimumSteps}–${savedWorkflowMaximumSteps} tools. Each step must send its primary text output to the next step.`,
-    name: zh ? "工作流名称" : "Workflow name",
-    namePlaceholder: zh
-      ? "例如：JSON 清理并转 YAML"
-      : "For example: Clean JSON and convert to YAML",
-    chooseFirst: zh ? "选择第一个工具" : "Choose the first tool",
-    chooseNext: zh ? "添加下一步" : "Add the next step",
-    searchTools: zh ? "搜索可用工具…" : "Search available tools…",
-    noTools: zh ? "没有兼容工具。" : "No compatible tools found.",
-    step: (index: number) => (zh ? `第 ${index} 步` : `Step ${index}`),
-    removeFrom: (index: number) =>
-      zh
-        ? `移除第 ${index} 步及其后步骤`
-        : `Remove step ${index} and later steps`,
-    terminal: zh
-      ? "此工具没有可继续的主文本输出。"
-      : "This tool has no primary text output to continue from.",
-    limitReached: zh
-      ? "已达到 8 步上限。"
-      : "The 8-step limit has been reached.",
-    save: zh ? "保存工作流" : "Save workflow",
-    update: zh ? "更新工作流" : "Update workflow",
-    cancelEdit: zh ? "取消编辑" : "Cancel editing",
-    saved: zh ? "工作流已保存" : "Workflow saved",
-    updated: zh ? "工作流已更新" : "Workflow updated",
-    saveFailed: zh ? "无法保存工作流。" : "The workflow could not be saved.",
-    invalid: zh
-      ? "请填写名称并选择兼容的步骤。"
-      : "Enter a name and choose compatible steps.",
-    storageLimit: zh
-      ? `此设备最多保存 ${savedWorkflowMaximumRecords} 个工作流。`
-      : `This device can store up to ${savedWorkflowMaximumRecords} workflows.`,
-    libraryTitle: zh ? "你的工作流" : "Your workflows",
-    libraryDescription: zh
-      ? "按最近更新排序；打开后从第一步开始，后续步骤仍由你确认并手动流转。"
-      : "Sorted by latest update. Opening starts at step one; you still confirm and send every later handoff manually.",
-    empty: zh ? "还没有保存工作流。" : "No workflows saved yet.",
-    open: zh ? "开始工作流" : "Start workflow",
-    startFailed: zh
-      ? "无法开始该工作流。"
-      : "The workflow could not be started.",
-    edit: zh ? "编辑" : "Edit",
-    duplicate: zh ? "复制" : "Duplicate",
-    duplicateSuffix: zh ? "副本" : "copy",
-    duplicated: zh ? "已复制工作流" : "Workflow duplicated",
-    export: zh ? "导出 JSON" : "Export JSON",
-    exported: zh ? "已导出工作流" : "Workflow exported",
-    import: zh ? "导入 JSON" : "Import JSON",
-    imported: zh ? "已导入工作流" : "Workflow imported",
-    importFailed: zh
-      ? "无法导入：文件必须是当前版本、连接兼容且不包含额外字段。"
-      : "Import failed. The file must use the current version, compatible connections, and no extra fields.",
-    delete: zh ? "删除" : "Delete",
-    deleteTitle: zh ? "删除这个工作流？" : "Delete this workflow?",
-    deleteDescription: zh
-      ? "这只会删除本地保存的工具顺序，不会影响工具数据。"
-      : "This removes only the locally saved tool order and does not affect tool data.",
-    deleted: zh ? "工作流已删除" : "Workflow deleted",
-    close: zh ? "取消" : "Cancel",
-    dialogClose: zh ? "关闭" : "Close",
-    confirmDelete: zh ? "确认删除" : "Delete workflow",
-    steps: (count: number) => (zh ? `${count} 步` : `${count} steps`),
-    updatedAt: zh ? "更新于" : "Updated",
-    loading: zh ? "正在读取本地工作流…" : "Loading local workflows…",
-    connection: zh ? "兼容文本连接" : "Compatible text connection",
-  };
-}
 
 function safeFileName(name: string) {
   const normalized = name
@@ -205,7 +124,11 @@ export function SavedWorkflowsWorkbench({
   createId?: () => string;
   now?: () => number;
 }) {
-  const copy = copyFor(locale);
+  const copy = savedWorkflowsWorkbenchCopyFor(locale, {
+    minimumSteps: savedWorkflowMinimumSteps,
+    maximumSteps: savedWorkflowMaximumSteps,
+    maximumRecords: savedWorkflowMaximumRecords,
+  });
   const navigate = usePwaNavigation();
   const { startRun } = useSavedWorkflowRun();
   const importInputRef = React.useRef<HTMLInputElement>(null);
@@ -687,7 +610,7 @@ function ToolPicker({
   onSelect,
   tools,
 }: {
-  copy: ReturnType<typeof copyFor>;
+  copy: SavedWorkflowsWorkbenchCopy;
   label: string;
   locale: Locale;
   onSelect(slug: ToolSlug): void;
