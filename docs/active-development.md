@@ -4,44 +4,46 @@
 
 ## 当前状态
 
-| 项目     | 当前值                                                                             |
-| -------- | ---------------------------------------------------------------------------------- |
-| 状态     | 框架层重构进行中：WP-11 i18n 所有权集中收口分段完成本地实现与验证并准备 PR；无阻塞 |
-| 当前模块 | WP-11 收口：布局语言路由单源、内联双语所有权守卫与 config 契约测试                 |
-| 当前任务 | 本分段已完成本地实现与验证；提交、推送并创建 PR，等待必需检查与仓库所有者确认合并  |
-| PWA 累计 | entries/bytes 均为 target；当前值只读 `.next/pwa-budget-report.json`（构建生成）   |
-| 基线提交 | `main` `8c85a01`（2026-12-20）；短期分支 `refactor/wp-11-inline-copy-closeout`     |
+| 项目     | 当前值                                                                            |
+| -------- | --------------------------------------------------------------------------------- |
+| 状态     | 框架层重构进行中：WP-13 Sync 所有权收敛已完成本地实现与验证并准备 PR；无阻塞      |
+| 当前模块 | WP-13：工作流同步生命周期与持久化边界归属同步模块，面板薄渲染与显式同步端口契约   |
+| 当前任务 | 本任务已完成本地实现与验证；提交、推送并创建 PR，等待必需检查与仓库所有者确认合并 |
+| PWA 累计 | entries/bytes 均为 target；当前值只读 `.next/pwa-budget-report.json`（构建生成）  |
+| 基线提交 | `main` `7ddf46a`（2026-12-20）；短期分支 `refactor/wp-13-sync-ownership`          |
 
 ## 目标与验收
 
-- 目标：收口 WP-11，将布局语言路由映射迁入 i18n config，并把旧内联双语扫描升级为只允许批准声明数据的内联本地化所有权守卫；所有用户可见文案、DOM、路由、cookie、元数据/SEO 与行为逐字不变。
-- 验收：`src/lib/i18n/config.ts` 导出精确 `localeRoutePaths`（`zh: "/zh"`、`en: "/en"`）并由布局 metadata 使用；`config.test.ts` 锁定路径值与 locale 键顺序；`bilingual-consistency.test.ts` 仅允许 `src/lib/tools/catalog/**` 与 `src/lib/i18n/config.ts` 的内联字面双语声明并继续校验非空与 en 无中文，其他非 owned 源出现内联本地化字面量即失败，动态 bundle 包装允许，负向测试证明守卫有效；中文-only UI AST 扫描保留；WP-11 标记完成，下一交付 WP-13。
+- 目标：由一个模块拥有工作流同步生命周期与持久化边界，面板变薄，显式化与保存工作流存储的集成点；E2EE 算法、密钥、密文格式、网络协议、API、IndexedDB schema、开关、权益判定与用户可见流程保持不变。
+- 验收：`SavedWorkflowSyncPort` 成为同步协调器唯一工作流存储契约，`coordinator.ts` 不再导入 `saved-workflow-storage`；无头 `panel-controller.ts` 抽取启用、恢复码、冲突三选一、只读退出窗口、离线恢复与重试状态，面板仅 `useSyncExternalStore` 订阅状态并派发命令，DOM/文案/props/交互不变；`src/lib/workflow-sync/index.ts` 提供公共门面；定向 E2E 与交付验证通过。
 
 ## 本次完成
 
-- `src/lib/i18n/config.ts` 新增 `localeRoutePaths` 单源；`src/app/[locale]/layout.tsx` 删除内联 `alternates.languages` 字面对象并改读单源，metadata 输出不变；新增 `src/lib/i18n/config.test.ts`。
-- `src/lib/i18n/bilingual-consistency.test.ts` 将旧内联双语完整性扫描升级为批准数据源所有权守卫，保留批准 catalog/config 声明的 zh/en 非空与 en 无中文/列表检查，拒绝其他非 owned 内联字面双语文案，允许从 owned bundle 动态构造的包装对象；新增负向与畸形声明测试，保留中文-only UI 守卫。
-- 临时 AST 盘点确认除批准 catalog 声明与 config 路由路径外，非 owned 源已无内联双语字面量；示例输入与非文案 locale 逻辑保留。
+- 新增 `src/lib/workflow-sync/saved-workflow-port.ts`，定义仅含 `listWorkflows`/`writeWorkflow`/`removeWorkflow` 的 `SavedWorkflowSyncPort`；`coordinator.ts` 全部存储参数改用该端口契约，保存工作流工作台结构兼容且无需改动。
+- 新增 `src/lib/workflow-sync/panel-controller.ts`，从面板抽取完整无头状态机与命令（启动/停止、在线切换、工作区存储与回调更新、本地修订、立即同步、发现重试、启用/确认/取消、恢复码恢复、冲突三选一）；保持原 notice、只读窗口、自动同步条件与冲突解决后行为；注入的 fetcher 与状态存储工厂通过无 receiver 绑定包装调用，避免浏览器原生 `fetch` 非法调用。
+- `workflow-sync-panel.tsx` 改为薄渲染：保持原 props、网络/存储注入、事件绑定与所有 DOM 分支/文案/testid，仅订阅 controller 状态并派发命令。
+- 新增 `src/lib/workflow-sync/index.ts` 公共门面（仅重导出客户端、协调器、注册、controller、端口、状态存储与类型），不暴露 `service.ts`/`runtime.ts` 等服务端模块；旧路径保持可用。
+- `state-storage.ts` 已使用 WP-09 统一 IndexedDB 辅助且保持 `it-tools-workflow-sync` v1 `account-state` 不变；`http.ts` 与同步路由已对齐 WP-05 内核，本次未改。
+- 新增 controller 单测与面板组件测试覆盖启用与恢复码确认、已有远端密钥恢复、冲突三选一、只读窗口、发现/同步重试、离线暂停恢复、存储不可用降级及真浏览器 fetch receiver 回归。
 
 ## 涉及工作树
 
-- 新增：`src/lib/i18n/config.test.ts`。
-- 修改：`src/lib/i18n/config.ts`、`src/app/[locale]/layout.tsx`、`src/lib/i18n/bilingual-consistency.test.ts`、`docs/development-progress.md`、本交接与[开发历史归档](development-history.md)。
+- 新增：`src/lib/workflow-sync/saved-workflow-port.ts`、`src/lib/workflow-sync/panel-controller.ts`、`src/lib/workflow-sync/panel-controller.test.ts`、`src/lib/workflow-sync/index.ts`。
+- 修改：`src/lib/workflow-sync/coordinator.ts`、`src/features/workflows/workflow-sync-panel.tsx`、`src/features/workflows/workflow-sync-panel.test.tsx`、`docs/development-progress.md`、本交接与[开发历史归档](development-history.md)。
 - 无依赖锁文件改动；用户持有的 `AGENTS.md` 18 行受管块改动原样保留，不提交。
 
 ## 验证
 
-- 已完成：Prettier 格式化、`pnpm i18n:check`、`pnpm verify:quick`（lint、format、architecture、unit/component 与 docs）、`pnpm registry:check`、CI 测试环境 `pnpm build`（随后单独恢复 `next-env.d.ts`；PWA 报告只读 `.next/pwa-budget-report.json`，entries/bytes 均保持 target）、生产 Chromium 定向 E2E（元数据本地化）与构建产物语言 alternates 检查；`docs:check` 与 `format:check` 在本交接更新后复跑通过。
-- 收口：等待 PR 必需检查 `quality`、`image (global)`、`image (cn)` 全绿与仓库所有者合并确认；确认合并后从 `main` 新建短期分支进入 WP-13。
+- 已完成：Prettier 格式化、定向同步/保存工作流单测与面板组件测试、`pnpm verify:delivery`（CI 测试环境，含 lint、format、architecture、unit/component、docs、deployment、migrations 与生产 build；build 后单独恢复 `next-env.d.ts`，PWA 报告只读 `.next/pwa-budget-report.json`，entries/bytes 保持 target）、生产 Chromium 定向 E2E（`e2e/workflow-sync.spec.ts`）均通过。
+- 收口：等待 PR 必需检查 `quality`、`image (global)`、`image (cn)` 全绿与仓库所有者合并确认；确认合并后删除短期分支，从 `main` 新建短期分支进入 WP-14。
 
 ## 风险与锁定边界
 
 - 发布仍为候选 No-Go：真实双区域晋级、供应链、人工无障碍/隐私与 5–8 名目标开发者试用未完成。
-- WP-11 已收口：后续 UI/工具文案必须进入 L2 bundle；仅 catalog 数据与 i18n config 语言路由是批准的内联本地化数据源；不得弱化所有权守卫或中文 UI 扫描。
-- 既有文案、语言列表、cookie、路由、元数据/SEO 输出、PWA manifest/离线输出、隐私与部署策略均为行为保持契约；后续工作包不得改用户可见行为。
-- 架构白名单只减不增；不得删检查、放宽规则或新增无 ADR 例外；不把单工具 P2 修复混入框架工作包。
-- 既有数据库连接检查键盘无障碍 E2E 失败为 `main` 基线可复现问题，后续需作为独立单工具缺陷评估，不混入 WP-11。
+- WP-13 已收口：同步协调器只持有 `SavedWorkflowSyncPort`；不得在 `src/lib/workflow-sync` 重新导入保存工作流存储实现或 UI/工具模块；公共门面不得导出服务端模块。
+- E2EE 算法/密钥/密文格式、网络协议与 API、存储 schema 与 migration、开关、权益判定、用户可见文案与流程均为行为保持契约；不修潜在同步缺陷，不新增依赖、架构规则或例外。
+- 架构白名单只减不增；不把单工具 P2 修复混入框架工作包；既有数据库连接检查键盘无障碍 E2E 失败为 `main` 基线可复现问题，后续作为独立单工具缺陷评估。
 
 ## 下一任务目标
 
-- 待本 PR 必需检查全绿且仓库所有者确认合并后，从 `main` 新建短期分支推进 WP-13 Sync 所有权收敛：按计划刻画同步面板状态，抽取无头 controller 与显式端口契约，保持 E2EE、密钥、密文格式、网络协议、API、存储 schema 与用户可见流程不变，随后进入 WP-14 治理声明化与契约测试标准化。
+- 待本 PR 必需检查全绿且仓库所有者确认合并后，从 `main` 新建短期分支推进 WP-14 治理声明化与契约测试标准化：按批准方案将治理与契约测试改为读取声明/清单，统一模块契约测试，保留每条断言并补负向测试，不弱化校验。

@@ -24,31 +24,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import type { AccountAccessApiResponse } from "@/lib/auth/account-api";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
 import { workflowSyncPanelCopyFor } from "@/lib/i18n/ui-copy/workflow-sync-panel";
-import type { GeneratedWorkflowSyncKey } from "@/lib/pro/workflow-sync-crypto";
-import type { SavedWorkflowStore } from "@/lib/workspace/saved-workflow-storage";
 import {
-  resolveWorkflowSyncConflict,
-  synchronizeSavedWorkflows,
-  type WorkflowSyncConflict,
-} from "@/lib/workflow-sync/coordinator";
-import {
-  beginWorkflowSyncEnrollment,
-  completeWorkflowSyncEnrollment,
-  discoverWorkflowSyncEnrollment,
-  recoverWorkflowSyncEnrollment,
-  type WorkflowSyncRemoteEnrollment,
-} from "@/lib/workflow-sync/enrollment";
-import {
-  createWorkflowSyncStateStore,
-  type WorkflowSyncAccountState,
-  type WorkflowSyncStateStore,
-} from "@/lib/workflow-sync/state-storage";
-
-type Fetcher = typeof fetch;
+  createWorkflowSyncPanelController,
+  type SavedWorkflowSyncPort,
+  type WorkflowSyncPanelController,
+  type WorkflowSyncPanelFetcher,
+  type WorkflowSyncPanelStateStoreFactory,
+} from "@/lib/workflow-sync";
 
 function downloadRecoveryCode(code: string) {
   const url = URL.createObjectURL(
@@ -67,281 +52,70 @@ export function WorkflowSyncPanel({
   localRevision,
   onWorkflowsChanged,
   fetcher = fetch,
-  stateStoreFactory = createWorkflowSyncStateStore,
+  stateStoreFactory,
 }: {
   locale: Locale;
-  workflowStore: SavedWorkflowStore | null;
+  workflowStore: SavedWorkflowSyncPort | null;
   localRevision: number;
   onWorkflowsChanged(): Promise<void> | void;
-  fetcher?: Fetcher;
-  stateStoreFactory?: () => Promise<WorkflowSyncStateStore | null>;
+  fetcher?: WorkflowSyncPanelFetcher;
+  stateStoreFactory?: WorkflowSyncPanelStateStoreFactory;
 }) {
   const copy = workflowSyncPanelCopyFor(locale);
-  const stateStoreRef = React.useRef<WorkflowSyncStateStore | null>(null);
-  const stateRef = React.useRef<WorkflowSyncAccountState | null>(null);
-  const busyRef = React.useRef(false);
-  const [access, setAccess] = React.useState<AccountAccessApiResponse | null>(
-    null,
+  const [controller] = React.useState<WorkflowSyncPanelController>(() =>
+    createWorkflowSyncPanelController({
+      workflowStore,
+      fetcher,
+      stateStoreFactory,
+      onWorkflowsChanged,
+      isOnline: () => window.navigator.onLine,
+    }),
   );
-  const [state, setState] = React.useState<WorkflowSyncAccountState | null>(
-    null,
-  );
-  const [remote, setRemote] =
-    React.useState<WorkflowSyncRemoteEnrollment | null>(null);
-  const [storeReady, setStoreReady] = React.useState<boolean | null>(null);
-  const [generated, setGenerated] =
-    React.useState<GeneratedWorkflowSyncKey | null>(null);
-  const [confirmation, setConfirmation] = React.useState("");
-  const [recoveryCode, setRecoveryCode] = React.useState("");
-  const [notice, setNotice] = React.useState<
-    "idle" | "syncing" | "synced" | "error" | "invalid-recovery"
-  >("idle");
-  const [conflict, setConflict] = React.useState<WorkflowSyncConflict | null>(
-    null,
-  );
-  const [online, setOnline] = React.useState(true);
-
-  const updateState = React.useCallback(
-    (next: WorkflowSyncAccountState | null) => {
-      stateRef.current = next;
-      setState(next);
-    },
-    [],
-  );
-
-  const inspectRemote = React.useCallback(
-    async (accountId: string) => {
-      const discovered = await discoverWorkflowSyncEnrollment({
-        accountId,
-        fetcher,
-      });
-      if (discovered.ok) {
-        setRemote(discovered.value);
-        setNotice("idle");
-      } else {
-        setRemote(null);
-        setNotice(discovered.error === "OFFLINE" ? "idle" : "error");
-      }
-      return discovered;
-    },
-    [fetcher],
+  const {
+    access,
+    state,
+    remote,
+    storeReady,
+    generated,
+    confirmation,
+    recoveryCode,
+    notice,
+    conflict,
+    online,
+  } = React.useSyncExternalStore(
+    controller.subscribe,
+    controller.getState,
+    controller.getState,
   );
 
   React.useEffect(() => {
-    setOnline(window.navigator.onLine);
-    const handleOnline = () => setOnline(true);
-    const handleOffline = () => setOnline(false);
+    controller.setOnline(window.navigator.onLine);
+    const handleOnline = () => controller.setOnline(true);
+    const handleOffline = () => controller.setOnline(false);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
-  }, []);
+  }, [controller]);
 
   React.useEffect(() => {
-    let active = true;
-    let opened: WorkflowSyncStateStore | null = null;
-    void (async () => {
-      try {
-        const response = await fetcher("/api/account/access", {
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-        });
-        const value = (await response.json()) as AccountAccessApiResponse;
-        if (!active) return;
-        setAccess(value);
-        if (!value.ok || !value.authenticated || !value.workflowSync.read) {
-          setStoreReady(false);
-          return;
-        }
-        const syncKeyVersion = value.accountLifecycle.syncKeyVersion;
-        if (
-          !Number.isSafeInteger(syncKeyVersion) ||
-          syncKeyVersion === null ||
-          syncKeyVersion < 1 ||
-          syncKeyVersion > 255
-        ) {
-          setNotice("error");
-          setStoreReady(false);
-          return;
-        }
-        opened = await stateStoreFactory();
-        if (!active) {
-          opened?.close();
-          return;
-        }
-        stateStoreRef.current = opened;
-        setStoreReady(Boolean(opened));
-        if (!opened) return;
-        let existing = await opened.readState(value.session.accountId);
-        if (!active) return;
-        if (existing && existing.keyVersion !== syncKeyVersion) {
-          await opened.removeState(value.session.accountId);
-          existing = null;
-        }
-        updateState(existing);
-        if (!existing) await inspectRemote(value.session.accountId);
-      } catch {
-        if (active) {
-          setAccess({ ok: false, code: "UNAVAILABLE" });
-          setStoreReady(false);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-      opened?.close();
-      if (stateStoreRef.current === opened) stateStoreRef.current = null;
-    };
-  }, [fetcher, inspectRemote, stateStoreFactory, updateState]);
+    void controller.start();
+    return () => controller.stop();
+  }, [controller]);
 
-  const runSync = React.useCallback(async () => {
-    const current = stateRef.current;
-    const stateStore = stateStoreRef.current;
-    if (
-      !current ||
-      !stateStore ||
-      !workflowStore ||
-      busyRef.current ||
-      conflict
-    ) {
-      return;
-    }
-    if (!window.navigator.onLine) {
-      setOnline(false);
-      return;
-    }
-    busyRef.current = true;
-    setNotice("syncing");
-    const result = await synchronizeSavedWorkflows({
-      state: current,
-      stateStore,
-      workflowStore,
-      fetcher,
-      writeAccess: Boolean(
-        access?.ok && access.authenticated && access.workflowSync.write,
-      ),
-    });
-    busyRef.current = false;
-    updateState(result.state);
-    if (!result.ok) {
-      setNotice(result.error === "OFFLINE" ? "idle" : "error");
-      return;
-    }
-    setConflict(result.conflict);
-    setNotice(result.conflict ? "idle" : "synced");
-    if (result.changed) await onWorkflowsChanged();
-  }, [
-    access,
-    conflict,
-    fetcher,
-    onWorkflowsChanged,
-    updateState,
-    workflowStore,
-  ]);
-
-  const syncAccountId = state?.accountId ?? null;
   React.useEffect(() => {
-    if (syncAccountId && online && workflowStore && !conflict) {
-      void runSync();
-    }
-  }, [localRevision, online, runSync, syncAccountId, workflowStore, conflict]);
+    controller.setWorkflowStore(workflowStore);
+  }, [controller, workflowStore]);
 
-  async function startEnrollment() {
-    const result = await beginWorkflowSyncEnrollment();
-    if (result.ok) {
-      setGenerated(result.value);
-      setConfirmation("");
-      setNotice("idle");
-    } else {
-      setNotice("error");
-    }
-  }
+  React.useEffect(() => {
+    controller.setOnWorkflowsChanged(onWorkflowsChanged);
+  }, [controller, onWorkflowsChanged]);
 
-  async function finishEnrollment() {
-    if (
-      !generated ||
-      !stateStoreRef.current ||
-      !access?.ok ||
-      !access.authenticated
-    ) {
-      return;
-    }
-    setNotice("syncing");
-    const result = await completeWorkflowSyncEnrollment({
-      accountId: access.session.accountId,
-      generated,
-      keyVersion: access.accountLifecycle.syncKeyVersion ?? 0,
-      confirmation,
-      stateStore: stateStoreRef.current,
-      fetcher,
-    });
-    if (!result.ok) {
-      setNotice(
-        result.error === "INVALID_RECOVERY_CODE" ? "invalid-recovery" : "error",
-      );
-      if (result.error === "REMOTE_KEY_EXISTS") {
-        setGenerated(null);
-        setConfirmation("");
-        await inspectRemote(access.session.accountId);
-      }
-      return;
-    }
-    setGenerated(null);
-    setConfirmation("");
-    updateState(result.value);
-    setNotice("idle");
-  }
-
-  async function recover() {
-    if (
-      !remote?.marker ||
-      !stateStoreRef.current ||
-      !access?.ok ||
-      !access.authenticated
-    ) {
-      return;
-    }
-    setNotice("syncing");
-    const result = await recoverWorkflowSyncEnrollment({
-      accountId: access.session.accountId,
-      recoveryCode,
-      marker: remote.marker,
-      stateStore: stateStoreRef.current,
-    });
-    if (!result.ok) {
-      setNotice(
-        result.error === "INVALID_RECOVERY_CODE" ? "invalid-recovery" : "error",
-      );
-      return;
-    }
-    setRecoveryCode("");
-    updateState(result.value);
-    setNotice("idle");
-  }
-
-  async function resolve(choice: "local" | "remote" | "copy") {
-    if (!conflict || !state || !stateStoreRef.current || !workflowStore) return;
-    setNotice("syncing");
-    const result = await resolveWorkflowSyncConflict({
-      choice,
-      state,
-      conflict,
-      stateStore: stateStoreRef.current,
-      workflowStore,
-      fetcher,
-      copySuffix: copy.copySuffix,
-    });
-    updateState(result.state);
-    if (!result.ok) {
-      setNotice("error");
-      return;
-    }
-    setConflict(null);
-    setNotice("synced");
-    await onWorkflowsChanged();
-  }
+  React.useEffect(() => {
+    controller.notifyLocalRevision();
+  }, [controller, localRevision]);
 
   const authenticated = access?.ok && access.authenticated ? access : null;
   const writeAccess = Boolean(authenticated?.workflowSync.write);
@@ -445,7 +219,7 @@ export function WorkflowSyncPanel({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void runSync()}
+                onClick={() => void controller.syncNow()}
                 disabled={!online || notice === "syncing" || Boolean(conflict)}
               >
                 {notice === "syncing" ? (
@@ -500,13 +274,20 @@ export function WorkflowSyncPanel({
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => void resolve("local")}>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void controller.resolveConflict("local", copy.copySuffix)
+                    }
+                  >
                     {copy.keepLocal}
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => void resolve("remote")}
+                    onClick={() =>
+                      void controller.resolveConflict("remote", copy.copySuffix)
+                    }
                   >
                     {copy.keepRemote}
                   </Button>
@@ -514,7 +295,9 @@ export function WorkflowSyncPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => void resolve("copy")}
+                      onClick={() =>
+                        void controller.resolveConflict("copy", copy.copySuffix)
+                      }
                     >
                       {copy.saveCopy}
                     </Button>
@@ -557,7 +340,9 @@ export function WorkflowSyncPanel({
               {copy.confirmLabel}
               <Input
                 value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
+                onChange={(event) =>
+                  controller.setConfirmation(event.target.value)
+                }
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -565,7 +350,7 @@ export function WorkflowSyncPanel({
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                onClick={() => void finishEnrollment()}
+                onClick={() => void controller.finishEnrollment()}
                 disabled={notice === "syncing"}
               >
                 <KeyRound /> {copy.confirm}
@@ -573,11 +358,7 @@ export function WorkflowSyncPanel({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => {
-                  setGenerated(null);
-                  setConfirmation("");
-                  setNotice("idle");
-                }}
+                onClick={() => controller.cancelEnrollment()}
               >
                 {copy.cancel}
               </Button>
@@ -605,14 +386,16 @@ export function WorkflowSyncPanel({
               {copy.confirmLabel}
               <Input
                 value={recoveryCode}
-                onChange={(event) => setRecoveryCode(event.target.value)}
+                onChange={(event) =>
+                  controller.setRecoveryCode(event.target.value)
+                }
                 autoComplete="off"
                 spellCheck={false}
               />
             </label>
             <Button
               size="sm"
-              onClick={() => void recover()}
+              onClick={() => void controller.recover()}
               disabled={notice === "syncing"}
             >
               <KeyRound /> {copy.recover}
@@ -645,7 +428,7 @@ export function WorkflowSyncPanel({
             </div>
             <Button
               size="sm"
-              onClick={() => void startEnrollment()}
+              onClick={() => void controller.startEnrollment()}
               disabled={!writeAccess || !online}
             >
               <KeyRound /> {copy.enable}
@@ -659,7 +442,7 @@ export function WorkflowSyncPanel({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void inspectRemote(access.session.accountId)}
+              onClick={() => void controller.retryDiscovery()}
             >
               <RefreshCw /> {copy.retry}
             </Button>
