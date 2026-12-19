@@ -10,7 +10,6 @@ import {
   getWorkflowSyncVerificationResourceId,
   isWorkflowSyncVerificationWorkflow,
 } from "@/lib/pro/workflow-sync-verification";
-import type { SavedWorkflowStore } from "@/lib/workspace/saved-workflow-storage";
 import {
   createSavedWorkflow,
   getSavedWorkflowToolSlugs,
@@ -23,6 +22,7 @@ import {
   putEncryptedWorkflowSync,
   type WorkflowSyncClientError,
 } from "./client";
+import type { SavedWorkflowSyncPort } from "./saved-workflow-port";
 import type {
   WorkflowSyncAccountState,
   WorkflowSyncPendingOperation,
@@ -212,7 +212,7 @@ async function applyRemote(input: {
   record: WorkflowSyncRecord;
   nextCursor: string;
   stateStore: WorkflowSyncStateStore;
-  workflowStore: SavedWorkflowStore;
+  workflowStore: SavedWorkflowSyncPort;
   local: Map<string, SavedWorkflow>;
 }): Promise<WorkflowSyncCoordinatorResult> {
   const { item } = input.record;
@@ -295,7 +295,7 @@ async function applyRemote(input: {
 async function runSync(input: {
   state: WorkflowSyncAccountState;
   stateStore: WorkflowSyncStateStore;
-  workflowStore: SavedWorkflowStore;
+  workflowStore: SavedWorkflowSyncPort;
   fetcher?: Fetcher;
   now: number;
   createId: () => string;
@@ -478,7 +478,7 @@ async function runSync(input: {
 export function synchronizeSavedWorkflows(input: {
   state: WorkflowSyncAccountState;
   stateStore: WorkflowSyncStateStore;
-  workflowStore: SavedWorkflowStore;
+  workflowStore: SavedWorkflowSyncPort;
   fetcher?: Fetcher;
   now?: number;
   createId?: () => string;
@@ -502,7 +502,7 @@ async function acceptRemote(input: {
   state: WorkflowSyncAccountState;
   conflict: WorkflowSyncConflict;
   stateStore: WorkflowSyncStateStore;
-  workflowStore: SavedWorkflowStore;
+  workflowStore: SavedWorkflowSyncPort;
 }) {
   const remote = input.conflict.remoteWorkflow;
   if (remote) {
@@ -531,7 +531,7 @@ export async function resolveWorkflowSyncConflict(input: {
   state: WorkflowSyncAccountState;
   conflict: WorkflowSyncConflict;
   stateStore: WorkflowSyncStateStore;
-  workflowStore: SavedWorkflowStore;
+  workflowStore: SavedWorkflowSyncPort;
   copySuffix?: string;
   fetcher?: Fetcher;
   createId?: () => string;
