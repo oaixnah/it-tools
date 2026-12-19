@@ -3,25 +3,24 @@
 import { toast } from "sonner";
 
 import type { Locale } from "@/lib/i18n/config";
+import {
+  clipboardCopyBundle,
+  clipboardCopyFor,
+} from "@/lib/i18n/ui-copy/clipboard";
 
 export const copyLabels = {
-  zh: {
-    copied: "已复制到剪贴板",
-    copyFailed: "复制失败，请手动复制",
-  },
-  en: {
-    copied: "Copied to clipboard",
-    copyFailed: "Could not copy. Please copy manually.",
-  },
+  zh: clipboardCopyBundle.zh.ui,
+  en: clipboardCopyBundle.en.ui,
 } as const;
 
 export async function copyText(text: string, locale: Locale): Promise<boolean> {
+  const copy = clipboardCopyFor(locale);
   try {
     await navigator.clipboard.writeText(text);
-    toast.success(copyLabels[locale].copied);
+    toast.success(copy.copied);
     return true;
   } catch {
-    toast.error(copyLabels[locale].copyFailed);
+    toast.error(copy.copyFailed);
     return false;
   }
 }
