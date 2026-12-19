@@ -14,6 +14,7 @@ import {
   workspaceDictionaries,
 } from "./dictionaries/workspace";
 import { workflowsDictionaries } from "./dictionaries/workflows";
+import { aesGcmCopyBundle } from "./tool-copy/aes-gcm";
 import { archiveCreatorCopyBundle } from "./tool-copy/archive-creator";
 import { archiveEntryExtractorCopyBundle } from "./tool-copy/archive-entry-extractor";
 import { archiveInspectorCopyBundle } from "./tool-copy/archive-inspector";
@@ -33,6 +34,7 @@ import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { contrastCheckerCopyBundle } from "./tool-copy/contrast-checker";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { countdownCopyBundle } from "./tool-copy/countdown";
+import { cronCopyBundle } from "./tool-copy/cron";
 import { csrGeneratorCopyBundle } from "./tool-copy/csr-generator";
 import { csrInspectorCopyBundle } from "./tool-copy/csr-inspector";
 import { cssGradientGeneratorCopyBundle } from "./tool-copy/css-gradient-generator";
@@ -48,6 +50,7 @@ import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
 import { faviconPackageGeneratorCopyBundle } from "./tool-copy/favicon-package-generator";
 import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
+import { hashHmacCopyBundle } from "./tool-copy/hash-hmac";
 import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
 import { httpRequestBuilderCopyBundle } from "./tool-copy/http-request-builder";
@@ -96,8 +99,10 @@ import { robotsTxtWorkbenchCopyBundle } from "./tool-copy/robots-txt-workbench";
 import { secretScannerCopyBundle } from "./tool-copy/secret-scanner";
 import { secureGeneratorCopyBundle } from "./tool-copy/secure-generator";
 import { selfSignedCertificateGeneratorCopyBundle } from "./tool-copy/self-signed-certificate-generator";
+import { semverCopyBundle } from "./tool-copy/semver";
 import { sitemapWorkbenchCopyBundle } from "./tool-copy/sitemap-workbench";
 import { sqlDdlGeneratorCopyBundle } from "./tool-copy/sql-ddl-generator";
+import { sriIntegrityCopyBundle } from "./tool-copy/sri-integrity";
 import { svgConverterCopyBundle } from "./tool-copy/svg-converter";
 import { svgFormatterMinifierCopyBundle } from "./tool-copy/svg-formatter-minifier";
 import { svgSanitizerCopyBundle } from "./tool-copy/svg-sanitizer";
@@ -522,6 +527,11 @@ describe("bilingual copy consistency", () => {
       numberBaseConverter: numberBaseConverterCopyBundle,
       unitConverter: unitConverterCopyBundle,
       unixPermissions: unixPermissionsCopyBundle,
+      semver: semverCopyBundle,
+      cron: cronCopyBundle,
+      hashHmac: hashHmacCopyBundle,
+      aesGcm: aesGcmCopyBundle,
+      sriIntegrity: sriIntegrityCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

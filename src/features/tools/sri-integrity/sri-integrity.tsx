@@ -28,6 +28,10 @@ import {
 import { Textarea as BaseTextarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  sriIntegrityCopyFor,
+  sriIntegrityErrorCopyFor,
+} from "@/lib/i18n/tool-copy/sri-integrity";
 import { hashFileByteLimit } from "@/lib/tools/hash-hmac/transform";
 import type { HashInput } from "@/lib/tools/hash-hmac/types";
 import {
@@ -53,77 +57,20 @@ interface SafeSettings {
   algorithms: SriAlgorithm[];
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "模式" : "Mode",
-    generateMode: zh ? "生成" : "Generate",
-    verifyMode: zh ? "校验" : "Verify",
-    inputType: zh ? "输入类型" : "Input type",
-    text: zh ? "文本" : "Text",
-    file: zh ? "文件" : "File",
-    batch: zh ? "批量文件" : "File batch",
-    algorithms: zh ? "生成算法" : "Generation algorithms",
-    source: zh ? "资源文本（UTF-8）" : "Resource text (UTF-8)",
-    sourcePlaceholder: zh
-      ? "输入资源的精确文本；空文本也是有效输入。"
-      : "Enter the resource's exact text; empty text is also valid.",
-    chooseFile: zh ? "选择文件" : "Choose file",
-    noFile: zh
-      ? "尚未选择文件（最大 50 MiB）"
-      : "No file selected (50 MiB max)",
-    metadata: "SRI metadata",
-    metadataPlaceholder: zh
-      ? "例如 sha384-Base64Digest；多个 token 使用空白分隔。"
-      : "For example, sha384-Base64Digest; separate multiple tokens with whitespace.",
-    runGenerate: zh ? "生成 metadata" : "Generate metadata",
-    runVerify: zh ? "校验 metadata" : "Verify metadata",
-    running: zh ? "正在计算…" : "Calculating…",
-    cancel: zh ? "取消" : "Cancel",
-    output: zh ? "计算出的 SRI metadata" : "Computed SRI metadata",
-    outputPlaceholder: zh
-      ? "计算结果将在这里显示。"
-      : "Computed metadata will appear here.",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载" : "Download",
-    privacy: zh
-      ? "文本和文件仅在此浏览器中由 Web Crypto 处理，不会上传或抓取远程 URL。"
-      : "Text and files are processed only in this browser with Web Crypto; nothing is uploaded and remote URLs are not fetched.",
-    generated: zh ? "SRI metadata 已生成" : "SRI metadata generated",
-    matched: zh ? "最强算法的 metadata 匹配" : "Strongest metadata matches",
-    mismatched: zh
-      ? "最强算法的 metadata 不匹配"
-      : "Strongest metadata does not match",
-    unverifiable: zh
-      ? "没有可支持的 SRI 算法，未执行有效校验"
-      : "No supported SRI algorithm was found; nothing was verified",
-    strongest: zh ? "最强算法" : "Strongest algorithm",
-    candidates: zh ? "同强度候选" : "Candidates at this strength",
-    ignored: zh ? "忽略的未知 token" : "Ignored unknown tokens",
-    bytes: zh ? "输入字节" : "Input bytes",
-    chooseFileError: zh ? "请先选择文件。" : "Choose a file first.",
-    fileTooLarge: zh
-      ? "文件不能超过 50 MiB。"
-      : "Files must not exceed 50 MiB.",
-    fileReadError: zh
-      ? "无法读取所选文件。"
-      : "The selected file could not be read.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "SRI 计算已取消。";
-  if (error.path === "metadata") return "校验模式需要有效的 SRI metadata。";
-  if (error.path === "algorithms") return "至少选择一种 SRI 算法。";
+  const errors = sriIntegrityErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.path === "metadata") return errors.metadataInvalid;
+  if (error.path === "algorithms") return errors.algorithmsRequired;
   if (error.path === "input")
     return error.code === "LIMIT_EXCEEDED"
-      ? "文本不能超过 5 MiB，文件不能超过 50 MiB。"
-      : "输入数据无效。";
-  if (error.path === "timeout") return "SRI 计算超过 30 秒安全时限。";
-  if (error.path === "worker") return "SRI Worker 无法完成计算。";
-  if (error.path === "crypto") return "浏览器 Web Crypto 不可用。";
-  return "SRI 计算失败。";
+      ? errors.inputLimit
+      : errors.inputInvalid;
+  if (error.path === "timeout") return errors.timeout;
+  if (error.path === "worker") return errors.worker;
+  if (error.path === "crypto") return errors.crypto;
+  return errors.fallback;
 }
 
 function isMember<T extends string>(
@@ -167,7 +114,7 @@ export function SriIntegrityTool({
   locale: Locale;
   executor?: ToolExecutor<SriRequest, SriResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = sriIntegrityCopyFor(locale);
   const [mode, setMode] = React.useState<SriMode>("generate");
   const [inputKind, setInputKind] = React.useState<InputKind>("text");
   const [algorithms, setAlgorithms] = React.useState<SriAlgorithm[]>([

@@ -32,6 +32,11 @@ import type {
   HashResult,
 } from "@/lib/tools/hash-hmac/types";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  hashHmacBatchCopyFor,
+  hashHmacBatchErrorCopyFor,
+} from "@/lib/i18n/tool-copy/hash-hmac";
 import type { ToolError, ToolExecutor } from "@/lib/tools/types";
 import { downloadText } from "../text/text-tool-shared";
 
@@ -52,45 +57,21 @@ const hashBatchLimits = {
   maximumRetainedOutputBytes: maximumHashBatchRetainedOutputBytes,
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
+function batchCopyFor(locale: Locale) {
+  const copy = hashHmacBatchCopyFor(locale);
   return {
     ...commonNonImageFileBatchCopy(locale),
-    choose: zh ? "选择批量文件" : "Choose batch files",
-    empty: zh
-      ? "选择任意类型文件；单个最大 50 MiB，整批最大 100 MiB。文件只保留在当前页面内存中。"
-      : "Choose files of any type, up to 50 MiB each and 100 MiB total. Files stay only in current page memory.",
-    selectedFiles: zh ? "已选择的批量文件" : "Selected batch files",
-    start: zh ? "批量计算" : "Calculate batch",
-    tooFew: zh
-      ? "批量模式至少需要 2 个文件；单个文件请使用“文件”输入类型。"
-      : 'Batch mode needs at least 2 files. Use the "File" input type for one file.',
-    tooMany: zh
-      ? `每批最多 ${maximumHashBatchItems} 个文件。`
-      : `A batch can contain at most ${maximumHashBatchItems} files.`,
-    fileTooLarge: zh
-      ? "每个文件不能超过 50 MiB。"
-      : "Each file must not exceed 50 MiB.",
-    batchTooLarge: zh
-      ? "批量文件总大小不能超过 100 MiB。"
-      : "Batch files must not exceed 100 MiB in total.",
-    queueFailed: zh
-      ? "无法创建安全批次，请检查文件名和资源限制。"
-      : "The safe batch could not be created. Check file names and resource limits.",
-    results: zh ? "批量摘要结果" : "Batch digest results",
-    noResults: zh
-      ? "开始后可在这里查看逐项进度、部分失败和摘要。"
-      : "Start the batch to see per-file progress, partial failures, and digests.",
+    ...copy,
+    tooMany: formatLocalizedCopy(copy.tooMany, {
+      maximum: maximumHashBatchItems,
+    }),
     downloadItem: (name: string) =>
-      zh ? `下载 ${name} 的摘要` : `Download digest for ${name}`,
+      formatLocalizedCopy(copy.downloadItem, { name }),
     candidate: (count: number) =>
-      zh
-        ? `${count} 组候选重复文件`
-        : `${count} candidate duplicate group${count === 1 ? "" : "s"}`,
-    candidateWarning: zh
-      ? "只有文件大小和当前摘要都相同才会列为候选；摘要匹配不等于逐字节证明，删除文件前仍需人工确认。"
-      : "Candidates share both byte length and the selected digest. A digest match is not byte-for-byte proof; verify before deleting files.",
-    fileReadError: zh ? "无法读取此文件。" : "The file could not be read.",
+      formatLocalizedCopy(copy.candidate, {
+        count,
+        suffix: count === 1 ? "" : "s",
+      }),
   };
 }
 
@@ -113,12 +94,12 @@ function batchOutputName(
 }
 
 function localizeItemError(error: ToolError | undefined, locale: Locale) {
-  if (!error)
-    return locale === "zh" ? "摘要计算失败。" : "Digest calculation failed.";
+  const errors = hashHmacBatchErrorCopyFor(locale);
+  if (!error) return errors.missing;
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "计算已取消。";
-  if (error.code === "LIMIT_EXCEEDED") return "文件或执行时间超过安全限制。";
-  return "摘要计算失败。";
+  if (error.code === "CANCELLED") return errors.cancelled;
+  if (error.code === "LIMIT_EXCEEDED") return errors.limitExceeded;
+  return errors.fallback;
 }
 
 export function HashFileBatch({
@@ -145,7 +126,7 @@ export function HashFileBatch({
   ): Promise<void> | void;
   onHasContentChange(hasContent: boolean): void;
 }) {
-  const copy = copyFor(locale);
+  const copy = batchCopyFor(locale);
   const batch = useNonImageFileBatchWorkbench<
     HashResult,
     HashBatchManifestArtifact

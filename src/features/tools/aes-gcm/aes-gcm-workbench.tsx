@@ -35,6 +35,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { WorkspaceTextarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import { formatLocalizedCopy } from "@/lib/i18n/copy";
+import {
+  aesGcmCopyFor,
+  aesGcmErrorCopyFor,
+} from "@/lib/i18n/tool-copy/aes-gcm";
 import {
   aesGcmEnvelopeTextByteLimit,
   aesGcmFileByteLimit,
@@ -90,121 +95,6 @@ const aesEnvelopeFilePolicy = {
   mimeTypes: ["application/json", "application/jose+json", "text/plain"],
 } as const satisfies StrictTextFilePolicy;
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    operation: zh ? "操作" : "Operation",
-    encrypt: zh ? "加密" : "Encrypt",
-    decrypt: zh ? "解密" : "Decrypt",
-    key: zh ? "AES 密钥" : "AES key",
-    keySource: zh ? "密钥格式" : "Key format",
-    encoded: zh ? "编码密钥" : "Encoded key",
-    keyEncoding: zh ? "密钥编码" : "Key encoding",
-    jwk: "oct JWK",
-    keyLength: zh ? "生成密钥长度" : "Generated key length",
-    generateKey: zh ? "生成新密钥" : "Generate new key",
-    showKey: zh ? "显示密钥" : "Show key",
-    hideKey: zh ? "隐藏密钥" : "Hide key",
-    keyPlaceholder: zh
-      ? "输入 Hex、Base64、Base64URL 密钥或 oct JWK"
-      : "Enter a Hex, Base64, Base64URL key or oct JWK",
-    copyKey: zh ? "复制密钥" : "Copy key",
-    downloadKey: zh ? "下载密钥" : "Download key",
-    downloadJwk: zh ? "下载 JWK" : "Download JWK",
-    inputType: zh ? "明文类型" : "Plaintext type",
-    text: zh ? "文本" : "Text",
-    file: zh ? "文件" : "File",
-    plaintext: zh ? "待加密文本" : "Plaintext to encrypt",
-    plaintextPlaceholder: zh
-      ? "输入待加密的 UTF-8 文本"
-      : "Enter UTF-8 plaintext",
-    choosePlaintextFile: zh ? "选择明文文件" : "Choose plaintext file",
-    selected: zh ? "已选择" : "Selected",
-    additionalData: zh
-      ? "附加认证数据（AAD）"
-      : "Additional authenticated data (AAD)",
-    none: zh ? "无" : "None",
-    aadText: zh ? "AAD 文本" : "AAD text",
-    aadEncoded: zh ? "编码 AAD" : "Encoded AAD",
-    aadPlaceholder: zh
-      ? "可选；AAD 不会被加密"
-      : "Optional; AAD is authenticated but not encrypted",
-    fieldEncoding: zh ? "字段编码" : "Field encoding",
-    manualIv: zh ? "手动提供 IV" : "Provide IV manually",
-    iv: "IV",
-    ivPlaceholder: zh
-      ? "必须恰好解码为 12 字节"
-      : "Must decode to exactly 12 bytes",
-    ivWarning: zh
-      ? "绝不能对同一 AES-GCM 密钥复用 IV。默认自动生成 IV 更安全。"
-      : "Never reuse an IV with the same AES-GCM key. Automatic IV generation is safer.",
-    decryptSource: zh ? "密文来源" : "Ciphertext source",
-    envelope: zh ? "AES-GCM JSON 包" : "AES-GCM JSON package",
-    rawFields: zh ? "原始字段" : "Raw fields",
-    envelopeInput: zh ? "AES-GCM JSON 包" : "AES-GCM JSON package",
-    envelopePlaceholder: zh
-      ? "粘贴版本 1 AES-GCM JSON 包"
-      : "Paste a version 1 AES-GCM JSON package",
-    importEnvelope: zh ? "导入 JSON 包" : "Import JSON package",
-    ciphertextType: zh ? "密文类型" : "Ciphertext type",
-    ciphertext: zh ? "密文" : "Ciphertext",
-    ciphertextPlaceholder: zh
-      ? "输入编码密文；空密文合法"
-      : "Enter encoded ciphertext; empty is valid",
-    chooseCiphertextFile: zh ? "选择密文文件" : "Choose ciphertext file",
-    tag: zh ? "认证标签" : "Authentication tag",
-    tagPlaceholder: zh
-      ? "必须恰好解码为 16 字节"
-      : "Must decode to exactly 16 bytes",
-    outputType: zh ? "明文输出" : "Plaintext output",
-    runEncrypt: zh ? "加密" : "Encrypt",
-    runDecrypt: zh ? "认证并解密" : "Authenticate and decrypt",
-    cancel: zh ? "取消" : "Cancel",
-    clear: zh ? "清空" : "Clear",
-    privacy: zh
-      ? "所有密码学操作仅在当前浏览器 Worker 中完成。密钥、AAD、原始字段和文件内容不会写入历史、预设或工具传递。"
-      : "Cryptographic operations run only in a browser worker. Keys, AAD, raw fields, and file contents never enter history, presets, or tool handoff.",
-    memory: zh
-      ? "生成的密钥仅保存在当前页面内存；JavaScript 无法保证安全擦除。"
-      : "Generated keys stay only in this page's memory; JavaScript cannot guarantee secure erasure.",
-    result: zh ? "结果" : "Result",
-    generated: zh
-      ? "密钥已生成并装入当前会话"
-      : "Key generated and loaded into this session",
-    encrypted: zh
-      ? "加密和认证已完成"
-      : "Encryption and authentication completed",
-    decrypted: zh
-      ? "认证有效，解密已完成"
-      : "Authentication valid; decryption completed",
-    package: zh ? "规范 JSON 包" : "Canonical JSON package",
-    rawOutput: zh ? "原始字段" : "Raw fields",
-    copy: zh ? "复制" : "Copy",
-    copyPackage: zh ? "复制 JSON 包" : "Copy JSON package",
-    downloadPackage: zh ? "下载 JSON 包" : "Download JSON package",
-    downloadCiphertext: zh ? "下载密文" : "Download ciphertext",
-    downloadTag: zh ? "下载标签" : "Download tag",
-    copyReport: zh ? "复制报告" : "Copy report",
-    downloadReport: zh ? "下载报告" : "Download report",
-    downloadPlaintext: zh ? "下载明文" : "Download plaintext",
-    noResult: zh
-      ? "完成操作后将在这里显示安全结果。"
-      : "Run an operation to see its safe result.",
-    bytes: zh ? "字节" : "bytes",
-    authentication: zh ? "认证有效" : "Authentication valid",
-    requiredFile: zh ? "请先选择文件。" : "Choose a file first.",
-    fileTooLarge: zh ? "文件不能超过 50 MiB。" : "Files are limited to 50 MiB.",
-    textTooLarge: zh ? "文本不能超过 5 MiB。" : "Text is limited to 5 MiB.",
-    envelopeTooLarge: zh
-      ? "JSON 包超过安全大小限制。"
-      : "The JSON package exceeds the safe size limit.",
-    readFailed: zh
-      ? "无法读取所选文件。"
-      : "The selected file could not be read.",
-    downloadStarted: zh ? "已开始下载" : "Download started",
-  };
-}
-
 function isSafeSettings(value: unknown): value is SafeSettings {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
@@ -226,21 +116,22 @@ function isSafeSettings(value: unknown): value is SafeSettings {
 
 function localizeError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "CANCELLED") return "处理已取消。";
+  const errors = aesGcmErrorCopyFor(locale);
+  if (error.code === "CANCELLED") return errors.cancelled;
   if (error.message.includes("authentication failed")) {
-    return "AES-GCM 认证失败；密钥、IV、AAD、密文或标签不匹配。";
+    return errors.authenticationFailed;
   }
   if (error.message.includes("valid UTF-8")) {
-    return "认证后的明文不是有效 UTF-8，请选择文件输出。";
+    return errors.invalidUtf8;
   }
-  if (error.message.includes("12 bytes"))
-    return "AES-GCM IV 必须恰好为 12 字节。";
-  if (error.message.includes("16 bytes")) return "认证标签必须恰好为 16 字节。";
-  if (error.message.includes("128, 192, or 256"))
-    return "AES 密钥必须为 128、192 或 256 位。";
+  if (error.message.includes("12 bytes")) return errors.ivLength;
+  if (error.message.includes("16 bytes")) return errors.tagLength;
+  if (error.message.includes("128, 192, or 256")) return errors.keyLength;
   if (error.code === "LIMIT_EXCEEDED")
-    return `输入超过安全限制：${error.message}`;
-  return `无法完成 AES-GCM 操作：${error.message}`;
+    return formatLocalizedCopy(errors.limitExceeded, {
+      message: error.message,
+    });
+  return formatLocalizedCopy(errors.fallback, { message: error.message });
 }
 
 function fileNameForCiphertext(
@@ -258,7 +149,7 @@ export function AesGcmWorkbench({
   locale: Locale;
   executor?: ToolExecutor<AesGcmRequest, AesGcmResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = aesGcmCopyFor(locale);
   const [operation, setOperation] = React.useState<Operation>("encrypt");
   const [keyKind, setKeyKind] = React.useState<KeyKind>("encoded");
   const [keyEncoding, setKeyEncoding] =

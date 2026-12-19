@@ -29,6 +29,10 @@ import {
 import { WorkspaceTextarea as Textarea } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  hashHmacCopyFor,
+  hashHmacErrorCopyFor,
+} from "@/lib/i18n/tool-copy/hash-hmac";
+import {
   hashAlgorithmCapabilities,
   hashAlgorithms,
   supportsHashMode,
@@ -63,90 +67,28 @@ interface SafeSettings {
   keyEncoding: HashKeyEncoding;
 }
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    mode: zh ? "模式" : "Mode",
-    modes: { hash: "Hash", hmac: "HMAC" } satisfies Record<HashMode, string>,
-    algorithm: zh ? "算法" : "Algorithm",
-    inputType: zh ? "输入类型" : "Input type",
-    inputTypes: {
-      text: zh ? "文本" : "Text",
-      file: zh ? "文件" : "File",
-      batch: zh ? "批量文件" : "File batch",
-    },
-    outputEncoding: zh ? "输出编码" : "Output encoding",
-    keyEncoding: zh ? "Key 编码" : "Key encoding",
-    key: "HMAC Key",
-    keyPlaceholder: zh ? "输入 HMAC Key" : "Enter the HMAC key",
-    source: zh ? "UTF-8 文本" : "UTF-8 text",
-    sourcePlaceholder: zh
-      ? "输入要计算摘要的文本；空文本也是有效输入。"
-      : "Enter text to digest; empty text is also valid.",
-    chooseFile: zh ? "选择文件" : "Choose file",
-    noFile: zh
-      ? "尚未选择文件（最大 50 MiB）"
-      : "No file selected (50 MiB max)",
-    expected: zh ? "期望摘要（可选）" : "Expected digest (optional)",
-    expectedPlaceholder: zh
-      ? "使用当前输出编码输入摘要"
-      : "Enter a digest using the selected output encoding",
-    calculate: zh ? "计算" : "Calculate",
-    calculating: zh ? "正在计算…" : "Calculating…",
-    cancel: zh ? "取消" : "Cancel",
-    output: zh ? "摘要结果" : "Digest result",
-    outputPlaceholder: zh
-      ? "计算结果将在这里显示。"
-      : "The digest will appear here.",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载" : "Download",
-    localNotice: zh
-      ? "文本、文件和 Key 仅在此浏览器中由 Web Crypto 或本地 WASM 处理；不会上传。"
-      : "Text, files, and keys are processed only in this browser with Web Crypto or local WASM and are never uploaded.",
-    compatibilityWarning: zh
-      ? "此算法仅应用于兼容性校验，不应用于新的安全设计。"
-      : "Use this algorithm only for compatibility checks, not for new security designs.",
-    corruptionWarning: zh
-      ? "CRC 只能检测意外损坏，不能验证数据未被恶意篡改。"
-      : "CRC detects accidental corruption only; it cannot prove that data was not maliciously changed.",
-    onDemandNotice: zh
-      ? "此校验引擎会在首次在线使用时下载，并保存在浏览器中供后续离线使用。"
-      : "This checksum engine downloads on first online use and is then cached for offline use.",
-    matched: zh ? "与期望摘要匹配" : "Matches expected digest",
-    mismatched: zh ? "与期望摘要不匹配" : "Does not match expected digest",
-    notCompared: zh ? "未提供期望摘要" : "No expected digest supplied",
-    bytes: zh ? "输入字节" : "Input bytes",
-    fileTooLarge: zh
-      ? "文件不能超过 50 MiB。"
-      : "Files must not exceed 50 MiB.",
-    chooseFileError: zh ? "请先选择文件。" : "Choose a file first.",
-    fileReadError: zh
-      ? "无法读取所选文件。"
-      : "The selected file could not be read.",
-  };
-}
-
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const errors = hashHmacErrorCopyFor(locale);
   switch (error.path) {
     case "input":
       return error.code === "LIMIT_EXCEEDED"
-        ? "文本不能超过 5 MiB，文件不能超过 50 MiB。"
-        : "输入数据无效。";
+        ? errors.inputLimit
+        : errors.inputInvalid;
     case "key":
-      return "HMAC Key 不能为空，且必须符合所选编码。";
+      return errors.keyInvalid;
     case "expected":
-      return "期望摘要不符合当前输出编码。";
+      return errors.expectedInvalid;
     case "algorithm":
-      return "所选算法不支持当前模式。";
+      return errors.algorithmUnsupported;
     case "timeout":
-      return "计算超过 30 秒安全时限，已停止。";
+      return errors.timeout;
     case "crypto":
-      return "浏览器密码学或本地校验引擎不可用，无法完成计算。";
+      return errors.crypto;
     case "worker":
-      return "Hash / 校验和 Worker 无法完成计算。";
+      return errors.worker;
     default:
-      return error.code === "CANCELLED" ? "计算已取消。" : "计算失败。";
+      return error.code === "CANCELLED" ? errors.cancelled : errors.fallback;
   }
 }
 
@@ -183,7 +125,7 @@ export function HashHmacWorkbench({
   locale: Locale;
   executor?: ToolExecutor<HashRequest, HashResult>;
 }) {
-  const copy = copyFor(locale);
+  const copy = hashHmacCopyFor(locale);
   const [mode, setMode] = React.useState<HashMode>("hash");
   const [algorithm, setAlgorithm] = React.useState<HashAlgorithm>("SHA-256");
   const [inputKind, setInputKind] =
