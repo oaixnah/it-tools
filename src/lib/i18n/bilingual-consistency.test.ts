@@ -139,11 +139,16 @@ import { urlInspectorCopyBundle } from "./tool-copy/url-inspector";
 import { webAppManifestGeneratorCopyBundle } from "./tool-copy/web-app-manifest-generator";
 import { wifiQrGeneratorCopyBundle } from "./tool-copy/wifi-qr-generator";
 import { accountPageCopyBundle } from "./ui-copy/account-page";
+import { accountWorkbenchCopyBundle } from "./ui-copy/account-workbench";
+import { automationApiKeysCopyBundle } from "./ui-copy/automation-api-keys";
 import { clipboardCopyBundle } from "./ui-copy/clipboard";
 import { feedbackFormCopyBundle } from "./ui-copy/feedback-form";
 import { helpPageCopyBundle } from "./ui-copy/help-page";
 import { proPageCopyBundle } from "./ui-copy/pro-page";
+import { savedWorkflowsWorkbenchCopyBundle } from "./ui-copy/saved-workflows-workbench";
+import { teamSpacesCopyBundle } from "./ui-copy/team-spaces";
 import { toolPrivacyCopyBundle } from "./ui-copy/tool-privacy";
+import { workflowSyncPanelCopyBundle } from "./ui-copy/workflow-sync-panel";
 import { workflowsPageCopyBundle } from "./ui-copy/workflows-page";
 
 const repositoryRoot = process.cwd();
@@ -152,7 +157,7 @@ const sourceRoots = [
   "src/lib",
   "src/components",
   "src/app/[locale]",
-  "src/features/tools",
+  "src/features",
 ];
 
 function isOwnedCopySource(path: string) {
@@ -581,11 +586,16 @@ describe("bilingual copy consistency", () => {
     const problems: string[] = [];
     const bundles = {
       accountPage: accountPageCopyBundle,
+      accountWorkbench: accountWorkbenchCopyBundle,
+      automationApiKeys: automationApiKeysCopyBundle,
       clipboard: clipboardCopyBundle,
       feedbackForm: feedbackFormCopyBundle,
       helpPage: helpPageCopyBundle,
       proPage: proPageCopyBundle,
+      savedWorkflowsWorkbench: savedWorkflowsWorkbenchCopyBundle,
+      teamSpaces: teamSpacesCopyBundle,
       toolPrivacy: toolPrivacyCopyBundle,
+      workflowSyncPanel: workflowSyncPanelCopyBundle,
       workflowsPage: workflowsPageCopyBundle,
     };
 

@@ -31,65 +31,9 @@ import {
 } from "@/lib/automation-api/contracts";
 import { copyText } from "@/lib/clipboard";
 import type { Locale } from "@/lib/i18n/config";
+import { automationApiKeysCopyFor } from "@/lib/i18n/ui-copy/automation-api-keys";
 
 type Fetcher = typeof fetch;
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    title: zh ? "Automation API" : "Automation API",
-    description: zh
-      ? "用区域 API Key 调用受控 JSON 格式化操作。JSON 明文会进入当前区域服务器内存，但不会写入数据库、日志、历史或同步。"
-      : "Use a regional API key for controlled JSON formatting operations. JSON plaintext enters server memory in this region but is never written to the database, logs, history, or sync.",
-    pro: "Pro",
-    loading: zh ? "正在读取 API Key…" : "Loading API keys…",
-    unavailable: zh
-      ? "当前区域尚未开放 Automation API。"
-      : "Automation API is not enabled in this region yet.",
-    upgrade: zh
-      ? "Automation API 是 Pro 能力；免费本地 JSON Formatter 保持完整可用。"
-      : "Automation API is a Pro capability. The local JSON Formatter remains fully available for free.",
-    learnPro: zh ? "了解 Pro 方案" : "Learn about Pro",
-    entitlementUnavailable: zh
-      ? "当前权益状态不允许 Automation API 写入；请查看上方 Pro 与账单状态。本地 JSON Formatter 仍完整可用。"
-      : "The current entitlement does not allow Automation API writes. Review Pro & billing above. The local JSON Formatter remains fully available.",
-    limits: (keys: number, runs: number) =>
-      zh
-        ? `最多 ${keys} 个有效 Key；每 Key 每小时 ${runs} 次，账号总量为其两倍。`
-        : `Up to ${keys} active keys; ${runs} runs per key each hour and twice that per account.`,
-    name: zh ? "Key 名称" : "Key name",
-    namePlaceholder: zh ? "例如：CI 格式化" : "For example: CI formatter",
-    create: zh ? "创建 API Key" : "Create API key",
-    reauth: zh
-      ? "创建或撤销 Key 需要最近十分钟内重新登录验证。"
-      : "Creating or revoking a key requires sign-in verification within the last ten minutes.",
-    createFailed: zh
-      ? "无法创建 API Key，请重试。"
-      : "Could not create the API key. Try again.",
-    loadFailed: zh ? "无法读取 API Key。" : "Could not load API keys.",
-    oneTime: zh ? "仅显示一次" : "Shown once",
-    oneTimeBody: zh
-      ? "立即复制或下载。服务器只保存 HMAC，关闭或刷新页面后无法找回此 Key。"
-      : "Copy or download it now. The server stores only an HMAC, so this key cannot be recovered after refresh or navigation.",
-    tokenLabel: zh ? "新 API Key" : "New API key",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载" : "Download",
-    dismiss: zh ? "我已保存" : "I saved it",
-    active: zh ? "有效 Key" : "Active keys",
-    empty: zh ? "尚未创建 API Key。" : "No API keys yet.",
-    never: zh ? "从未使用" : "Never used",
-    lastUsed: zh ? "上次使用" : "Last used",
-    expires: zh ? "到期" : "Expires",
-    revoke: zh ? "撤销" : "Revoke",
-    revokeConfirm: zh
-      ? "撤销后立即失效且无法恢复。确定继续吗？"
-      : "Revocation is immediate and cannot be undone. Continue?",
-    endpoint: zh ? "JSON Formatter 端点" : "JSON Formatter endpoint",
-    operations: zh
-      ? "支持 format、minify、validate、sort、repair；单次输入 64 KiB。"
-      : "Supports format, minify, validate, sort, and repair with a 64 KiB input limit.",
-  };
-}
 
 function generateSecret() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -135,7 +79,7 @@ export function AutomationApiKeys({
   online: boolean;
   fetcher?: Fetcher;
 }) {
-  const text = copyFor(locale);
+  const text = automationApiKeysCopyFor(locale);
   const [response, setResponse] = React.useState<KeyListResponse | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [name, setName] = React.useState("");
