@@ -20,6 +20,7 @@ import type {
 } from "@/lib/feedback/types";
 import type { FeedbackPublicConfig } from "@/lib/feedback/server";
 import type { Locale } from "@/lib/i18n/config";
+import { feedbackFormCopyFor } from "@/lib/i18n/ui-copy/feedback-form";
 import { isToolSlug } from "@/lib/tools/registry";
 
 interface TurnstileApi {
@@ -43,66 +44,6 @@ declare global {
   }
 }
 
-function copyFor(locale: Locale, reason: FeedbackPublicConfig["reason"]) {
-  const zh = locale === "zh";
-  return {
-    title: zh ? "提交反馈" : "Send feedback",
-    description: zh
-      ? "请勿填写密码、令牌或工具输入内容。反馈不会读取剪贴板、草稿或历史。"
-      : "Do not include passwords, tokens, or tool input. Feedback never reads your clipboard, drafts, or history.",
-    unavailable:
-      reason === "provider-unavailable-in-region"
-        ? zh
-          ? "中国大陆区反馈尚未接入国内供应商，且不会转发到非大陆区域。帮助内容仍可正常阅读。"
-          : "Feedback is not yet connected to mainland China providers and is never forwarded to the global region. Help content remains available."
-        : zh
-          ? "反馈目前暂不可用。帮助内容仍可正常阅读。"
-          : "Feedback is temporarily unavailable. Help content remains available.",
-    category: zh ? "问题类型" : "Category",
-    categories: {
-      bug: zh ? "问题或故障" : "Bug or issue",
-      idea: zh ? "功能建议" : "Feature idea",
-      content: zh ? "内容问题" : "Content issue",
-      privacy: zh ? "隐私问题" : "Privacy concern",
-      other: zh ? "其他" : "Other",
-    } satisfies Record<FeedbackCategory, string>,
-    message: zh ? "反馈内容" : "Feedback",
-    messageHint: zh ? "20–4000 字" : "20–4000 characters",
-    email: zh ? "联系邮箱（可选）" : "Contact email (optional)",
-    consent: zh
-      ? "我授权维护者通过此邮箱联系我"
-      : "I authorize the maintainers to contact me at this address",
-    provider: zh
-      ? "提交后，反馈正文和可选邮箱将通过 Resend 发给维护邮箱；Cloudflare Turnstile 处理验证信息；Upstash 仅保存匿名限流计数。"
-      : "On submission, Resend sends the feedback and optional email to the maintainer mailbox; Cloudflare Turnstile processes verification data; Upstash stores only anonymous rate-limit counters.",
-    offline: zh
-      ? "离线时无法提交；当前内容会保留到离开本页。"
-      : "Submission is unavailable offline; your current text remains until you leave this page.",
-    submit: zh ? "提交反馈" : "Send feedback",
-    sending: zh ? "提交中…" : "Sending…",
-    success: zh ? "反馈已接收，参考编号：" : "Feedback received. Reference: ",
-    invalid: zh
-      ? "请检查字段并完成验证。"
-      : "Check the fields and complete verification.",
-    rateLimited: zh
-      ? "提交过于频繁，请稍后再试。"
-      : "Too many submissions. Please try again later.",
-    verification: zh
-      ? "验证失败，已生成新的验证，请重试。"
-      : "Verification failed. A new challenge is ready; please try again.",
-    failed: zh
-      ? "暂时无法投递，请稍后重试。"
-      : "Delivery is temporarily unavailable. Please try again.",
-    offlineError: zh
-      ? "当前离线，恢复网络后再提交。"
-      : "You are offline. Reconnect before submitting.",
-    verificationUnavailable: zh
-      ? "验证组件加载失败，请重试。"
-      : "Verification could not load. Please retry.",
-    retryVerification: zh ? "重试验证" : "Retry verification",
-  };
-}
-
 export function FeedbackForm({
   locale,
   configuration,
@@ -112,7 +53,7 @@ export function FeedbackForm({
   configuration: FeedbackPublicConfig;
   appRevision: string;
 }) {
-  const copy = copyFor(locale, configuration.reason);
+  const copy = feedbackFormCopyFor(locale, configuration.reason);
   const enabled = configuration.enabled;
   const siteKey = configuration.siteKey;
   const widgetHost = React.useRef<HTMLDivElement>(null);
