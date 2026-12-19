@@ -24,6 +24,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  conventionalCommitValidatorCopyFor,
+  conventionalCommitValidatorDiagnosticCopyFor,
+  conventionalCommitValidatorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/conventional-commit-validator";
 import { validateConventionalCommit } from "@/lib/tools/git-workflow/conventional-commit";
 import type {
   ConventionalCommitValidation,
@@ -51,46 +56,6 @@ const sample = [
   "Refs: #42",
 ].join("\n");
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    validate: zh ? "校验提交消息" : "Validate commit message",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    input: zh ? "Conventional Commit 消息" : "Conventional Commit message",
-    inputHelp: zh
-      ? "最多 64 KiB、1,000 行、每行 512 字节；不会读取仓库或调用 Git。"
-      : "Up to 64 KiB, 1,000 lines, and 512 bytes per line. No repository is read and Git is never invoked.",
-    placeholder: "feat(parser): accept deterministic input",
-    showWarnings: zh ? "显示长度与风格警告" : "Show length and style warnings",
-    privacy: zh
-      ? "所有解析都在当前浏览器完成，不访问 .git 或远端。历史仅在你启用后保存；安全预设不含提交消息文本。"
-      : "All parsing stays in this browser; .git and remotes are never accessed. History is saved only if enabled, and safe presets exclude commit message text.",
-    boundary: zh
-      ? "结果只判断首版语法与团队约定，不证明变更内容、issue 关联或发布语义正确。"
-      : "Results check only the version-one syntax and conventions. They do not prove the change, issue link, or release meaning is correct.",
-    report: zh ? "校验报告" : "Validation report",
-    valid: zh ? "有效" : "Valid",
-    invalid: zh ? "需要修正" : "Needs changes",
-    errors: zh ? "错误" : "errors",
-    warnings: zh ? "警告" : "warnings",
-    type: zh ? "类型" : "Type",
-    scope: zh ? "范围" : "Scope",
-    breaking: zh ? "破坏性变更" : "Breaking",
-    yes: zh ? "是" : "Yes",
-    no: zh ? "否" : "No",
-    none: zh ? "无" : "None",
-    diagnostics: zh ? "诊断" : "Diagnostics",
-    noDiagnostics: zh ? "没有诊断。" : "No diagnostics.",
-    copy: zh ? "复制 JSON" : "Copy JSON",
-    download: zh ? "下载 JSON" : "Download JSON",
-    downloaded: zh ? "已开始下载" : "Download started",
-    empty: zh
-      ? "输入提交消息后运行校验。"
-      : "Enter a commit message, then validate it.",
-  };
-}
-
 function validState(value: unknown): value is ValidatorState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<ValidatorState>;
@@ -101,32 +66,20 @@ function validState(value: unknown): value is ValidatorState {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
-  if (error.code === "EMPTY_INPUT") return "请输入提交消息。";
-  if (error.code === "LIMIT_EXCEEDED")
-    return "提交消息不能超过 64 KiB、1,000 行或每行 512 字节。";
-  return "提交消息必须是有效文本且不能包含 NUL 字节。";
+  const copy = conventionalCommitValidatorErrorCopyFor(locale);
+  if (error.code === "EMPTY_INPUT") return copy.empty;
+  if (error.code === "LIMIT_EXCEEDED") return copy.limitExceeded;
+  return copy.invalidText;
 }
 
 function diagnosticMessage(item: GitWorkflowDiagnostic, locale: Locale) {
   if (locale === "en") return item.message;
-  const messages: Record<string, string> = {
-    INVALID_HEADER: "首行必须使用 <类型>[可选范围][!]: <描述>。",
-    UNSUPPORTED_TYPE: "提交类型不在首版内置目录中。",
-    HEADER_TOO_LONG: "首行超过 100 个 UTF-16 代码单元。",
-    DESCRIPTION_TOO_LONG: "描述超过 72 个 UTF-16 代码单元。",
-    DESCRIPTION_TRAILING_PERIOD: "描述按约定不以句点结尾。",
-    MISSING_BLANK_LINE: "正文或 footer 与首行之间必须有空行。",
-    TOO_MANY_FOOTERS: "Footer 不能超过 100 项。",
-    EMPTY_FOOTER_VALUE: "Footer 必须包含值。",
-    DUPLICATE_FOOTER: "Footer Token 重复。",
-    BREAKING_DETAIL_MISSING:
-      "破坏性首行应使用 BREAKING CHANGE footer 说明细节。",
-  };
+  const messages = conventionalCommitValidatorDiagnosticCopyFor(locale);
   return messages[item.code] ?? item.message;
 }
 
 export function ConventionalCommitValidator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = conventionalCommitValidatorCopyFor(locale);
   const [state, setState] = React.useState(defaultState);
   const [result, setResult] =
     React.useState<ConventionalCommitValidation | null>(null);

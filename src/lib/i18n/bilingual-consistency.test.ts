@@ -29,9 +29,11 @@ import { cidrSubnetCalculatorCopyBundle } from "./tool-copy/cidr-subnet-calculat
 import { codeFormatterCopyBundle } from "./tool-copy/code-formatter";
 import { colorConverterCopyBundle } from "./tool-copy/color-converter";
 import { colorPaletteGeneratorCopyBundle } from "./tool-copy/color-palette-generator";
+import { commitMessageBuilderCopyBundle } from "./tool-copy/commit-message-builder";
 import { compressionCopyBundle } from "./tool-copy/compression";
 import { contactQrGeneratorCopyBundle } from "./tool-copy/contact-qr-generator";
 import { contrastCheckerCopyBundle } from "./tool-copy/contrast-checker";
+import { conventionalCommitValidatorCopyBundle } from "./tool-copy/conventional-commit-validator";
 import { corsAnalyzerCopyBundle } from "./tool-copy/cors-analyzer";
 import { countdownCopyBundle } from "./tool-copy/countdown";
 import { cronCopyBundle } from "./tool-copy/cron";
@@ -45,11 +47,14 @@ import { delimitedDataCopyBundle } from "./tool-copy/delimited-data";
 import { digitalSignatureCopyBundle } from "./tool-copy/digital-signature";
 import { dockerComposeAnalyzerCopyBundle } from "./tool-copy/docker-compose-analyzer";
 import { dockerfileAnalyzerCopyBundle } from "./tool-copy/dockerfile-analyzer";
+import { editorConfigGeneratorCopyBundle } from "./tool-copy/editorconfig-generator";
 import { emailQrGeneratorCopyBundle } from "./tool-copy/email-qr-generator";
 import { envInspectorCopyBundle } from "./tool-copy/env-inspector";
 import { faviconPackageGeneratorCopyBundle } from "./tool-copy/favicon-package-generator";
 import { fileTypeInspectorCopyBundle } from "./tool-copy/file-type-inspector";
 import { geoQrGeneratorCopyBundle } from "./tool-copy/geo-qr-generator";
+import { gitCommandBuilderCopyBundle } from "./tool-copy/git-command-builder";
+import { gitignoreGeneratorCopyBundle } from "./tool-copy/gitignore-generator";
 import { hashHmacCopyBundle } from "./tool-copy/hash-hmac";
 import { hexViewerCopyBundle } from "./tool-copy/hex-viewer";
 import { httpHeaderAnalyzerCopyBundle } from "./tool-copy/http-header-analyzer";
@@ -532,6 +537,11 @@ describe("bilingual copy consistency", () => {
       hashHmac: hashHmacCopyBundle,
       aesGcm: aesGcmCopyBundle,
       sriIntegrity: sriIntegrityCopyBundle,
+      commitMessageBuilder: commitMessageBuilderCopyBundle,
+      conventionalCommitValidator: conventionalCommitValidatorCopyBundle,
+      editorConfigGenerator: editorConfigGeneratorCopyBundle,
+      gitCommandBuilder: gitCommandBuilderCopyBundle,
+      gitignoreGenerator: gitignoreGeneratorCopyBundle,
     };
 
     for (const [label, bundle] of Object.entries(bundles)) {

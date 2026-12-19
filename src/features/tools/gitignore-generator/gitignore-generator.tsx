@@ -22,6 +22,10 @@ import { compactCheckboxLabelClasses } from "@/components/ui/control-size";
 import { WorkspaceCodeEditor as CodeEditor } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
 import {
+  gitignoreGeneratorCopyFor,
+  gitignoreGeneratorErrorCopyFor,
+} from "@/lib/i18n/tool-copy/gitignore-generator";
+import {
   generateGitignore,
   gitignorePresetIds,
   type GeneratedGitignore,
@@ -46,47 +50,6 @@ const defaultState: GitignoreState = {
   customPatterns: "",
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 .gitignore" : "Generate .gitignore",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    templates: zh ? "内置模板" : "Built-in templates",
-    custom: zh ? "自定义规则" : "Custom patterns",
-    customHelp: zh
-      ? "每行一条，逐字保留；最多 500 行、每行 512 字节、总计 64 KiB。"
-      : "One per line, preserved exactly. Up to 500 lines, 512 bytes per line, and 64 KiB total.",
-    comments: zh ? "包含模板分区注释" : "Include template section comments",
-    output: zh ? "生成的 .gitignore" : "Generated .gitignore",
-    empty: zh
-      ? "选择模板或输入自定义规则后生成。"
-      : "Choose templates or enter custom patterns, then generate.",
-    privacy: zh
-      ? "全部处理在当前浏览器中完成，不扫描项目目录，也不访问远程模板服务。历史仅在你开启后保存。"
-      : "Everything runs in this browser. No project directory is scanned and no remote template service is contacted. History is saved only if you enable it.",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载 .gitignore" : "Download .gitignore",
-    downloaded: zh ? "已开始下载" : "Download started",
-    downloadNote: zh
-      ? "部分浏览器会移除隐藏文件名前导点；如保存为 gitignore，请重命名为 .gitignore。"
-      : "Some browsers remove a hidden filename's leading dot. If saved as gitignore, rename it to .gitignore.",
-    patterns: zh ? "规则" : "patterns",
-    duplicates: zh ? "去重" : "duplicates removed",
-    labels: {
-      node: "Node.js",
-      python: "Python",
-      java: "Java",
-      go: "Go",
-      rust: "Rust",
-      macos: "macOS",
-      windows: "Windows",
-      jetbrains: "JetBrains",
-      vscode: "VS Code",
-    } as Record<GitignorePresetId, string>,
-  };
-}
-
 function validState(value: unknown): value is GitignoreState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<GitignoreState>;
@@ -100,15 +63,15 @@ function validState(value: unknown): value is GitignoreState {
 
 function errorFor(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const copy = gitignoreGeneratorErrorCopyFor(locale);
   if (error.path?.startsWith("customPatterns"))
-    return "自定义规则包含非法内容或超过资源上限。";
-  if (error.path?.startsWith("presets"))
-    return "请至少选择一个受支持模板或输入自定义规则。";
-  return "无法生成 .gitignore，请检查配置。";
+    return copy.invalidCustomPatterns;
+  if (error.path?.startsWith("presets")) return copy.invalidPresets;
+  return copy.fallback;
 }
 
 export function GitignoreGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = gitignoreGeneratorCopyFor(locale);
   const [state, setState] = React.useState(defaultState);
   const [result, setResult] = React.useState<GeneratedGitignore | null>(null);
   const [error, setError] = React.useState<ToolError | null>(null);

@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Locale } from "@/lib/i18n/config";
+import { editorConfigGeneratorCopyFor } from "@/lib/i18n/tool-copy/editorconfig-generator";
 import {
   editorConfigOverrideIds,
   generateEditorConfig,
@@ -33,7 +34,6 @@ import {
   type EditorConfigEndOfLine,
   type EditorConfigIndentSize,
   type EditorConfigIndentStyle,
-  type EditorConfigOverrideId,
   type EditorConfigRequest,
   type GeneratedEditorConfig,
 } from "@/lib/tools/project-config/editorconfig";
@@ -51,45 +51,6 @@ const defaults: State = {
   indentSize: 2,
   overrides: ["markdown", "makefile", "yaml", "json"],
 };
-
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    generate: zh ? "生成 .editorconfig" : "Generate .editorconfig",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    settings: zh ? "通用设置" : "Common settings",
-    overrides: zh ? "文件覆盖段" : "File override sections",
-    output: zh ? "生成的 .editorconfig" : "Generated .editorconfig",
-    root: zh ? "声明为根配置" : "Declare as root config",
-    charset: zh ? "字符集" : "Charset",
-    eol: zh ? "换行符" : "End of line",
-    indentStyle: zh ? "缩进风格" : "Indent style",
-    indentSize: zh ? "缩进宽度" : "Indent size",
-    finalNewline: zh ? "插入末尾换行" : "Insert final newline",
-    trim: zh ? "移除行尾空白" : "Trim trailing whitespace",
-    privacy: zh
-      ? "全部处理在当前浏览器中完成，不扫描目录、不读取项目文件，也不访问网络。历史与草稿默认关闭。"
-      : "Everything runs in this browser. No directories or project files are scanned and no network is accessed. History and drafts are off by default.",
-    empty: zh
-      ? "调整配置并生成确定性的 EditorConfig。"
-      : "Adjust the settings and generate deterministic EditorConfig.",
-    copy: zh ? "复制" : "Copy",
-    download: zh ? "下载 .editorconfig" : "Download .editorconfig",
-    downloaded: zh ? "已开始下载" : "Download started",
-    note: zh
-      ? "部分浏览器会保存为 editorconfig；请重命名为 .editorconfig。"
-      : "Some browsers save this as editorconfig; rename it to .editorconfig.",
-    overrideLabels: {
-      markdown: "Markdown",
-      makefile: "Makefile",
-      yaml: "YAML",
-      json: "JSON",
-      python: "Python",
-      go: "Go",
-    } as Record<EditorConfigOverrideId, string>,
-  };
-}
 
 function validState(value: unknown): value is State {
   if (!value || typeof value !== "object") return false;
@@ -110,7 +71,7 @@ function validState(value: unknown): value is State {
 }
 
 export function EditorConfigGenerator({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = editorConfigGeneratorCopyFor(locale);
   const [state, setState] = React.useState<State>(defaults);
   const [result, setResult] = React.useState<GeneratedEditorConfig | null>(
     null,

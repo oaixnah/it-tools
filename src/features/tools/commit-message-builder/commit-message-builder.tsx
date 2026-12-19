@@ -34,6 +34,10 @@ import {
   WorkspaceInput,
 } from "@/features/tools/workspace-fields";
 import type { Locale } from "@/lib/i18n/config";
+import {
+  commitMessageBuilderCopyFor,
+  commitMessageBuilderErrorCopyFor,
+} from "@/lib/i18n/tool-copy/commit-message-builder";
 import { buildCommitMessage } from "@/lib/tools/git-workflow/commit-message-builder";
 import {
   conventionalCommitTypes,
@@ -73,40 +77,6 @@ const sampleState: BuilderState = {
   footers: [{ token: "Refs", value: "#42" }],
 };
 
-function copyFor(locale: Locale) {
-  const zh = locale === "zh";
-  return {
-    build: zh ? "生成提交消息" : "Build commit message",
-    sample: zh ? "载入示例" : "Load sample",
-    reset: zh ? "重置" : "Reset",
-    type: zh ? "类型" : "Type",
-    scope: zh ? "范围（可选）" : "Scope (optional)",
-    description: zh ? "简短描述" : "Short description",
-    body: zh ? "正文（可选）" : "Body (optional)",
-    breaking: zh ? "破坏性变更" : "Breaking change",
-    breakingDescription: zh ? "破坏性变更说明" : "Breaking change description",
-    footers: zh ? "Footer" : "Footers",
-    addFooter: zh ? "添加 Footer" : "Add footer",
-    removeFooter: zh ? "删除 Footer" : "Remove footer",
-    token: zh ? "Token" : "Token",
-    value: zh ? "值" : "Value",
-    output: zh ? "提交消息" : "Commit message",
-    empty: zh
-      ? "填写简短描述后生成提交消息。"
-      : "Enter a short description, then build the commit message.",
-    copy: zh ? "复制消息" : "Copy message",
-    download: zh ? "下载消息" : "Download message",
-    downloaded: zh ? "已开始下载" : "Download started",
-    verified: zh ? "共享解析器自校验通过" : "Verified by the shared parser",
-    privacy: zh
-      ? "生成和自校验都在当前浏览器完成，不读取仓库、不调用 Git、不连接远端。历史仅在你启用后保存；安全预设不含任何用户文本。"
-      : "Generation and self-validation stay in this browser. No repository is read, Git is never invoked, and no remote is contacted. History is saved only if enabled; safe presets exclude all user text.",
-    limits: zh
-      ? "最多 64 KiB、1,000 行、每行 512 字节和 100 项 Footer；固定下载名为 commit-message.txt。"
-      : "Up to 64 KiB, 1,000 lines, 512 bytes per line, and 100 footers. The fixed download name is commit-message.txt.",
-  };
-}
-
 function validState(value: unknown): value is BuilderState {
   if (!value || typeof value !== "object") return false;
   const state = value as Partial<BuilderState>;
@@ -131,21 +101,21 @@ function validState(value: unknown): value is BuilderState {
 
 function localizedError(error: ToolError, locale: Locale) {
   if (locale === "en") return error.message;
+  const copy = commitMessageBuilderErrorCopyFor(locale);
   if (error.code === "EMPTY_INPUT") {
-    if (error.path === "breakingDescription") return "请填写破坏性变更说明。";
-    return "请填写不带首尾空白的单行简短描述。";
+    if (error.path === "breakingDescription")
+      return copy.emptyBreakingDescription;
+    return copy.emptyDescription;
   }
-  if (error.code === "LIMIT_EXCEEDED")
-    return "输入超过 64 KiB、1,000 行、每行 512 字节、100 项 Footer 或首行长度限制。";
-  if (error.path === "scope") return "范围格式无效。";
-  if (error.path?.startsWith("footers"))
-    return "Footer 的 Token 或值无效或重复。";
-  if (error.path === "body") return "正文结尾与 Footer 语法产生歧义。";
-  return "字段格式无效，请检查描述、正文和破坏性变更设置。";
+  if (error.code === "LIMIT_EXCEEDED") return copy.limitExceeded;
+  if (error.path === "scope") return copy.invalidScope;
+  if (error.path?.startsWith("footers")) return copy.invalidFooters;
+  if (error.path === "body") return copy.ambiguousBody;
+  return copy.invalidField;
 }
 
 export function CommitMessageBuilder({ locale }: { locale: Locale }) {
-  const copy = copyFor(locale);
+  const copy = commitMessageBuilderCopyFor(locale);
   const [state, setState] = React.useState<BuilderState>(defaultState);
   const [result, setResult] = React.useState<GeneratedCommitMessage | null>(
     null,
